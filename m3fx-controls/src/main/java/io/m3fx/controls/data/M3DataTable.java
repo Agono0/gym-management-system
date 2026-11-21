@@ -139,7 +139,24 @@ public class M3DataTable<T> extends VBox {
     private int sortColumnIndex = -1;
     private boolean sortAscending = true;
 
-    private final M3SearchBar searchBar = new M3SearchBar("Search table data...");
+    /** Locale-aware default search prompt; the embedding app updates it on locale switches. */
+    private static String searchPromptDefault = "Search table data...";
+    /** Locale-aware default pagination summary format ({0}..{4} = from,to,total,page,pages). */
+    private static String summaryFormatDefault =
+            "Showing {0}-{1} of {2} items (Page {3} of {4})";
+
+    /** Sets the default search prompt for every table built afterwards. */
+    public static void setSearchPromptDefault(String prompt) {
+        searchPromptDefault = prompt == null ? "Search table data..." : prompt;
+    }
+
+    /** Sets the default pagination summary format for every table built afterwards. */
+    public static void setSummaryFormatDefault(String format) {
+        summaryFormatDefault = format == null
+                ? "Showing {0}-{1} of {2} items (Page {3} of {4})" : format;
+    }
+
+    private final M3SearchBar searchBar = new M3SearchBar(searchPromptDefault);
     private final HBox headerRow = new HBox(8);
     private final VBox rowsContainer = new VBox(2);
     /** Scroll body holding header + rows so squeezed tables scroll instead of collapsing. */
@@ -480,7 +497,7 @@ public class M3DataTable<T> extends VBox {
         int maxPages = Math.max(1, (int) Math.ceil((double) total / size));
         int page = Math.min(getCurrentPage(), maxPages - 1);
 
-        pageInfoLabel.setText(String.format("Showing %d–%d of %d items (Page %d of %d)",
+        pageInfoLabel.setText(java.text.MessageFormat.format(summaryFormatDefault,
                 total == 0 ? 0 : start(page, size) + 1, Math.min(start(page, size) + size, total),
                 total, page + 1, maxPages));
         prevBtn.setDisable(page <= 0);

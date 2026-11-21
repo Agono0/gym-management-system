@@ -11,6 +11,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Trainer;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
@@ -159,14 +160,14 @@ public class CustomerListController implements ScreenController {
     public CustomerListController() {
         // Column declarations wired onto the M3DataTable in wireRosterColumns()
         // (M3DataTable.Column is not declarable in markup).
-        colId = column("ID", 70);
-        colFullName = column("Athlete Full Name", 220);
-        colPhone = column("Phone Number", 140);
-        colEmail = column("Email Address", 200);
-        colStatus = column("Status", 120);
-        colTrainer = column("Assigned Coach", 160);
-        colAttendanceSpark = column("8-Wk Activity", 110);
-        colActions = column("Actions", 120);
+        colId = column(I18n.tr("roster.column.id"), 70);
+        colFullName = column(I18n.tr("roster.column.name"), 220);
+        colPhone = column(I18n.tr("roster.column.phone"), 140);
+        colEmail = column(I18n.tr("roster.column.email"), 200);
+        colStatus = column(I18n.tr("roster.column.status"), 120);
+        colTrainer = column(I18n.tr("roster.column.trainer"), 160);
+        colAttendanceSpark = column(I18n.tr("roster.column.activity"), 110);
+        colActions = column(I18n.tr("roster.column.actions"), 120);
 
         buildView();
 
@@ -233,13 +234,13 @@ public class CustomerListController implements ScreenController {
         mainLayout = new BorderPane();
 
         // Top app bar.
-        topAppBar = new M3TopAppBar("ATHLETE & MEMBER ROSTER",
+        topAppBar = new M3TopAppBar(I18n.tr("roster.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
         HBox.setHgrow(topAppBar, Priority.ALWAYS);
 
         btnNavMenu = new M3IconButton(M3Icon.symbol("menu"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnNavMenu.setOnAction(e -> onToggleNavRail());
-        btnNavMenu.setAccessibleText("Roster menu: focus search or clear filters");
+        btnNavMenu.setAccessibleText(I18n.tr("roster.menu.accessible"));
         topAppBar.setNavigationIcon(btnNavMenu);
 
         HBox appActions = new HBox(8);
@@ -247,10 +248,10 @@ public class CustomerListController implements ScreenController {
         appActions.setPadding(new Insets(0, 16, 0, 0));
         btnExport = new M3IconButton(M3Icon.symbol("arrow_drop_down"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnExport.setOnAction(e -> onExportData());
-        btnExport.setAccessibleText("Export visible athletes as CSV to clipboard");
+        btnExport.setAccessibleText(I18n.tr("roster.export.accessible"));
         btnHelp = new M3IconButton(M3Icon.symbol("info"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnHelp.setOnAction(e -> onShowHelp());
-        btnHelp.setAccessibleText("How the roster works");
+        btnHelp.setAccessibleText(I18n.tr("roster.help.accessible"));
         appActions.getChildren().addAll(btnExport, btnHelp);
 
         HBox appBarRow = new HBox();
@@ -274,12 +275,12 @@ public class CustomerListController implements ScreenController {
         // Bento KPI summary cards (filled from the loaded roster in applyKpis()).
         HBox kpiRow = new HBox(16);
         kpiRow.setFillHeight(true);
-        cardTotalActive = new M3StatCard("TOTAL ACTIVE", "-", "of the loaded roster");
+        cardTotalActive = new M3StatCard(I18n.tr("roster.kpi.active.title"), "-", I18n.tr("roster.kpi.active.delta"));
         // Short delta copy: the badge rides beside the title on these narrow cards, so a
         // wordy badge squeezed the title into mid-word slivers ("EXPIRING (< …" at 1280).
-        cardExpiringSoon = new M3StatCard("EXPIRING (< 7 DAYS)", "-", "Follow-Up");
-        cardSuspended = new M3StatCard("SUSPENDED / HOLD", "-", "Frozen");
-        cardNewThisMonth = new M3StatCard("NEW THIS MONTH", "-", "Joined this month");
+        cardExpiringSoon = new M3StatCard(I18n.tr("roster.kpi.expiring.title"), "-", I18n.tr("roster.kpi.expiring.delta"));
+        cardSuspended = new M3StatCard(I18n.tr("roster.kpi.suspended.title"), "-", I18n.tr("roster.kpi.suspended.delta"));
+        cardNewThisMonth = new M3StatCard(I18n.tr("roster.kpi.new.title"), "-", I18n.tr("roster.kpi.new.delta"));
         for (M3StatCard card : List.of(cardTotalActive, cardExpiringSoon, cardSuspended, cardNewThisMonth)) {
             HBox.setHgrow(card, Priority.ALWAYS);
         }
@@ -291,19 +292,19 @@ public class CustomerListController implements ScreenController {
         searchBar = new M3SearchBar();
         HBox.setHgrow(searchBar, Priority.ALWAYS);
         searchBar.setOnKeyReleased(e -> onSearch());
-        btnAddMember = new M3Button("Add Member", ButtonVariant.FILLED);
+        btnAddMember = new M3Button(I18n.tr("roster.action.add"), ButtonVariant.FILLED);
         btnAddMember.setGraphic(M3Icon.symbol("add"));
         btnAddMember.setOnAction(e -> onAdd());
         searchRow.getChildren().addAll(searchBar, btnAddMember);
 
         // Filter chips flow.
         FlowPane chipFlow = new FlowPane(8, 8);
-        chipFilterAll = new M3Chip("All Members", ChipVariant.FILTER);
+        chipFilterAll = new M3Chip(I18n.tr("roster.filter.all"), ChipVariant.FILTER);
         chipFilterAll.setSelected(true);
-        chipFilterActive = new M3Chip("Active Only", ChipVariant.FILTER);
-        chipFilterSuspended = new M3Chip("Suspended", ChipVariant.FILTER);
-        chipFilterInactive = new M3Chip("Inactive", ChipVariant.FILTER);
-        chipFilterExpiring = new M3Chip("Expiring Soon", ChipVariant.FILTER);
+        chipFilterActive = new M3Chip(I18n.tr("roster.filter.active"), ChipVariant.FILTER);
+        chipFilterSuspended = new M3Chip(I18n.tr("roster.filter.suspended"), ChipVariant.FILTER);
+        chipFilterInactive = new M3Chip(I18n.tr("roster.filter.inactive"), ChipVariant.FILTER);
+        chipFilterExpiring = new M3Chip(I18n.tr("roster.filter.expiring"), ChipVariant.FILTER);
         for (M3Chip chip : List.of(chipFilterAll, chipFilterActive, chipFilterSuspended,
                 chipFilterInactive, chipFilterExpiring)) {
             chip.setOnAction(e -> onFilterChanged());
@@ -335,9 +336,9 @@ public class CustomerListController implements ScreenController {
         HBox.setHgrow(sheetSpacer, Priority.ALWAYS);
         btnCloseSideSheet = new M3IconButton(M3Icon.symbol("close"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnCloseSideSheet.setOnAction(e -> onCloseSideSheet());
-        btnCloseSideSheet.setAccessibleText("Close quick peek");
+        btnCloseSideSheet.setAccessibleText(I18n.tr("roster.peek.closeAccessible"));
         sheetHeader.getChildren().addAll(
-                styledLabel("ATHLETE QUICK PEEK", "title-medium"),
+                styledLabel(I18n.tr("roster.peek.title"), "title-medium"),
                 sheetSpacer,
                 btnCloseSideSheet);
 
@@ -350,12 +351,12 @@ public class CustomerListController implements ScreenController {
 
         // Action triggers.
         HBox sheetActions = new HBox(8);
-        btnOpenFullProfile = new M3Button("Open Full Profile", ButtonVariant.FILLED);
+        btnOpenFullProfile = new M3Button(I18n.tr("roster.action.openProfile"), ButtonVariant.FILLED);
         HBox.setHgrow(btnOpenFullProfile, Priority.ALWAYS);
         btnOpenFullProfile.setOnAction(e -> onOpenSelectedProfile());
         btnDeleteCustomer = new M3IconButton(M3Icon.symbol("delete"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnDeleteCustomer.setOnAction(e -> onDeleteSelectedCustomer());
-        btnDeleteCustomer.setAccessibleText("Delete selected athlete");
+        btnDeleteCustomer.setAccessibleText(I18n.tr("roster.delete.accessible"));
         sheetActions.getChildren().addAll(btnOpenFullProfile, btnDeleteCustomer);
 
         sheetContent.getChildren().addAll(sheetHeader, holographicPassCard, biometricHudBox, sheetActions);
@@ -403,17 +404,16 @@ public class CustomerListController implements ScreenController {
     /** Opens a small in-screen menu: jump to the search box or clear search + filters. */
     public void onToggleNavRail() {
         M3Menu menu = new M3Menu();
-        menu.item("Focus search box", searchBar::requestFocus);
-        menu.item("Clear search & filters", this::clearSearchAndFilters);
-        showMenuBelow(btnNavMenu, menu,
-                "Search tip: type a name, phone, email, ID or coach in the bar above.");
+        menu.item(I18n.tr("roster.menu.focusSearch"), searchBar::requestFocus);
+        menu.item(I18n.tr("roster.menu.clearFilters"), this::clearSearchAndFilters);
+        showMenuBelow(btnNavMenu, menu, I18n.tr("roster.snackbar.searchTip"));
     }
 
     /** Exports the visible roster rows as CSV to the clipboard and confirms the count. */
     public void onExportData() {
         List<Object[]> visible = customerTable.getItems();
         if (visible.isEmpty()) {
-            overlay.showSnackbar("Nothing to export — the current view has no athletes.");
+            overlay.showSnackbar(I18n.tr("roster.snackbar.nothingToExport"));
             return;
         }
         StringBuilder csv = new StringBuilder("ID,Name,Phone,Email,Status,Trainer,8-Wk Activity,Joined\n");
@@ -430,16 +430,16 @@ public class CustomerListController implements ScreenController {
         try {
             Clipboard.getSystemClipboard()
                     .setContent(Map.of(DataFormat.PLAIN_TEXT, csv.toString()));
-            overlay.showSnackbar("Copied " + visible.size() + " athletes as CSV to the clipboard.");
+            overlay.showSnackbar(I18n.tr("roster.snackbar.exported", visible.size()));
         } catch (RuntimeException clipboardUnavailable) {
-            overlay.showSnackbar("Clipboard unavailable in this environment.");
+            overlay.showSnackbar(I18n.tr("roster.snackbar.clipboardUnavailable"));
         }
     }
 
     /** Explains the roster screen in a dismissible dialog (real content, not a stub). */
     public void onShowHelp() {
-        M3Button gotIt = M3Button.text("Got it");
-        M3Dialog dialog = M3Dialog.basic("How the roster works", helpContent(), gotIt);
+        M3Button gotIt = M3Button.text(I18n.tr("roster.help.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("roster.help.title"), helpContent(), gotIt);
         gotIt.setOnAction(e -> dialog.hide());
         dialog.setDefaultAction(gotIt::activate);
         overlay.showDialog(dialog);
@@ -457,22 +457,22 @@ public class CustomerListController implements ScreenController {
      * surfaces verbatim in a snackbar and the dialog stays open so the values can be fixed.
      */
     public void onAdd() {
-        M3TextField nameField = new M3TextField("Full name", TextFieldVariant.OUTLINED);
-        M3TextField phoneField = new M3TextField("Phone (010/011/012/015 + 8 digits)", TextFieldVariant.OUTLINED);
-        phoneField.setSupportingText("11 digits, e.g. 01005558877");
-        M3TextField emergencyNameField = new M3TextField("Emergency contact name", TextFieldVariant.OUTLINED);
-        M3TextField emergencyPhoneField = new M3TextField("Emergency contact phone", TextFieldVariant.OUTLINED);
-        emergencyPhoneField.setSupportingText("11 digits, e.g. 01005558877");
-        Label hint = new Label("New members join with Active status; a coach can be assigned later.");
+        M3TextField nameField = new M3TextField(I18n.tr("roster.add.name"), TextFieldVariant.OUTLINED);
+        M3TextField phoneField = new M3TextField(I18n.tr("roster.add.phone"), TextFieldVariant.OUTLINED);
+        phoneField.setSupportingText(I18n.tr("roster.add.phoneHelper"));
+        M3TextField emergencyNameField = new M3TextField(I18n.tr("roster.add.emergencyName"), TextFieldVariant.OUTLINED);
+        M3TextField emergencyPhoneField = new M3TextField(I18n.tr("roster.add.emergencyPhone"), TextFieldVariant.OUTLINED);
+        emergencyPhoneField.setSupportingText(I18n.tr("roster.add.phoneHelper"));
+        Label hint = new Label(I18n.tr("roster.add.hint"));
         hint.setWrapText(true);
 
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button add = M3Button.text("Add Member");
-        M3Dialog dialog = M3Dialog.basic("Add member", new VBox(10,
-                UiKit.formRow("Member", nameField),
-                UiKit.formRow("Phone", phoneField),
-                UiKit.formRow("Emergency", emergencyNameField),
-                UiKit.formRow("Contact no.", emergencyPhoneField),
+        M3Button cancel = M3Button.text(I18n.tr("roster.dialog.cancel"));
+        M3Button add = M3Button.text(I18n.tr("roster.action.add"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("roster.add.title"), new VBox(10,
+                UiKit.formRow(I18n.tr("roster.add.row.member"), nameField),
+                UiKit.formRow(I18n.tr("roster.add.row.phone"), phoneField),
+                UiKit.formRow(I18n.tr("roster.add.row.emergency"), emergencyNameField),
+                UiKit.formRow(I18n.tr("roster.add.row.contactNo"), emergencyPhoneField),
                 hint),
                 cancel, add);
         dialog.setDefaultAction(add::activate);
@@ -501,11 +501,11 @@ public class CustomerListController implements ScreenController {
                         dialog.hide();
                         chipFilterAll.setSelected(true);
                         loadRoster();
-                        overlay.showSnackbar(inserted.getFullName() + " added to the roster (M-"
-                                + String.format("%04d", inserted.getId()) + ").");
+                        overlay.showSnackbar(I18n.tr("roster.snackbar.added",
+                                inserted.getFullName(), String.format("%04d", inserted.getId())));
                     },
                     error -> overlay.showSnackbar(
-                            "Could not add member: " + error.getMessage()));
+                            I18n.tr("roster.snackbar.addFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -530,7 +530,7 @@ public class CustomerListController implements ScreenController {
      */
     public void onOpenSelectedProfile() {
         if (selectedRow == null) {
-            overlay.showSnackbar("Select an athlete row first.");
+            overlay.showSnackbar(I18n.tr("roster.snackbar.selectRow"));
             return;
         }
         String name = String.valueOf(selectedRow[COL_NAME]);
@@ -544,7 +544,7 @@ public class CustomerListController implements ScreenController {
             });
             return;
         }
-        overlay.showSnackbar("Full profile opens in the app window — " + name + " (" + memberId + ").");
+        overlay.showSnackbar(I18n.tr("roster.snackbar.profileWindow", name, memberId));
     }
 
     /**
@@ -588,8 +588,8 @@ public class CustomerListController implements ScreenController {
                 roster.clear();
                 roster.addAll(rows);
                 contentHost.getChildren().setAll(roster.isEmpty()
-                        ? UiKit.emptyState("No members in the database yet.",
-                                "Add Member", this::onAdd)
+                        ? UiKit.emptyState(I18n.tr("roster.empty.title"),
+                                I18n.tr("roster.action.add"), this::onAdd)
                         : customerTable);
                 applyKpis();
                 fillSearchSuggestions();
@@ -645,15 +645,17 @@ public class CustomerListController implements ScreenController {
                     && isExpiringSoon(LocalDate.parse(membership.getEndDate()), today);
             String displayStatus;
             if (rawStatus == CustomerStatus.SUSPENDED) {
-                displayStatus = "Suspended";
+                displayStatus = I18n.tr("roster.status.suspended");
             } else if (rawStatus == CustomerStatus.INACTIVE) {
-                displayStatus = "Inactive";
+                displayStatus = I18n.tr("roster.status.inactive");
             } else {
-                displayStatus = expiring ? "Expiring" : "Active";
+                displayStatus = expiring ? I18n.tr("roster.status.expiring")
+                        : I18n.tr("roster.status.active");
             }
-            String trainerName = customer.getTrainerId() == null ? "Unassigned"
+            String trainerName = customer.getTrainerId() == null
+                    ? I18n.tr("roster.coach.unassigned")
                     : trainerNames.getOrDefault(customer.getTrainerId(),
-                            "Coach #" + customer.getTrainerId());
+                            I18n.tr("roster.coach.fallback", customer.getTrainerId()));
             Set<Integer> weeks = attendanceWeeks.get(customer.getId());
             int activityPct = weeks == null ? 0
                     : Math.min(100, weeks.size() * 100 / (ACTIVITY_WINDOW_DAYS / 7));
@@ -691,7 +693,7 @@ public class CustomerListController implements ScreenController {
             CustomerStatus status = (CustomerStatus) row[COL_RAW_STATUS];
             if (status == CustomerStatus.ACTIVE) {
                 active++;
-                if ("Expiring".equals(row[COL_STATUS])) {
+                if (I18n.tr("roster.status.expiring").equals(row[COL_STATUS])) {
                     expiring++;
                 }
             } else if (status == CustomerStatus.SUSPENDED) {
@@ -702,12 +704,12 @@ public class CustomerListController implements ScreenController {
             }
         }
         cardTotalActive.setValue(String.valueOf(active));
-        cardTotalActive.setDeltaText("of " + roster.size() + " members on roster");
+        cardTotalActive.setDeltaText(I18n.tr("roster.kpi.active.deltaFull", roster.size()));
         cardExpiringSoon.setValue(String.valueOf(expiring));
         cardSuspended.setValue(String.valueOf(suspended));
         cardNewThisMonth.setValue(String.valueOf(newThisMonth));
-        cardNewThisMonth.setDeltaText("Joined "
-                + today.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
+        cardNewThisMonth.setDeltaText(I18n.tr("roster.kpi.new.deltaFull",
+                today.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH)));
     }
 
     /**
@@ -779,16 +781,16 @@ public class CustomerListController implements ScreenController {
         }
         Toggle selected = filterGroup.getSelectedToggle();
         if (selected == chipFilterActive) {
-            return "Active";
+            return I18n.tr("roster.status.active");
         }
         if (selected == chipFilterSuspended) {
-            return "Suspended";
+            return I18n.tr("roster.status.suspended");
         }
         if (selected == chipFilterInactive) {
-            return "Inactive";
+            return I18n.tr("roster.status.inactive");
         }
         if (selected == chipFilterExpiring) {
-            return "Expiring";
+            return I18n.tr("roster.status.expiring");
         }
         return "All";
     }
@@ -807,7 +809,7 @@ public class CustomerListController implements ScreenController {
         searchBar.setQuery("");
         chipFilterAll.setSelected(true);
         applyRosterView();
-        overlay.showSnackbar("Search cleared — showing all " + roster.size() + " athletes.");
+        overlay.showSnackbar(I18n.tr("roster.snackbar.cleared", roster.size()));
     }
 
     // ------------------------------------------------------------------
@@ -824,11 +826,11 @@ public class CustomerListController implements ScreenController {
     /** Per-row actions: peek the athlete in the side sheet, or delete with confirmation. */
     private HBox rowActions(Object[] row) {
         M3IconButton peek = M3IconButton.standard(M3Icon.symbol("person"));
-        peek.setAccessibleText("Quick peek " + row[COL_NAME]);
+        peek.setAccessibleText(I18n.tr("roster.peek.accessible", row[COL_NAME]));
         peek.setOnAction(e -> openSideSheet(row));
 
         M3IconButton delete = M3IconButton.standard(M3Icon.symbol("delete"));
-        delete.setAccessibleText("Delete " + row[COL_NAME]);
+        delete.setAccessibleText(I18n.tr("roster.delete.accessibleName", row[COL_NAME]));
         delete.setOnAction(e -> deleteRow(row));
 
         HBox actions = new HBox(4, peek, delete);
@@ -857,7 +859,7 @@ public class CustomerListController implements ScreenController {
     private VBox identityPass(Object[] row) {
         Label name = new Label((String) row[COL_NAME]);
         name.getStyleClass().add("m3-list-headline");
-        Label meta = new Label(row[COL_ID] + " · " + row[COL_STATUS] + " · joined " + row[COL_JOINED]);
+        Label meta = new Label(I18n.tr("roster.peek.meta", row[COL_ID], row[COL_STATUS], row[COL_JOINED]));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
         return new VBox(6, name, meta);
@@ -866,9 +868,10 @@ public class CustomerListController implements ScreenController {
     /** The peek sheet shows the three headline facts; the full dossier lives in the profile screen. */
     private List<M3ListItem> sheetItems(Object[] row) {
         List<M3ListItem> items = new ArrayList<>();
-        items.add(listItem("person", "Status", row[COL_STATUS] + " · 8-week activity " + row[COL_ACTIVITY] + "%"));
-        items.add(listItem("group", "Assigned coach", String.valueOf(row[COL_TRAINER])));
-        items.add(listItem("calendar", "Member since", String.valueOf(row[COL_JOINED])));
+        items.add(listItem("person", I18n.tr("roster.peek.statusTitle"),
+                I18n.tr("roster.peek.statusDetail", row[COL_STATUS], row[COL_ACTIVITY])));
+        items.add(listItem("group", I18n.tr("roster.peek.coachTitle"), String.valueOf(row[COL_TRAINER])));
+        items.add(listItem("calendar", I18n.tr("roster.peek.sinceTitle"), String.valueOf(row[COL_JOINED])));
         return items;
     }
 
@@ -886,17 +889,16 @@ public class CustomerListController implements ScreenController {
      */
     private void deleteRow(Object[] row) {
         if (row == null) {
-            overlay.showSnackbar("Select an athlete row first.");
+            overlay.showSnackbar(I18n.tr("roster.snackbar.selectRow"));
             return;
         }
         String name = String.valueOf(row[COL_NAME]);
         String memberId = String.valueOf(row[COL_ID]);
         CustomerStatus previousStatus = (CustomerStatus) row[COL_RAW_STATUS];
         int customerId = (Integer) row[COL_CUSTOMER_ID];
-        UiKit.confirmDialog(overlay, "Delete " + name + "?",
-                "The member is marked Inactive (rule 4) — nothing is hard-deleted, and Undo "
-                        + "stays available right after.",
-                "Delete", "Keep Member",
+        UiKit.confirmDialog(overlay, I18n.tr("roster.delete.title", name),
+                I18n.tr("roster.delete.body"),
+                I18n.tr("roster.delete.confirm"), I18n.tr("roster.delete.cancel"),
                 () -> Data.submit(
                         () -> {
                             CustomerDao customerDao = new CustomerDao();
@@ -912,11 +914,12 @@ public class CustomerListController implements ScreenController {
                                 hideSideSheet();
                             }
                             loadRoster();
-                            overlay.showSnackbar(name + " (" + memberId + ") marked Inactive.",
-                                    "Undo", () -> restoreStatus(customerId, name, previousStatus));
+                            overlay.showSnackbar(I18n.tr("roster.snackbar.inactive", name, memberId),
+                                    I18n.tr("roster.snackbar.undo"),
+                                    () -> restoreStatus(customerId, name, previousStatus));
                         },
                         error -> overlay.showSnackbar(
-                                "Could not delete member: " + error.getMessage())));
+                                I18n.tr("roster.snackbar.deleteFailed", error.getMessage()))));
     }
 
     /** Undo for a rule-4 delete: restores the member's previous status through the DAO. */
@@ -933,17 +936,20 @@ public class CustomerListController implements ScreenController {
                 },
                 restored -> {
                     loadRoster();
-                    overlay.showSnackbar(name + " restored to the roster.");
+                    overlay.showSnackbar(I18n.tr("roster.snackbar.restored", name));
                 },
-                error -> overlay.showSnackbar("Could not undo: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("roster.snackbar.undoFailed", error.getMessage())));
     }
 
     private VBox helpContent() {
-        Label intro = new Label("Three ways to find an athlete:");
+        Label intro = new Label(I18n.tr("roster.help.intro"));
         intro.setWrapText(true);
-        M3ListItem search = listItem("search", "Search", "Type a name, phone, email, ID or coach in the bar above.");
-        M3ListItem filter = listItem("check", "Filter chips", "Exactly one chip is active — All, Active, Suspended, Inactive or Expiring.");
-        M3ListItem row = listItem("person", "Rows", "Click a row to peek the athlete; header cells sort; actions peek or delete.");
+        M3ListItem search = listItem("search", I18n.tr("roster.help.search"),
+                I18n.tr("roster.help.searchDetail"));
+        M3ListItem filter = listItem("check", I18n.tr("roster.help.filterChips"),
+                I18n.tr("roster.help.filterDetail"));
+        M3ListItem row = listItem("person", I18n.tr("roster.help.rows"),
+                I18n.tr("roster.help.rowsDetail"));
         VBox box = new VBox(10, intro, search, filter, row);
         box.setPrefWidth(380);
         return box;
@@ -951,8 +957,8 @@ public class CustomerListController implements ScreenController {
 
     /** The floating speed dial mirrors the two real roster answers. */
     private void wireSpeedDial() {
-        speedDial.addAction("Add Member", M3Icon.symbol("add"), this::onAdd);
-        speedDial.addAction("Export CSV", M3Icon.symbol("stats"), this::onExportData);
+        speedDial.addAction(I18n.tr("roster.action.add"), M3Icon.symbol("add"), this::onAdd);
+        speedDial.addAction(I18n.tr("roster.dial.export"), M3Icon.symbol("stats"), this::onExportData);
     }
 
     /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */

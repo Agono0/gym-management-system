@@ -83,6 +83,9 @@ public final class ScreenShooter extends Application {
                 }
             } else if (arg.startsWith("--screens=")) {
                 screenFilter = List.of(arg.substring("--screens=".length()).split(","));
+            } else if (arg.startsWith("--lang=")) {
+                com.gym.ui.I18n.setLocale(java.util.Locale.forLanguageTag(
+                        arg.substring("--lang=".length())));
             } else if (!arg.startsWith("--")) {
                 outDir = Path.of(arg);
             }
@@ -141,6 +144,8 @@ public final class ScreenShooter extends Application {
             Parent root = buildRoot(capture);
             Scene scene = new Scene(root, capture.width(), Math.round(capture.width() * 0.625f));
             M3Stylesheets.applyTo(scene, theme);
+            // Mirror the scene for right-to-left locales (Arabic captures).
+            root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(Math.round(capture.width() * 0.625f));

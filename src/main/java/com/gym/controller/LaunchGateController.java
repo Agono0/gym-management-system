@@ -1,6 +1,7 @@
 package com.gym.controller;
 
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.effect.M3ParticleCanvas;
 import io.m3fx.controls.glass.GlassEffectParams;
@@ -243,10 +244,10 @@ public class LaunchGateController {
         underBrand.setPrefHeight(BRAND_MARK_SIZE / 2 + 44);
         splashText.getChildren().add(underBrand);
 
-        Label title = new Label("GYM-OS");
+        Label title = new Label(I18n.tr("gate.splash.title"));
         title.setStyle("-fx-font-size: 34px; -fx-font-weight: 700;"
                 + " -fx-text-fill: -md-sys-color-on-surface;");
-        Label tagline = new Label("Enterprise Gym Management System");
+        Label tagline = new Label(I18n.tr("gate.splash.tagline"));
         tagline.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
         splashProgress = new M3LinearProgress(0);
@@ -255,7 +256,7 @@ public class LaunchGateController {
         splashProgress.setMaxWidth(280);
         VBox.setMargin(splashProgress, new Insets(26, 0, 0, 0));
 
-        Label version = new Label("Enterprise 2026 Edition · Material 3 Expressive");
+        Label version = new Label(I18n.tr("gate.splash.version"));
         version.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-outline;"
                 + " -fx-opacity: 0.85;");
         VBox.setMargin(version, new Insets(18, 0, 0, 0));
@@ -291,20 +292,20 @@ public class LaunchGateController {
         brandSlot = new StackPane();
         brandSlot.setAlignment(Pos.CENTER);
 
-        Label headline = new Label("Welcome back");
+        Label headline = new Label(I18n.tr("gate.card.headline"));
         headline.setStyle("-fx-font-size: 26px; -fx-font-weight: 700;"
                 + " -fx-text-fill: -md-sys-color-on-surface;");
-        Label supporting = new Label("Sign in to the GYM-OS operations center.");
+        Label supporting = new Label(I18n.tr("gate.card.supporting"));
         supporting.setStyle("-fx-font-size: 13px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-        usernameField = new M3TextField("Username", TextFieldVariant.FILLED);
+        usernameField = new M3TextField(I18n.tr("gate.field.username"), TextFieldVariant.FILLED);
         usernameField.setMaxWidth(Double.MAX_VALUE);
-        usernameField.getInput().setPromptText("admin");
+        usernameField.getInput().setPromptText(I18n.tr("gate.field.usernamePrompt"));
         usernameField.setLeadingIcon(M3Icon.symbol("person"));
         usernameField.getInput().textProperty().addListener((obs, ov, nv) -> clearError());
         usernameField.getInput().setOnAction(e -> attemptSignIn());
 
-        passwordField = new M3TextField("Password", TextFieldVariant.FILLED);
+        passwordField = new M3TextField(I18n.tr("gate.field.password"), TextFieldVariant.FILLED);
         passwordField.setMaxWidth(Double.MAX_VALUE);
         passwordField.setLeadingIcon(M3Icon.symbol("lock"));
         buildPasswordInput();
@@ -315,11 +316,14 @@ public class LaunchGateController {
 
         errorCaption = new Label();
         errorCaption.setWrapText(true);
+        // Bound to the card's content width so the pref height accounts for wrapped lines —
+        // an unbounded pref width makes the card grow one line short and clip the tail.
+        errorCaption.setMaxWidth(CARD_WIDTH - 72);
         errorCaption.setStyle("-fx-font-size: 12px; -fx-text-fill: -md-sys-color-error;");
         errorCaption.setVisible(false);
         errorCaption.setManaged(false);
 
-        signInButton = M3Button.filled("Sign in");
+        signInButton = M3Button.filled(I18n.tr("gate.action.signin"));
         signInButton.setMaxWidth(Double.MAX_VALUE);
         signInButton.setPrefHeight(48);
         signInButton.setOnAction(e -> attemptSignIn());
@@ -330,10 +334,12 @@ public class LaunchGateController {
         signInBeat.setVisible(false);
         signInBeat.setManaged(false);
 
-        Label demoHint = new Label("Seeded accounts — admin / admin123, manager / mgr123,"
-                + " staff / staff123. The inactive oldstaff / old123 account is refused (rule 16).");
+        Label demoHint = new Label(I18n.tr("gate.card.demoHint"));
         demoHint.setWrapText(true);
         demoHint.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        // Same content-width bound as the error caption: the hint always wraps to two lines
+        // inside the 400px card, and the card must include both in its pref height.
+        demoHint.setMaxWidth(CARD_WIDTH - 72);
         demoHint.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-on-surface-variant;"
                 + " -fx-opacity: 0.75;");
 
@@ -379,10 +385,10 @@ public class LaunchGateController {
      */
     private void buildPasswordInput() {
         passwordPlain = passwordField.getInput();
-        passwordPlain.setPromptText("Your password");
+        passwordPlain.setPromptText(I18n.tr("gate.field.passwordPrompt"));
         passwordMasked = new PasswordField();
         passwordMasked.getStyleClass().addAll(passwordPlain.getStyleClass());
-        passwordMasked.setPromptText("Your password");
+        passwordMasked.setPromptText(I18n.tr("gate.field.passwordPrompt"));
         // The masked input replaces the field's own input in the row, so it must participate
         // in the float state — otherwise the resting label overlays the typed mask dots.
         passwordField.trackAlternateInput(passwordMasked);
@@ -449,7 +455,8 @@ public class LaunchGateController {
     /** Show/hide (eye) toggle: swaps the masked and plain inputs and flips its own glyph. */
     private M3IconButton buildPasswordToggle() {
         passwordToggle = M3IconButton.standard(M3Icon.symbol("visibility"));
-        passwordToggle.setAccessibleText(passwordHidden ? "Show password" : "Hide password");
+        passwordToggle.setAccessibleText(I18n.tr(passwordHidden
+                ? "gate.a11y.showPassword" : "gate.a11y.hidePassword"));
         passwordToggle.setOnAction(e -> togglePasswordVisibility());
         return passwordToggle;
     }
@@ -467,7 +474,8 @@ public class LaunchGateController {
         row.getChildren().set(index, visibleNext);
         HBox.setHgrow(visibleNext, Priority.ALWAYS);
         passwordHidden = !passwordHidden;
-        passwordToggle.setAccessibleText(passwordHidden ? "Show password" : "Hide password");
+        passwordToggle.setAccessibleText(I18n.tr(passwordHidden
+                ? "gate.a11y.showPassword" : "gate.a11y.hidePassword"));
         passwordToggle.setGraphic(M3Icon.symbol(passwordHidden ? "visibility" : "visibility_off"));
         visibleNext.requestFocus();
         if (visibleNext instanceof TextField tf) {
@@ -476,7 +484,7 @@ public class LaunchGateController {
     }
 
     private StackPane buildCapsHint() {
-        Label text = new Label("Caps Lock is on");
+        Label text = new Label(I18n.tr("gate.hint.capsLock"));
         text.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-on-secondary-container;");
         StackPane chip = new StackPane(text);
         chip.setStyle("-fx-background-color: -md-sys-color-secondary-container;"
@@ -669,7 +677,7 @@ public class LaunchGateController {
         signingIn = false;
         if (signInButton != null) {
             signInButton.setDisable(false);
-            signInButton.setText("Sign in");
+            signInButton.setText(I18n.tr("gate.action.signin"));
         }
         if (signInBeat != null) {
             signInBeat.setVisible(false);
@@ -720,12 +728,12 @@ public class LaunchGateController {
         clearError();
 
         if (username.isEmpty()) {
-            showValidationError("Enter your username to continue.", usernameField);
+            showValidationError(I18n.tr("gate.error.usernameRequired"), usernameField);
             usernameField.getInput().requestFocus();
             return;
         }
         if (password.isEmpty()) {
-            showValidationError("Enter your password to continue.", passwordField);
+            showValidationError(I18n.tr("gate.error.passwordRequired"), passwordField);
             return;
         }
 
@@ -734,7 +742,7 @@ public class LaunchGateController {
         // the very first run, which takes a moment). The outcome comes from the callbacks.
         signingIn = true;
         signInButton.setDisable(true);
-        signInButton.setText("Signing in…");
+        signInButton.setText(I18n.tr("gate.action.signingIn"));
         signInBeat.setVisible(true);
         signInBeat.setManaged(true);
         signInBeat.setProgress(0);
@@ -763,7 +771,7 @@ public class LaunchGateController {
                     if (generation != gateGeneration || gateOverlay == null) {
                         return;
                     }
-                    signInFailure("Sign-in is unavailable right now — try again.", null);
+                    signInFailure(I18n.tr("gate.error.unavailable"), null);
                 });
     }
 
@@ -771,7 +779,7 @@ public class LaunchGateController {
     private void signInFailure(String message, M3TextField offendingField) {
         signingIn = false;
         signInButton.setDisable(false);
-        signInButton.setText("Sign in");
+        signInButton.setText(I18n.tr("gate.action.signin"));
         signInBeat.setVisible(false);
         signInBeat.setManaged(false);
         signInBeat.setProgress(0);

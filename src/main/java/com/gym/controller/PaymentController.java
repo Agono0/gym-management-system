@@ -15,6 +15,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.TrainerSubscription;
 import com.gym.model.SubscriptionStatus;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.button.ButtonVariant;
@@ -148,6 +149,10 @@ public class PaymentController implements ScreenController {
     private VBox registerPane;
     /** The ledger pane (right of the desktop split; full-width second at compact). */
     private VBox ledgerPane;
+    /** The two financial stat cards, side by side at desktop widths. */
+    private HBox telemetryRow;
+    /** Compact counterpart of the telemetry pair: the SAME cards stacked. Starts EMPTY. */
+    private VBox telemetryStack;
     /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
     private VBox compactWorkspace;
     /** Desktop workspace split: register left (44%), ledger right. */
@@ -228,16 +233,21 @@ public class PaymentController implements ScreenController {
         topRow = new HBox(16);
         topRow.setAlignment(Pos.CENTER_LEFT);
         topRow.setPadding(new Insets(16, 24, 16, 24));
-        txtSearchReceipt = new M3TextField("Search receipt # (e.g. REC-1002)",
+        txtSearchReceipt = new M3TextField(I18n.tr("payment.search.prompt"),
                 TextFieldVariant.FILLED);
-        txtSearchReceipt.setPrefWidth(250);
+        // Width sized for the whole prompt: at 250 the filled variant's inner insets cut
+        // it to "Search receipt # (e.g. REC-…" even at full desktop width.
+        txtSearchReceipt.setPrefWidth(280);
+        // Min floor keeps the whole prompt readable when the wrapped title squeezes the
+        // top row (the field slivered to "Search receipt # (e.g. RE…" at 700px).
+        txtSearchReceipt.setMinWidth(240);
         txtSearchReceipt.setMaxWidth(Double.MAX_VALUE);
-        lookupReceiptBtn = new M3Button("Lookup Receipt", ButtonVariant.TONAL);
+        lookupReceiptBtn = new M3Button(I18n.tr("payment.action.lookup"), ButtonVariant.TONAL);
         lookupReceiptBtn.getStyleClass().add("m3-button-tonal");
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
         topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        topTitle = styledLabel("CASHLESS POS REGISTER & BILLING", "title-large");
+        topTitle = styledLabel(I18n.tr("payment.title"), "title-large");
         topTitle.setWrapText(true);
         topRow.getChildren().addAll(topTitle, topSpacer, txtSearchReceipt, lookupReceiptBtn);
         topStack = new VBox(12);
@@ -258,20 +268,20 @@ public class PaymentController implements ScreenController {
         balanceCard.getStyleClass().add("customer-balance-card");
         balanceCard.setPadding(new Insets(12));
         VBox balanceContent = new VBox(8);
-        balanceContent.getChildren().add(styledLabel("CUSTOMER LOOKUP", "label-small"));
+        balanceContent.getChildren().add(styledLabel(I18n.tr("payment.lookup.header"), "label-small"));
         HBox lookupRow = new HBox(8);
-        txtCustomerLookup = new M3TextField("Enter Customer ID or Phone",
+        txtCustomerLookup = new M3TextField(I18n.tr("payment.lookup.prompt"),
                 TextFieldVariant.FILLED);
         HBox.setHgrow(txtCustomerLookup, Priority.ALWAYS);
-        M3Button balanceBtn = new M3Button("Check Balance", ButtonVariant.OUTLINED);
+        M3Button balanceBtn = new M3Button(I18n.tr("payment.action.checkBalance"), ButtonVariant.OUTLINED);
         balanceBtn.getStyleClass().add("m3-button-outlined");
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
         lookupRow.getChildren().addAll(txtCustomerLookup, balanceBtn);
         balanceRow = new HBox();
         balanceRow.setAlignment(Pos.CENTER_LEFT);
-        lblCustomerName = new Label("Athlete: Not Selected");
+        lblCustomerName = new Label(I18n.tr("payment.customer.notSelected"));
         lblCustomerName.getStyleClass().add("title-medium");
-        lblCustomerBalance = new Label("Unpaid Balance: $0.00");
+        lblCustomerBalance = new Label(I18n.tr("payment.balance.zero"));
         lblCustomerBalance.getStyleClass().add("headline-small");
         balanceSpacer = new Region();
         HBox.setHgrow(balanceSpacer, Priority.ALWAYS);
@@ -281,29 +291,29 @@ public class PaymentController implements ScreenController {
 
         // Single item link selector (Rule 12).
         VBox itemSelector = new VBox(8);
-        itemSelector.getChildren().add(styledLabel("SELECT ITEM TO SETTLE (EXACTLY ONE)", "label-small"));
+        itemSelector.getChildren().add(styledLabel(I18n.tr("payment.item.header"), "label-small"));
         ToggleGroup itemGroup = new ToggleGroup();
-        rbMembership = radio("Membership Agreement Due", itemGroup, true);
-        rbSubscription = radio("Trainer Subscription Due", itemGroup, false);
-        rbSession = radio("Single Ad-hoc Session Fee", itemGroup, false);
+        rbMembership = radio(I18n.tr("payment.item.membership"), itemGroup, true);
+        rbSubscription = radio(I18n.tr("payment.item.subscription"), itemGroup, false);
+        rbSession = radio(I18n.tr("payment.item.session"), itemGroup, false);
         itemSelector.getChildren().addAll(rbMembership, rbSubscription, rbSession);
 
         // Payment method selector.
         VBox methodSelector = new VBox(8);
-        methodSelector.getChildren().add(styledLabel("PAYMENT METHOD", "label-small"));
+        methodSelector.getChildren().add(styledLabel(I18n.tr("payment.method.header"), "label-small"));
         HBox methodRow = new HBox(8);
-        chipMethodCard = new M3Chip("Card / NFC", ChipVariant.ASSIST);
+        chipMethodCard = new M3Chip(I18n.tr("payment.method.card"), ChipVariant.ASSIST);
         chipMethodCard.setSelected(true);
-        chipMethodCash = new M3Chip("Cash", ChipVariant.ASSIST);
+        chipMethodCash = new M3Chip(I18n.tr("payment.method.cash"), ChipVariant.ASSIST);
         chipMethodCash.setSelected(false);
-        chipMethodTransfer = new M3Chip("Wire Transfer", ChipVariant.ASSIST);
+        chipMethodTransfer = new M3Chip(I18n.tr("payment.method.transfer"), ChipVariant.ASSIST);
         chipMethodTransfer.setSelected(false);
         methodRow.getChildren().addAll(chipMethodCard, chipMethodCash, chipMethodTransfer);
         methodSelector.getChildren().add(methodRow);
 
         // Amount field & tender pads.
         VBox amountSection = new VBox(10);
-        amountSection.getChildren().add(styledLabel("CHARGE AMOUNT", "label-small"));
+        amountSection.getChildren().add(styledLabel(I18n.tr("payment.amount.header"), "label-small"));
         txtPaymentAmount = new M3TextField();
         txtPaymentAmount.getStyleClass().add("currency-hero-field");
         HBox tenderPads = new HBox(8);
@@ -316,7 +326,7 @@ public class PaymentController implements ScreenController {
         M3Button tender100 = new M3Button("$100", ButtonVariant.TONAL);
         tender100.getStyleClass().add("m3-button-tonal");
         tender100.setOnAction(e -> onTender100());
-        M3Button tenderExact = new M3Button("Exact Amount", ButtonVariant.OUTLINED);
+        M3Button tenderExact = new M3Button(I18n.tr("payment.tender.exact"), ButtonVariant.OUTLINED);
         tenderExact.getStyleClass().add("m3-button-outlined");
         tenderExact.setOnAction(e -> onTenderExact());
         tenderPads.getChildren().addAll(tender20, tender50, tender100, tenderExact);
@@ -326,7 +336,7 @@ public class PaymentController implements ScreenController {
         VBox.setVgrow(registerSpacer, Priority.ALWAYS);
 
         // Primary record split button.
-        actionSplitButton = new M3SplitButton("RECORD PAYMENT (ENTER)", ButtonVariant.FILLED, null);
+        actionSplitButton = new M3SplitButton(I18n.tr("payment.action.record"), ButtonVariant.FILLED, null);
         actionSplitButton.getStyleClass().add("m3-split-button-filled");
         actionSplitButton.setMaxWidth(Double.MAX_VALUE);
         actionSplitButton.setOnAction(e -> onRecord());
@@ -338,10 +348,13 @@ public class PaymentController implements ScreenController {
         ledgerPane = new VBox(16);
         ledgerPane.setPadding(new Insets(16, 16, 64, 16));
 
-        // Telemetry row.
-        HBox telemetryRow = new HBox(16);
-        statRevenueCard = new M3StatCard("Today's Revenue", "-", "Voided excluded");
-        statUnpaidCard = new M3StatCard("Accounts Receivable", "-", "Rule-6 outstanding, all members");
+        // Telemetry row. Desktop widths keep the stretching pair; compact widths stack the
+        // SAME cards full-width (each ~250px card slivered "Today's Reve…" beside its
+        // badge) — swapped with the rest of the responsive layout below.
+        telemetryRow = new HBox(16);
+        telemetryStack = new VBox(16);
+        statRevenueCard = new M3StatCard(I18n.tr("payment.kpi.revenue.title"), "-", I18n.tr("payment.kpi.revenue.delta"));
+        statUnpaidCard = new M3StatCard(I18n.tr("payment.kpi.receivable.title"), "-", I18n.tr("payment.kpi.receivable.delta"));
         HBox.setHgrow(statRevenueCard, Priority.ALWAYS);
         HBox.setHgrow(statUnpaidCard, Priority.ALWAYS);
         telemetryRow.getChildren().addAll(statRevenueCard, statUnpaidCard);
@@ -353,10 +366,10 @@ public class PaymentController implements ScreenController {
         // Action toolbar.
         HBox ledgerToolbar = new HBox(12);
         ledgerToolbar.setAlignment(Pos.CENTER_RIGHT);
-        btnShowReceipt = new M3Button("View / Print Receipt", ButtonVariant.TONAL);
+        btnShowReceipt = new M3Button(I18n.tr("payment.action.receipt"), ButtonVariant.TONAL);
         btnShowReceipt.getStyleClass().add("m3-button-tonal");
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
-        btnVoidPayment = new M3Button("Void Payment", ButtonVariant.TEXT);
+        btnVoidPayment = new M3Button(I18n.tr("payment.action.voidPayment"), ButtonVariant.TEXT);
         btnVoidPayment.getStyleClass().add("m3-button-text-danger");
         btnVoidPayment.setOnAction(e -> onVoidClick());
         ledgerToolbar.getChildren().addAll(btnShowReceipt, btnVoidPayment);
@@ -379,19 +392,19 @@ public class PaymentController implements ScreenController {
         VBox receiptContent = new VBox(12);
         receiptContent.getStyleClass().add("receipt-paper-surface");
         receiptContent.setPadding(new Insets(20, 24, 20, 24));
-        lblReceiptDetails = new Label("Receipt Details...");
+        lblReceiptDetails = new Label(I18n.tr("payment.receipt.placeholder"));
         lblReceiptDetails.getStyleClass().add("body-medium");
         HBox receiptActions = new HBox(12);
         receiptActions.setAlignment(Pos.CENTER_RIGHT);
-        M3Button previewBtn = new M3Button("Receipt Preview", ButtonVariant.FILLED);
+        M3Button previewBtn = new M3Button(I18n.tr("payment.action.preview"), ButtonVariant.FILLED);
         previewBtn.getStyleClass().add("m3-button-filled");
         previewBtn.setOnAction(e -> onShowReceiptClick());
-        M3Button closeBtn = new M3Button("Close", ButtonVariant.OUTLINED);
+        M3Button closeBtn = new M3Button(I18n.tr("payment.dialog.close"), ButtonVariant.OUTLINED);
         closeBtn.getStyleClass().add("m3-button-outlined");
         closeBtn.setOnAction(e -> onCloseReceiptClick());
         receiptActions.getChildren().addAll(previewBtn, closeBtn);
         receiptContent.getChildren().addAll(
-                styledLabel("DIGITAL FISCAL RECEIPT", "title-large"),
+                styledLabel(I18n.tr("payment.receipt.header"), "title-large"),
                 lblReceiptDetails,
                 receiptActions);
         receiptBottomSheet.setContent(receiptContent);
@@ -433,7 +446,10 @@ public class PaymentController implements ScreenController {
      * 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
      */
     private void applyBillingLayout() {
-        boolean compact = billingWidthClass == WindowSizeClass.COMPACT;
+        // Compact treatment covers COMPACT and MEDIUM: the 44/56 split gives the register
+        // ~250px at 700dp — the athlete/balance pair abutted and slivered each other
+        // ("Athlete: Not Sele…Unpaid Balance: $…"), so both widths stack.
+        boolean compact = billingWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             topControlsRow.getChildren().setAll(txtSearchReceipt, lookupReceiptBtn);
             HBox.setHgrow(txtSearchReceipt, Priority.ALWAYS);
@@ -441,6 +457,8 @@ public class PaymentController implements ScreenController {
             topBarBox.getChildren().set(0, topStack);
             balanceStack.getChildren().setAll(lblCustomerName, lblCustomerBalance);
             balanceRow.getChildren().setAll(balanceStack);
+            telemetryStack.getChildren().setAll(statRevenueCard, statUnpaidCard);
+            ledgerPane.getChildren().set(0, telemetryStack);
             compactWorkspace.getChildren().setAll(registerPane, ledgerPane);
             contentHost.getChildren().set(0, compactWorkspace);
             return;
@@ -450,6 +468,7 @@ public class PaymentController implements ScreenController {
         HBox.setHgrow(txtSearchReceipt, Priority.NEVER);
         topBarBox.getChildren().set(0, topRow);
         balanceRow.getChildren().setAll(lblCustomerName, balanceSpacer, lblCustomerBalance);
+        ledgerPane.getChildren().set(0, telemetryRow);
         if (workspaceSplit.getItems().isEmpty()) {
             workspaceSplit.getItems().setAll(registerPane, ledgerPane);
             workspaceSplit.setDividerPositions(0.44);
@@ -537,11 +556,11 @@ public class PaymentController implements ScreenController {
     /** Wires the ledger columns once; the fifth (off-width) column carries the payment id. */
     private void wireLedgerColumns() {
         paymentDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>("Date", r -> rowField(r, 0), 100),
-                new M3DataTable.Column<>("Member", r -> rowField(r, 1), 190),
-                new M3DataTable.Column<>("Method", r -> rowField(r, 2), 100),
-                new M3DataTable.Column<>("Amount", r -> rowField(r, 3), 90),
-                new M3DataTable.Column<>("Status", r -> rowField(r, 4), 90)));
+                new M3DataTable.Column<>(I18n.tr("payment.column.date"), r -> rowField(r, 0), 88),
+                new M3DataTable.Column<>(I18n.tr("payment.column.member"), r -> rowField(r, 1), 150),
+                new M3DataTable.Column<>(I18n.tr("payment.column.method"), r -> rowField(r, 2), 90),
+                new M3DataTable.Column<>(I18n.tr("payment.column.amount"), r -> rowField(r, 3), 80),
+                new M3DataTable.Column<>(I18n.tr("payment.column.status"), r -> rowField(r, 4), 72)));
     }
 
     /** One pipe-separated ledger field (the hidden 5th field carries the payment id). */
@@ -564,8 +583,10 @@ public class PaymentController implements ScreenController {
             },
             snapshot -> {
                 // Restore whichever workspace layout the width class currently selects (the
-                // compact stack replaces the desktop split after a class swap).
-                contentHost.getChildren().set(0, billingWidthClass == WindowSizeClass.COMPACT
+                // compact stack replaces the desktop split below the EXPANDED breakpoint —
+                // the same rule applyBillingLayout swaps on, so a refresh at 600-840dp
+                // cannot resurrect the squeezed desktop split).
+                contentHost.getChildren().set(0, billingWidthClass != WindowSizeClass.EXPANDED
                         ? compactWorkspace : workspaceView);
                 applySnapshot(snapshot);
             },
@@ -600,13 +621,14 @@ public class PaymentController implements ScreenController {
         double revenueToday = 0;
         for (int i = payments.size() - 1; i >= 0; i--) {
             Payment payment = payments.get(i);
-            String statusLabel = payment.isVoided() ? "Voided" : "Paid";
+            String statusLabel = payment.isVoided()
+                    ? I18n.tr("payment.status.voided") : I18n.tr("payment.status.paid");
             if (!payment.isVoided() && today.toString().equals(payment.getDate())) {
                 revenueToday += payment.getAmount().doubleValue();
             }
             String row = orEmpty(payment.getDate()) + "|"
-                    + customerNames.getOrDefault(payment.getCustomerId(), "Customer #"
-                            + payment.getCustomerId()) + "|"
+                    + customerNames.getOrDefault(payment.getCustomerId(),
+                            I18n.tr("payment.customer.fallback", payment.getCustomerId())) + "|"
                     + (payment.getMethod() == null ? "-" : payment.getMethod().name()) + "|"
                     + String.format(Locale.ROOT, "%.2f",
                             payment.getAmount() == null ? 0 : payment.getAmount().doubleValue())
@@ -771,8 +793,8 @@ public class PaymentController implements ScreenController {
         String query = txtCustomerLookup.getText() == null ? "" : txtCustomerLookup.getText().trim();
         if (query.isEmpty()) {
             txtCustomerLookup.setError(true);
-            txtCustomerLookup.setSupportingText("Enter the customer id (M-0006), phone or name.");
-            feedback.showSnackbar("Enter a customer to look up first.");
+            txtCustomerLookup.setSupportingText(I18n.tr("payment.lookup.helperEmpty"));
+            feedback.showSnackbar(I18n.tr("payment.snackbar.enterCustomer"));
             return;
         }
         txtCustomerLookup.setError(false);
@@ -827,25 +849,23 @@ public class PaymentController implements ScreenController {
                     if (hit == null) {
                         resolvedCustomer = null;
                         unpaidByType.clear();
-                        lblCustomerName.setText("Athlete: Not found for \"" + query + "\"");
-                        lblCustomerBalance.setText("Unpaid Balance: $0.00");
-                        feedback.showSnackbar("No customer matches \"" + query + "\".");
+                        lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
+                        lblCustomerBalance.setText(I18n.tr("payment.balance.zero"));
+                        feedback.showSnackbar(I18n.tr("payment.snackbar.noCustomer", query));
                         return;
                     }
                     resolvedCustomer = hit;
                     unpaidByType.clear();
                     unpaidByType.putAll(unpaid);
-                    lblCustomerName.setText("Athlete: " + hit.getFullName() + " (M-"
-                            + String.format("%04d", hit.getId()) + ")");
-                    lblCustomerBalance.setText("Unpaid Balance: $"
-                            + String.format(Locale.ROOT, "%.2f", outstanding)
-                            + " (rule 6)");
-                    feedback.showSnackbar(hit.getFullName() + " has $"
-                            + String.format(Locale.ROOT, "%.2f", outstanding)
-                            + " outstanding across unpaid items.");
+                    lblCustomerName.setText(I18n.tr("payment.customer.found", hit.getFullName(),
+                            String.format("%04d", hit.getId())));
+                    lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
+                            String.format(Locale.ROOT, "%.2f", outstanding)));
+                    feedback.showSnackbar(I18n.tr("payment.snackbar.balance", hit.getFullName(),
+                            String.format(Locale.ROOT, "%.2f", outstanding)));
                 },
-                error -> feedback.showSnackbar("Could not look up the customer: "
-                        + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.lookupFailed",
+                        error.getMessage())));
     }
 
     /**
@@ -856,15 +876,14 @@ public class PaymentController implements ScreenController {
      */
     public void onRecord() {
         if (resolvedCustomer == null) {
-            feedback.showSnackbar("Run a customer lookup first — a payment must link to a"
-                    + " customer and exactly one item (rule 12).");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.needLookup"));
             return;
         }
         double amount = parseAmount(txtPaymentAmount.getText());
         if (amount <= 0) {
             txtPaymentAmount.setError(true);
-            txtPaymentAmount.setSupportingText("Enter a positive amount in USD (for example 45.00).");
-            feedback.showSnackbar("Fix the highlighted amount, then record again.");
+            txtPaymentAmount.setSupportingText(I18n.tr("payment.amount.helperError"));
+            feedback.showSnackbar(I18n.tr("payment.snackbar.fixAmount"));
             return;
         }
         txtPaymentAmount.setError(false);
@@ -873,8 +892,8 @@ public class PaymentController implements ScreenController {
         String type = selectedChargeItem();
         List<UnpaidItem> candidates = unpaidByType.getOrDefault(type, List.of());
         if (candidates.isEmpty()) {
-            feedback.showSnackbar("No unpaid " + type + " items on file for "
-                    + resolvedCustomer.getFullName() + " — nothing to settle (rule 6).");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.noUnpaid", chargeTypeLabel(type),
+                    resolvedCustomer.getFullName()));
             return;
         }
         UnpaidItem item = candidates.get(0); // oldest unpaid item of the selected type
@@ -897,18 +916,17 @@ public class PaymentController implements ScreenController {
                     return new PaymentDao().insert(payment);
                 },
                 recorded -> {
-                    feedback.showSnackbar("Recorded " + type + " payment — $"
-                            + String.format(Locale.ROOT, "%.2f", amount) + " via " + method
-                            + " for " + resolvedCustomer.getFullName() + " (receipt "
-                            + recorded.getReceiptNo() + ").");
+                    feedback.showSnackbar(I18n.tr("payment.snackbar.recorded",
+                            chargeTypeLabel(type), String.format(Locale.ROOT, "%.2f", amount),
+                            method, resolvedCustomer.getFullName(), recorded.getReceiptNo()));
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
                     unpaidByType.clear();
-                    lblCustomerName.setText("Athlete: Not Selected");
-                    lblCustomerBalance.setText("Unpaid Balance: $0.00");
+                    lblCustomerName.setText(I18n.tr("payment.customer.notSelected"));
+                    lblCustomerBalance.setText(I18n.tr("payment.balance.zero"));
                     loadPayments();
                 },
-                error -> feedback.showSnackbar("Could not record payment: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.recordFailed", error.getMessage())));
     }
 
     /** Issues the next unique receipt number from the existing rows (REC-####). */
@@ -931,26 +949,23 @@ public class PaymentController implements ScreenController {
     public void onVoidClick() {
         String row = voidTargetRow();
         if (row == null) {
-            feedback.showSnackbar("Nothing to void — every ledger row is already voided.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.nothingToVoid"));
             return;
         }
         int paymentId = rowPaymentIds.getOrDefault(row, -1);
         if (paymentId < 0) {
-            feedback.showSnackbar("Select a ledger row first.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRow"));
             return;
         }
         String[] parts = row.split("\\|", -1);
         TextField reasonField = new TextField();
-        reasonField.setPromptText("Required (rule 19) — recorded on the payment");
-        M3Button cancel = M3Button.text("Keep Payment");
-        M3Button voidButton = M3Button.text("Void Payment");
-        M3Dialog dialog = M3Dialog.basic("Void this payment?",
+        reasonField.setPromptText(I18n.tr("payment.void.prompt"));
+        M3Button cancel = M3Button.text(I18n.tr("payment.void.cancel"));
+        M3Button voidButton = M3Button.text(I18n.tr("payment.action.voidPayment"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.void.title"),
                 new VBox(10,
-                        new Label("Payment " + parts[1] + " (" + parts[2] + ", $"
-                                + String.format(Locale.ROOT, "%.2f",
-                                        parseAmount(parts[3]))
-                                + ") is reversed with a recorded reason — the row stays in the"
-                                + " ledger (rule 19, no hard delete)."),
+                        new Label(I18n.tr("payment.void.body", parts[1], parts[2],
+                                String.format(Locale.ROOT, "%.2f", parseAmount(parts[3])))),
                         reasonField),
                 cancel, voidButton);
         dialog.setDefaultAction(voidButton::activate);
@@ -967,11 +982,11 @@ public class PaymentController implements ScreenController {
                         Payment current = new PaymentDao().findById(paymentId);
                         if (current == null) {
                             throw new com.gym.exception.ValidationException(
-                                    "Payment no longer exists in the database");
+                                    I18n.tr("payment.error.gone"));
                         }
                         if (current.isVoided()) {
                             throw new com.gym.exception.ValidationException(
-                                    "Rule 19: Payment #" + paymentId + " is already voided");
+                                    I18n.tr("payment.error.alreadyVoided", paymentId));
                         }
                         current.setPreviousAmount(current.getAmount());
                         current.setVoided(true);
@@ -981,15 +996,14 @@ public class PaymentController implements ScreenController {
                         return current;
                     },
                     voided -> {
-                        feedback.showSnackbar("Payment " + voided.getReceiptNo() + " voided — $"
-                                + String.format(Locale.ROOT, "%.2f",
+                        feedback.showSnackbar(I18n.tr("payment.snackbar.voided",
+                                voided.getReceiptNo(), String.format(Locale.ROOT, "%.2f",
                                         voided.getPreviousAmount() == null
-                                                ? 0 : voided.getPreviousAmount().doubleValue())
-                                + " reversed; the linked item is unpaid again (rule 6).");
+                                                ? 0 : voided.getPreviousAmount().doubleValue())));
                         offerReplacementPayment(voided);
                         loadPayments();
                     },
-                    error -> feedback.showSnackbar("Could not void payment: " + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("payment.snackbar.voidFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -1003,13 +1017,11 @@ public class PaymentController implements ScreenController {
                 || voided.getPreviousAmount().doubleValue() <= 0) {
             return;
         }
-        M3Button later = M3Button.text("Not Now");
-        M3Button replace = M3Button.text("Record Replacement");
-        M3Dialog dialog = M3Dialog.basic("Record a replacement payment?",
-                new Label("The linked item is unpaid again. Record a replacement of $"
-                        + String.format(Locale.ROOT, "%.2f",
-                                voided.getPreviousAmount().doubleValue())
-                        + " for the same item so the receipts reconcile (rule 19)?"),
+        M3Button later = M3Button.text(I18n.tr("payment.dialog.notNow"));
+        M3Button replace = M3Button.text(I18n.tr("payment.dialog.replace"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.dialog.replaceTitle"),
+                new Label(I18n.tr("payment.dialog.replaceBody", String.format(Locale.ROOT,
+                        "%.2f", voided.getPreviousAmount().doubleValue()))),
                 later, replace);
         dialog.setDefaultAction(replace::activate);
         later.setOnAction(e -> dialog.hide());
@@ -1026,12 +1038,12 @@ public class PaymentController implements ScreenController {
                         return new PaymentDao().insert(replacement);
                     },
                     replacement -> {
-                        feedback.showSnackbar("Replacement payment recorded — receipt "
-                                + replacement.getReceiptNo() + ".");
+                        feedback.showSnackbar(I18n.tr("payment.snackbar.replaced",
+                                replacement.getReceiptNo()));
                         loadPayments();
                     },
-                    error -> feedback.showSnackbar("Could not record the replacement: "
-                            + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("payment.snackbar.replaceFailed",
+                            error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -1043,7 +1055,7 @@ public class PaymentController implements ScreenController {
     public void onReceiptLookupClick() {
         String query = txtSearchReceipt.getText() == null ? "" : txtSearchReceipt.getText().trim();
         if (query.isEmpty()) {
-            feedback.showSnackbar("Enter a receipt number first, for example REC-1002.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.enterReceipt"));
             return;
         }
         Data.submit(
@@ -1053,36 +1065,36 @@ public class PaymentController implements ScreenController {
                 },
                 payment -> {
                     if (payment == null) {
-                        feedback.showSnackbar("No receipt matches \"" + query + "\".");
+                        feedback.showSnackbar(I18n.tr("payment.snackbar.noReceipt", query));
                         return;
                     }
                     showReceipt(payment);
-                    feedback.showSnackbar("Receipt " + payment.getReceiptNo() + " opened.");
+                    feedback.showSnackbar(I18n.tr("payment.snackbar.receiptOpened", payment.getReceiptNo()));
                 },
-                error -> feedback.showSnackbar("Could not look up the receipt: "
-                        + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.receiptFailed",
+                        error.getMessage())));
     }
 
     public void onShowReceiptClick() {
         if (selectedPaymentRow == null) {
-            feedback.showSnackbar("Select a ledger row, or look up a receipt number first.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRowOrReceipt"));
             return;
         }
         Integer paymentId = rowPaymentIds.get(selectedPaymentRow);
         if (paymentId == null) {
-            feedback.showSnackbar("Select a ledger row first.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRow"));
             return;
         }
         Data.submit(
                 () -> new PaymentDao().findById(paymentId),
                 payment -> {
                     if (payment == null) {
-                        notice("The selected payment no longer exists.");
+                        notice(I18n.tr("payment.snackbar.paymentGone"));
                         return;
                     }
                     showReceipt(payment);
                 },
-                error -> notice("Could not load the receipt: " + error.getMessage()));
+                error -> notice(I18n.tr("payment.snackbar.receiptLoadFailed", error.getMessage())));
     }
 
     /** Renders the real, itemized payment row into the receipt sheet. */
@@ -1110,8 +1122,7 @@ public class PaymentController implements ScreenController {
     /** Loads the exact outstanding amount of the currently selected charge item type. */
     public void onTenderExact() {
         if (resolvedCustomer == null) {
-            feedback.showSnackbar("Run a customer lookup first — the exact amount comes from"
-                    + " their rule-6 balance.");
+            feedback.showSnackbar(I18n.tr("payment.snackbar.needLookupExact"));
             return;
         }
         String type = selectedChargeItem();
@@ -1119,20 +1130,20 @@ public class PaymentController implements ScreenController {
         double exact = candidates.isEmpty() ? 0 : candidates.get(0).outstanding();
         txtPaymentAmount.setText(String.format(Locale.ROOT, "%.2f", exact));
         txtPaymentAmount.setError(false);
-        feedback.showSnackbar("Exact outstanding loaded for the " + type + " item.");
+        feedback.showSnackbar(I18n.tr("payment.snackbar.exactLoaded", chargeTypeLabel(type)));
     }
 
     /** Voids the payment row of the given member id (ledger lookup), if present. */
     public void onVoid(int paymentId) {
         for (String row : paymentDataTable.getItems()) {
             Integer id = rowPaymentIds.get(row);
-            if (id != null && id == paymentId && !"Voided".equals(rowField(row, 4))) {
+            if (id != null && id == paymentId && !I18n.tr("payment.status.voided").equals(rowField(row, 4))) {
                 selectedPaymentRow = row;
                 onVoidClick();
                 return;
             }
         }
-        feedback.showSnackbar("No voidable payment for member #" + paymentId + ".");
+        feedback.showSnackbar(I18n.tr("payment.snackbar.noVoidable", paymentId));
     }
 
     /**
@@ -1140,23 +1151,32 @@ public class PaymentController implements ScreenController {
      * receipt number, date, member, method, linked item, amount, status and void fields).
      */
     private String receiptText(Payment payment) {
-        return "Receipt " + orEmpty(payment.getReceiptNo()) + "\n"
-                + "Date: " + orEmpty(payment.getDate()) + "\n"
-                + "Customer: #" + payment.getCustomerId() + "\n"
-                + "Method: " + (payment.getMethod() == null ? "-" : payment.getMethod().name())
-                + "\nAmount: $" + String.format(Locale.ROOT, "%.2f",
-                        payment.getAmount() == null ? 0 : payment.getAmount().doubleValue()) + "\n"
-                + "Status: " + (payment.isVoided() ? "VOIDED" : "PAID") + "\n"
-                + (payment.getVoidReason() == null ? "" : "Void reason: "
-                        + payment.getVoidReason() + "\n")
-                + (payment.getVoidedDate() == null ? "" : "Voided on: "
-                        + payment.getVoidedDate() + "\n")
-                + "Linked to: "
-                + (payment.getMembershipId() != null ? "membership #" + payment.getMembershipId()
-                : payment.getSubscriptionId() != null ? "subscription #"
-                        + payment.getSubscriptionId()
-                : payment.getSessionId() != null ? "session #" + payment.getSessionId()
-                : "nothing (rule 12 violation)");
+        String method = payment.getMethod() == null ? "-" : payment.getMethod().name();
+        String status = payment.isVoided()
+                ? I18n.tr("payment.receipt.statusVoided") : I18n.tr("payment.receipt.statusPaid");
+        String linked = payment.getMembershipId() != null
+                ? I18n.tr("payment.link.membership", payment.getMembershipId())
+                : payment.getSubscriptionId() != null
+                        ? I18n.tr("payment.link.subscription", payment.getSubscriptionId())
+                        : payment.getSessionId() != null
+                                ? I18n.tr("payment.link.session", payment.getSessionId())
+                                : I18n.tr("payment.link.nothing");
+        StringBuilder receipt = new StringBuilder()
+                .append(I18n.tr("payment.receipt.line1", orEmpty(payment.getReceiptNo()))).append('\n')
+                .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
+                .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
+                .append(I18n.tr("payment.receipt.method", method)).append('\n')
+                .append(I18n.tr("payment.receipt.amount", String.format(Locale.ROOT, "%.2f",
+                        payment.getAmount() == null ? 0 : payment.getAmount().doubleValue())))
+                .append('\n')
+                .append(I18n.tr("payment.receipt.status", status)).append('\n');
+        if (payment.getVoidReason() != null) {
+            receipt.append(I18n.tr("payment.receipt.voidReason", payment.getVoidReason())).append('\n');
+        }
+        if (payment.getVoidedDate() != null) {
+            receipt.append(I18n.tr("payment.receipt.voidedOn", payment.getVoidedDate())).append('\n');
+        }
+        return receipt.append(I18n.tr("payment.receipt.linked", linked)).toString();
     }
 
     /** A headless-safe snackbar answer (the feedback layer attaches once a scene exists). */
@@ -1167,11 +1187,11 @@ public class PaymentController implements ScreenController {
     /** The Void target: the activated ledger row, else the most recent voidable row. */
     private String voidTargetRow() {
         if (selectedPaymentRow != null && paymentDataTable.getItems().contains(selectedPaymentRow)
-                && !"Voided".equals(rowField(selectedPaymentRow, 4))) {
+                && !I18n.tr("payment.status.voided").equals(rowField(selectedPaymentRow, 4))) {
             return selectedPaymentRow;
         }
         return paymentDataTable.getItems().stream()
-                .filter(r -> !"Voided".equals(rowField(r, 4)))
+                .filter(r -> !I18n.tr("payment.status.voided").equals(rowField(r, 4)))
                 .findFirst().orElse(null);
     }
 
@@ -1202,6 +1222,15 @@ public class PaymentController implements ScreenController {
             return "session";
         }
         return "membership";
+    }
+
+    /** User-facing label of a rule-12 charge item type (snackbar copy). */
+    private static String chargeTypeLabel(String type) {
+        return switch (type) {
+            case "subscription" -> I18n.tr("payment.type.subscription");
+            case "session" -> I18n.tr("payment.type.session");
+            default -> I18n.tr("payment.type.membership");
+        };
     }
 
     /** Tolerant amount parsing ("45.00" -> 45.0; anything else -> -1). */

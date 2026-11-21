@@ -5,6 +5,10 @@
 >   runtime** (screens migrated to pure Java controllers implementing
 >   [`ScreenController`](../java/com/gym/controller/ScreenController.java) in commit `fb3486d`;
 >   `javafx.fxml` was removed from `build.gradle`).
+> - **`i18n/`:** the bundle family [`I18n`](../java/com/gym/ui/I18n.java) reads —
+>   `messages.properties` (English base) + `messages_ar.properties` (Arabic, RTL) — plus
+>   `fragments/`, where each string-extraction lane records its `key = English text` pairs before
+>   they are merged into the base bundle.
 > - **`db/`:** Contains `.gitkeep` and `README.md` only; the 13 SQLite `CREATE TABLE IF NOT EXISTS`
 >   definitions live inside [`DatabaseConnection.initializeDatabase()`](../java/com/gym/util/DatabaseConnection.java).
 > - **`images/glass/`:** Active textures (`chrome1.png`, `fluid_bg.jpg`, etc.) used by m3fx glass chrome.

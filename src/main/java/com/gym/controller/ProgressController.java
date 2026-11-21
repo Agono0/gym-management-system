@@ -7,6 +7,7 @@ import com.gym.dao.AttendanceDao;
 import com.gym.dao.CustomerDao;
 import com.gym.dao.ProgressRecordDao;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.ButtonVariant;
@@ -33,7 +34,9 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.slider.M3Slider;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
+import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.core.theme.ColorRole;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -42,6 +45,8 @@ import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -84,6 +89,21 @@ public class ProgressController implements ScreenController {
     private StackPane rootPane;
     private BorderPane mainLayout;
     private M3TopAppBar topAppBar;
+    private VBox headerHost;
+    private HBox appBarRow;
+    private HBox appActions;
+    /** Current width class of this screen; drives the header and workspace reflow. */
+    private WindowSizeClass headerWidthClass = WindowSizeClass.EXPANDED;
+    // ---- workspace reflow nodes (same width-class drive as the header) ----
+    private VBox workspace;
+    private HBox telemetryRibbon;
+    private GridPane telemetryGrid;
+    private M3Card splineCard;
+    private VBox densityColumn;
+    private M3Card vbtCard;
+    private M3Card tapeCard;
+    private HBox midRow;
+    private HBox lowerRow;
     private M3IconButton btnBack;
     private M3SegmentedButton segTimeHorizon;
     private M3Button btnLogEntry;
@@ -162,7 +182,62 @@ public class ProgressController implements ScreenController {
         // Dragging the slider drafts the weight reading in the open sheet.
         sliderWeight.valueProperty().addListener((obs, oldV, newV) ->
                 txtWeight.setText(String.format(Locale.ROOT, "%.1f", newV.doubleValue())));
+        // Width-class listener (library breakpoints, same pattern as the shell's
+        // applyResponsiveChrome and the dashboard hero reflow). Deferred with
+        // Platform.runLater so the children lists are never mutated mid-layout.
+        rootPane.widthProperty().addListener((obs, oldWidth, width) -> {
+            double w = width.doubleValue();
+            if (w <= 0) {
+                return;
+            }
+            WindowSizeClass next = WindowSizeClass.forWidth(w);
+            if (next == headerWidthClass) {
+                return;
+            }
+            headerWidthClass = next;
+            Platform.runLater(this::applyHeaderLayout);
+        });
         loadProgress();
+    }
+
+    /**
+     * Reflows the header and workspace for the width class. Expanded: actions ride the bar row,
+     * the stat ribbon runs 4-across and the chart cards keep their two side-by-side rows. Below
+     * expanded: the actions sit under the bar, the stat cards drop into a 2x2 grid (their delta
+     * badges pin each min width near 200px) and the 380px-min density/tape cards drop out of
+     * their chart rows onto full-width rows of their own, so nothing clips at the window edge.
+     */
+    private void applyHeaderLayout() {
+        boolean stacked = headerWidthClass != WindowSizeClass.EXPANDED;
+        if (stacked) {
+            GridPane.setConstraints(statCurrentWeight, 0, 0);
+            GridPane.setConstraints(statBodyFat, 1, 0);
+            GridPane.setConstraints(statLeanMass, 0, 1);
+            GridPane.setConstraints(statVbtMax, 1, 1);
+            telemetryGrid.getChildren().setAll(statCurrentWeight, statBodyFat,
+                    statLeanMass, statVbtMax);
+        } else {
+            telemetryRibbon.getChildren().setAll(statCurrentWeight, statBodyFat,
+                    statLeanMass, statVbtMax);
+        }
+        if (stacked) {
+            appBarRow.getChildren().remove(appActions);
+            if (!headerHost.getChildren().contains(appActions)) {
+                headerHost.getChildren().add(appActions);
+            }
+            appActions.setPadding(new Insets(0, 16, 8, 16));
+            appActions.setAlignment(Pos.CENTER_LEFT);
+            workspace.getChildren().setAll(telemetryGrid, splineCard, densityColumn,
+                    vbtCard, tapeCard);
+        } else {
+            headerHost.getChildren().remove(appActions);
+            if (!appBarRow.getChildren().contains(appActions)) {
+                appBarRow.getChildren().add(appActions);
+            }
+            appActions.setPadding(new Insets(0, 16, 0, 0));
+            appActions.setAlignment(Pos.CENTER_RIGHT);
+            workspace.getChildren().setAll(telemetryRibbon, midRow, lowerRow);
+        }
     }
 
     /** Builds the whole node tree and mounts the overlay (the constructor's first step). */
@@ -170,52 +245,78 @@ public class ProgressController implements ScreenController {
         mainLayout = new BorderPane();
 
         // Top app bar.
-        topAppBar = new M3TopAppBar("BIOMECHANICAL PROGRESS & ANALYTICS",
+        topAppBar = new M3TopAppBar(I18n.tr("progress.header.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
         HBox.setHgrow(topAppBar, Priority.ALWAYS);
         btnBack = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
         btnBack.setOnAction(e -> onNavigateBack());
-        btnBack.setAccessibleText("Back to member roster");
+        btnBack.setAccessibleText(I18n.tr("progress.a11y.back"));
         topAppBar.setNavigationIcon(btnBack);
 
-        HBox appActions = new HBox(12);
+        appActions = new HBox(12);
         appActions.setAlignment(Pos.CENTER_RIGHT);
         appActions.setPadding(new Insets(0, 16, 0, 0));
-        segTimeHorizon = new M3SegmentedButton(List.of("1M", "3M", "6M", "1Y", "ALL"));
+        segTimeHorizon = new M3SegmentedButton(List.of(
+                I18n.tr("progress.horizon.month1"), I18n.tr("progress.horizon.month3"),
+                I18n.tr("progress.horizon.month6"), I18n.tr("progress.horizon.year1"),
+                I18n.tr("progress.horizon.all")));
         segTimeHorizon.setSelectedIndex(4);
         btnCustomerPicker = customerPickerButton();
-        btnLogEntry = new M3Button("Log Entry", ButtonVariant.FILLED);
+        btnLogEntry = new M3Button(I18n.tr("progress.action.logEntry"), ButtonVariant.FILLED);
         btnLogEntry.setGraphic(M3Icon.symbol("stats"));
         btnLogEntry.setOnAction(e -> onOpenLogDialog());
         appActions.getChildren().addAll(btnCustomerPicker, segTimeHorizon, btnLogEntry);
 
-        HBox appBarRow = new HBox();
+        appBarRow = new HBox();
         appBarRow.setAlignment(Pos.CENTER_LEFT);
         appBarRow.getStyleClass().add("app-bar-container");
         appBarRow.getChildren().addAll(topAppBar, appActions);
-        mainLayout.setTop(appBarRow);
+        // The action cluster reflows below the bar at compact/medium widths so the centered
+        // title keeps its name instead of collapsing to a bare ellipsis (progress 600px shots).
+        headerHost = new VBox();
+        headerHost.getChildren().add(appBarRow);
+        mainLayout.setTop(headerHost);
 
         // Center scrollable analytics workspace, wrapped in the load/empty/error state host.
-        VBox workspace = new VBox(20);
+        workspace = new VBox(20);
         workspace.setPadding(new Insets(20, 24, 64, 24));
 
-        // Telemetry ribbon cards.
-        HBox telemetryRibbon = new HBox(16);
+        // Telemetry ribbon cards. The delta badges ("No VBT data recorded yet") pin each card's
+        // min width near 200px, so the 4-across row ran past the 600px window and clipped the
+        // fourth card at the edge — applyHeaderLayout() reflows them into this 2x2 grid below
+        // expanded widths.
+        telemetryRibbon = new HBox(16);
         telemetryRibbon.setFillHeight(true);
-        statCurrentWeight = new M3StatCard("CURRENT WEIGHT", "—", "No readings yet");
-        statBodyFat = new M3StatCard("BODY FAT %", "—", "No readings yet");
-        statLeanMass = new M3StatCard("LEAN MUSCLE MASS", "—", "Derived from the latest record");
-        statVbtMax = new M3StatCard("ESTIMATED 1RM (VBT)", "—", "No VBT data recorded yet");
+        statCurrentWeight = new M3StatCard(I18n.tr("progress.stat.currentWeight"), "—",
+                I18n.tr("progress.stat.noReadings"));
+        statBodyFat = new M3StatCard(I18n.tr("progress.stat.bodyFat"), "—",
+                I18n.tr("progress.stat.noReadings"));
+        statLeanMass = new M3StatCard(I18n.tr("progress.stat.leanMass"), "—",
+                I18n.tr("progress.stat.derivedFromLatest"));
+        statVbtMax = new M3StatCard(I18n.tr("progress.stat.vbtMax"), "—",
+                I18n.tr("progress.stat.noVbt"));
         for (M3StatCard card : List.of(statCurrentWeight, statBodyFat, statLeanMass, statVbtMax)) {
             HBox.setHgrow(card, Priority.ALWAYS);
         }
         telemetryRibbon.getChildren().addAll(statCurrentWeight, statBodyFat, statLeanMass, statVbtMax);
+        telemetryGrid = new GridPane();
+        telemetryGrid.setHgap(16);
+        telemetryGrid.setVgap(16);
+        ColumnConstraints halfColumn = new ColumnConstraints();
+        halfColumn.setPercentWidth(50);
+        halfColumn.setHgrow(Priority.ALWAYS);
+        ColumnConstraints halfColumnMirror = new ColumnConstraints();
+        halfColumnMirror.setPercentWidth(50);
+        halfColumnMirror.setHgrow(Priority.ALWAYS);
+        telemetryGrid.getColumnConstraints().addAll(halfColumn, halfColumnMirror);
+        // The cards themselves move between ribbon and grid in applyHeaderLayout() — a node
+        // has exactly one parent, so populating the grid here would empty the ribbon.
 
         // Mid row: spline chart & heatmap + donut.
-        HBox midRow = new HBox(20);
+        midRow = new HBox(20);
 
         // Dual spline biometrics card.
-        M3Card splineCard = new M3Card(CardVariant.ELEVATED);
+        splineCard = new M3Card(CardVariant.ELEVATED);
         HBox.setHgrow(splineCard, Priority.ALWAYS);
         VBox splineContent = new VBox(12);
         splineContent.setPadding(new Insets(16));
@@ -224,18 +325,30 @@ public class ProgressController implements ScreenController {
         Region splineSpacer = new Region();
         HBox.setHgrow(splineSpacer, Priority.ALWAYS);
         M3Badge dualSplineBadge = new M3Badge();
-        dualSplineBadge.setText("DUAL SPLINE");
+        dualSplineBadge.setText(I18n.tr("progress.badge.dualSpline"));
+        // The header title wraps: its unwrapped text pinned the card's min width past the
+        // spline chart's released min, re-wedging the midRow past the viewport and clipping
+        // the density card at the right window edge in the 600px shots (the chart's own
+        // setMinWidth(0) release below is not enough on its own).
+        Label splineTitle = styledLabel(I18n.tr("progress.chart.trajectory"), "title-small");
+        splineTitle.setWrapText(true);
         splineHeader.getChildren().addAll(
-                styledLabel("BIOMETRIC TRAJECTORY (WEIGHT & BODY FAT)", "title-small"),
+                splineTitle,
                 splineSpacer,
                 dualSplineBadge);
         splineBiometrics = new M3SplineChart();
         splineBiometrics.setPrefHeight(320);
+        // The canvas-backed chart pins its min width to its first laid-out size, which wedged
+        // the midRow wider than the viewport and clipped the density card (and its
+        // "Check-ins by date" caption) at the right window edge. Release the min so the
+        // HBox can shrink the chart and keep the row inside the viewport (same release as
+        // the shell's topAppBar.setMinWidth(0)).
+        splineBiometrics.setMinWidth(0);
         splineContent.getChildren().addAll(splineHeader, splineBiometrics);
         splineCard.setContent(splineContent);
 
         // Training density and body composition column.
-        VBox densityColumn = new VBox(16);
+        densityColumn = new VBox(16);
         densityColumn.setPrefWidth(420);
         densityColumn.setMinWidth(380);
 
@@ -247,12 +360,19 @@ public class ProgressController implements ScreenController {
         densityHeader.setAlignment(Pos.CENTER_LEFT);
         Region densitySpacer = new Region();
         HBox.setHgrow(densitySpacer, Priority.ALWAYS);
+        Label densityHelper = styledLabel(I18n.tr("progress.chart.densityHelper"), "label-small");
+        densityHelper.setWrapText(true);
         densityHeader.getChildren().addAll(
-                styledLabel("ATTENDANCE DENSITY", "title-small"),
+                styledLabel(I18n.tr("progress.chart.density"), "title-small"),
                 densitySpacer,
-                styledLabel("Check-ins by date", "label-small"));
+                densityHelper);
         activityHeatmap = new M3ActivityCalendar();
         activityHeatmap.setPrefHeight(130);
+        // The canvas-backed calendar pins its min width to its first laid-out size, which
+        // wedged the density card past its column and clipped the card (and its
+        // "Check-ins by date" caption) at the right window edge. Release the min so the card
+        // tracks its column (same release as the spline chart above).
+        activityHeatmap.setMinWidth(0);
         densityContent.getChildren().addAll(densityHeader, activityHeatmap);
         densityCard.setContent(densityContent);
 
@@ -265,7 +385,8 @@ public class ProgressController implements ScreenController {
         donutComposition.setPrefSize(140, 140);
         compositionLegend = new VBox(6);
         compositionLegend.setAlignment(Pos.CENTER_LEFT);
-        compositionLegend.getChildren().add(styledLabel("BODY COMPOSITION", "title-small"));
+        compositionLegend.getChildren().add(
+                styledLabel(I18n.tr("progress.chart.composition"), "title-small"));
         compositionContent.getChildren().addAll(donutComposition, compositionLegend);
         compositionCard.setContent(compositionContent);
 
@@ -273,10 +394,10 @@ public class ProgressController implements ScreenController {
         midRow.getChildren().addAll(splineCard, densityColumn);
 
         // Lower row: VBT scatter plot & timeline.
-        HBox lowerRow = new HBox(20);
+        lowerRow = new HBox(20);
 
         // VBT load-velocity scatter plot card (honest dash: nothing records velocity yet).
-        M3Card vbtCard = new M3Card(CardVariant.ELEVATED);
+        vbtCard = new M3Card(CardVariant.ELEVATED);
         HBox.setHgrow(vbtCard, Priority.ALWAYS);
         VBox vbtContent = new VBox(12);
         vbtContent.setPadding(new Insets(16));
@@ -284,10 +405,14 @@ public class ProgressController implements ScreenController {
         vbtHeader.setAlignment(Pos.CENTER_LEFT);
         Region vbtSpacer = new Region();
         HBox.setHgrow(vbtSpacer, Priority.ALWAYS);
-        lblRegressionStats = new Label("No VBT data recorded yet");
+        lblRegressionStats = new Label(I18n.tr("progress.stat.noVbt"));
         lblRegressionStats.getStyleClass().add("label-small");
+        // Same wrap as the spline header above: the long unwrapped title pinned the VBT card's
+        // min width and clipped the tape-timeline card at the right window edge at 600px.
+        Label vbtTitle = styledLabel(I18n.tr("progress.chart.vbt"), "title-small");
+        vbtTitle.setWrapText(true);
         vbtHeader.getChildren().addAll(
-                styledLabel("VELOCITY-BASED TRAINING (VBT) LOAD-VELOCITY PROFILE", "title-small"),
+                vbtTitle,
                 vbtSpacer,
                 lblRegressionStats);
         scatterVbt = new M3ScatterPlot();
@@ -296,12 +421,13 @@ public class ProgressController implements ScreenController {
         vbtCard.setContent(vbtContent);
 
         // Anthropometric tape timeline card (real records, latest first).
-        M3Card tapeCard = new M3Card(CardVariant.OUTLINED);
+        tapeCard = new M3Card(CardVariant.OUTLINED);
         tapeCard.setPrefWidth(420);
         tapeCard.setMinWidth(380);
         VBox tapeContent = new VBox(12);
         tapeContent.setPadding(new Insets(16));
-        tapeContent.getChildren().add(styledLabel("ANTHROPOMETRIC TAPE TIMELINE", "title-small"));
+        tapeContent.getChildren().add(
+                styledLabel(I18n.tr("progress.chart.tape"), "title-small"));
         timelineAnthropometrics = new M3Timeline();
         timelineAnthropometrics.setPrefHeight(260);
         tapeContent.getChildren().add(timelineAnthropometrics);
@@ -334,22 +460,27 @@ public class ProgressController implements ScreenController {
         logHeader.setAlignment(Pos.CENTER_LEFT);
         M3IconButton closeLogBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
         closeLogBtn.setOnAction(e -> onCloseLogSheet());
-        closeLogBtn.setAccessibleText("Close log entry sheet");
+        closeLogBtn.setAccessibleText(I18n.tr("progress.a11y.closeSheet"));
         Region logSpacer = new Region();
         HBox.setHgrow(logSpacer, Priority.ALWAYS);
         logHeader.getChildren().addAll(
-                styledLabel("LOG BIOMETRIC TELEMETRY", "title-medium"),
+                styledLabel(I18n.tr("progress.sheet.title"), "title-medium"),
                 logSpacer,
                 closeLogBtn);
-        txtEntryDate = outlinedField("Entry Date", "YYYY-MM-DD");
+        txtEntryDate = outlinedField(I18n.tr("progress.field.entryDate"),
+                I18n.tr("progress.field.entryDateHint"));
         txtEntryDate.setText(LocalDate.now().toString());
-        txtWeight = outlinedField("Weight (kg)", "e.g., 84.2");
+        txtWeight = outlinedField(I18n.tr("progress.field.weight"),
+                I18n.tr("progress.field.weightHint"));
         sliderWeight = new M3Slider(40, 160, 84.2);
-        sliderWeight.setAccessibleLabel("Weight in kilograms");
-        txtBodyFat = outlinedField("Body Fat (%)", "e.g., 13.8 — optional");
-        txtTargetWeight = outlinedField("Target Goal Weight (kg)", "Carries the last goal; optional");
-        txtMeasurements = outlinedField("Circumferences (Notes)", "Chest, Waist, Arms");
-        M3Button saveEntryBtn = new M3Button("Save Telemetry Entry", ButtonVariant.FILLED);
+        sliderWeight.setAccessibleLabel(I18n.tr("progress.a11y.weightSlider"));
+        txtBodyFat = outlinedField(I18n.tr("progress.field.bodyFat"),
+                I18n.tr("progress.field.bodyFatHint"));
+        txtTargetWeight = outlinedField(I18n.tr("progress.field.target"),
+                I18n.tr("progress.field.targetHint"));
+        txtMeasurements = outlinedField(I18n.tr("progress.field.measurements"),
+                I18n.tr("progress.field.measurementsHint"));
+        M3Button saveEntryBtn = new M3Button(I18n.tr("progress.action.save"), ButtonVariant.FILLED);
         saveEntryBtn.setMaxWidth(Double.MAX_VALUE);
         saveEntryBtn.setOnAction(e -> onSaveRecord());
         logContent.getChildren().addAll(logHeader, txtEntryDate, txtWeight, sliderWeight,
@@ -369,7 +500,7 @@ public class ProgressController implements ScreenController {
 
     /** The customer selector: a button opening an M3Menu over the loaded members. */
     private M3Button customerPickerButton() {
-        M3Button picker = new M3Button("Select member", ButtonVariant.OUTLINED);
+        M3Button picker = new M3Button(I18n.tr("progress.picker.select"), ButtonVariant.OUTLINED);
         picker.getStyleClass().add("customer-picker-btn");
         picker.setOnAction(e -> {
             M3Menu menu = new M3Menu();
@@ -378,7 +509,7 @@ public class ProgressController implements ScreenController {
                 menu.item(name, () -> selectCustomer(customer));
             }
             if (customers.isEmpty()) {
-                menu.item("No members on record", () -> { });
+                menu.item(I18n.tr("progress.picker.empty"), () -> { });
             }
             menu.showBelow(picker);
         });
@@ -452,7 +583,7 @@ public class ProgressController implements ScreenController {
                     }
                     if (defaultCustomer == null) {
                         workspaceStateOverlay.getChildren().setAll(UiKit.emptyState(
-                                "No members on record yet.", null, null));
+                                I18n.tr("progress.empty.noMembers"), null, null));
                         workspaceStateOverlay.setVisible(true);
                         return;
                     }
@@ -474,7 +605,8 @@ public class ProgressController implements ScreenController {
     private void selectCustomer(Customer customer) {
         selectedCustomer = customer;
         btnCustomerPicker.setText(customer == null
-                ? "Select member" : "Member: " + customer.getFullName());
+                ? I18n.tr("progress.picker.select")
+                : I18n.tr("progress.picker.selected", customer.getFullName()));
         selectedRecords = customer == null
                 ? List.of()
                 : recordsByCustomer.getOrDefault(customer.getId(), List.of()).stream()
@@ -503,7 +635,7 @@ public class ProgressController implements ScreenController {
                     }
                 },
                 error -> overlay.showSnackbar(
-                        "Could not load attendance: " + error.getMessage()));
+                        I18n.tr("progress.error.attendance", error.getMessage())));
     }
 
     // ------------------------------------------------------------------
@@ -513,7 +645,7 @@ public class ProgressController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                "Open the member roster from the navigation rail (this preview is standalone).");
+                I18n.tr("progress.snackbar.standaloneBack"));
     }
 
     /** Reslices the trajectory charts to the selected horizon (date-range based). */
@@ -548,7 +680,7 @@ public class ProgressController implements ScreenController {
      */
     public void onSaveRecord() {
         if (selectedCustomer == null) {
-            overlay.showSnackbar("Select a member first, then log the reading.");
+            overlay.showSnackbar(I18n.tr("progress.error.selectFirst"));
             return;
         }
         Double weight = parseDouble(txtWeight, 30.0, 300.0);
@@ -564,7 +696,7 @@ public class ProgressController implements ScreenController {
         txtTargetWeight.setError(!targetOk);
         txtEntryDate.setError(!dateOk);
         if (weight == null || bodyFat == null || !targetOk || !dateOk) {
-            overlay.showSnackbar("Fix the highlighted fields, then save the entry.");
+            overlay.showSnackbar(I18n.tr("progress.error.fixFields"));
             return;
         }
         // Carry the last recorded goal forward when the field is left blank.
@@ -584,18 +716,17 @@ public class ProgressController implements ScreenController {
                     loadProgress();
                     if (pr) {
                         celebrationCanvas.setVisible(true);
-                        overlay.showSnackbar(String.format(Locale.ROOT,
-                                "New personal best — %.1f kg is the lowest on record!",
-                                inserted.getWeightKg()));
+                        overlay.showSnackbar(I18n.tr("progress.snackbar.pr",
+                                String.format(Locale.ROOT, "%.1f", inserted.getWeightKg())));
                     } else {
-                        overlay.showSnackbar(String.format(Locale.ROOT,
-                                "Entry saved — %.1f kg at %.1f%% body fat.",
-                                inserted.getWeightKg(), inserted.getBodyFatPct()));
+                        overlay.showSnackbar(I18n.tr("progress.snackbar.saved",
+                                String.format(Locale.ROOT, "%.1f", inserted.getWeightKg()),
+                                String.format(Locale.ROOT, "%.1f", inserted.getBodyFatPct())));
                     }
                     onCloseLogSheet();
                 },
                 error -> overlay.showSnackbar(
-                        "Could not save the entry: " + error.getMessage()));
+                        I18n.tr("progress.error.save", error.getMessage())));
     }
 
     // ------------------------------------------------------------------
@@ -604,8 +735,8 @@ public class ProgressController implements ScreenController {
 
     /** Re-derives KPIs, trajectory slices, composition and the timeline from real records. */
     private void refreshChartsAndKpis() {
-        weightSeries = new M3DataSeries("Weight (kg)");
-        bodyFatSeries = new M3DataSeries("Body fat (%)");
+        weightSeries = new M3DataSeries(I18n.tr("progress.series.weight"));
+        bodyFatSeries = new M3DataSeries(I18n.tr("progress.series.bodyFat"));
         for (ProgressRecord record : selectedRecords) {
             String label = shortDate(record.getDate());
             weightSeries.getData().add(new M3DataPoint(label, round1(record.getWeightKg())));
@@ -616,28 +747,33 @@ public class ProgressController implements ScreenController {
 
         if (selectedRecords.isEmpty()) {
             statCurrentWeight.setValue("—");
-            statCurrentWeight.setDeltaText("No readings yet");
+            statCurrentWeight.setDeltaText(I18n.tr("progress.stat.noReadings"));
             statBodyFat.setValue("—");
-            statBodyFat.setDeltaText("No readings yet");
+            statBodyFat.setDeltaText(I18n.tr("progress.stat.noReadings"));
             statLeanMass.setValue("—");
-            statLeanMass.setDeltaText("Derived from the latest record");
+            statLeanMass.setDeltaText(I18n.tr("progress.stat.derivedFromLatest"));
             donutComposition.setCenterHeadline("—");
-            donutComposition.setCenterSubtitle("No records");
+            donutComposition.setCenterSubtitle(I18n.tr("progress.donut.noRecords"));
             timelineAnthropometrics.getItems().clear();
             return;
         }
 
         ProgressRecord latest = selectedRecords.get(selectedRecords.size() - 1);
         Double target = latest.getTargetWeightKg();
-        statCurrentWeight.setValue(String.format(Locale.ROOT, "%.1f kg", latest.getWeightKg()));
+        statCurrentWeight.setValue(I18n.tr("progress.value.kg",
+                String.format(Locale.ROOT, "%.1f", latest.getWeightKg())));
         statCurrentWeight.setDeltaText(target == null
-                ? "No target set" : String.format(Locale.ROOT, "Target: %.1f kg", target));
-        statBodyFat.setValue(String.format(Locale.ROOT, "%.1f %%", latest.getBodyFatPct()));
-        statBodyFat.setDeltaText("Latest reading");
+                ? I18n.tr("progress.stat.noTarget")
+                : I18n.tr("progress.stat.target",
+                        String.format(Locale.ROOT, "%.1f", target)));
+        statBodyFat.setValue(I18n.tr("progress.value.percent",
+                String.format(Locale.ROOT, "%.1f", latest.getBodyFatPct())));
+        statBodyFat.setDeltaText(I18n.tr("progress.stat.latestReading"));
         double leanMass = latest.getWeightKg() * (1 - latest.getBodyFatPct() / 100.0);
-        statLeanMass.setValue(String.format(Locale.ROOT, "%.1f kg", leanMass));
-        statLeanMass.setDeltaText(String.format(Locale.ROOT, "%.1f%% of total",
-                100.0 - latest.getBodyFatPct()));
+        statLeanMass.setValue(I18n.tr("progress.value.kg",
+                String.format(Locale.ROOT, "%.1f", leanMass)));
+        statLeanMass.setDeltaText(I18n.tr("progress.stat.leanPct",
+                String.format(Locale.ROOT, "%.1f", 100.0 - latest.getBodyFatPct())));
     }
 
     /** Rebuilds the composition donut and the tape timeline from the selected records. */
@@ -649,26 +785,28 @@ public class ProgressController implements ScreenController {
                                 ? label.getStyleClass().get(1) : ""));
         if (selectedRecords.isEmpty()) {
             donutComposition.setCenterHeadline("—");
-            donutComposition.setCenterSubtitle("No records");
+            donutComposition.setCenterSubtitle(I18n.tr("progress.donut.noRecords"));
             timelineAnthropometrics.getItems().clear();
             return;
         }
         ProgressRecord latest = selectedRecords.get(selectedRecords.size() - 1);
         double lean = latest.getWeightKg() * (1 - latest.getBodyFatPct() / 100.0);
         double fat = latest.getWeightKg() * latest.getBodyFatPct() / 100.0;
-        donutComposition.setCenterHeadline(
-                String.format(Locale.ROOT, "%.1f kg", latest.getWeightKg()));
-        donutComposition.setCenterSubtitle("Total mass");
+        donutComposition.setCenterHeadline(I18n.tr("progress.value.kg",
+                String.format(Locale.ROOT, "%.1f", latest.getWeightKg())));
+        donutComposition.setCenterSubtitle(I18n.tr("progress.donut.totalMass"));
         // Semantic role mapping, no hardcoded hex: lean mass = the favorable state → the
         // tertiary accent (green family under this seed), fat mass = the counter-state → the
         // error role.
-        donutComposition.addRing("Lean mass", lean, latest.getWeightKg(),
+        donutComposition.addRing(I18n.tr("progress.ring.lean"), lean, latest.getWeightKg(),
                 UiKit.themeRole(ColorRole.TERTIARY));
-        donutComposition.addRing("Fat mass", fat, latest.getWeightKg(),
+        donutComposition.addRing(I18n.tr("progress.ring.fat"), fat, latest.getWeightKg(),
                 UiKit.themeRole(ColorRole.ERROR));
         compositionLegend.getChildren().addAll(
-                styledLabel(String.format(Locale.ROOT, "Lean Mass: %.1f kg", lean), "body-small"),
-                styledLabel(String.format(Locale.ROOT, "Fat Mass: %.1f kg", fat), "body-small"));
+                styledLabel(I18n.tr("progress.legend.lean",
+                        String.format(Locale.ROOT, "%.1f", lean)), "body-small"),
+                styledLabel(I18n.tr("progress.legend.fat",
+                        String.format(Locale.ROOT, "%.1f", fat)), "body-small"));
 
         timelineAnthropometrics.getItems().clear();
         List<ProgressRecord> latestFirst = new java.util.ArrayList<>(selectedRecords);
@@ -676,9 +814,11 @@ public class ProgressController implements ScreenController {
         for (int i = 0; i < latestFirst.size(); i++) {
             ProgressRecord record = latestFirst.get(i);
             timelineAnthropometrics.addItem(record.getDate(),
-                    i == 0 ? "Latest reading" : "Check-in",
-                    String.format(Locale.ROOT, "Weight %.1f kg · Body fat %.1f%%",
-                            record.getWeightKg(), record.getBodyFatPct())
+                    i == 0 ? I18n.tr("progress.stat.latestReading")
+                            : I18n.tr("progress.timeline.checkIn"),
+                    I18n.tr("progress.timeline.entry",
+                            String.format(Locale.ROOT, "%.1f", record.getWeightKg()),
+                            String.format(Locale.ROOT, "%.1f", record.getBodyFatPct()))
                             + (record.getMeasurements() == null
                                     || record.getMeasurements().isBlank()
                                     ? "" : " · " + record.getMeasurements()),
@@ -698,8 +838,8 @@ public class ProgressController implements ScreenController {
             // Older than the window: keep at least the latest reading visible.
             inRange = List.of(selectedRecords.get(selectedRecords.size() - 1));
         }
-        weightSeries = new M3DataSeries("Weight (kg)");
-        bodyFatSeries = new M3DataSeries("Body fat (%)");
+        weightSeries = new M3DataSeries(I18n.tr("progress.series.weight"));
+        bodyFatSeries = new M3DataSeries(I18n.tr("progress.series.bodyFat"));
         for (ProgressRecord record : inRange) {
             String label = shortDate(record.getDate());
             weightSeries.getData().add(new M3DataPoint(label, round1(record.getWeightKg())));

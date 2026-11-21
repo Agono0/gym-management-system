@@ -39,6 +39,9 @@ public class M3TextField extends VBox {
     /** Container height in px (spec: 56dp). */
     public static final double CONTAINER_HEIGHT = 56;
 
+    /** Resting→floated label travel inside the container (B11 geometry). */
+    static final double LABEL_FLOAT_Y = -13;
+
     /**
      * Square hit target for leading/trailing icons. 48dp so an icon-only affordance meets the
      * M3 48dp minimum touch target guide on its own (40dp fell short of the guide).
@@ -293,10 +296,17 @@ public class M3TextField extends VBox {
         // alternate TextField; the float state must consider whichever input is live.
         boolean floated = isInputFocused() || isAnyInputNonEmpty();
         pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("floated"), floated);
-        // B11: the label moves between the resting center and the container top in code -
-        // Node.translateY is not CSS-styleable and StackPane child constraints conflict
-        // with Label's own -fx-alignment, so the CSS drives color/size only.
-        floatingLabel.setTranslateY(floated ? -13 : 0);
+        // B11 + M3 Expressive: the label glides between the resting center and the container
+        // top on a spatial spring (velocity-preserving, retargetable; reduced motion snaps —
+        // both handled inside SpringAnimation). Node.translateY is not CSS-styleable and
+        // StackPane child constraints conflict with Label's own -fx-alignment, so the CSS
+        // drives color/size only.
+        double targetY = floated ? LABEL_FLOAT_Y : 0;
+        if (floatingLabel.getTranslateY() != targetY) {
+            io.m3fx.controls.internal.SpringAnimation.animate(
+                    floatingLabel.translateYProperty(), targetY,
+                    io.m3fx.controls.internal.SpringAnimation.FAST, null);
+        }
         pseudoClassStateChanged(
                 javafx.css.PseudoClass.getPseudoClass("input-focused"), isInputFocused());
         if (getMaxLength() > 0) {

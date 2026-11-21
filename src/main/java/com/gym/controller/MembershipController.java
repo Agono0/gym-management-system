@@ -8,6 +8,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -200,13 +201,13 @@ public class MembershipController implements ScreenController {
         topRow = new HBox(16);
         topRow.setAlignment(Pos.CENTER_LEFT);
         topRow.setPadding(new Insets(16, 24, 16, 24));
-        screenTitle = styledLabel("MEMBERSHIP PLANS & SUBSCRIPTION TIERS", "title-large");
+        screenTitle = styledLabel(I18n.tr("membership.title"), "title-large");
         screenTitle.setWrapText(true);
-        searchMemberField = new M3TextField("Search member agreements...",
+        searchMemberField = new M3TextField(I18n.tr("membership.search.prompt"),
                 TextFieldVariant.FILLED);
         searchMemberField.setPrefWidth(280);
         searchMemberField.setMaxWidth(Double.MAX_VALUE);
-        btnTopSell = new M3Button("Sell Membership", ButtonVariant.FILLED);
+        btnTopSell = new M3Button(I18n.tr("membership.action.sell"), ButtonVariant.FILLED);
         btnTopSell.getStyleClass().add("m3-button-filled");
         btnTopSell.setOnAction(e -> onSell());
         topSpacer = new Region();
@@ -223,7 +224,7 @@ public class MembershipController implements ScreenController {
 
         // Tier cards carousel (rebuilt from the snapshot in applyTierCards).
         VBox tierSection = new VBox(8);
-        tierSection.getChildren().add(styledLabel("MEMBERSHIP TIERS & PACKAGES", "label-small"));
+        tierSection.getChildren().add(styledLabel(I18n.tr("membership.tiers.header"), "label-small"));
         tierCarousel = new M3Carousel();
         // No explicit height cap: the carousel computes its height from the tier cards, and a
         // fixed 270 squeezed the 285px cards, which compressed the wrapped metric headline
@@ -261,10 +262,10 @@ public class MembershipController implements ScreenController {
         funnelHeader.setAlignment(Pos.CENTER_LEFT);
         Region funnelSpacer = new Region();
         HBox.setHgrow(funnelSpacer, Priority.ALWAYS);
-        Label funnelBadge = new Label("ACTIVE BY PLAN");
+        Label funnelBadge = new Label(I18n.tr("membership.funnel.badge"));
         funnelBadge.getStyleClass().add("badge-featured");
         funnelHeader.getChildren().addAll(
-                styledLabel("PLAN DISTRIBUTION", "title-medium"),
+                styledLabel(I18n.tr("membership.funnel.title"), "title-medium"),
                 funnelSpacer,
                 funnelBadge);
         conversionFunnelChart = new M3BarChart();
@@ -284,10 +285,10 @@ public class MembershipController implements ScreenController {
         rosterHeader.setAlignment(Pos.CENTER_LEFT);
         Region rosterSpacer = new Region();
         HBox.setHgrow(rosterSpacer, Priority.ALWAYS);
-        chipExpiringFilter = new M3Chip("Expiring in 7 Days", ChipVariant.ASSIST);
+        chipExpiringFilter = new M3Chip(I18n.tr("membership.filter.expiring"), ChipVariant.ASSIST);
         chipExpiringFilter.setSelected(false);
         rosterHeader.getChildren().addAll(
-                styledLabel("MEMBERSHIP ROSTER", "title-medium"),
+                styledLabel(I18n.tr("membership.roster.title"), "title-medium"),
                 rosterSpacer,
                 chipExpiringFilter);
         membershipDataTable = new M3DataTable<>();
@@ -296,16 +297,16 @@ public class MembershipController implements ScreenController {
         // screen's minimum width past 600dp, and a squeezed HBox would clip the actions.
         FlowPane lifecycleBar = new FlowPane(10, 8);
         lifecycleBar.setAlignment(Pos.CENTER_RIGHT);
-        btnRenewAction = new M3Button("Renew Agreement", ButtonVariant.TONAL);
+        btnRenewAction = new M3Button(I18n.tr("membership.action.renew"), ButtonVariant.TONAL);
         btnRenewAction.getStyleClass().add("m3-button-tonal");
         btnRenewAction.setOnAction(e -> onRenew());
-        btnFreezeAction = new M3Button("Freeze (Pause)", ButtonVariant.OUTLINED);
+        btnFreezeAction = new M3Button(I18n.tr("membership.action.freeze"), ButtonVariant.OUTLINED);
         btnFreezeAction.getStyleClass().add("m3-button-outlined");
         btnFreezeAction.setOnAction(e -> onFreeze());
-        btnUnfreezeAction = new M3Button("Unfreeze (Resume)", ButtonVariant.OUTLINED);
+        btnUnfreezeAction = new M3Button(I18n.tr("membership.action.unfreeze"), ButtonVariant.OUTLINED);
         btnUnfreezeAction.getStyleClass().add("m3-button-outlined");
         btnUnfreezeAction.setOnAction(e -> onUnfreeze());
-        btnCancelAction = new M3Button("Cancel Agreement", ButtonVariant.TEXT);
+        btnCancelAction = new M3Button(I18n.tr("membership.action.cancel"), ButtonVariant.TEXT);
         btnCancelAction.getStyleClass().add("m3-button-text-danger");
         btnCancelAction.setOnAction(e -> onCancel());
         lifecycleBar.getChildren().addAll(btnRenewAction, btnFreezeAction, btnUnfreezeAction, btnCancelAction);
@@ -329,22 +330,22 @@ public class MembershipController implements ScreenController {
         Region sheetSpacer = new Region();
         HBox.setHgrow(sheetSpacer, Priority.ALWAYS);
         M3IconButton closeBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        closeBtn.setAccessibleText("Close the agreement inspector");
-        Tooltip.install(closeBtn, M3Tooltip.plain("Close inspector"));
+        closeBtn.setAccessibleText(I18n.tr("membership.inspector.closeAccessible"));
+        Tooltip.install(closeBtn, M3Tooltip.plain(I18n.tr("membership.inspector.closeTooltip")));
         closeBtn.setOnAction(e -> onCloseDetailSheet());
         sheetHeader.getChildren().addAll(
-                styledLabel("Agreement Inspector", "headline-small"),
+                styledLabel(I18n.tr("membership.inspector.title"), "headline-small"),
                 sheetSpacer,
                 closeBtn);
         VBox lifecycleSummary = new VBox(8);
         VBox.setVgrow(lifecycleSummary, Priority.ALWAYS);
-        lblInspectorCustomer = styledLabel("Customer: -", "body-medium");
-        lblInspectorStatus = styledLabel("Agreement Status: -", "body-medium");
-        lblInspectorFrozen = styledLabel("Frozen Days Accrued: -", "body-medium");
-        lblInspectorDates = styledLabel("Valid: -", "body-medium");
-        lblInspectorOutstanding = styledLabel("Outstanding on this plan: -", "body-medium");
+        lblInspectorCustomer = styledLabel(I18n.tr("membership.inspector.customer", "-"), "body-medium");
+        lblInspectorStatus = styledLabel(I18n.tr("membership.inspector.status", "-", "-"), "body-medium");
+        lblInspectorFrozen = styledLabel(I18n.tr("membership.inspector.frozen", "-"), "body-medium");
+        lblInspectorDates = styledLabel(I18n.tr("membership.inspector.dates", "-", "-"), "body-medium");
+        lblInspectorOutstanding = styledLabel(I18n.tr("membership.inspector.outstanding", "-"), "body-medium");
         lifecycleSummary.getChildren().addAll(
-                styledLabel("LIFECYCLE SUMMARY", "label-small"),
+                styledLabel(I18n.tr("membership.inspector.summaryHeader"), "label-small"),
                 lblInspectorCustomer,
                 lblInspectorStatus,
                 lblInspectorFrozen,
@@ -352,7 +353,7 @@ public class MembershipController implements ScreenController {
                 lblInspectorOutstanding);
         sheetContent.getChildren().addAll(
                 sheetHeader,
-                styledLabel("Detailed contract audit trail, freeze logs, and financial association.", "body-small"),
+                styledLabel(I18n.tr("membership.inspector.subtitle"), "body-small"),
                 new Separator(),
                 lifecycleSummary);
         membershipDetailSheet.setContent(sheetContent);
@@ -537,11 +538,13 @@ public class MembershipController implements ScreenController {
 
     /** Wires the roster columns once; the fifth (off-width) column carries the membership id. */
     private void wireRosterColumns() {
+        // Widths sum to ~480px so the renewal dates render whole at the compact roster
+        // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
         membershipDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>("Member", r -> rowField(r, 0), 190),
-                new M3DataTable.Column<>("Plan", r -> rowField(r, 1), 130),
-                new M3DataTable.Column<>("Status", r -> rowField(r, 2), 110),
-                new M3DataTable.Column<>("Renews", r -> rowField(r, 3), 120)));
+                new M3DataTable.Column<>(I18n.tr("membership.column.member"), r -> rowField(r, 0), 170),
+                new M3DataTable.Column<>(I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
+                new M3DataTable.Column<>(I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
+                new M3DataTable.Column<>(I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
     }
 
     /** One pipe-separated roster field (the hidden 5th field carries the membership id). */
@@ -625,9 +628,10 @@ public class MembershipController implements ScreenController {
                 }
             }
             rows.add(new AgreementRow(membership.getId(),
-                    customerNames.getOrDefault(membership.getCustomerId(), "Customer #"
-                            + membership.getCustomerId()) + " (M-"
-                            + String.format("%04d", membership.getCustomerId()) + ")",
+                    I18n.tr("membership.row.memberLabel",
+                            customerNames.getOrDefault(membership.getCustomerId(),
+                                    I18n.tr("membership.customerFallback", membership.getCustomerId())),
+                            String.format("%04d", membership.getCustomerId())),
                     planLabel(plan), statusLabel(membership.getStatus(),
                             membership.getEndDate(), today),
                     membership.getEndDate() == null ? "-" : membership.getEndDate()));
@@ -650,26 +654,26 @@ public class MembershipController implements ScreenController {
     /** User-facing status copy: the enum plus the derived expiring/expired state. */
     private static String statusLabel(MembershipStatus status, String endDate, LocalDate today) {
         if (status == MembershipStatus.CANCELLED) {
-            return "Cancelled";
+            return I18n.tr("membership.status.cancelled");
         }
         if (status == MembershipStatus.FROZEN) {
-            return "Frozen";
+            return I18n.tr("membership.status.frozen");
         }
         if (endDate != null && !endDate.isBlank() && LocalDate.parse(endDate).isBefore(today)) {
-            return "Expired";
+            return I18n.tr("membership.status.expired");
         }
         if (endDate != null && !endDate.isBlank()
                 && !LocalDate.parse(endDate).isAfter(today.plusDays(7))) {
-            return "Expiring";
+            return I18n.tr("membership.status.expiring");
         }
-        return "Active";
+        return I18n.tr("membership.status.active");
     }
 
     private static String planLabel(PlanType plan) {
         return switch (plan == null ? PlanType.MONTHLY : plan) {
-            case MONTHLY -> "Monthly";
-            case QUARTERLY -> "Quarterly";
-            case YEARLY -> "Yearly";
+            case MONTHLY -> I18n.tr("membership.plan.monthly");
+            case QUARTERLY -> I18n.tr("membership.plan.quarterly");
+            case YEARLY -> I18n.tr("membership.plan.yearly");
         };
     }
 
@@ -723,9 +727,9 @@ public class MembershipController implements ScreenController {
      * loaded agreements (no invented marketing prices).
      */
     private void applyTierCards(MembershipSnapshot snapshot) {
-        cardMonthly.setContent(tierCardContent("MONTHLY STANDARD", PlanType.MONTHLY, snapshot));
-        cardQuarterly.setContent(tierCardContent("QUARTERLY PRO", PlanType.QUARTERLY, snapshot));
-        cardYearlyVip.setContent(tierCardContent("YEARLY COMMITMENT", PlanType.YEARLY, snapshot));
+        cardMonthly.setContent(tierCardContent(I18n.tr("membership.tier.monthly.title"), PlanType.MONTHLY, snapshot));
+        cardQuarterly.setContent(tierCardContent(I18n.tr("membership.tier.quarterly.title"), PlanType.QUARTERLY, snapshot));
+        cardYearlyVip.setContent(tierCardContent(I18n.tr("membership.tier.yearly.title"), PlanType.YEARLY, snapshot));
     }
 
     /** One tier card body: active count and the plan's average sold price, real. */
@@ -737,22 +741,22 @@ public class MembershipController implements ScreenController {
         // mid-amount on every tier card ("$60.00 average sold …" — the card skin does not
         // honor wrapped-content minimums), so the amount renders alone and the caption
         // carries the unit on its own line.
-        Label headline = styledLabel(sold == 0 ? "No agreements sold yet"
+        Label headline = styledLabel(sold == 0 ? I18n.tr("membership.tier.noSales")
                 : String.format(Locale.ROOT, "$%,.2f", avgPrice),
                 "headline-medium");
         Region bodySpacer = new Region();
         VBox.setVgrow(bodySpacer, Priority.ALWAYS);
-        M3Button sell = new M3Button("Sell " + planLabel(plan), ButtonVariant.OUTLINED);
+        M3Button sell = new M3Button(I18n.tr("membership.action.sellPlan", planLabel(plan)), ButtonVariant.OUTLINED);
         sell.getStyleClass().add("m3-button-outlined");
         sell.setMaxWidth(Double.MAX_VALUE);
         sell.setOnAction(e -> onSell(plan));
         return new VBox(10,
                 styledLabel(title, "title-medium"),
                 headline,
-                styledLabel(sold == 0 ? "no agreements sold on this plan yet"
-                        : "average sold price",
+                styledLabel(sold == 0 ? I18n.tr("membership.tier.noSalesCaption")
+                        : I18n.tr("membership.tier.avgCaption"),
                         "body-small"),
-                styledLabel(active + " active now · " + sold + " sold in total", "body-small"),
+                styledLabel(I18n.tr("membership.tier.stats", active, sold), "body-small"),
                 bodySpacer,
                 sell);
     }
@@ -769,13 +773,13 @@ public class MembershipController implements ScreenController {
      * misrepresent them.
      */
     private void populateFunnelChart(MembershipSnapshot snapshot) {
-        M3DataSeries plans = new M3DataSeries("Active agreements");
+        M3DataSeries plans = new M3DataSeries(I18n.tr("membership.series.plans"));
         plans.getData().addAll(List.of(
-                new M3DataPoint("Monthly",
+                new M3DataPoint(I18n.tr("membership.plan.monthly"),
                         snapshot.activePlans().getOrDefault(PlanType.MONTHLY, 0)),
-                new M3DataPoint("Quarterly",
+                new M3DataPoint(I18n.tr("membership.plan.quarterly"),
                         snapshot.activePlans().getOrDefault(PlanType.QUARTERLY, 0)),
-                new M3DataPoint("Yearly",
+                new M3DataPoint(I18n.tr("membership.plan.yearly"),
                         snapshot.activePlans().getOrDefault(PlanType.YEARLY, 0))));
         conversionFunnelChart.getSeriesList().setAll(plans);
     }
@@ -811,7 +815,8 @@ public class MembershipController implements ScreenController {
         List<String> filtered = new ArrayList<>();
         for (String row : masterLedger) {
             String status = rowField(row, 2);
-            if (onlyExpiring && !"Expiring".equals(status) && !"Expired".equals(status)) {
+            if (onlyExpiring && !I18n.tr("membership.status.expiring").equals(status)
+                    && !I18n.tr("membership.status.expired").equals(status)) {
                 continue;
             }
             if (!query.isEmpty() && !row.toLowerCase(Locale.ROOT).contains(query)) {
@@ -826,11 +831,11 @@ public class MembershipController implements ScreenController {
     private void applyDetailSheet() {
         Integer id = selectedMembershipId;
         if (id == null) {
-            lblInspectorCustomer.setText("Customer: -");
-            lblInspectorStatus.setText("Agreement Status: -");
-            lblInspectorFrozen.setText("Frozen Days Accrued: -");
-            lblInspectorDates.setText("Valid: -");
-            lblInspectorOutstanding.setText("Outstanding on this plan: -");
+            lblInspectorCustomer.setText(I18n.tr("membership.inspector.customer", "-"));
+            lblInspectorStatus.setText(I18n.tr("membership.inspector.status", "-", "-"));
+            lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen", "-"));
+            lblInspectorDates.setText(I18n.tr("membership.inspector.dates", "-", "-"));
+            lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding", "-"));
             return;
         }
         Data.submit(
@@ -861,27 +866,28 @@ public class MembershipController implements ScreenController {
                     double outstanding = (Double) read[1];
                     String customerName = (String) read[2];
                     if (membership == null) {
-                        lblInspectorCustomer.setText("Customer: agreement no longer exists");
-                        lblInspectorStatus.setText("Agreement Status: -");
-                        lblInspectorFrozen.setText("Frozen Days Accrued: -");
-                        lblInspectorDates.setText("Valid: -");
-                        lblInspectorOutstanding.setText("Outstanding on this plan: -");
+                        lblInspectorCustomer.setText(I18n.tr("membership.inspector.customerGone"));
+                        lblInspectorStatus.setText(I18n.tr("membership.inspector.status", "-", "-"));
+                        lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen", "-"));
+                        lblInspectorDates.setText(I18n.tr("membership.inspector.dates", "-", "-"));
+                        lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding", "-"));
                         return;
                     }
-                    lblInspectorCustomer.setText("Customer: " + (customerName == null
-                            ? "Customer #" + membership.getCustomerId() : customerName));
-                    lblInspectorStatus.setText("Agreement Status: "
-                            + membership.getStatus() + " · " + planLabel(membership.getPlan()));
-                    lblInspectorFrozen.setText("Frozen Days Accrued: "
-                            + membership.getFrozenDays());
-                    lblInspectorDates.setText("Valid: " + orEmpty(membership.getStartDate())
-                            + " -> " + orEmpty(membership.getEndDate()));
-                    lblInspectorOutstanding.setText(String.format(Locale.ROOT,
-                            "Outstanding on this plan: $%,.2f (rule 6: price - non-voided payments)",
-                            outstanding));
+                    lblInspectorCustomer.setText(I18n.tr("membership.inspector.customer",
+                            customerName == null
+                                    ? I18n.tr("membership.customerFallback", membership.getCustomerId())
+                                    : customerName));
+                    lblInspectorStatus.setText(I18n.tr("membership.inspector.status",
+                            membership.getStatus(), planLabel(membership.getPlan())));
+                    lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen",
+                            membership.getFrozenDays()));
+                    lblInspectorDates.setText(I18n.tr("membership.inspector.dates",
+                            orEmpty(membership.getStartDate()), orEmpty(membership.getEndDate())));
+                    lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstandingRule",
+                            String.format(Locale.ROOT, "$%,.2f", outstanding)));
                 },
-                error -> lblInspectorCustomer.setText("Could not load the agreement: "
-                        + error.getMessage()));
+                error -> lblInspectorCustomer.setText(I18n.tr("membership.error.loadFailed",
+                        error.getMessage())));
     }
 
     /**
@@ -892,12 +898,12 @@ public class MembershipController implements ScreenController {
         Integer id = selectedMembershipId;
         if (id == null) {
             throw new com.gym.exception.ValidationException(
-                    "Select an agreement row on the roster first.");
+                    I18n.tr("membership.error.selectRow"));
         }
         Membership membership = new MembershipDao().findById(id);
         if (membership == null) {
             throw new com.gym.exception.ValidationException(
-                    "Agreement no longer exists in the database");
+                    I18n.tr("membership.error.gone"));
         }
         return membership;
     }
@@ -910,12 +916,12 @@ public class MembershipController implements ScreenController {
     public void onRenew() {
         try {
             Membership target = currentMembership();
-            M3Button cancel = M3Button.text("Not Now");
-            M3Button renew = M3Button.text("Renew " + planLabel(target.getPlan()));
-            M3Dialog dialog = M3Dialog.basic("Renew for another "
-                            + planLabel(target.getPlan()).toLowerCase(Locale.ROOT) + " cycle?",
-                    new Label("The validity window extends by one plan cycle from today. "
-                            + "Renewing a cancelled agreement is refused (rule 7)."),
+            M3Button cancel = M3Button.text(I18n.tr("membership.dialog.renew.cancel"));
+            M3Button renew = M3Button.text(I18n.tr("membership.dialog.renew.confirm",
+                    planLabel(target.getPlan())));
+            M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.dialog.renew.title",
+                            planLabel(target.getPlan()).toLowerCase(Locale.ROOT)),
+                    new Label(I18n.tr("membership.dialog.renew.body")),
                     cancel, renew);
             dialog.setDefaultAction(renew::activate);
             cancel.setOnAction(e -> dialog.hide());
@@ -928,11 +934,11 @@ public class MembershipController implements ScreenController {
                             Membership current = new MembershipDao().findById(id);
                             if (current == null) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Agreement no longer exists in the database");
+                                        I18n.tr("membership.error.gone"));
                             }
                             if (current.getStatus() == MembershipStatus.CANCELLED) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Rule 7: Renewing a CANCELLED membership is refused");
+                                        I18n.tr("membership.error.renewCancelled"));
                             }
                             LocalDate baseDate = LocalDate.now();
                             if (current.getEndDate() != null
@@ -946,11 +952,12 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         renewed -> {
-                            feedback.showSnackbar("Agreement renewed through "
-                                    + renewed.getEndDate() + ".");
+                            feedback.showSnackbar(I18n.tr("membership.snackbar.renewed",
+                                    renewed.getEndDate()));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar("Could not renew: " + error.getMessage()));
+                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.renewFailed",
+                                error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
@@ -967,14 +974,13 @@ public class MembershipController implements ScreenController {
     public void onFreeze() {
         try {
             Membership target = currentMembership();
-            M3TextField daysField = new M3TextField("Days to freeze", TextFieldVariant.OUTLINED);
-            daysField.setSupportingText("1 - 365, e.g. 14");
-            M3Button cancel = M3Button.text("Keep Active");
-            M3Button freeze = M3Button.text("Freeze Plan");
-            M3Dialog dialog = M3Dialog.basic("Freeze this agreement?",
+            M3TextField daysField = new M3TextField(I18n.tr("membership.dialog.freeze.prompt"), TextFieldVariant.OUTLINED);
+            daysField.setSupportingText(I18n.tr("membership.dialog.freeze.helper"));
+            M3Button cancel = M3Button.text(I18n.tr("membership.dialog.freeze.cancel"));
+            M3Button freeze = M3Button.text(I18n.tr("membership.dialog.freeze.confirm"));
+            M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.dialog.freeze.title"),
                     new VBox(10,
-                            new Label("Billing and bookings pause for the freeze window and the"
-                                    + " day counter is stored (rule 7)."),
+                            new Label(I18n.tr("membership.dialog.freeze.body")),
                             daysField),
                     cancel, freeze);
             dialog.setDefaultAction(freeze::activate);
@@ -992,12 +998,11 @@ public class MembershipController implements ScreenController {
                             Membership current = new MembershipDao().findById(id);
                             if (current == null) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Agreement no longer exists in the database");
+                                        I18n.tr("membership.error.gone"));
                             }
                             if (current.getStatus() != MembershipStatus.ACTIVE) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Rule 7: Only ACTIVE memberships can be frozen (current: "
-                                                + current.getStatus() + ")");
+                                        I18n.tr("membership.error.freezeState", current.getStatus()));
                             }
                             current.setStatus(MembershipStatus.FROZEN);
                             current.setFrozenDays(days);
@@ -1005,11 +1010,11 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         frozen -> {
-                            feedback.showSnackbar("Agreement frozen for " + days
-                                    + " days — billing and bookings paused.");
+                            feedback.showSnackbar(I18n.tr("membership.snackbar.frozen", days));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar("Could not freeze: " + error.getMessage()));
+                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.freezeFailed",
+                                error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
@@ -1032,11 +1037,11 @@ public class MembershipController implements ScreenController {
                         Membership current = new MembershipDao().findById(id);
                         if (current == null) {
                             throw new com.gym.exception.ValidationException(
-                                    "Agreement no longer exists in the database");
+                                    I18n.tr("membership.error.gone"));
                         }
                         if (current.getStatus() != MembershipStatus.FROZEN) {
                             throw new com.gym.exception.ValidationException(
-                                    "Rule 7: Only FROZEN memberships can be unfrozen");
+                                    I18n.tr("membership.error.unfreezeState"));
                         }
                         LocalDate newEnd = LocalDate.parse(current.getEndDate())
                                 .plusDays(current.getFrozenDays());
@@ -1047,11 +1052,12 @@ public class MembershipController implements ScreenController {
                         return current;
                     },
                     unfrozen -> {
-                        feedback.showSnackbar("Agreement reactivated — valid through "
-                                + unfrozen.getEndDate() + ".");
+                        feedback.showSnackbar(I18n.tr("membership.snackbar.unfrozen",
+                                unfrozen.getEndDate()));
                         loadAgreements();
                     },
-                    error -> feedback.showSnackbar("Could not unfreeze: " + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("membership.snackbar.unfreezeFailed",
+                            error.getMessage())));
         } catch (Exception e) {
             // Bootstrap or lookup failures answer the same way as rule refusals: a snackbar
             // with the DAO's own message.
@@ -1066,12 +1072,10 @@ public class MembershipController implements ScreenController {
     public void onCancel() {
         try {
             Membership target = currentMembership();
-            M3Button keep = M3Button.text("Keep agreement");
-            M3Button confirm = M3Button.text("Cancel Agreement");
-            M3Dialog dialog = M3Dialog.basic("Cancel this agreement?",
-                    new Label("Agreement #" + target.getId() + " is marked CANCELLED. Rule 7:"
-                            + " a cancelled agreement cannot be renewed or reactivated"
-                            + " afterwards."),
+            M3Button keep = M3Button.text(I18n.tr("membership.dialog.cancel.cancel"));
+            M3Button confirm = M3Button.text(I18n.tr("membership.action.cancel"));
+            M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.dialog.cancel.title"),
+                    new Label(I18n.tr("membership.dialog.cancel.body", target.getId())),
                     keep, confirm);
             dialog.setDefaultAction(confirm::activate);
             keep.setOnAction(e -> dialog.hide());
@@ -1083,18 +1087,18 @@ public class MembershipController implements ScreenController {
                             Membership current = new MembershipDao().findById(id);
                             if (current == null) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Agreement no longer exists in the database");
+                                        I18n.tr("membership.error.gone"));
                             }
                             current.setStatus(MembershipStatus.CANCELLED);
                             new MembershipDao().update(current);
                             return current;
                         },
                         cancelled -> {
-                            feedback.showSnackbar("Agreement cancelled — rule 7 blocks any later"
-                                    + " renewal.");
+                            feedback.showSnackbar(I18n.tr("membership.snackbar.cancelled"));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar("Could not cancel: " + error.getMessage()));
+                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.cancelFailed",
+                                error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
@@ -1133,22 +1137,24 @@ public class MembershipController implements ScreenController {
                 actives -> {
                     M3Menu customerMenu = new M3Menu();
                     if (actives.isEmpty()) {
-                        customerMenu.item("No ACTIVE customers to sell to", () -> { });
+                        customerMenu.item(I18n.tr("membership.menu.noCustomers"), () -> { });
                     }
                     for (Customer customer : actives) {
                         if (fixedPlan != null) {
-                            customerMenu.item(customer.getFullName() + " · " + planLabel(fixedPlan),
+                            customerMenu.item(I18n.tr("membership.menu.customerPlan",
+                                    customer.getFullName(), planLabel(fixedPlan)),
                                     () -> sellAgreement(customer.getId(), fixedPlan));
                         } else {
                             for (PlanType plan : PlanType.values()) {
-                                customerMenu.item(customer.getFullName() + " · " + planLabel(plan),
+                                customerMenu.item(I18n.tr("membership.menu.customerPlan",
+                                        customer.getFullName(), planLabel(plan)),
                                         () -> sellAgreement(customer.getId(), plan));
                             }
                         }
                     }
-                    showMenuBelow(btnTopSell, customerMenu, "Selling opens inside the app window.");
+                    showMenuBelow(btnTopSell, customerMenu, I18n.tr("membership.snackbar.sellWindow"));
                 },
-                error -> feedback.showSnackbar("Could not load customers: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("membership.snackbar.customersFailed", error.getMessage())));
     }
 
     /** Inserts the agreement at the plan price, starting today (rule 7 window). */
@@ -1162,12 +1168,12 @@ public class MembershipController implements ScreenController {
                     return new MembershipDao().insert(membership);
                 },
                 sold -> {
-                    feedback.showSnackbar("Agreement sold — " + planLabel(sold.getPlan())
-                            + " for member #" + sold.getCustomerId() + ", valid through "
-                            + sold.getEndDate() + ".");
+                    feedback.showSnackbar(I18n.tr("membership.snackbar.sold", planLabel(sold.getPlan()),
+                            sold.getCustomerId(), sold.getEndDate()));
                     loadAgreements();
                 },
-                error -> feedback.showSnackbar("Could not sell: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("membership.snackbar.sellFailed",
+                        error.getMessage())));
     }
 
     private Double parseDays(M3TextField field) {
@@ -1181,7 +1187,7 @@ public class MembershipController implements ScreenController {
             // falls through to the error state
         }
         field.setError(true);
-        feedback.showSnackbar("Enter a freeze window between 1 and 365 days.");
+        feedback.showSnackbar(I18n.tr("membership.snackbar.freezeRange"));
         return null;
     }
 

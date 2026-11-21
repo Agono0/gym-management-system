@@ -46,6 +46,8 @@ public class GymApp extends Application {
         // Responsive desktop canvas (will cleanly fill the maximized work area without border clipping)
         Scene scene = new Scene(root, 1280, 800);
         M3Stylesheets.applyTo(scene, theme);
+        // I18n: mirror the whole shell for right-to-left locales (-Dgym.lang=ar).
+        root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
 
         stage.setTitle("GYM-OS // Enterprise Gym Management System (2026)");
         stage.setScene(scene);

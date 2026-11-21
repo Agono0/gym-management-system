@@ -12,6 +12,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Trainer;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.button.ButtonVariant;
@@ -192,12 +193,12 @@ public class AttendanceController implements ScreenController {
         topRow.setPadding(new Insets(14, 24, 12, 24));
         lblCurrentDate = new Label(LocalDate.now().toString());
         lblCurrentDate.getStyleClass().add("title-medium");
-        btnDailyReportAction = new M3Button("Daily Report", ButtonVariant.TONAL);
+        btnDailyReportAction = new M3Button(I18n.tr("attendance.action.dailyReport"), ButtonVariant.TONAL);
         btnDailyReportAction.getStyleClass().add("m3-button-tonal");
         btnDailyReportAction.setOnAction(e -> onDailyReportClick());
         topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        topTitle = styledLabel("FAST-LANE ATTENDANCE & TURNSTILE GATEWAY", "title-large");
+        topTitle = styledLabel(I18n.tr("attendance.title"), "title-large");
         topTitle.setWrapText(true);
         topRow.getChildren().addAll(topTitle, topSpacer, lblCurrentDate, btnDailyReportAction);
         topStack = new VBox(12);
@@ -227,11 +228,12 @@ public class AttendanceController implements ScreenController {
         // Top left: occupancy gauge HUD.
         occupancyHud = new HBox(16);
         occupancyHud.setAlignment(Pos.CENTER_LEFT);
-        cardInsideCount = new M3StatCard("Currently Inside", "—", "Safety Cap: " + SAFETY_CAP);
+        cardInsideCount = new M3StatCard(I18n.tr("attendance.kpi.inside.title"), "—",
+                I18n.tr("attendance.kpi.inside.delta", SAFETY_CAP));
         HBox.setHgrow(cardInsideCount, Priority.ALWAYS);
         occupancyGauge = new M3GaugeChart();
         occupancyGauge.setPrefSize(120, 120);
-        occupancyGauge.setTitle("OCCUPANCY");
+        occupancyGauge.setTitle(I18n.tr("attendance.gauge.title"));
         occupancyGauge.setMaxValue(SAFETY_CAP);
         occupancyHud.getChildren().addAll(cardInsideCount, occupancyGauge);
         bentoGrid.add(occupancyHud, 0, 0);
@@ -243,7 +245,7 @@ public class AttendanceController implements ScreenController {
         peakHoursHeatmap = new M3Heatmap();
         VBox.setVgrow(peakHoursHeatmap, Priority.ALWAYS);
         heatmapCard.getChildren().addAll(
-                styledLabel("HOURLY ATTENDANCE DENSITY (PEAK HOURS)", "label-small"),
+                styledLabel(I18n.tr("attendance.heatmap.title"), "label-small"),
                 peakHoursHeatmap);
         bentoGrid.add(heatmapCard, 1, 0);
 
@@ -260,8 +262,8 @@ public class AttendanceController implements ScreenController {
         VBox scanPrompt = new VBox(8);
         scanPrompt.setAlignment(Pos.CENTER);
         scanPrompt.getChildren().addAll(
-                styledLabel("PRESENT RFID BADGE / QR CODE", "label-large"),
-                styledLabel("Align barcode within illuminated sensor zone", "body-small"));
+                styledLabel(I18n.tr("attendance.scan.prompt"), "label-large"),
+                styledLabel(I18n.tr("attendance.scan.helper"), "body-small"));
         scanViewport.getChildren().addAll(scannerGlass, turnstileScanline, scanPrompt);
 
         // Last scanned member dossier (idle until a turnstile action fills it). Its minimum
@@ -275,7 +277,7 @@ public class AttendanceController implements ScreenController {
         dossierContent.setPadding(new Insets(16));
         HBox dossierHeader = new HBox();
         dossierHeader.setAlignment(Pos.CENTER_LEFT);
-        lblScanResult = new Label("GATE IDLE");
+        lblScanResult = new Label(I18n.tr("attendance.gate.idle"));
         lblScanResult.getStyleClass().add("title-medium");
         Region dossierSpacer = new Region();
         HBox.setHgrow(dossierSpacer, Priority.ALWAYS);
@@ -285,13 +287,13 @@ public class AttendanceController implements ScreenController {
         // Idle headline sized for the narrowest dossier card: the card skin does not honor
         // wrapped-content minimums, so the full-width phrasing ("...or use the manual lookup
         // below") slivered mid-word ("…manua…") even at expanded widths.
-        lblScannedMemberName = new Label("Scan a badge or use manual lookup");
+        lblScannedMemberName = new Label(I18n.tr("attendance.dossier.idle"));
         lblScannedMemberName.getStyleClass().add("headline-small");
         lblScannedMemberName.setWrapText(true);
-        lblScannedPlanInfo = new Label("The member's plan and validity appear here after a scan.");
+        lblScannedPlanInfo = new Label(I18n.tr("attendance.dossier.idlePlan"));
         lblScannedPlanInfo.getStyleClass().add("body-medium");
         lblScannedPlanInfo.setWrapText(true);
-        lblAssignedTrainer = new Label("Assigned coach: —");
+        lblAssignedTrainer = new Label(I18n.tr("attendance.dossier.coachNone"));
         lblAssignedTrainer.getStyleClass().add("body-small");
         dossierContent.getChildren().addAll(dossierHeader,
                 lblScannedMemberName, lblScannedPlanInfo, lblAssignedTrainer);
@@ -302,16 +304,16 @@ public class AttendanceController implements ScreenController {
         // line slivered mid-word ("Rule 5: activ…") even at full width.
         HBox manualRow = new HBox(10);
         manualRow.setAlignment(Pos.CENTER_LEFT);
-        txtMemberLookup = new M3TextField("Enter Member ID or Phone", TextFieldVariant.FILLED);
+        txtMemberLookup = new M3TextField(I18n.tr("attendance.lookup.prompt"), TextFieldVariant.FILLED);
         // Supporting copy sized for the narrowest manual-row field width (the library's
         // support label does not wrap and slivered mid-word at every width before); the full
         // rule copy still answers through the gate's refusal snackbars.
-        txtMemberLookup.setSupportingText("Rule 5: ACTIVE + unexpired plan.");
+        txtMemberLookup.setSupportingText(I18n.tr("attendance.lookup.helper"));
         HBox.setHgrow(txtMemberLookup, Priority.ALWAYS);
-        btnManualCheckIn = new M3Button("Check-In", ButtonVariant.FILLED);
+        btnManualCheckIn = new M3Button(I18n.tr("attendance.action.checkIn"), ButtonVariant.FILLED);
         btnManualCheckIn.getStyleClass().add("m3-button-filled");
         btnManualCheckIn.setOnAction(e -> onManualCheckInClick());
-        btnManualCheckOut = new M3Button("Check-Out", ButtonVariant.OUTLINED);
+        btnManualCheckOut = new M3Button(I18n.tr("attendance.action.checkOut"), ButtonVariant.OUTLINED);
         btnManualCheckOut.getStyleClass().add("m3-button-outlined");
         btnManualCheckOut.setOnAction(e -> onManualCheckOutClick());
         manualRow.getChildren().addAll(txtMemberLookup, btnManualCheckIn, btnManualCheckOut);
@@ -327,22 +329,24 @@ public class AttendanceController implements ScreenController {
         FlowPane streamHeader = new FlowPane(12, 8);
         streamHeader.setAlignment(Pos.CENTER_LEFT);
         txtTableSearch = new TextField();
-        txtTableSearch.setPromptText("Filter attendees...");
+        txtTableSearch.setPromptText(I18n.tr("attendance.stream.filterPrompt"));
         txtTableSearch.setPrefWidth(220);
         streamHeader.getChildren().addAll(
-                styledLabel("TODAY'S ATTENDANCE STREAM", "title-medium"),
+                styledLabel(I18n.tr("attendance.stream.title"), "title-medium"),
                 txtTableSearch);
         attendanceDataTable = new M3DataTable<>();
+        // Plan carries "ACTIVE · valid until 2027-09-08" (~230px): 240 renders the whole
+        // validity date at the desktop stream width instead of "valid until 2027-…".
         attendanceDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>("Time", AttendanceRow::time, 110),
-                new M3DataTable.Column<>("Member", AttendanceRow::member, 180),
-                new M3DataTable.Column<>("Plan", AttendanceRow::plan, 170),
-                new M3DataTable.Column<>("Status", AttendanceRow::status, 110)));
+                new M3DataTable.Column<>(I18n.tr("attendance.column.time"), AttendanceRow::time, 110),
+                new M3DataTable.Column<>(I18n.tr("attendance.column.member"), AttendanceRow::member, 180),
+                new M3DataTable.Column<>(I18n.tr("attendance.column.plan"), AttendanceRow::plan, 240),
+                new M3DataTable.Column<>(I18n.tr("attendance.column.status"), AttendanceRow::status, 110)));
         VBox.setVgrow(attendanceDataTable, Priority.ALWAYS);
         // Designed empty state: the seed data starts with no check-ins today, so the stream
         // says so instead of showing a blank strip.
-        emptyStreamState = UiKit.emptyState("No check-ins yet today.",
-                "Manual Check-In", () -> txtMemberLookup.requestFocus());
+        emptyStreamState = UiKit.emptyState(I18n.tr("attendance.empty.title"),
+                I18n.tr("attendance.empty.action"), () -> txtMemberLookup.requestFocus());
         emptyStreamState.setVisible(false);
         emptyStreamState.setManaged(false);
         StackPane streamHost = new StackPane(attendanceDataTable, emptyStreamState);
@@ -388,11 +392,12 @@ public class AttendanceController implements ScreenController {
      * Applies the current width class to the top bar and the bento command grid by swapping
      * between two layouts that SHARE the same nodes: desktop widths keep the side-by-side
      * title row and the 42/58 command grid, compact widths stack the title above its controls
-     * and the four sections full-width, because neither fits a 600dp window without clipping.
-     * Idempotent fills, so repeated swaps are safe.
+     * and the four sections full-width. Compact covers COMPACT and MEDIUM: the manual-row
+     * field + two buttons and the stream's four columns never fit the 42% column at
+     * 600-840dp without slivering. Idempotent fills, so repeated swaps are safe.
      */
     private void applyAttendanceLayout() {
-        boolean compact = attendanceWidthClass == WindowSizeClass.COMPACT;
+        boolean compact = attendanceWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             topInfoRow.getChildren().setAll(lblCurrentDate, btnDailyReportAction);
             topStack.getChildren().setAll(topTitle, topInfoRow);
@@ -441,9 +446,10 @@ public class AttendanceController implements ScreenController {
                 },
                 snapshot -> {
                     // Restore whichever workspace layout the width class currently selects
-                    // (the compact stack replaces the desktop grid after a class swap).
+                    // (the compact stack replaces the desktop grid below the EXPANDED
+                    // breakpoint — the same rule applyAttendanceLayout swaps on).
                     contentHost.getChildren().set(0, attendanceWidthClass
-                            == WindowSizeClass.COMPACT ? compactStack : bentoGrid);
+                            != WindowSizeClass.EXPANDED ? compactStack : bentoGrid);
                     applySnapshot(snapshot);
                 },
                 error -> contentHost.getChildren().setAll(com.gym.ui.UiKit.errorState(
@@ -470,14 +476,15 @@ public class AttendanceController implements ScreenController {
             }
             Customer customer = customerDao.findById(attendance.getCustomerId());
             String name = customer != null ? customer.getFullName()
-                    : "Member #" + attendance.getCustomerId();
+                    : I18n.tr("attendance.row.memberFallback", attendance.getCustomerId());
             String plan = planLine(membershipDao.findByCustomerId(attendance.getCustomerId()));
             String in = attendance.getCheckIn() == null ? "" : attendance.getCheckIn();
             String out = attendance.getCheckOut() == null || attendance.getCheckOut().isBlank()
                     ? "" : attendance.getCheckOut();
             String time = out.isEmpty() ? in : in + " → " + out;
             rows.add(new AttendanceRow(attendance.getId(), time, name, plan,
-                    out.isEmpty() ? "Checked In" : "Checked Out"));
+                    out.isEmpty() ? I18n.tr("attendance.status.checkedIn")
+                            : I18n.tr("attendance.status.checkedOut")));
             if (out.isEmpty()) {
                 inside++;
             }
@@ -490,7 +497,7 @@ public class AttendanceController implements ScreenController {
     /** The member's plan line, preferring an ACTIVE unexpired membership over older ones. */
     private static String planLine(List<Membership> memberships) {
         if (memberships == null || memberships.isEmpty()) {
-            return "No membership on file";
+            return I18n.tr("attendance.plan.none");
         }
         Membership best = null;
         for (Membership membership : memberships) {
@@ -502,8 +509,8 @@ public class AttendanceController implements ScreenController {
                 best = membership;
             }
         }
-        return best == null ? "No membership on file"
-                : membershipStatusName(best) + " · valid until " + best.getEndDate();
+        return best == null ? I18n.tr("attendance.plan.none")
+                : I18n.tr("attendance.plan.valid", membershipStatusName(best), best.getEndDate());
     }
 
     private static String membershipStatusName(Membership membership) {
@@ -584,22 +591,24 @@ public class AttendanceController implements ScreenController {
         var members = new java.util.HashSet<String>();
         for (AttendanceRow row : attendanceDataTable.getItems()) {
             members.add(row.member());
-            if ("Checked In".equals(row.status())) {
+            if (I18n.tr("attendance.status.checkedIn").equals(row.status())) {
                 checkIns++;
             } else {
                 checkOuts++;
             }
         }
-        Label intro = new Label("Turnstile activity for " + date + " (live data):");
+        Label intro = new Label(I18n.tr("attendance.report.intro", date));
         intro.setWrapText(true);
         VBox content = new VBox(8, intro,
-                reportLine("Unique members", members.size() + " distinct"),
-                reportLine("Check-ins", String.valueOf(checkIns)),
-                reportLine("Check-outs", String.valueOf(checkOuts)),
-                reportLine("Currently inside", inside + " of the " + SAFETY_CAP + " safety cap"));
+                reportLine(I18n.tr("attendance.report.uniqueMembers"),
+                        I18n.tr("attendance.report.distinct", members.size())),
+                reportLine(I18n.tr("attendance.report.checkIns"), String.valueOf(checkIns)),
+                reportLine(I18n.tr("attendance.report.checkOuts"), String.valueOf(checkOuts)),
+                reportLine(I18n.tr("attendance.report.currentlyInside"),
+                        I18n.tr("attendance.report.capValue", inside, SAFETY_CAP)));
         content.setPrefWidth(380);
-        M3Button close = M3Button.text("Close");
-        M3Dialog dialog = M3Dialog.basic("Daily attendance report", content, close);
+        M3Button close = M3Button.text(I18n.tr("attendance.dialog.close"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("attendance.report.title"), content, close);
         dialog.setDefaultAction(close::activate);
         close.setOnAction(e -> dialog.hide());
         feedback.showDialog(dialog);
@@ -632,8 +641,7 @@ public class AttendanceController implements ScreenController {
                     Customer customer = resolveMember(query);
                     if (customer == null) {
                         return new GateOutcome(GateOutcome.Kind.NOT_FOUND, null,
-                                "No member matches \"" + query + "\". Use the member id (e.g. 12) "
-                                        + "or the registered phone number.");
+                                I18n.tr("attendance.gate.notFound", query));
                     }
                     String reason = rule5Reason(customer);
                     if (reason != null) {
@@ -659,7 +667,7 @@ public class AttendanceController implements ScreenController {
                     applyOutcome(outcome);
                     loadSnapshot();
                 },
-                error -> feedback.showSnackbar("Check-in failed: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("attendance.snackbar.checkInFailed", error.getMessage())));
     }
 
     /** Check-out core: closes today's open visit for the resolved member. */
@@ -672,8 +680,7 @@ public class AttendanceController implements ScreenController {
                     Customer customer = resolveMember(query);
                     if (customer == null) {
                         return new GateOutcome(GateOutcome.Kind.NOT_FOUND, null,
-                                "No member matches \"" + query + "\". Use the member id (e.g. 12) "
-                                        + "or the registered phone number.");
+                                I18n.tr("attendance.gate.notFound", query));
                     }
                     String now = clockText();
                     String today = LocalDate.now().toString();
@@ -688,13 +695,13 @@ public class AttendanceController implements ScreenController {
                         }
                     }
                     return new GateOutcome(GateOutcome.Kind.NO_OPEN_VISIT, customer,
-                            customer.getFullName() + " has no open visit today.");
+                            I18n.tr("attendance.gate.noOpenVisit", customer.getFullName()));
                 },
                 outcome -> {
                     applyOutcome(outcome);
                     loadSnapshot();
                 },
-                error -> feedback.showSnackbar("Check-out failed: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("attendance.snackbar.checkOutFailed", error.getMessage())));
     }
 
     /**
@@ -710,23 +717,24 @@ public class AttendanceController implements ScreenController {
             feedback.showSnackbar(outcome.message());
         }
         switch (outcome.kind()) {
-            case CHECKED_IN -> lblScanResult.setText("ACCESS GRANTED");
-            case RE_CHECKED_IN -> lblScanResult.setText("ACCESS GRANTED (RE-CHECK-IN)");
-            case CHECKED_OUT -> lblScanResult.setText("CHECKED OUT");
-            case NO_OPEN_VISIT -> lblScanResult.setText("NO OPEN VISIT");
-            case NOT_FOUND -> lblScanResult.setText("MEMBER NOT FOUND");
-            case BLOCKED -> lblScanResult.setText("ACCESS DENIED");
+            case CHECKED_IN -> lblScanResult.setText(I18n.tr("attendance.gate.granted"));
+            case RE_CHECKED_IN -> lblScanResult.setText(I18n.tr("attendance.gate.grantedRecheck"));
+            case CHECKED_OUT -> lblScanResult.setText(I18n.tr("attendance.gate.checkedOut"));
+            case NO_OPEN_VISIT -> lblScanResult.setText(I18n.tr("attendance.gate.noOpenVisitTitle"));
+            case NOT_FOUND -> lblScanResult.setText(I18n.tr("attendance.gate.notFoundTitle"));
+            case BLOCKED -> lblScanResult.setText(I18n.tr("attendance.gate.denied"));
         }
         Customer customer = outcome.customer();
         if (customer == null) {
             lblScannedMemberName.setText(outcome.message());
-            lblScannedPlanInfo.setText("Resolve the member above and try again.");
-            lblAssignedTrainer.setText("Assigned coach: —");
+            lblScannedPlanInfo.setText(I18n.tr("attendance.dossier.retry"));
+            lblAssignedTrainer.setText(I18n.tr("attendance.dossier.coachNone"));
             return;
         }
-        lblScannedMemberName.setText(customer.getFullName() + " (ID #" + customer.getId() + ")");
+        lblScannedMemberName.setText(I18n.tr("attendance.dossier.memberId", customer.getFullName(),
+                customer.getId()));
         lblScannedPlanInfo.setText(planLineFor(customer.getId()));
-        lblAssignedTrainer.setText("Assigned coach: " + coachName(customer.getTrainerId()));
+        lblAssignedTrainer.setText(I18n.tr("attendance.dossier.coach", coachName(customer.getTrainerId())));
         if (outcome.message() != null && !outcome.message().isBlank()
                 && outcome.kind() != GateOutcome.Kind.NO_OPEN_VISIT) {
             lblScanTimestamp.setText(outcome.message());
@@ -738,7 +746,7 @@ public class AttendanceController implements ScreenController {
         try {
             return planLine(new MembershipDao().findByCustomerId(customerId));
         } catch (Exception e) {
-            return "Membership: —";
+            return I18n.tr("attendance.plan.dash");
         }
     }
 
@@ -763,8 +771,7 @@ public class AttendanceController implements ScreenController {
      */
     private String rule5Reason(Customer customer) {
         if (customer.getStatus() != CustomerStatus.ACTIVE) {
-            return "Rule 5: Check-in blocked - customer status is "
-                    + customer.getStatus().name();
+            return I18n.tr("attendance.gate.blockedStatus", customer.getStatus().name());
         }
         String today = LocalDate.now().toString();
         boolean hasActive = false;
@@ -778,10 +785,10 @@ public class AttendanceController implements ScreenController {
                 }
             }
         } catch (Exception e) {
-            return "Rule 5: Check-in blocked - membership could not be verified.";
+            return I18n.tr("attendance.gate.blockedVerify");
         }
         if (!hasActive) {
-            return "Rule 5: Check-in blocked - no ACTIVE unexpired membership for " + today;
+            return I18n.tr("attendance.gate.blockedMembership", today);
         }
         return null;
     }
@@ -814,22 +821,23 @@ public class AttendanceController implements ScreenController {
      */
     private void correctRow(AttendanceRow row) {
         if (row == null) {
-            feedback.showSnackbar("Activate a stream row to correct it.");
+            feedback.showSnackbar(I18n.tr("attendance.snackbar.activateRow"));
             return;
         }
-        M3TextField inField = new M3TextField("Corrected check-in (HH:mm)", TextFieldVariant.OUTLINED);
+        M3TextField inField = new M3TextField(I18n.tr("attendance.correct.inField"),
+                TextFieldVariant.OUTLINED);
         inField.setText(row.time().split(" → ")[0]);
-        M3TextField outField = new M3TextField("Corrected check-out (HH:mm, blank = still inside)",
+        M3TextField outField = new M3TextField(I18n.tr("attendance.correct.outField"),
                 TextFieldVariant.OUTLINED);
         outField.setText(row.time().contains(" → ") ? row.time().split(" → ")[1] : "");
-        Label note = new Label("Rule 19: attendance records are corrected in place — they are "
-                + "never deleted. Times use the 24h HH:mm format.");
+        Label note = new Label(I18n.tr("attendance.correct.note"));
         note.setWrapText(true);
         note.getStyleClass().add("body-small");
-        M3Button cancel = M3Button.text("Keep Record");
-        M3Button correct = M3Button.text("Correct Record");
-        M3Dialog dialog = M3Dialog.basic("Correct attendance record #" + row.id(),
-                new VBox(10, new Label("Member: " + row.member()), inField, outField, note),
+        M3Button cancel = M3Button.text(I18n.tr("attendance.correct.cancel"));
+        M3Button correct = M3Button.text(I18n.tr("attendance.correct.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("attendance.correct.title", row.id()),
+                new VBox(10, new Label(I18n.tr("attendance.correct.member", row.member())),
+                        inField, outField, note),
                 cancel, correct);
         dialog.setDefaultAction(correct::activate);
         cancel.setOnAction(e -> dialog.hide());
@@ -838,7 +846,7 @@ public class AttendanceController implements ScreenController {
             String out = outField.getText() == null ? "" : outField.getText().trim();
             if (!in.matches(TIME_PATTERN) || (!out.isEmpty() && !out.matches(TIME_PATTERN))) {
                 inField.setError(true);
-                inField.setSupportingText("Times must use the 24h HH:mm format (for example 07:15).");
+                inField.setSupportingText(I18n.tr("attendance.correct.formatError"));
                 return;
             }
             dialog.hide();
@@ -848,7 +856,7 @@ public class AttendanceController implements ScreenController {
                         Attendance record = dao.findById(row.id());
                         if (record == null) {
                             throw new ValidationException(
-                                    "Attendance record #" + row.id() + " no longer exists.");
+                                    I18n.tr("attendance.error.gone", row.id()));
                         }
                         record.setCheckIn(in);
                         record.setCheckOut(out.isEmpty() ? null : out);
@@ -857,13 +865,14 @@ public class AttendanceController implements ScreenController {
                     },
                     record -> {
                         loadSnapshot();
-                        feedback.showSnackbar("Record #" + row.id() + " corrected for "
-                                + row.member() + " — check-in " + in
-                                + (out.isEmpty() ? "" : ", check-out " + out) + " (rule 19).");
+                        feedback.showSnackbar(out.isEmpty()
+                                ? I18n.tr("attendance.snackbar.correctedIn", row.id(), row.member(), in)
+                                : I18n.tr("attendance.snackbar.correctedFull", row.id(),
+                                        row.member(), in, out));
                     },
                     error -> {
                         loadSnapshot();
-                        feedback.showSnackbar("Correction rejected: " + error.getMessage());
+                        feedback.showSnackbar(I18n.tr("attendance.snackbar.correctFailed", error.getMessage()));
                     });
         });
         feedback.showDialog(dialog);
@@ -878,12 +887,12 @@ public class AttendanceController implements ScreenController {
         boolean ok = query != null && !query.isBlank();
         txtMemberLookup.setError(!ok);
         txtMemberLookup.setSupportingText(ok
-                ? "Rule 5: active members with an unexpired membership only."
-                : "Enter the member ID or registered phone to continue.");
+                ? I18n.tr("attendance.lookup.helperActive")
+                : I18n.tr("attendance.lookup.enterId"));
         if (ok) {
             return false;
         }
-        feedback.showSnackbar("Enter the member ID or registered phone to continue.");
+        feedback.showSnackbar(I18n.tr("attendance.lookup.enterId"));
         return true;
     }
 
@@ -924,7 +933,7 @@ public class AttendanceController implements ScreenController {
 
     /** One headline/supporting line of the report dialog. */
     private Label reportLine(String headline, String value) {
-        Label line = new Label(headline + ": " + value);
+        Label line = new Label(I18n.tr("attendance.report.line", headline, value));
         line.setWrapText(true);
         return line;
     }

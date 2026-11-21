@@ -15,6 +15,7 @@ import com.gym.model.ProgressRecord;
 import com.gym.model.Trainer;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
@@ -161,18 +162,18 @@ public class CustomerProfileController implements ScreenController {
         mainLayout = new BorderPane();
 
         // Top app bar.
-        topAppBar = new M3TopAppBar("ATHLETE PROFILE",
+        topAppBar = new M3TopAppBar(I18n.tr("profile.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
         HBox.setHgrow(topAppBar, Priority.ALWAYS);
         btnBack = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
         btnBack.setOnAction(e -> onNavigateBack());
-        btnBack.setAccessibleText("Back to member roster");
+        btnBack.setAccessibleText(I18n.tr("profile.back.accessible"));
         topAppBar.setNavigationIcon(btnBack);
 
         HBox appActions = new HBox(8);
         appActions.setAlignment(Pos.CENTER_RIGHT);
         appActions.setPadding(new Insets(0, 16, 0, 0));
-        btnSaveProfile = new M3Button("Save Changes", ButtonVariant.FILLED);
+        btnSaveProfile = new M3Button(I18n.tr("profile.action.save"), ButtonVariant.FILLED);
         btnSaveProfile.setGraphic(M3Icon.symbol("check"));
         btnSaveProfile.setOnAction(e -> onSave());
         appActions.getChildren().add(btnSaveProfile);
@@ -209,12 +210,12 @@ public class CustomerProfileController implements ScreenController {
         M3Card biometricsCard = new M3Card(CardVariant.OUTLINED);
         VBox biometricsContent = new VBox(12);
         biometricsContent.setPadding(new Insets(16));
-        biometricsContent.getChildren().add(styledLabel("BIOMETRIC TELEMETRY", "title-small"));
+        biometricsContent.getChildren().add(styledLabel(I18n.tr("profile.biometrics.header"), "title-small"));
         GridPane biometricsGrid = new GridPane(12, 12);
-        statWeight = new M3StatCard("WEIGHT", "-- kg", "");
-        statBodyFat = new M3StatCard("BODY FAT", "-- %", "");
-        statTarget = new M3StatCard("TARGET", "-- kg", "");
-        statVbt = new M3StatCard("VBT 1RM", "-- kg", "");
+        statWeight = new M3StatCard(I18n.tr("profile.stat.weight"), "-- kg", "");
+        statBodyFat = new M3StatCard(I18n.tr("profile.stat.bodyFat"), "-- %", "");
+        statTarget = new M3StatCard(I18n.tr("profile.stat.target"), "-- kg", "");
+        statVbt = new M3StatCard(I18n.tr("profile.stat.vbt"), "-- kg", "");
         statWeight.setMaxWidth(Double.MAX_VALUE);
         statBodyFat.setMaxWidth(Double.MAX_VALUE);
         statTarget.setMaxWidth(Double.MAX_VALUE);
@@ -226,7 +227,7 @@ public class CustomerProfileController implements ScreenController {
         biometricsGrid.add(statBodyFat, 1, 0);
         biometricsGrid.add(statTarget, 0, 1);
         biometricsGrid.add(statVbt, 1, 1);
-        btnLogBiometric = new M3Button("Log New Biometric", ButtonVariant.TONAL);
+        btnLogBiometric = new M3Button(I18n.tr("profile.action.logBiometric"), ButtonVariant.TONAL);
         btnLogBiometric.setMaxWidth(Double.MAX_VALUE);
         btnLogBiometric.setOnAction(e -> onLogBiometric());
         biometricsContent.getChildren().addAll(biometricsGrid, btnLogBiometric);
@@ -240,11 +241,11 @@ public class CustomerProfileController implements ScreenController {
         medicalHeader.setAlignment(Pos.CENTER_LEFT);
         medicalHeader.getChildren().addAll(
                 M3Icon.symbol("favorite"),
-                styledLabel("MEDICAL & SAFETY", "title-small"));
+                styledLabel(I18n.tr("profile.medical.header"), "title-small"));
         lblMedicalSummary = new Label("No active contraindications recorded.");
         lblMedicalSummary.setWrapText(true);
         lblMedicalSummary.getStyleClass().add("body-small");
-        btnOpenMedical = new M3Button("Open Medical Console", ButtonVariant.TEXT);
+        btnOpenMedical = new M3Button(I18n.tr("profile.action.openMedical"), ButtonVariant.TEXT);
         btnOpenMedical.setOnAction(e -> onOpenMedicalProfile());
         medicalContent.getChildren().addAll(medicalHeader, lblMedicalSummary, btnOpenMedical);
         cardMedicalAlert.setContent(medicalContent);
@@ -266,9 +267,9 @@ public class CustomerProfileController implements ScreenController {
         Region radarSpacer = new Region();
         HBox.setHgrow(radarSpacer, Priority.ALWAYS);
         M3Badge axisBadge = new M3Badge();
-        axisBadge.setText("6-AXIS VBT");
+        axisBadge.setText(I18n.tr("profile.radar.badge"));
         radarHeader.getChildren().addAll(
-                styledLabel("ATHLETE CAPACITY POLYGON", "title-small"),
+                styledLabel(I18n.tr("profile.radar.title"), "title-small"),
                 radarSpacer,
                 axisBadge);
         radarAthleteCapacity = new M3RadarChart();
@@ -289,17 +290,17 @@ public class CustomerProfileController implements ScreenController {
         badgeProgramVersion = new M3Badge();
         badgeProgramVersion.setText("v1");
         programHeader.getChildren().addAll(
-                styledLabel("ACTIVE WORKOUT PROGRAM", "title-small"),
+                styledLabel(I18n.tr("profile.program.header"), "title-small"),
                 programSpacer,
                 badgeProgramVersion);
-        lblProgramName = new Label("No Program Assigned");
+        lblProgramName = new Label(I18n.tr("profile.program.none"));
         lblProgramName.getStyleClass().add("title-medium");
-        lblProgramDetails = new Label("Exercises will appear when assigned by head coach.");
+        lblProgramDetails = new Label(I18n.tr("profile.program.noneHint"));
         lblProgramDetails.getStyleClass().add("body-small");
         HBox programActions = new HBox(8);
-        btnViewProgram = new M3Button("View Workout", ButtonVariant.TONAL);
+        btnViewProgram = new M3Button(I18n.tr("profile.action.viewProgram"), ButtonVariant.TONAL);
         btnViewProgram.setOnAction(e -> onViewProgram());
-        btnAssignProgram = new M3Button("Assign Program", ButtonVariant.TEXT);
+        btnAssignProgram = new M3Button(I18n.tr("profile.action.assignProgram"), ButtonVariant.TEXT);
         btnAssignProgram.setOnAction(e -> onAssignProgram());
         programActions.getChildren().addAll(btnViewProgram, btnAssignProgram);
         programContent.getChildren().addAll(programHeader, lblProgramName, lblProgramDetails, programActions);
@@ -323,19 +324,19 @@ public class CustomerProfileController implements ScreenController {
         badgeMembershipStatus = new M3Badge();
         badgeMembershipStatus.setText("ACTIVE");
         planHeader.getChildren().addAll(
-                styledLabel("MEMBERSHIP PLAN", "title-small"),
+                styledLabel(I18n.tr("profile.plan.header"), "title-small"),
                 planSpacer,
                 badgeMembershipStatus);
-        lblPlanType = new Label("Plan: Monthly Standard");
+        lblPlanType = new Label(I18n.tr("profile.plan.type", "Monthly Standard"));
         lblPlanType.getStyleClass().add("headline-small");
-        lblPlanDates = new Label("Valid: 2026-01-01 -> 2026-12-31");
+        lblPlanDates = new Label(I18n.tr("profile.plan.dates", "2026-01-01", "2026-12-31"));
         lblPlanDates.getStyleClass().add("body-medium");
         HBox planActions = new HBox(8);
-        btnFreezePlan = new M3Button("Freeze", ButtonVariant.TONAL);
+        btnFreezePlan = new M3Button(I18n.tr("profile.action.freeze"), ButtonVariant.TONAL);
         btnFreezePlan.setOnAction(e -> onFreezeMembership());
-        btnUnfreezePlan = new M3Button("Unfreeze", ButtonVariant.TONAL);
+        btnUnfreezePlan = new M3Button(I18n.tr("profile.action.unfreeze"), ButtonVariant.TONAL);
         btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
-        btnRenewPlan = new M3Button("Renew", ButtonVariant.TONAL);
+        btnRenewPlan = new M3Button(I18n.tr("profile.action.renew"), ButtonVariant.TONAL);
         btnRenewPlan.setOnAction(e -> onRenewMembership());
         planActions.getChildren().addAll(btnFreezePlan, btnUnfreezePlan, btnRenewPlan);
         planContent.getChildren().addAll(planHeader, lblPlanType, lblPlanDates, planActions);
@@ -346,16 +347,16 @@ public class CustomerProfileController implements ScreenController {
         coachCard.setMaxWidth(Double.MAX_VALUE);
         VBox coachContent = new VBox(10);
         coachContent.setPadding(new Insets(14));
-        coachContent.getChildren().add(styledLabel("ASSIGNED COACH", "title-small"));
+        coachContent.getChildren().add(styledLabel(I18n.tr("profile.coach.header"), "title-small"));
         HBox coachRow = new HBox(12);
         coachRow.setAlignment(Pos.CENTER_LEFT);
         VBox coachIdentity = new VBox();
-        lblTrainerName = new Label("Unassigned");
+        lblTrainerName = new Label(I18n.tr("profile.coach.unassigned"));
         lblTrainerName.getStyleClass().add("body-large");
         lblTrainerSpecialization = new Label("Strength & Conditioning");
         lblTrainerSpecialization.getStyleClass().add("body-small");
         coachIdentity.getChildren().addAll(lblTrainerName, lblTrainerSpecialization);
-        btnChangeTrainer = new M3Button("Change", ButtonVariant.TEXT);
+        btnChangeTrainer = new M3Button(I18n.tr("profile.action.changeCoach"), ButtonVariant.TEXT);
         btnChangeTrainer.setOnAction(e -> onChangeTrainer());
         Region coachSpacer = new Region();
         HBox.setHgrow(coachSpacer, Priority.ALWAYS);
@@ -368,18 +369,19 @@ public class CustomerProfileController implements ScreenController {
         dossierCard.setMaxWidth(Double.MAX_VALUE);
         VBox dossierContent = new VBox(12);
         dossierContent.setPadding(new Insets(16));
-        dossierContent.getChildren().add(styledLabel("BIOGRAPHICAL DOSSIER", "title-small"));
-        txtFullName = outlinedField("Full Name", "Required");
-        txtPhone = outlinedField("Phone Number", "11 digits starting 010, 011, 012 or 015");
-        txtEmail = outlinedField("Email Address", "Used for session reminders");
-        txtAddress = outlinedField("Physical Address", "Street, city");
-        txtDateOfBirth = outlinedField("Date of Birth", "YYYY-MM-DD");
-        txtEmergencyName = outlinedField("Contact Name", null);
-        txtEmergencyPhone = outlinedField("Emergency Phone", "Called for gym incidents only");
+        dossierContent.getChildren().add(styledLabel(I18n.tr("profile.form.header"), "title-small"));
+        txtFullName = outlinedField(I18n.tr("profile.field.fullName"), I18n.tr("profile.field.fullNameHelper"));
+        txtPhone = outlinedField(I18n.tr("profile.field.phone"), I18n.tr("profile.field.phoneHelper"));
+        txtEmail = outlinedField(I18n.tr("profile.field.email"), I18n.tr("profile.field.emailHelper"));
+        txtAddress = outlinedField(I18n.tr("profile.field.address"), I18n.tr("profile.field.addressHelper"));
+        txtDateOfBirth = outlinedField(I18n.tr("profile.field.dob"), "YYYY-MM-DD");
+        txtEmergencyName = outlinedField(I18n.tr("profile.field.emergencyName"), null);
+        txtEmergencyPhone = outlinedField(I18n.tr("profile.field.emergencyPhone"),
+                I18n.tr("profile.field.emergencyPhoneHelper"));
         dossierContent.getChildren().addAll(
                 txtFullName, txtPhone, txtEmail, txtAddress, txtDateOfBirth,
                 new M3Divider(),
-                styledLabel("EMERGENCY CONTACT", "label-large"),
+                styledLabel(I18n.tr("profile.form.emergencyHeader"), "label-large"),
                 txtEmergencyName, txtEmergencyPhone);
         dossierCard.setContent(dossierContent);
 
@@ -532,7 +534,7 @@ public class CustomerProfileController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                "Open the member roster from the navigation rail (this preview is standalone).");
+                I18n.tr("profile.snackbar.standaloneRoster"));
     }
 
     /**
@@ -543,8 +545,7 @@ public class CustomerProfileController implements ScreenController {
     public void showMember(String memberName, String memberId) {
         int customerId = parseMemberId(memberId);
         if (customerId <= 0) {
-            overlay.showSnackbar("Could not resolve member id " + memberId
-                    + " — open the profile from the member roster.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.badMemberId", memberId));
             return;
         }
         if (memberName != null && !memberName.isBlank()) {
@@ -615,8 +616,7 @@ public class CustomerProfileController implements ScreenController {
         loadedCustomer = snapshot.customer();
         if (loadedCustomer == null) {
             resetToEmptyState();
-            overlay.showSnackbar("No customer with id " + currentMemberId
-                    + " exists in the database.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noCustomer", currentMemberId));
             return;
         }
         trainerRoster = loadTrainersQuietly();
@@ -653,17 +653,17 @@ public class CustomerProfileController implements ScreenController {
             lblTrainerName.setText(snapshot.trainer().getFullName());
             lblTrainerSpecialization.setText(orEmpty(snapshot.trainer().getSpecialization()));
         } else {
-            lblTrainerName.setText("Unassigned");
-            lblTrainerSpecialization.setText("No coach assigned for this member yet");
+            lblTrainerName.setText(I18n.tr("profile.coach.unassigned"));
+            lblTrainerSpecialization.setText(I18n.tr("profile.coach.none"));
         }
 
         MedicalProfile medical = snapshot.medicalProfile();
         if (medical == null) {
-            lblMedicalSummary.setText("No medical profile on file — it is created on demand (rule 3).");
+            lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
         } else {
-            lblMedicalSummary.setText("Blood type " + orEmpty(medical.getBloodType())
-                    + " · conditions: " + orEmpty(medical.getConditions())
-                    + " · allergies: " + orEmpty(medical.getAllergies()));
+            lblMedicalSummary.setText(I18n.tr("profile.medical.summary",
+                    orEmpty(medical.getBloodType()), orEmpty(medical.getConditions()),
+                    orEmpty(medical.getAllergies())));
         }
 
         renderIdentityPass();
@@ -682,9 +682,9 @@ public class CustomerProfileController implements ScreenController {
     private void applyMembership(Membership membership) {
         loadedMembershipRef = membership;
         if (membership == null) {
-            badgeMembershipStatus.setText("NO PLAN");
-            lblPlanType.setText("No membership on file");
-            lblPlanDates.setText("Sell a plan from the Membership screen to activate this member.");
+            badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
+            lblPlanType.setText(I18n.tr("profile.plan.none"));
+            lblPlanDates.setText(I18n.tr("profile.plan.noneHint"));
             btnFreezePlan.setDisable(true);
             btnUnfreezePlan.setDisable(true);
             btnRenewPlan.setDisable(true);
@@ -693,10 +693,10 @@ public class CustomerProfileController implements ScreenController {
         MembershipStatus status = membership.getStatus() == null
                 ? MembershipStatus.ACTIVE : membership.getStatus();
         badgeMembershipStatus.setText(status.name());
-        lblPlanType.setText("Plan: " + planLabel(membership.getPlan())
-                + (status == MembershipStatus.FROZEN ? " (frozen)" : ""));
-        lblPlanDates.setText("Valid: " + orEmpty(membership.getStartDate()) + " -> "
-                + orEmpty(membership.getEndDate()));
+        lblPlanType.setText(I18n.tr("profile.plan.type", planLabel(membership.getPlan())
+                + (status == MembershipStatus.FROZEN ? I18n.tr("profile.plan.frozenSuffix") : "")));
+        lblPlanDates.setText(I18n.tr("profile.plan.dates", orEmpty(membership.getStartDate()),
+                orEmpty(membership.getEndDate())));
         // Rule 7 drives the pair: only ACTIVE freezes, only FROZEN unfreezes; renew stays
         // available so the DAO's refusal of a CANCELLED renewal can answer with its rule copy.
         btnFreezePlan.setDisable(status != MembershipStatus.ACTIVE);
@@ -707,9 +707,9 @@ public class CustomerProfileController implements ScreenController {
     /** Human-readable plan label ("Monthly", "Quarterly", "Yearly"). */
     private static String planLabel(PlanType plan) {
         return switch (plan == null ? PlanType.MONTHLY : plan) {
-            case MONTHLY -> "Monthly";
-            case QUARTERLY -> "Quarterly";
-            case YEARLY -> "Yearly";
+            case MONTHLY -> I18n.tr("profile.plan.monthly");
+            case QUARTERLY -> I18n.tr("profile.plan.quarterly");
+            case YEARLY -> I18n.tr("profile.plan.yearly");
         };
     }
 
@@ -734,15 +734,15 @@ public class CustomerProfileController implements ScreenController {
         statBodyFat.setValue("-- %");
         statTarget.setValue("-- kg");
         statVbt.setValue("-- kg");
-        badgeMembershipStatus.setText("NO PLAN");
-        lblPlanType.setText("No membership on file");
-        lblPlanDates.setText("Open a member from the roster to load their real dossier.");
+        badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
+        lblPlanType.setText(I18n.tr("profile.plan.none"));
+        lblPlanDates.setText(I18n.tr("profile.plan.emptyHint"));
         btnFreezePlan.setDisable(true);
         btnUnfreezePlan.setDisable(true);
         btnRenewPlan.setDisable(true);
-        lblTrainerName.setText("Unassigned");
-        lblTrainerSpecialization.setText("No coach assigned for this member yet");
-        lblMedicalSummary.setText("No medical profile on file — it is created on demand (rule 3).");
+        lblTrainerName.setText(I18n.tr("profile.coach.unassigned"));
+        lblTrainerSpecialization.setText(I18n.tr("profile.coach.none"));
+        lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
         renderIdentityPass();
     }
 
@@ -753,7 +753,7 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onSave() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar("No member loaded — open one from the member roster first.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
             return;
         }
         String name = txtFullName.getText() == null ? "" : txtFullName.getText().trim();
@@ -763,7 +763,7 @@ public class CustomerProfileController implements ScreenController {
         txtFullName.setError(!nameOk);
         txtPhone.setError(!phoneOk);
         if (!nameOk || !phoneOk) {
-            overlay.showSnackbar("Fix the highlighted fields, then save again.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.fixFields"));
             return;
         }
         Customer toSave = loadedCustomer;
@@ -780,11 +780,11 @@ public class CustomerProfileController implements ScreenController {
                     return toSave;
                 },
                 saved -> {
-                    overlay.showSnackbar("Profile changes saved for " + saved.getFullName() + ".");
+                    overlay.showSnackbar(I18n.tr("profile.snackbar.saved", saved.getFullName()));
                     renderIdentityPass();
                     loadMember(saved.getId());
                 },
-                error -> overlay.showSnackbar("Could not save profile: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.saveFailed", error.getMessage())));
     }
 
     /**
@@ -794,17 +794,19 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onLogBiometric() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar("No member loaded — open one from the member roster first.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
             return;
         }
-        M3TextField weightField = new M3TextField("Weight (kg)", TextFieldVariant.OUTLINED);
-        weightField.setSupportingText("30 - 300, e.g. 84.2");
-        M3TextField bodyFatField = new M3TextField("Body fat (%)", TextFieldVariant.OUTLINED);
-        bodyFatField.setSupportingText("0 - 70, e.g. 13.8");
+        M3TextField weightField = new M3TextField(I18n.tr("profile.dialog.biometric.weight"),
+                TextFieldVariant.OUTLINED);
+        weightField.setSupportingText(I18n.tr("profile.dialog.biometric.weightHelper"));
+        M3TextField bodyFatField = new M3TextField(I18n.tr("profile.dialog.biometric.bodyFat"),
+                TextFieldVariant.OUTLINED);
+        bodyFatField.setSupportingText(I18n.tr("profile.dialog.biometric.bodyFatHelper"));
 
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button save = M3Button.text("Save Reading");
-        M3Dialog dialog = M3Dialog.basic("Log new biometric",
+        M3Button cancel = M3Button.text(I18n.tr("profile.dialog.cancel"));
+        M3Button save = M3Button.text(I18n.tr("profile.dialog.biometric.save"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.biometric.title"),
                 new VBox(12, weightField, bodyFatField), cancel, save);
         dialog.setDefaultAction(save::activate);
         save.setOnAction(e -> {
@@ -831,13 +833,13 @@ public class CustomerProfileController implements ScreenController {
                         return record;
                     },
                     saved -> {
-                        overlay.showSnackbar(String.format(
-                                "Reading saved — %.1f kg at %.1f%% body fat.",
-                                saved.getWeightKg(), saved.getBodyFatPct()));
+                        overlay.showSnackbar(I18n.tr("profile.snackbar.readingSaved",
+                                String.format("%.1f", saved.getWeightKg()),
+                                String.format("%.1f", saved.getBodyFatPct())));
                         loadMember(customer.getId());
                     },
                     error -> overlay.showSnackbar(
-                            "Could not save reading: " + error.getMessage()));
+                            I18n.tr("profile.snackbar.readingFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -845,8 +847,8 @@ public class CustomerProfileController implements ScreenController {
 
     /** Opens a real medical summary for this athlete (content, not a dead end). */
     public void onOpenMedicalProfile() {
-        M3Button close = M3Button.text("Close");
-        M3Dialog dialog = M3Dialog.basic("Medical & safety summary", medicalSummary(), close);
+        M3Button close = M3Button.text(I18n.tr("profile.dialog.close"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.medical.title"), medicalSummary(), close);
         close.setOnAction(e -> dialog.hide());
         dialog.setDefaultAction(close::activate);
         overlay.showDialog(dialog);
@@ -855,7 +857,7 @@ public class CustomerProfileController implements ScreenController {
     /** Shows the latest real program (WorkoutProgramDao) or the honest empty answer. */
     public void onViewProgram() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar("No member loaded — open one from the member roster first.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
             return;
         }
         Customer customer = loadedCustomer;
@@ -867,21 +869,21 @@ public class CustomerProfileController implements ScreenController {
                 },
                 program -> {
                     if (program == null) {
-                        overlay.showSnackbar("No program assigned yet — use Assign Program first.");
+                        overlay.showSnackbar(I18n.tr("profile.snackbar.noProgram"));
                         return;
                     }
                     badgeProgramVersion.setText("v" + program.getVersion());
                     lblProgramName.setText(program.getName());
-                    lblProgramDetails.setText("Created " + orEmpty(program.getCreatedDate())
-                            + " by coach #" + program.getCreatorTrainerId() + ".");
-                    M3Button close = M3Button.text("Close");
+                    lblProgramDetails.setText(I18n.tr("profile.program.created",
+                            orEmpty(program.getCreatedDate()), program.getCreatorTrainerId()));
+                    M3Button close = M3Button.text(I18n.tr("profile.dialog.close"));
                     M3Dialog dialog = M3Dialog.basic(program.getName(),
                             programContent(program), close);
                     close.setOnAction(e2 -> dialog.hide());
                     dialog.setDefaultAction(close::activate);
                     overlay.showDialog(dialog);
                 },
-                error -> overlay.showSnackbar("Could not load the program: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.programFailed", error.getMessage())));
     }
 
     /**
@@ -891,21 +893,21 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onAssignProgram() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar("No member loaded — open one from the member roster first.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
             return;
         }
         if (loadedCustomer.getTrainerId() == null) {
-            overlay.showSnackbar("Assign a coach first — every program records its creator.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.needCoach"));
             return;
         }
         M3Menu menu = new M3Menu();
-        menu.item("Hypertrophy Base (6 weeks)", () -> assignProgram("Hypertrophy Base",
-                "Bench 4x8 @ RIR 2 · Row 4x8 · Pull-up 3xAMRAP · Squat 4x8 · RDL 3x10"));
-        menu.item("VBT Strength Peak (4 weeks)", () -> assignProgram("VBT Strength Peak",
-                "Back squat 5x3 @ 0.55 m/s · Bench 5x2 @ 0.45 m/s · Trap-bar jump 4x3"));
-        menu.item("Return-to-Play Rehab (stage 3)", () -> assignProgram("Return-to-Play Rehab",
-                "Leg press 3x12 pain-free · Hip hinge 3x12 · Bike 15 min Z2"));
-        showMenuBelow(btnAssignProgram, menu, "Open this profile in the app window to pick a program.");
+        menu.item(I18n.tr("profile.program.hypertrophy"), () -> assignProgram(
+                I18n.tr("profile.program.hypertrophy"), I18n.tr("profile.program.hypertrophyDesc")));
+        menu.item(I18n.tr("profile.program.vbt"), () -> assignProgram(
+                I18n.tr("profile.program.vbt"), I18n.tr("profile.program.vbtDesc")));
+        menu.item(I18n.tr("profile.program.rehab"), () -> assignProgram(
+                I18n.tr("profile.program.rehab"), I18n.tr("profile.program.rehabDesc")));
+        showMenuBelow(btnAssignProgram, menu, I18n.tr("profile.snackbar.programWindow"));
     }
 
     /** Inserts the chosen program template as the customer's next version. */
@@ -928,11 +930,11 @@ public class CustomerProfileController implements ScreenController {
                 program -> {
                     badgeProgramVersion.setText("v" + program.getVersion());
                     lblProgramName.setText(program.getName());
-                    lblProgramDetails.setText("Assigned just now — reviewed by the head coach.");
-                    overlay.showSnackbar(program.getName() + " assigned as v"
-                            + program.getVersion() + ".");
+                    lblProgramDetails.setText(I18n.tr("profile.program.assignedNow"));
+                    overlay.showSnackbar(I18n.tr("profile.snackbar.assigned",
+                            program.getName(), program.getVersion()));
                 },
-                error -> overlay.showSnackbar("Could not assign program: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.assignFailed", error.getMessage())));
     }
 
     /**
@@ -943,16 +945,17 @@ public class CustomerProfileController implements ScreenController {
     public void onFreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar("No membership on file for this member.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
             return;
         }
-        M3TextField daysField = new M3TextField("Days to freeze", TextFieldVariant.OUTLINED);
-        daysField.setSupportingText("1 - 365, e.g. 14");
-        M3Button cancel = M3Button.text("Keep Active");
-        M3Button freeze = M3Button.text("Freeze Plan");
-        M3Dialog dialog = M3Dialog.basic("Freeze this membership?",
+        M3TextField daysField = new M3TextField(I18n.tr("profile.dialog.freeze.prompt"),
+                TextFieldVariant.OUTLINED);
+        daysField.setSupportingText(I18n.tr("profile.dialog.freeze.helper"));
+        M3Button cancel = M3Button.text(I18n.tr("profile.dialog.freeze.cancel"));
+        M3Button freeze = M3Button.text(I18n.tr("profile.dialog.freeze.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.freeze.title"),
                 new VBox(10,
-                        new Label("Bookings are held and billing pauses for the freeze window."),
+                        new Label(I18n.tr("profile.dialog.freeze.body")),
                         daysField),
                 cancel, freeze);
         dialog.setDefaultAction(freeze::activate);
@@ -968,7 +971,7 @@ public class CustomerProfileController implements ScreenController {
                         Membership current = new MembershipDao().findById(membership.getId());
                         if (current == null) {
                             throw new com.gym.exception.ValidationException(
-                                    "Membership no longer exists in the database");
+                                    I18n.tr("profile.error.membershipGone"));
                         }
                         current.setStatus(MembershipStatus.FROZEN);
                         current.setFrozenDays(days);
@@ -976,11 +979,10 @@ public class CustomerProfileController implements ScreenController {
                         return current;
                     },
                     frozen -> {
-                        overlay.showSnackbar("Membership frozen for " + days
-                                + " days — billing and bookings paused.");
+                        overlay.showSnackbar(I18n.tr("profile.snackbar.frozen", days));
                         loadMember(loadedCustomer.getId());
                     },
-                    error -> overlay.showSnackbar("Could not freeze: " + error.getMessage()));
+                    error -> overlay.showSnackbar(I18n.tr("profile.snackbar.freezeFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -993,7 +995,7 @@ public class CustomerProfileController implements ScreenController {
     public void onUnfreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar("No membership on file for this member.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
             return;
         }
         Data.submit(
@@ -1001,11 +1003,11 @@ public class CustomerProfileController implements ScreenController {
                     Membership current = new MembershipDao().findById(membership.getId());
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Membership no longer exists in the database");
+                                I18n.tr("profile.error.membershipGone"));
                     }
                     if (current.getStatus() != MembershipStatus.FROZEN) {
                         throw new com.gym.exception.ValidationException(
-                                "Rule 7: Only FROZEN memberships can be unfrozen");
+                                I18n.tr("profile.error.unfreezeState"));
                     }
                     LocalDate newEnd = LocalDate.parse(current.getEndDate())
                             .plusDays(current.getFrozenDays());
@@ -1016,11 +1018,11 @@ public class CustomerProfileController implements ScreenController {
                     return current;
                 },
                 unfrozen -> {
-                    overlay.showSnackbar("Membership reactivated — valid through "
-                            + unfrozen.getEndDate() + " (the freeze window shifted the end date).");
+                    overlay.showSnackbar(I18n.tr("profile.snackbar.unfrozen",
+                            unfrozen.getEndDate()));
                     loadMember(loadedCustomer.getId());
                 },
-                error -> overlay.showSnackbar("Could not unfreeze: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.unfreezeFailed", error.getMessage())));
     }
 
     /**
@@ -1031,15 +1033,15 @@ public class CustomerProfileController implements ScreenController {
     public void onRenewMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar("No membership on file for this member.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
             return;
         }
-        M3Button cancel = M3Button.text("Not Now");
-        M3Button renew = M3Button.text("Renew " + planLabel(membership.getPlan()));
-        M3Dialog dialog = M3Dialog.basic("Renew for another "
-                        + planLabel(membership.getPlan()).toLowerCase(Locale.ROOT) + " cycle?",
-                new Label("The validity window extends by one plan cycle from the current "
-                        + "end date. Renewing a cancelled membership is refused (rule 7)."),
+        M3Button cancel = M3Button.text(I18n.tr("profile.dialog.renew.cancel"));
+        M3Button renew = M3Button.text(I18n.tr("profile.dialog.renew.confirm",
+                planLabel(membership.getPlan())));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.renew.title",
+                        planLabel(membership.getPlan()).toLowerCase(Locale.ROOT)),
+                new Label(I18n.tr("profile.dialog.renew.body")),
                 cancel, renew);
         dialog.setDefaultAction(renew::activate);
         renew.setOnAction(e -> {
@@ -1049,11 +1051,11 @@ public class CustomerProfileController implements ScreenController {
                         Membership current = new MembershipDao().findById(membership.getId());
                         if (current == null) {
                             throw new com.gym.exception.ValidationException(
-                                    "Membership no longer exists in the database");
+                                    I18n.tr("profile.error.membershipGone"));
                         }
                         if (current.getStatus() == MembershipStatus.CANCELLED) {
                             throw new com.gym.exception.ValidationException(
-                                    "Rule 7: Renewing a CANCELLED membership is refused");
+                                    I18n.tr("profile.error.renewCancelled"));
                         }
                         LocalDate baseDate = LocalDate.parse(current.getEndDate());
                         if (baseDate.isBefore(LocalDate.now())) {
@@ -1066,11 +1068,11 @@ public class CustomerProfileController implements ScreenController {
                         return current;
                     },
                     renewed -> {
-                        overlay.showSnackbar("Membership renewed through "
-                                + renewed.getEndDate() + ".");
+                        overlay.showSnackbar(I18n.tr("profile.snackbar.renewed",
+                                renewed.getEndDate()));
                         loadMember(loadedCustomer.getId());
                     },
-                    error -> overlay.showSnackbar("Could not renew: " + error.getMessage()));
+                    error -> overlay.showSnackbar(I18n.tr("profile.snackbar.renewFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -1092,7 +1094,7 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onChangeTrainer() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar("No member loaded — open one from the member roster first.");
+            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
             return;
         }
         M3Menu menu = new M3Menu();
@@ -1102,9 +1104,9 @@ public class CustomerProfileController implements ScreenController {
         }
         if (loadedCustomer.getTrainerId() != null) {
             menu.divider();
-            menu.item("Unassign current coach", this::unassignTrainer);
+            menu.item(I18n.tr("profile.menu.unassignCoach"), this::unassignTrainer);
         }
-        showMenuBelow(btnChangeTrainer, menu, "Open this profile in the app window to pick a coach.");
+        showMenuBelow(btnChangeTrainer, menu, I18n.tr("profile.snackbar.coachWindow"));
     }
 
     /** Persists the assigned coach and re-queries the dossier. */
@@ -1117,11 +1119,11 @@ public class CustomerProfileController implements ScreenController {
                     return trainer;
                 },
                 assigned -> {
-                    overlay.showSnackbar("Assigned coach updated to "
-                            + assigned.getFullName() + ".");
+                    overlay.showSnackbar(I18n.tr("profile.snackbar.coachAssigned",
+                            assigned.getFullName()));
                     loadMember(customer.getId());
                 },
-                error -> overlay.showSnackbar("Could not assign coach: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.coachAssignFailed", error.getMessage())));
     }
 
     /** Persists the coach unassignment (trainerId null) and re-queries the dossier. */
@@ -1134,10 +1136,10 @@ public class CustomerProfileController implements ScreenController {
                     return customer;
                 },
                 updated -> {
-                    overlay.showSnackbar("Coach unassigned for " + updated.getFullName() + ".");
+                    overlay.showSnackbar(I18n.tr("profile.snackbar.coachUnassigned", updated.getFullName()));
                     loadMember(updated.getId());
                 },
-                error -> overlay.showSnackbar("Could not unassign coach: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.coachUnassignFailed", error.getMessage())));
     }
 
     // ------------------------------------------------------------------
@@ -1146,23 +1148,26 @@ public class CustomerProfileController implements ScreenController {
 
     private void populateCapacityRadar() {
         radarAthleteCapacity.getAxes().addAll(
-                "Strength", "Endurance", "Mobility", "Power", "Core", "Balance");
+                I18n.tr("profile.axis.strength"), I18n.tr("profile.axis.endurance"),
+                I18n.tr("profile.axis.mobility"), I18n.tr("profile.axis.power"),
+                I18n.tr("profile.axis.core"), I18n.tr("profile.axis.balance"));
         radarAthleteCapacity.setMaxValue(100);
         radarAthleteCapacity.getSeriesList().add(
-                M3DataSeries.of("Current capacity", 82, 64, 71, 88, 76, 69));
+                M3DataSeries.of(I18n.tr("profile.radar.series"), 82, 64, 71, 88, 76, 69));
     }
 
     /** The holographic pass is the screen's hero: name, ID and status at a glance. */
     private void renderIdentityPass() {
         String name = txtFullName.getText() == null || txtFullName.getText().isBlank()
-                ? (loadedCustomer == null ? "No member loaded" : loadedCustomer.getFullName())
+                ? (loadedCustomer == null ? I18n.tr("profile.pass.noMember")
+                    : loadedCustomer.getFullName())
                 : txtFullName.getText().trim();
         Label nameLabel = new Label(name);
         nameLabel.getStyleClass().add("m3-list-headline");
-        String membershipCopy = loadedMembershipRef == null ? "No membership on file"
-                : "Membership " + badgeMembershipStatus.getText() + " · "
-                        + planLabel(loadedMembershipRef.getPlan());
-        Label meta = new Label(currentMemberId + " · " + membershipCopy);
+        String membershipCopy = loadedMembershipRef == null ? I18n.tr("profile.plan.none")
+                : I18n.tr("profile.pass.membership", badgeMembershipStatus.getText(),
+                        planLabel(loadedMembershipRef.getPlan()));
+        Label meta = new Label(I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
         holographicPass.setContent(new VBox(6, nameLabel, meta));
@@ -1172,11 +1177,13 @@ public class CustomerProfileController implements ScreenController {
     private VBox programContent(WorkoutProgram program) {
         VBox box = new VBox(10);
         box.setPrefWidth(380);
-        box.getChildren().add(listItem("stats", "Version", "v" + program.getVersion()
-                + " · created " + orEmpty(program.getCreatedDate())));
-        box.getChildren().add(listItem("event", "Sessions", orEmpty(program.getExercises())));
-        box.getChildren().add(listItem("person", "Creator coach",
-                "Coach #" + program.getCreatorTrainerId()));
+        box.getChildren().add(listItem("stats", I18n.tr("profile.program.version"),
+                I18n.tr("profile.program.versionDetail", program.getVersion(),
+                        orEmpty(program.getCreatedDate()))));
+        box.getChildren().add(listItem("event", I18n.tr("profile.program.sessions"),
+                orEmpty(program.getExercises())));
+        box.getChildren().add(listItem("person", I18n.tr("profile.program.creator"),
+                I18n.tr("profile.program.creatorDetail", program.getCreatorTrainerId())));
         return box;
     }
 
@@ -1187,16 +1194,18 @@ public class CustomerProfileController implements ScreenController {
         MedicalProfile medical = loadedCustomer == null ? null
                 : loadMedicalQuietly(loadedCustomer.getId());
         if (medical == null) {
-            box.getChildren().add(listItem("favorite", "No medical profile on file",
-                    "It is created on demand (rule 3) — none is needed for gym-floor access."));
+            box.getChildren().add(listItem("favorite", I18n.tr("profile.medical.noneTitle"),
+                    I18n.tr("profile.medical.noneDetail")));
             return box;
         }
         box.getChildren().addAll(
-                listItem("favorite", "Conditions", orEmpty(medical.getConditions())),
-                listItem("info", "Allergies", orEmpty(medical.getAllergies())),
-                listItem("person", "Attending physician",
+                listItem("favorite", I18n.tr("profile.medical.conditions"),
+                        orEmpty(medical.getConditions())),
+                listItem("info", I18n.tr("profile.medical.allergies"),
+                        orEmpty(medical.getAllergies())),
+                listItem("person", I18n.tr("profile.medical.physician"),
                         orEmpty(medical.getDoctorName()) + " · " + orEmpty(medical.getDoctorPhone())),
-                listItem("stats", "Notes", orEmpty(medical.getNotes())));
+                listItem("stats", I18n.tr("profile.medical.notes"), orEmpty(medical.getNotes())));
         return box;
     }
 

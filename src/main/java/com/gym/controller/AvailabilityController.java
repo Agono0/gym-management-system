@@ -17,6 +17,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
 import io.m3fx.controls.effect.M3GlassPane;
@@ -76,7 +77,13 @@ public class AvailabilityController implements ScreenController {
 
     private static final DateTimeFormatter RANGE_START_FMT = DateTimeFormatter.ofPattern("MMM dd");
     private static final DateTimeFormatter RANGE_END_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
-    private static final List<String> DAY_LABELS = List.of("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun");
+    /** Short weekday labels for the heatmap rows and the peak readout (re-read per locale). */
+    private List<String> dayLabels() {
+        return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
+                I18n.tr("availability.day.wed"), I18n.tr("availability.day.thu"),
+                I18n.tr("availability.day.fri"), I18n.tr("availability.day.sat"),
+                I18n.tr("availability.day.sun"));
+    }
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
     private StackPane viewRoot;
@@ -198,11 +205,11 @@ public class AvailabilityController implements ScreenController {
         shell.setSpacing(0);
 
         // Top app bar.
-        topAppBar = new M3TopAppBar("Trainer Scheduling :: Availability & Slot Capacity",
+        topAppBar = new M3TopAppBar(I18n.tr("availability.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
         M3IconButton backIcon = new M3IconButton(M3Icon.symbol("arrow_back"),
                 IconButtonVariant.STANDARD);
-        backIcon.setAccessibleText("Back to the schedule screen");
+        backIcon.setAccessibleText(I18n.tr("availability.back.accessible"));
         backIcon.setOnAction(e -> onNavigateBack());
         topAppBar.setNavigationIcon(backIcon);
 
@@ -212,35 +219,35 @@ public class AvailabilityController implements ScreenController {
         FlowPane controlFlow = new FlowPane(16, 8);
         controlFlow.setAlignment(Pos.CENTER_LEFT);
         controlFlow.setPadding(new Insets(12, 24, 12, 24));
-        btnCoachSelector = new M3SplitButton("Elena Rostova (#101)", ButtonVariant.FILLED, null);
+        btnCoachSelector = new M3SplitButton(I18n.tr("availability.coach.placeholder"), ButtonVariant.FILLED, null);
         HBox weekNavRow = new HBox(8);
         weekNavRow.setAlignment(Pos.CENTER_LEFT);
         btnPrevWeek = new M3IconButton(M3Icon.symbol("chevron_left"), IconButtonVariant.STANDARD);
-        btnPrevWeek.setAccessibleText("Previous Week");
+        btnPrevWeek.setAccessibleText(I18n.tr("availability.week.prevAccessible"));
         btnPrevWeek.setOnAction(e -> onPrevWeek());
-        lblDateRange = new Label("Oct 26 - Nov 01, 2026 (Week 44)");
+        lblDateRange = new Label(I18n.tr("availability.week.rangePlaceholder"));
         lblDateRange.getStyleClass().add("title-small");
         btnNextWeek = new M3IconButton(M3Icon.symbol("chevron_right"), IconButtonVariant.STANDARD);
-        btnNextWeek.setAccessibleText("Next Week");
+        btnNextWeek.setAccessibleText(I18n.tr("availability.week.nextAccessible"));
         btnNextWeek.setOnAction(e -> onNextWeek());
-        btnToday = new M3Button("Today", ButtonVariant.OUTLINED);
+        btnToday = new M3Button(I18n.tr("availability.week.today"), ButtonVariant.OUTLINED);
         btnToday.setOnAction(e -> onToday());
         weekNavRow.getChildren().addAll(btnPrevWeek, lblDateRange, btnNextWeek, btnToday);
         HBox dailyCapRow = new HBox(8);
         dailyCapRow.setAlignment(Pos.CENTER_LEFT);
-        btnApplyDailyCap = new M3Button("Apply to Day", ButtonVariant.TONAL);
+        btnApplyDailyCap = new M3Button(I18n.tr("availability.action.applyDailyCap"), ButtonVariant.TONAL);
         btnApplyDailyCap.setOnAction(e -> onApplyDailyCap());
         dailyCapSlider = M3Slider.discrete(1, 10, 4, 1);
         dailyCapSlider.setShowTickLabels(true);
         dailyCapSlider.setPrefWidth(200);
         dailyCapRow.getChildren().addAll(
-                styledLabel("Daily Cap:", "label-medium"),
+                styledLabel(I18n.tr("availability.label.dailyCap"), "label-medium"),
                 dailyCapSlider,
                 btnApplyDailyCap);
-        btnBatchPublish = new M3Button("+ Batch Publish Slots", ButtonVariant.FILLED);
+        btnBatchPublish = new M3Button(I18n.tr("availability.action.batchPublish"), ButtonVariant.FILLED);
         btnBatchPublish.setOnAction(e -> onBatchPublish());
         controlFlow.getChildren().addAll(
-                styledLabel("Coach:", "label-medium"),
+                styledLabel(I18n.tr("availability.label.coach"), "label-medium"),
                 btnCoachSelector,
                 new Separator(Orientation.VERTICAL),
                 weekNavRow,
@@ -258,18 +265,19 @@ public class AvailabilityController implements ScreenController {
         workspaceView = workspace;
         contentHost = new StackPane(workspace);
 
-        // Weekly density HUD banner.
+        // Weekly density HUD banner. The header is a FlowPane: an HBox pinning the rule
+        // label to the far edge slivered BOTH lines at compact widths ("Confirmed
+        // Sessions: …" clipped to a "C…" sliver against the command bar).
         cardDensityBanner = new M3Card();
         VBox densityContent = new VBox(12);
-        HBox densityHeader = new HBox();
+        FlowPane densityHeader = new FlowPane(16, 6);
         densityHeader.setAlignment(Pos.CENTER_LEFT);
-        lblDensityStats = new Label(
-                "Confirmed Sessions: 38 / 52 Capacity (73.1% Saturation) | Peak: Wed 17:00");
+        lblDensityStats = new Label(I18n.tr("availability.banner.placeholder"));
         lblDensityStats.getStyleClass().add("body-medium");
-        Region densitySpacer = new Region();
-        HBox.setHgrow(densitySpacer, Priority.ALWAYS);
-        densityHeader.getChildren().addAll(lblDensityStats, densitySpacer,
-                styledLabel("Derived Statuses Active (Rule 13)", "label-small"));
+        Label derivedStatusesLabel = styledLabel(I18n.tr("availability.banner.derived"),
+                "label-small");
+        derivedStatusesLabel.setWrapText(true);
+        densityHeader.getChildren().addAll(lblDensityStats, derivedStatusesLabel);
         heatmapDensity = new M3Heatmap();
         heatmapDensity.setPrefHeight(120);
         densityContent.getChildren().addAll(densityHeader, heatmapDensity);
@@ -281,8 +289,8 @@ public class AvailabilityController implements ScreenController {
         HBox calendarHeader = new HBox(12);
         calendarHeader.setAlignment(Pos.CENTER_LEFT);
         calendarHeader.getChildren().addAll(
-                styledLabel("Booking Activity Calendar", "title-medium"),
-                styledLabel("One cell per day; darker cells mean more booked slots", "body-small"));
+                styledLabel(I18n.tr("availability.calendar.title"), "title-medium"),
+                styledLabel(I18n.tr("availability.calendar.caption"), "body-small"));
         calendarGrid = new M3ActivityCalendar();
         calendarGrid.setMinHeight(540);
         VBox.setVgrow(calendarGrid, Priority.ALWAYS);
@@ -291,8 +299,8 @@ public class AvailabilityController implements ScreenController {
         // Week slot empty state (shown between the banner and the calendar when the selected
         // coach has no published slots for the rendered week; the batch publisher is the
         // designed answer, so the action opens it prefilled).
-        emptyWeekState = UiKit.emptyState("No slots published for this week.",
-                "+ Batch Publish Slots", this::onBatchPublish);
+        emptyWeekState = UiKit.emptyState(I18n.tr("availability.empty.title"),
+                I18n.tr("availability.action.batchPublish"), this::onBatchPublish);
         emptyWeekState.getStyleClass().add("week-empty-state");
         emptyWeekState.setVisible(false);
         emptyWeekState.setManaged(false);
@@ -312,9 +320,10 @@ public class AvailabilityController implements ScreenController {
         commandFlow.setAlignment(Pos.CENTER_LEFT);
         commandFlow.setPadding(new Insets(16, 24, 16, 24));
         VBox slotIdentity = new VBox(4);
-        lblSelectedSlotTitle = new Label("Selected Slot: none - use the slot picker");
+        lblSelectedSlotTitle = new Label(I18n.tr("availability.slot.selected",
+                I18n.tr("availability.slot.nonePicker")));
         lblSelectedSlotTitle.getStyleClass().add("title-small");
-        lblSlotOccupancy = new Label("Occupancy: -");
+        lblSlotOccupancy = new Label(I18n.tr("availability.slot.occupancy", "-"));
         lblSlotOccupancy.getStyleClass().add("body-small");
         slotIdentity.getChildren().addAll(lblSelectedSlotTitle, lblSlotOccupancy);
         HBox openSwitchRow = new HBox(12);
@@ -322,7 +331,8 @@ public class AvailabilityController implements ScreenController {
         switchSlotOpen = new M3Switch(true);
         switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) ->
                 onToggleSlotOpen(isOpen));
-        openSwitchRow.getChildren().addAll(styledLabel("Slot Status:", "label-medium"), switchSlotOpen);
+        openSwitchRow.getChildren().addAll(styledLabel(I18n.tr("availability.label.slotStatus"),
+                "label-medium"), switchSlotOpen);
         HBox capRow = new HBox(12);
         capRow.setAlignment(Pos.CENTER_LEFT);
         sliderSlotCap = new M3Slider(1, 10, 4);
@@ -331,21 +341,21 @@ public class AvailabilityController implements ScreenController {
         sliderSlotCap.setMinorTickCount(0);
         sliderSlotCap.setShowTickLabels(true);
         sliderSlotCap.setPrefWidth(260);
-        lblSlotCapValue = new Label("4 Athletes");
+        lblSlotCapValue = new Label(I18n.tr("availability.slot.capAthletes", 4));
         lblSlotCapValue.getStyleClass().add("title-small");
-        btnSaveSlotCap = new M3Button("Save Slot Cap", ButtonVariant.FILLED);
+        btnSaveSlotCap = new M3Button(I18n.tr("availability.action.saveCap"), ButtonVariant.FILLED);
         btnSaveSlotCap.setOnAction(e -> onSaveSlotCap());
         capRow.getChildren().addAll(
-                styledLabel("Per-Slot Cap (Rule 8):", "label-medium"),
+                styledLabel(I18n.tr("availability.label.perSlotCap"), "label-medium"),
                 sliderSlotCap,
                 lblSlotCapValue,
                 btnSaveSlotCap);
         HBox editorRow = new HBox(12);
         editorRow.setAlignment(Pos.CENTER_LEFT);
-        M3Button slotPickerBtn = new M3Button("Pick Slot", ButtonVariant.TONAL);
+        M3Button slotPickerBtn = new M3Button(I18n.tr("availability.action.pickSlot"), ButtonVariant.TONAL);
         slotPickerBtn.getStyleClass().add("m3-button-tonal");
         slotPickerBtn.setOnAction(e -> openSlotPickerMenu());
-        M3Button deleteSlotBtn = new M3Button("Delete Slot", ButtonVariant.TEXT);
+        M3Button deleteSlotBtn = new M3Button(I18n.tr("availability.action.deleteSlot"), ButtonVariant.TEXT);
         deleteSlotBtn.getStyleClass().add("m3-button-text-danger");
         deleteSlotBtn.setOnAction(e -> onDeleteSlot());
         editorRow.getChildren().addAll(slotPickerBtn, deleteSlotBtn);
@@ -372,21 +382,21 @@ public class AvailabilityController implements ScreenController {
         HBox publisherHeader = new HBox();
         publisherHeader.setAlignment(Pos.CENTER_LEFT);
         btnCloseBottomSheet = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        btnCloseBottomSheet.setAccessibleText("Close batch publisher");
+        btnCloseBottomSheet.setAccessibleText(I18n.tr("availability.batch.closeAccessible"));
         btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
         Region publisherSpacer = new Region();
         HBox.setHgrow(publisherSpacer, Priority.ALWAYS);
         publisherHeader.getChildren().addAll(
-                styledLabel("Batch Publish Hourly Availability Slots", "headline-small"),
+                styledLabel(I18n.tr("availability.batch.title"), "headline-small"),
                 publisherSpacer,
                 btnCloseBottomSheet);
         VBox dateRangeSection = new VBox(12);
         dateRangeSection.getChildren().add(styledLabel(
-                "1. Select Date Range (ISO-8601 yyyy-MM-dd per Rule 9):", "label-medium"));
+                I18n.tr("availability.batch.step1"), "label-medium"));
         HBox dateRow = new HBox(12);
-        txtBatchStartDate = new M3TextField("Start Date (yyyy-MM-dd)",
+        txtBatchStartDate = new M3TextField(I18n.tr("availability.batch.startDate"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtBatchEndDate = new M3TextField("End Date (yyyy-MM-dd)",
+        txtBatchEndDate = new M3TextField(I18n.tr("availability.batch.endDate"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
         HBox.setHgrow(txtBatchStartDate, Priority.ALWAYS);
         HBox.setHgrow(txtBatchEndDate, Priority.ALWAYS);
@@ -394,11 +404,11 @@ public class AvailabilityController implements ScreenController {
         dateRangeSection.getChildren().add(dateRow);
         VBox hourWindowSection = new VBox(12);
         hourWindowSection.getChildren().add(styledLabel(
-                "2. Daily Hourly Window (Rule 8: startTime < endTime):", "label-medium"));
+                I18n.tr("availability.batch.step2"), "label-medium"));
         HBox timeRow = new HBox(12);
-        txtBatchStartTime = new M3TextField("Start (e.g. 07:00)",
+        txtBatchStartTime = new M3TextField(I18n.tr("availability.batch.startTime"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtBatchEndTime = new M3TextField("End (e.g. 11:00)",
+        txtBatchEndTime = new M3TextField(I18n.tr("availability.batch.endTime"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
         HBox.setHgrow(txtBatchStartTime, Priority.ALWAYS);
         HBox.setHgrow(txtBatchEndTime, Priority.ALWAYS);
@@ -410,16 +420,16 @@ public class AvailabilityController implements ScreenController {
         batchCapSlider.setShowTickLabels(true);
         batchCapSlider.setPrefWidth(200);
         batchCapRow.getChildren().addAll(
-                styledLabel("3. Default Slot Capacity:", "label-medium"),
+                styledLabel(I18n.tr("availability.batch.step3"), "label-medium"),
                 batchCapSlider,
-                styledLabel("Athletes per 60-min slot", "body-small"));
+                styledLabel(I18n.tr("availability.batch.perSlot"), "body-small"));
         lblBatchValidation = new Label("");
         lblBatchValidation.getStyleClass().add("error-message-label");
         HBox publisherActions = new HBox(16);
         publisherActions.setAlignment(Pos.CENTER_RIGHT);
-        btnCancelBatch = new M3Button("Cancel", ButtonVariant.OUTLINED);
+        btnCancelBatch = new M3Button(I18n.tr("availability.batch.cancel"), ButtonVariant.OUTLINED);
         btnCancelBatch.setOnAction(e -> onCancelBatch());
-        btnConfirmBatchPublish = new M3Button("Publish Slots", ButtonVariant.FILLED);
+        btnConfirmBatchPublish = new M3Button(I18n.tr("availability.batch.publish"), ButtonVariant.FILLED);
         btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
         publisherActions.getChildren().addAll(btnCancelBatch, btnConfirmBatchPublish);
         publisherContent.getChildren().addAll(
@@ -460,7 +470,7 @@ public class AvailabilityController implements ScreenController {
     private void wireCoachSelector() {
         M3Menu coachMenu = new M3Menu();
         if (trainerRoster.isEmpty()) {
-            coachMenu.item("No coaches in the database yet", () -> { });
+            coachMenu.item(I18n.tr("availability.menu.noCoaches"), () -> { });
         }
         for (Trainer trainer : trainerRoster) {
             long id = trainer.getId();
@@ -483,19 +493,21 @@ public class AvailabilityController implements ScreenController {
 
     /** Wires the per-slot cap caption, the open/closed switch and the save action. */
     private void wireSlotControls() {
-        lblSlotCapValue.setText((int) sliderSlotCap.getValue() + " Athletes");
+        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes",
+                (int) sliderSlotCap.getValue()));
         sliderSlotCap.valueProperty().addListener((obs, o, v) ->
-                lblSlotCapValue.setText(v.intValue() + " Athletes"));
+                lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", v.intValue())));
         switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) ->
                 feedback.showSnackbar(isOpen
-                        ? "Slot " + currentSlotLabel() + " opened for booking (demo)"
-                        : "Slot " + currentSlotLabel() + " closed (demo)"));
+                        ? I18n.tr("availability.snackbar.openedDemo", currentSlotLabel())
+                        : I18n.tr("availability.snackbar.closedDemo", currentSlotLabel())));
     }
 
     /** The demo slot identity shown in the bottom command bar. */
     private String currentSlotLabel() {
         return lblSelectedSlotTitle.getText() != null
-                ? lblSelectedSlotTitle.getText().replace("Selected Slot: ", "")
+                ? lblSelectedSlotTitle.getText().replace(
+                        I18n.tr("availability.slot.selected").replace("{0}", ""), "")
                 : "#SLOT-882";
     }
 
@@ -553,8 +565,9 @@ public class AvailabilityController implements ScreenController {
                     }
                 }
                 selectedSlot = null;
-                lblSelectedSlotTitle.setText("Selected Slot: none - pick one below");
-                lblSlotOccupancy.setText("Occupancy: -");
+                lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
+                        I18n.tr("availability.slot.noneBelow")));
+                lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
                 wireCoachSelector();
                 refreshWeekView();
             },
@@ -607,10 +620,10 @@ public class AvailabilityController implements ScreenController {
      *  slot has no cap or no session). */
     private void refreshWeekView() {
         int weekNumber = weekStart.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
-        lblDateRange.setText(RANGE_START_FMT.format(weekStart) + " - "
-                + RANGE_END_FMT.format(weekStart.plusDays(6)) + " (Week " + weekNumber + ")");
+        lblDateRange.setText(I18n.tr("availability.week.range", RANGE_START_FMT.format(weekStart),
+                RANGE_END_FMT.format(weekStart.plusDays(6)), weekNumber));
         heatmapDensity.setDimensions(7, 16);
-        heatmapDensity.setRowLabels(DAY_LABELS);
+        heatmapDensity.setRowLabels(dayLabels());
         int confirmed = 0;
         int capacity = 0;
         int peakRow = 0;
@@ -643,11 +656,11 @@ public class AvailabilityController implements ScreenController {
             }
         }
         double saturation = capacity == 0 ? 0 : 100.0 * confirmed / capacity;
-        String peak = peakValue < 0 ? "none" : DAY_LABELS.get(peakRow) + " "
-                + String.format("%02d:00", peakCol + 6);
-        lblDensityStats.setText(String.format(
-                "Confirmed Sessions: %d / %d Capacity (%.1f%% Saturation) | Peak: %s",
-                confirmed, capacity, saturation, peak));
+        String peak = peakValue < 0 ? I18n.tr("availability.banner.noPeak")
+                : dayLabels().get(peakRow) + " " + String.format("%02d:00", peakCol + 6);
+        lblDensityStats.setText(I18n.tr("availability.banner.stats",
+                String.valueOf(confirmed), String.valueOf(capacity),
+                String.format("%.1f", saturation), peak));
         emptyWeekState.setVisible(weekSlots.isEmpty());
         emptyWeekState.setManaged(weekSlots.isEmpty());
         refreshSlotBar();
@@ -656,19 +669,20 @@ public class AvailabilityController implements ScreenController {
     /** Refreshes the bottom command bar against the currently selected real slot. */
     private void refreshSlotBar() {
         if (selectedSlot == null) {
-            lblSelectedSlotTitle.setText("Selected Slot: none - pick one from the list");
-            lblSlotOccupancy.setText("Occupancy: -");
+            lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
+                    I18n.tr("availability.slot.noneList")));
+            lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
             return;
         }
         int booked = confirmedInSlot(selectedSlot.getId());
-        lblSelectedSlotTitle.setText("Selected Slot: " + selectedSlot.getDate()
+        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected", selectedSlot.getDate()
                 + " " + selectedSlot.getStartTime() + "-"
-                + selectedSlot.getEndTime() + " (#" + selectedSlot.getId() + ")");
-        lblSlotOccupancy.setText("Occupancy: " + booked + " / "
-                + selectedSlot.getMaxCustomers() + " CONFIRMED (rule 17)");
+                + selectedSlot.getEndTime() + " (#" + selectedSlot.getId() + ")"));
+        lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancyFull", booked,
+                selectedSlot.getMaxCustomers()));
         sliderSlotCap.setValue(Math.max(sliderSlotCap.getMin(),
                 Math.min(sliderSlotCap.getMax(), selectedSlot.getMaxCustomers())));
-        lblSlotCapValue.setText(selectedSlot.getMaxCustomers() + " Athletes");
+        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", selectedSlot.getMaxCustomers()));
         switchSlotOpen.setSelected(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
     }
 
@@ -697,7 +711,7 @@ public class AvailabilityController implements ScreenController {
             valid = false;
         }
         if (start != null && end != null && end.isBefore(start)) {
-            lblBatchValidation.setText("End date must be on or after the start date (Rule 9).");
+            lblBatchValidation.setText(I18n.tr("availability.validation.dateOrder"));
             valid = false;
         }
         if (startTime == null) {
@@ -709,11 +723,11 @@ public class AvailabilityController implements ScreenController {
             valid = false;
         }
         if (startTime != null && endTime != null && !endTime.isAfter(startTime)) {
-            lblBatchValidation.setText("End time must be after start time (Rule 8: startTime < endTime).");
+            lblBatchValidation.setText(I18n.tr("availability.validation.timeOrder"));
             valid = false;
         }
         if (!valid && lblBatchValidation.getText().isEmpty()) {
-            lblBatchValidation.setText("Enter dates as yyyy-MM-dd and times as HH:mm.");
+            lblBatchValidation.setText(I18n.tr("availability.validation.format"));
         }
         return valid;
     }
@@ -752,7 +766,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onApplyDailyCap() {
         if (selectedTrainerId <= 0) {
-            feedback.showSnackbar("Select a coach first.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.selectCoach"));
             return;
         }
         LocalDate day = selectedSlot != null ? LocalDate.parse(selectedSlot.getDate())
@@ -771,11 +785,12 @@ public class AvailabilityController implements ScreenController {
                     return updated;
                 },
                 updated -> {
-                    feedback.showSnackbar("Cap of " + cap + " athletes applied to " + updated
-                            + " slots on " + day + " (rule 8).");
+                    feedback.showSnackbar(I18n.tr("availability.snackbar.capApplied",
+                            cap, updated, day));
                     loadSchedule();
                 },
-                error -> feedback.showSnackbar("Could not apply the cap: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("availability.snackbar.capFailed",
+                        error.getMessage())));
     }
 
     /** Opens the batch publisher sheet prefilled for the visible week. */
@@ -791,7 +806,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onSaveSlotCap() {
         if (selectedSlot == null) {
-            feedback.showSnackbar("Pick a slot first - the cap applies to a real slot row.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlotCap"));
             return;
         }
         int cap = sliderSlotCap != null ? (int) sliderSlotCap.getValue() : 4;
@@ -801,18 +816,19 @@ public class AvailabilityController implements ScreenController {
                     TrainerAvailability current = new TrainerAvailabilityDao().findById(slotId);
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Slot no longer exists in the database");
+                                I18n.tr("availability.error.slotGone"));
                     }
                     current.setMaxCustomers(cap);
                     new TrainerAvailabilityDao().update(current);
                     return current;
                 },
                 saved -> {
-                    feedback.showSnackbar("Slot cap of " + cap + " athletes saved for "
-                            + saved.getDate() + " " + saved.getStartTime() + " (rule 8).");
+                    feedback.showSnackbar(I18n.tr("availability.snackbar.capSaved",
+                            cap, saved.getDate(), saved.getStartTime()));
                     loadSchedule();
                 },
-                error -> feedback.showSnackbar("Could not save the cap: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("availability.snackbar.capSaveFailed",
+                        error.getMessage())));
     }
 
     public void onCloseBottomSheet() {
@@ -830,7 +846,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onConfirmBatchPublish() {
         if (selectedTrainerId <= 0) {
-            feedback.showSnackbar("Select a coach first - slots belong to a coach (rule 8).");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.selectCoachSlots"));
             return;
         }
         if (!validateBatchForm()) {
@@ -866,12 +882,13 @@ public class AvailabilityController implements ScreenController {
                 },
                 created -> {
                     bottomSheetBatchPublish.setVisible(false);
-                    feedback.showSnackbar(created + " slots published for coach #"
-                            + selectedTrainerId + " (rule 8).");
+                    feedback.showSnackbar(I18n.tr("availability.snackbar.published",
+                            created, selectedTrainerId));
                     loadSchedule();
                 },
                 error -> {
-                    feedback.showSnackbar("Could not publish slots: " + error.getMessage());
+                    feedback.showSnackbar(I18n.tr("availability.snackbar.publishFailed",
+                            error.getMessage()));
                     loadSchedule();
                 });
     }
@@ -881,7 +898,7 @@ public class AvailabilityController implements ScreenController {
         M3Menu menu = new M3Menu();
         List<TrainerAvailability> sorted = sortedWeekSlots();
         if (sorted.isEmpty()) {
-            menu.item("No slots published for this coach this week - use Batch Publish", () -> { });
+            menu.item(I18n.tr("availability.menu.noSlots"), () -> { });
         }
         for (TrainerAvailability slot : sorted) {
             int booked = confirmedInSlot(slot.getId());
@@ -892,26 +909,24 @@ public class AvailabilityController implements ScreenController {
                         refreshSlotBar();
                     });
         }
-        showMenuBelow(lblSelectedSlotTitle, menu, "The slot picker opens in the app window.");
+        showMenuBelow(lblSelectedSlotTitle, menu, I18n.tr("availability.snackbar.pickerWindow"));
     }
 
     /** Rule 17 guard + rule 8 delete: refuses while CONFIRMED sessions occupy the slot. */
     private void onDeleteSlot() {
         if (selectedSlot == null) {
-            feedback.showSnackbar("Pick a slot first.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlot"));
             return;
         }
         if (confirmedInSlot(selectedSlot.getId()) > 0) {
-            feedback.showSnackbar("Rule 17: the slot still has CONFIRMED sessions - confirm or"
-                    + " cancel them before deleting the slot.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.slotOccupied"));
             return;
         }
-        M3Button keep = M3Button.text("Keep Slot");
-        M3Button delete = M3Button.text("Delete Slot");
-        M3Dialog dialog = M3Dialog.basic("Delete this slot?",
-                new Label("Slot #" + selectedSlot.getId() + " ("
-                        + selectedSlot.getDate() + " " + selectedSlot.getStartTime() + ") is"
-                        + " removed from the schedule."),
+        M3Button keep = M3Button.text(I18n.tr("availability.dialog.keepSlot"));
+        M3Button delete = M3Button.text(I18n.tr("availability.action.deleteSlot"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("availability.dialog.deleteTitle"),
+                new Label(I18n.tr("availability.dialog.deleteBody", selectedSlot.getId(),
+                        selectedSlot.getDate(), selectedSlot.getStartTime())),
                 keep, delete);
         dialog.setDefaultAction(delete::activate);
         keep.setOnAction(e -> dialog.hide());
@@ -924,12 +939,12 @@ public class AvailabilityController implements ScreenController {
                         return slotId;
                     },
                     deleted -> {
-                        feedback.showSnackbar("Slot #" + deleted + " deleted.");
+                        feedback.showSnackbar(I18n.tr("availability.snackbar.slotDeleted", deleted));
                         selectedSlot = null;
                         loadSchedule();
                     },
-                    error -> feedback.showSnackbar("Could not delete the slot: "
-                            + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("availability.snackbar.slotDeleteFailed",
+                            error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -937,7 +952,7 @@ public class AvailabilityController implements ScreenController {
     /** Rule 8 open/close: persists the slot status through {@code TrainerAvailabilityDao.update}. */
     private void onToggleSlotOpen(boolean isOpen) {
         if (selectedSlot == null) {
-            feedback.showSnackbar("Pick a slot first - the status belongs to a real slot.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlotStatus"));
             refreshSlotBar();
             return;
         }
@@ -947,16 +962,16 @@ public class AvailabilityController implements ScreenController {
                     TrainerAvailability current = new TrainerAvailabilityDao().findById(slotId);
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Slot no longer exists in the database");
+                                I18n.tr("availability.error.slotGone"));
                     }
                     current.setStatus(isOpen ? AvailabilityStatus.OPEN : AvailabilityStatus.CLOSED);
                     new TrainerAvailabilityDao().update(current);
                     return current;
                 },
-                saved -> feedback.showSnackbar("Slot #" + saved.getId() + " is now "
-                        + saved.getStatus() + "."),
+                saved -> feedback.showSnackbar(I18n.tr("availability.snackbar.slotStatus",
+                        saved.getId(), saved.getStatus())),
                 error -> {
-                    feedback.showSnackbar("Could not update the slot status: " + error.getMessage());
+                    feedback.showSnackbar(I18n.tr("availability.snackbar.statusFailed", error.getMessage()));
                     refreshSlotBar();
                 });
     }
@@ -978,7 +993,7 @@ public class AvailabilityController implements ScreenController {
 
     /** Short week label used by the daily-cap snackbar. */
     private String weekButtonText() {
-        return "the week of " + RANGE_START_FMT.format(weekStart);
+        return I18n.tr("availability.week.of", RANGE_START_FMT.format(weekStart));
     }
 
     /**
@@ -989,7 +1004,7 @@ public class AvailabilityController implements ScreenController {
     public void onNavigateBack() {
         if (viewRoot.getScene() == null
                 || !(viewRoot.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
-            feedback.showSnackbar("Back navigation opens in the app window.");
+            feedback.showSnackbar(I18n.tr("availability.snackbar.backWindow"));
             return;
         }
         Object shell = sceneRoot.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY);
@@ -997,7 +1012,7 @@ public class AvailabilityController implements ScreenController {
             controller.openScreenViaRail("navSchedule", Screen.SCHEDULE, null);
             return;
         }
-        feedback.showSnackbar("Back navigation opens in the app window.");
+        feedback.showSnackbar(I18n.tr("availability.snackbar.backWindow"));
     }
 
     /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */

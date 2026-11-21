@@ -28,6 +28,7 @@ import com.gym.dao.MedicalProfileDao;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
@@ -161,21 +162,21 @@ public class MedicalProfileController implements ScreenController {
         mainLayout = new BorderPane();
 
         // Top app bar.
-        topAppBar = new M3TopAppBar("ATHLETIC MEDICAL & SAFETY CONSOLE",
+        topAppBar = new M3TopAppBar(I18n.tr("medical.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
         HBox.setHgrow(topAppBar, Priority.ALWAYS);
         btnBack = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
         btnBack.setOnAction(e -> onNavigateBack());
-        btnBack.setAccessibleText("Back to member roster");
+        btnBack.setAccessibleText(I18n.tr("medical.a11y.back"));
         topAppBar.setNavigationIcon(btnBack);
 
         HBox appActions = new HBox(8);
         appActions.setAlignment(Pos.CENTER_RIGHT);
         appActions.setPadding(new Insets(0, 16, 0, 0));
-        btnDeleteProfile = new M3Button("Delete Record", ButtonVariant.TEXT);
+        btnDeleteProfile = new M3Button(I18n.tr("medical.action.delete"), ButtonVariant.TEXT);
         btnDeleteProfile.setGraphic(M3Icon.symbol("delete"));
         btnDeleteProfile.setOnAction(e -> onDelete());
-        btnSaveProfile = new M3Button("Save Profile", ButtonVariant.FILLED);
+        btnSaveProfile = new M3Button(I18n.tr("medical.action.save"), ButtonVariant.FILLED);
         btnSaveProfile.setGraphic(M3Icon.symbol("check"));
         btnSaveProfile.setOnAction(e -> onSave());
         btnCustomerPicker = customerPickerButton();
@@ -199,10 +200,12 @@ public class MedicalProfileController implements ScreenController {
         M3Card biometricsCard = new M3Card(CardVariant.ELEVATED);
         VBox biometricsContent = new VBox(12);
         biometricsContent.setPadding(new Insets(16));
-        biometricsContent.getChildren().add(styledLabel("EMERGENCY BIOMETRICS", "title-small"));
+        biometricsContent.getChildren().add(
+                styledLabel(I18n.tr("medical.biometrics.title"), "title-small"));
         HBox biometricsRow = new HBox(12);
-        statBloodType = new M3StatCard("BLOOD TYPE", "O+", "Rh Positive");
-        statPhysician = new M3StatCard("ATTENDING MD", "Dr. Vance", "01055443322");
+        statBloodType = new M3StatCard(I18n.tr("medical.stat.bloodType"), "O+",
+                I18n.tr("medical.stat.rhPositive"));
+        statPhysician = new M3StatCard(I18n.tr("medical.stat.physician"), "Dr. Vance", "01055443322");
         HBox.setHgrow(statBloodType, Priority.ALWAYS);
         HBox.setHgrow(statPhysician, Priority.ALWAYS);
         biometricsRow.getChildren().addAll(statBloodType, statPhysician);
@@ -218,15 +221,15 @@ public class MedicalProfileController implements ScreenController {
         allergyHeader.setAlignment(Pos.CENTER_LEFT);
         beaconAllergyAlert = new M3PulseBeacon();
         beaconAllergyAlert.setStatus(M3PulseBeacon.BeaconStatus.CRITICAL);
-        beaconAllergyAlert.setAccessibleText("Allergy alert status: critical");
+        beaconAllergyAlert.setAccessibleText(I18n.tr("medical.a11y.allergyCritical"));
         allergyHeader.getChildren().addAll(
                 beaconAllergyAlert,
-                styledLabel("CRITICAL ALLERGIES & WARNINGS", "title-small"));
+                styledLabel(I18n.tr("medical.allergies.title"), "title-small"));
         paneAllergyChips = new FlowPane(8, 8);
         paneAllergyChips.getChildren().addAll(
                 new M3Chip("Penicillin", ChipVariant.INPUT),
                 new M3Chip("NSAIDs (Mild)", ChipVariant.INPUT));
-        btnAddAllergy = new M3Button("+ Add Allergy Tag", ButtonVariant.TONAL);
+        btnAddAllergy = new M3Button(I18n.tr("medical.action.addAllergy"), ButtonVariant.TONAL);
         btnAddAllergy.setOnAction(e -> onAddAllergyTag());
         allergyContent.getChildren().addAll(allergyHeader, paneAllergyChips, btnAddAllergy);
         cardAllergiesAlert.setContent(allergyContent);
@@ -235,7 +238,8 @@ public class MedicalProfileController implements ScreenController {
         M3Card clearanceCard = new M3Card(CardVariant.OUTLINED);
         VBox clearanceContent = new VBox(12);
         clearanceContent.setPadding(new Insets(16));
-        clearanceContent.getChildren().add(styledLabel("EXERCISE CLEARANCE STAGE", "title-small"));
+        clearanceContent.getChildren().add(
+                styledLabel(I18n.tr("medical.clearance.title"), "title-small"));
         stepperClearance = new M3Stepper();
         stepperClearance.setCurrentStep(3);
         clearanceContent.getChildren().add(stepperClearance);
@@ -255,16 +259,17 @@ public class MedicalProfileController implements ScreenController {
         anatomyHeader.setAlignment(Pos.CENTER_LEFT);
         btnResetCamera = new M3IconButton(M3Icon.symbol("refresh"), IconButtonVariant.STANDARD);
         btnResetCamera.setOnAction(e -> onReset3DCamera());
-        btnResetCamera.setAccessibleText("Reset 3D camera to standard pose");
+        btnResetCamera.setAccessibleText(I18n.tr("medical.a11y.resetCamera"));
         Region anatomySpacer = new Region();
         HBox.setHgrow(anatomySpacer, Priority.ALWAYS);
         anatomyHeader.getChildren().addAll(
-                styledLabel("3D MUSCULOSKELETAL INJURY MAPPING", "title-small"),
+                styledLabel(I18n.tr("medical.anatomy.title"), "title-small"),
                 anatomySpacer,
                 btnResetCamera);
         anatomyViewer = new M3AnatomyViewer3D();
         anatomyViewer.setPrefSize(420, 480);
-        lblActiveInjuryDetail = new Label("Active Hotspot: Right Patellar Tendinitis");
+        lblActiveInjuryDetail = new Label(I18n.tr("medical.anatomy.activeHotspot",
+                "Right Patellar Tendinitis"));
         lblActiveInjuryDetail.getStyleClass().add("body-small");
         anatomyContent.getChildren().addAll(anatomyHeader, anatomyViewer, lblActiveInjuryDetail);
         anatomyCard.setContent(anatomyContent);
@@ -277,28 +282,33 @@ public class MedicalProfileController implements ScreenController {
         M3Card dossierCard = new M3Card(CardVariant.OUTLINED);
         VBox dossierContent = new VBox(14);
         dossierContent.setPadding(new Insets(16));
-        dossierContent.getChildren().add(styledLabel("CLINICAL DOSSIER & PROTOCOLS", "title-small"));
-        txtBloodType = outlinedField("Blood Type", "e.g., A+, O-, B+");
-        txtConditions = outlinedField("Chronic Conditions", "Comma-separated");
-        txtAllergies = outlinedField("Allergies & Contraindications",
-                "Press Enter or + Add Allergy Tag to chip it");
-        txtMedications = outlinedField("Active Medications & Dosages", "Drug, dose, frequency");
-        txtInjuries = outlinedField("Musculoskeletal Injuries History",
-                "Year + body area, most recent first");
-        txtDoctorName = outlinedField("Doctor Full Name",
-                "Shown on the emergency biometrics card");
-        txtDoctorPhone = outlinedField("Doctor Emergency Phone", "Digits only, e.g. 01055443322");
+        dossierContent.getChildren().add(
+                styledLabel(I18n.tr("medical.dossier.title"), "title-small"));
+        txtBloodType = outlinedField(I18n.tr("medical.field.bloodType"),
+                I18n.tr("medical.field.bloodTypeHint"));
+        txtConditions = outlinedField(I18n.tr("medical.field.conditions"),
+                I18n.tr("medical.field.conditionsHint"));
+        txtAllergies = outlinedField(I18n.tr("medical.field.allergies"),
+                I18n.tr("medical.field.allergiesHint"));
+        txtMedications = outlinedField(I18n.tr("medical.field.medications"),
+                I18n.tr("medical.field.medicationsHint"));
+        txtInjuries = outlinedField(I18n.tr("medical.field.injuries"),
+                I18n.tr("medical.field.injuriesHint"));
+        txtDoctorName = outlinedField(I18n.tr("medical.field.doctor"),
+                I18n.tr("medical.field.doctorHint"));
+        txtDoctorPhone = outlinedField(I18n.tr("medical.field.doctorPhone"),
+                I18n.tr("medical.field.doctorPhoneHint"));
         txtNotes = new TextArea();
         txtNotes.setPrefRowCount(4);
         txtNotes.setWrapText(true);
-        txtNotes.setPromptText("Enter detailed physical rehabilitation notes...");
+        txtNotes.setPromptText(I18n.tr("medical.field.notesPrompt"));
         dossierContent.getChildren().addAll(
                 txtBloodType, txtConditions, txtAllergies, txtMedications, txtInjuries,
                 new M3Divider(),
-                styledLabel("ATTENDING PHYSICIAN", "label-large"),
+                styledLabel(I18n.tr("medical.dossier.physicianSection"), "label-large"),
                 txtDoctorName, txtDoctorPhone,
                 new M3Divider(),
-                styledLabel("CLINICAL REHAB NOTES", "label-large"),
+                styledLabel(I18n.tr("medical.dossier.notesSection"), "label-large"),
                 txtNotes);
         dossierCard.setContent(dossierContent);
         dossierZone.getChildren().add(dossierCard);
@@ -310,19 +320,26 @@ public class MedicalProfileController implements ScreenController {
         consoleScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         mainLayout.setCenter(consoleScroll);
 
-        // On-demand empty state overlay pane (Rule 3).
+        // On-demand empty state overlay pane (Rule 3). Side margins keep the pane off the
+        // window edges and the helper label wraps instead of clipping ("…Create one on dema…"
+        // in the medical-profile 600px shots); the button keeps its preferred width.
         emptyStateContainer = new VBox(16);
         emptyStateContainer.setAlignment(Pos.CENTER);
         emptyStateContainer.getStyleClass().add("empty-state-pane");
+        emptyStateContainer.setPadding(new Insets(24));
         M3Icon emptyHeroIcon = M3Icon.symbol("favorite");
         emptyHeroIcon.getStyleClass().add("large-hero-icon");
-        btnCreateProfile = new M3Button("Initialize Medical Profile", ButtonVariant.FILLED);
+        Label emptyHelperLabel = styledLabel(I18n.tr("medical.empty.helper"), "body-large");
+        emptyHelperLabel.setWrapText(true);
+        emptyHelperLabel.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        emptyHelperLabel.setMaxWidth(460);
+        btnCreateProfile = new M3Button(I18n.tr("medical.action.create"), ButtonVariant.FILLED);
+        btnCreateProfile.setMaxWidth(Region.USE_PREF_SIZE);
         btnCreateProfile.setOnAction(e -> onCreateOnDemand());
         emptyStateContainer.getChildren().addAll(
                 emptyHeroIcon,
-                styledLabel("No Medical Profile Created Yet", "headline-medium"),
-                styledLabel("Athletes do not have medical records by default (UML Rule 3). Create one on demand.",
-                        "body-large"),
+                styledLabel(I18n.tr("medical.empty.title"), "headline-medium"),
+                emptyHelperLabel,
                 btnCreateProfile);
         emptyStateContainer.setVisible(false);
 
@@ -337,7 +354,7 @@ public class MedicalProfileController implements ScreenController {
 
     /** The customer selector: a button opening an M3Menu over the loaded members. */
     private M3Button customerPickerButton() {
-        M3Button picker = new M3Button("Select member", ButtonVariant.OUTLINED);
+        M3Button picker = new M3Button(I18n.tr("medical.picker.select"), ButtonVariant.OUTLINED);
         picker.getStyleClass().add("customer-picker-btn");
         picker.setOnAction(e -> {
             M3Menu menu = new M3Menu();
@@ -345,7 +362,7 @@ public class MedicalProfileController implements ScreenController {
                 menu.item(customer.getFullName(), () -> selectCustomer(customer));
             }
             if (customers.isEmpty()) {
-                menu.item("No members on record", () -> { });
+                menu.item(I18n.tr("medical.picker.empty"), () -> { });
             }
             menu.showBelow(picker);
         });
@@ -378,7 +395,7 @@ public class MedicalProfileController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                "Open the member roster from the navigation rail (this preview is standalone).");
+                I18n.tr("medical.snackbar.standaloneBack"));
     }
 
     // ------------------------------------------------------------------
@@ -431,7 +448,8 @@ public class MedicalProfileController implements ScreenController {
     private void selectCustomer(Customer customer) {
         selectedCustomer = customer;
         btnCustomerPicker.setText(customer == null
-                ? "Select member" : "Member: " + customer.getFullName());
+                ? I18n.tr("medical.picker.select")
+                : I18n.tr("medical.picker.selected", customer.getFullName()));
         if (customer == null) {
             swapToEmptyState();
             return;
@@ -480,8 +498,9 @@ public class MedicalProfileController implements ScreenController {
     private void refreshEmergencyCards(MedicalProfile profile) {
         String bloodType = profile.getBloodType() == null ? "" : profile.getBloodType();
         statBloodType.setValue(bloodType.isEmpty() ? "—" : bloodType);
-        statBloodType.setDeltaText(bloodType.endsWith("+") ? "Rh Positive"
-                : bloodType.endsWith("-") ? "Rh Negative" : "Not recorded");
+        statBloodType.setDeltaText(bloodType.endsWith("+") ? I18n.tr("medical.stat.rhPositive")
+                : bloodType.endsWith("-") ? I18n.tr("medical.stat.rhNegative")
+                        : I18n.tr("medical.stat.notRecorded"));
         String doctor = nvl(profile.getDoctorName());
         statPhysician.setValue(doctor.isEmpty() ? "—" : doctor);
         statPhysician.setDeltaText(nvl(profile.getDoctorPhone()));
@@ -490,16 +509,16 @@ public class MedicalProfileController implements ScreenController {
         if (allergies.isEmpty() || (allergies.size() == 1
                 && allergies.get(0).equalsIgnoreCase("None"))) {
             beaconAllergyAlert.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
-            beaconAllergyAlert.setAccessibleText("Allergy alert status: normal");
+            beaconAllergyAlert.setAccessibleText(I18n.tr("medical.a11y.allergyNormal"));
             lblActiveInjuryDetail.setText(profile.getInjuries() == null
                     || profile.getInjuries().isBlank()
                     || "None".equalsIgnoreCase(profile.getInjuries())
-                    ? "No injury notes on record"
-                    : "Injury notes: " + profile.getInjuries());
+                    ? I18n.tr("medical.anatomy.noInjury")
+                    : I18n.tr("medical.anatomy.injuryNotes", profile.getInjuries()));
         } else {
             beaconAllergyAlert.setStatus(M3PulseBeacon.BeaconStatus.CRITICAL);
             beaconAllergyAlert.setAccessibleText(
-                    "Allergy alert status: critical — " + allergies.size() + " tagged");
+                    I18n.tr("medical.a11y.allergyCount", allergies.size()));
             lblActiveInjuryDetail.setText(nvl(profile.getInjuries()));
         }
     }
@@ -527,16 +546,15 @@ public class MedicalProfileController implements ScreenController {
      */
     public void onDelete() {
         if (currentProfile == null || selectedCustomer == null) {
-            overlay.showSnackbar("No medical record to delete for this member (rule 3).");
+            overlay.showSnackbar(I18n.tr("medical.snackbar.noRecord"));
             return;
         }
         MedicalProfile doomed = currentProfile;
         String memberName = selectedCustomer.getFullName();
-        M3Button cancel = M3Button.text("Keep Record");
-        M3Button delete = M3Button.text("Delete Record");
-        M3Dialog dialog = M3Dialog.basic("Delete this medical record?",
-                new Label(memberName + "'s clinical dossier, allergy tags and injury mapping "
-                        + "are removed permanently. Undo stays available right after the delete."),
+        M3Button cancel = M3Button.text(I18n.tr("medical.dialog.keep"));
+        M3Button delete = M3Button.text(I18n.tr("medical.action.delete"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("medical.dialog.title"),
+                new Label(I18n.tr("medical.dialog.body", memberName)),
                 cancel, delete);
         dialog.setDefaultAction(delete::activate);
         delete.setOnAction(e -> {
@@ -550,22 +568,23 @@ public class MedicalProfileController implements ScreenController {
                     deleted -> {
                         swapToEmptyState();
                         overlay.showSnackbar(
-                                "Medical record deleted — the console is now empty.",
-                                "Undo", () -> {
+                                I18n.tr("medical.snackbar.deleted"),
+                                I18n.tr("medical.action.undo"), () -> {
                                     MedicalProfileDao restoreDao = new MedicalProfileDao();
                                     Data.submit(
                                             () -> restoreDao.insert(deleted),
                                             restored -> {
                                                 selectCustomer(selectedCustomer);
                                                 overlay.showSnackbar(
-                                                        "Deletion undone — the record is back.");
+                                                        I18n.tr("medical.snackbar.undone"));
                                             },
                                             error -> overlay.showSnackbar(
-                                                    "Could not undo: " + error.getMessage()));
+                                                    I18n.tr("medical.snackbar.undoError",
+                                                            error.getMessage())));
                                 });
                     },
                     error -> overlay.showSnackbar(
-                            "Could not delete: " + error.getMessage()));
+                            I18n.tr("medical.snackbar.deleteError", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -578,7 +597,7 @@ public class MedicalProfileController implements ScreenController {
      */
     public void onSave() {
         if (selectedCustomer == null) {
-            overlay.showSnackbar("Select a member first, then save their profile.");
+            overlay.showSnackbar(I18n.tr("medical.snackbar.selectFirst"));
             return;
         }
         String bloodType = txtBloodType.getText() == null ? "" : txtBloodType.getText().trim();
@@ -592,7 +611,7 @@ public class MedicalProfileController implements ScreenController {
         txtDoctorName.setError(!doctorOk);
         txtDoctorPhone.setError(!phoneOk);
         if (!bloodOk || !doctorOk || !phoneOk) {
-            overlay.showSnackbar("Fix the highlighted fields, then save again.");
+            overlay.showSnackbar(I18n.tr("medical.snackbar.fixFields"));
             return;
         }
         List<String> allergies = new java.util.ArrayList<>();
@@ -633,14 +652,15 @@ public class MedicalProfileController implements ScreenController {
                     currentProfile = saved;
                     profileByCustomer.put(selectedCustomer.getId(), saved);
                     refreshEmergencyCards(saved);
-                    overlay.showSnackbar("Medical profile saved for " + memberLabel() + ".");
+                    overlay.showSnackbar(I18n.tr("medical.snackbar.saved", memberLabel()));
                 },
                 error -> overlay.showSnackbar(
-                        "Could not save: " + error.getMessage()));
+                        I18n.tr("medical.snackbar.saveError", error.getMessage())));
     }
 
     private String memberLabel() {
-        return selectedCustomer == null ? "the member" : selectedCustomer.getFullName();
+        return selectedCustomer == null ? I18n.tr("medical.picker.memberFallback")
+                : selectedCustomer.getFullName();
     }
 
     /** Adds an allergy tag chip from the field; duplicates and blanks are called out. */
@@ -648,12 +668,12 @@ public class MedicalProfileController implements ScreenController {
         String tag = txtAllergies.getText();
         if (tag == null || tag.isBlank()) {
             txtAllergies.setError(true);
-            overlay.showSnackbar("Type an allergy first, then add the tag.");
+            overlay.showSnackbar(I18n.tr("medical.snackbar.typeAllergy"));
             return;
         }
         String cleaned = tag.trim();
         if (containsTag(cleaned)) {
-            overlay.showSnackbar("\"" + cleaned + "\" is already tagged.");
+            overlay.showSnackbar(I18n.tr("medical.snackbar.alreadyTagged", cleaned));
             return;
         }
         paneAllergyChips.getChildren().add(createAllergyChip(cleaned));
@@ -664,15 +684,14 @@ public class MedicalProfileController implements ScreenController {
     /** Resets the 3D camera pose via the viewer's own API. */
     public void onReset3DCamera() {
         anatomyViewer.resetCamera();
-        overlay.showSnackbar("3D view reset to the standard camera pose.");
+        overlay.showSnackbar(I18n.tr("medical.snackbar.cameraReset"));
     }
 
     /** Rule 3: profile is created on demand — swap the empty state for the console. */
     public void onCreateOnDemand() {
         clearDossierFields();
         restoreConsole();
-        overlay.showSnackbar("Medical profile initialized for "
-                + memberLabel() + " — fill the clinical dossier and save.");
+        overlay.showSnackbar(I18n.tr("medical.snackbar.initialized", memberLabel()));
     }
 
     // ------------------------------------------------------------------
@@ -681,7 +700,8 @@ public class MedicalProfileController implements ScreenController {
 
     private void labelClearanceStepper() {
         stepperClearance.getStepTitles().addAll(
-                "Physician Screening", "Injury Assessment", "Rehab Plan", "Return to Play");
+                I18n.tr("medical.step.screening"), I18n.tr("medical.step.assessment"),
+                I18n.tr("medical.step.rehabPlan"), I18n.tr("medical.step.returnToPlay"));
     }
 
     /** Allergy chips become closable with a working remove callback. */

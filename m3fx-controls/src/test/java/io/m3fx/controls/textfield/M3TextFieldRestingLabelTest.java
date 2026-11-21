@@ -107,15 +107,28 @@ class M3TextFieldRestingLabelTest {
             holder[0].setText("Generator 3");
             assertTrue(floated(holder[0]), "non-empty text floats the label");
         });
+        // The label now GLIDES to the floated position on a spatial spring (M3 Expressive);
+        // poll until it settles before measuring geometry.
+        boolean[] settled = {false};
+        for (int i = 0; i < 40 && !settled[0]; i++) {
+            Thread.sleep(25);
+            CountDownLatch done = new CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    holder[0].applyCss();
+                    javafx.scene.Node label = holder[0].lookup(".m3-text-field-label");
+                    settled[0] = label.getBoundsInParent().getMinY() < restMinY[0];
+                } finally {
+                    done.countDown();
+                }
+            });
+            done.await(2, TimeUnit.SECONDS);
+        }
+        assertTrue(settled[0], "the floated label settles above the resting position");
         runOnFx(() -> {
-            // The :floated CSS applies on the next pulse; force it before measuring.
             holder[0].applyCss();
             javafx.scene.Node label = holder[0].lookup(".m3-text-field-label");
-            assertTrue(label.getBoundsInParent().getMinY() < restMinY[0],
-                    "the floated label rises from the resting position");
             javafx.scene.control.Label fl = (javafx.scene.control.Label) label;
-            System.out.println("PROBE float font=" + fl.getFont().getSize()
-                    + " rest=" + restFontSize[0] + " minY=" + label.getBoundsInParent().getMinY());
             assertTrue(fl.getFont().getSize() < restFontSize[0], "the floated label shrinks");
             holder[0].setText("");
         });

@@ -5,6 +5,7 @@ import com.gym.model.EquipmentCondition;
 import com.gym.model.EquipmentStatus;
 import com.gym.dao.EquipmentDao;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -23,6 +24,7 @@ import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
+import io.m3fx.controls.layout.WindowSizeClass;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Insets;
@@ -33,6 +35,7 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -90,6 +93,18 @@ public class EquipmentController implements ScreenController {
     /** Overlay host for snackbars and dialogs, installed on the screen root (no fx:id). */
     private M3Overlay overlay;
 
+    // ---- Responsive layout (width-class reflow, shared nodes — see applyEquipmentLayout) ----
+    /** Screen content pane (top bar + workspace + action dock). */
+    private BorderPane layout;
+    /** Desktop workspace split: ledger left (56%), 3D inspector right. */
+    private SplitPane workspaceSplit;
+    /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
+    private VBox compactWorkspace;
+    private VBox ledgerPane;
+    private VBox inspectorPane;
+    /** Current window width class driving the workspace swap. */
+    private WindowSizeClass equipmentWidthClass = WindowSizeClass.EXPANDED;
+
     private final ObjectProperty<Equipment> selected = new SimpleObjectProperty<>(this, "selected");
     /** Load/empty/error host for the ledger; the table stays mounted inside it. */
     private StackPane ledgerStateHost;
@@ -106,7 +121,7 @@ public class EquipmentController implements ScreenController {
 
     /** Creates the screen, builds the tree and starts the first real data load. */
     public EquipmentController() {
-        BorderPane layout = new BorderPane();
+        layout = new BorderPane();
         layout.getStyleClass().add("equipment-layout");
 
         // Top app bar: title + add action (search lives in the ledger table itself, B2/B6).
@@ -117,13 +132,13 @@ public class EquipmentController implements ScreenController {
         HBox headerBox = new HBox(16);
         headerBox.setAlignment(Pos.CENTER_LEFT);
         headerBox.getStyleClass().add("app-header-box");
-        M3Button addBtn = new M3Button("+ Add Equipment", ButtonVariant.FILLED);
+        M3Button addBtn = new M3Button(I18n.tr("equipment.action.add"), ButtonVariant.FILLED);
         addBtn.getStyleClass().add("filled-primary-btn");
         addBtn.setOnAction(e -> onAdd());
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
         headerBox.getChildren().addAll(
-                styledLabel("Equipment Inventory & 3D Diagnostics", "header-title-text"),
+                styledLabel(I18n.tr("equipment.title"), "header-title-text"),
                 headerSpacer,
                 addBtn);
 
@@ -131,12 +146,12 @@ public class EquipmentController implements ScreenController {
         HBox filterStrip = new HBox(8);
         filterStrip.setAlignment(Pos.CENTER_LEFT);
         filterStrip.getStyleClass().add("category-filter-strip");
-        M3Chip allAssetsChip = categoryChip("All Assets", "filterAllAssetsChip", null);
+        M3Chip allAssetsChip = categoryChip(I18n.tr("equipment.filter.all"), "filterAllAssetsChip", null);
         allAssetsChip.setSelected(true);
-        M3Chip cardioChip = categoryChip("Cardio", null, "CARDIO");
-        M3Chip strengthChip = categoryChip("Strength", null, "STRENGTH");
-        M3Chip freeWeightsChip = categoryChip("Free Weights", null, "FREE WEIGHTS");
-        M3Chip recoveryChip = categoryChip("Recovery", null, "RECOVERY");
+        M3Chip cardioChip = categoryChip(I18n.tr("equipment.filter.cardio"), null, "CARDIO");
+        M3Chip strengthChip = categoryChip(I18n.tr("equipment.filter.strength"), null, "STRENGTH");
+        M3Chip freeWeightsChip = categoryChip(I18n.tr("equipment.filter.freeWeights"), null, "FREE WEIGHTS");
+        M3Chip recoveryChip = categoryChip(I18n.tr("equipment.filter.recovery"), null, "RECOVERY");
         ToggleGroup categoryGroup = new ToggleGroup();
         categoryGroup.getToggles().addAll(
                 allAssetsChip, cardioChip, strengthChip, freeWeightsChip, recoveryChip);
@@ -148,18 +163,19 @@ public class EquipmentController implements ScreenController {
 
         // Center: master split pane (ledger left, 3D twin right).
         VBox ledgerPane = new VBox(10);
+        this.ledgerPane = ledgerPane;
         ledgerPane.getStyleClass().add("table-container-box");
 
         equipmentTableView = new M3DataTable<>();
         equipmentTableView.getStyleClass().add("m3-data-table");
         equipmentTableView.setId("equipmentTableView");
         equipmentTableView.getColumns().setAll(
-                new M3DataTable.Column<>("ID", e -> String.valueOf(e.getId()), 60),
-                new M3DataTable.Column<>("Asset Name", e -> nvl(e.getName()), 200),
-                new M3DataTable.Column<>("Category", e -> nvl(e.getCategory()), 130),
-                new M3DataTable.Column<>("Condition", e -> labelOf(e.getCondition()), 110),
-                new M3DataTable.Column<>("Status", e -> labelOf(e.getStatus()), 130),
-                new M3DataTable.Column<>("Last Maint.", e -> nvl(e.getLastMaintenance()), 110));
+                new M3DataTable.Column<>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 50),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 190),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> nvl(e.getCategory()), 110),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 95),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 115),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 100));
         equipmentTableView.setPageSize(12);
         equipmentTableView.setOnRowAction(this::selectEquipment);
         VBox.setVgrow(equipmentTableView, Priority.ALWAYS);
@@ -168,7 +184,7 @@ public class EquipmentController implements ScreenController {
         HBox tableFooter = new HBox(12);
         tableFooter.setAlignment(Pos.CENTER_LEFT);
         tableFooter.getStyleClass().add("table-footer-box");
-        assetCountLabel = new Label("Loading equipment…");
+        assetCountLabel = new Label(I18n.tr("equipment.footer.loading"));
         assetCountLabel.getStyleClass().add("footer-label");
         tableFooter.getChildren().add(assetCountLabel);
 
@@ -182,6 +198,7 @@ public class EquipmentController implements ScreenController {
         ledgerPane.getChildren().addAll(ledgerStateHost, stateOverlay);
 
         VBox inspectorPane = new VBox(14);
+        this.inspectorPane = inspectorPane;
         inspectorPane.getStyleClass().add("inspector-container-box");
 
         // 3D model viewport box.
@@ -189,21 +206,23 @@ public class EquipmentController implements ScreenController {
         viewportBox.getStyleClass().add("model-3d-glass-container");
         VBox.setVgrow(viewportBox, Priority.ALWAYS);
         viewportBox.setPadding(new Insets(10, 14, 10, 14));
-        HBox viewportToolbar = new HBox(10);
+        // FlowPane, not HBox: an HBox row's min width is the sum of its controls, which
+        // held the inspector pane open at ~480px and squeezed the ledger to a ~150px
+        // sliver at compact widths (the ledger search clipped to "Search tabl"). Wrapping
+        // rows let the inspector shrink so the split stays honest.
+        FlowPane viewportToolbar = new FlowPane(10, 6);
         viewportToolbar.setAlignment(Pos.CENTER_LEFT);
         viewportToolbar.getStyleClass().add("viewport-toolbar");
-        selectedModelTitleLabel = new Label("Select an asset in the ledger");
+        selectedModelTitleLabel = new Label(I18n.tr("equipment.inspector.none"));
         selectedModelTitleLabel.getStyleClass().add("model-title");
+        selectedModelTitleLabel.setWrapText(true);
         wireframeToggleSwitch = new M3Switch();
-        M3Button resetCamBtn = new M3Button("Reset Cam", ButtonVariant.OUTLINED);
+        M3Button resetCamBtn = new M3Button(I18n.tr("equipment.action.resetCam"), ButtonVariant.OUTLINED);
         resetCamBtn.getStyleClass().add("text-btn-compact");
         resetCamBtn.setOnAction(e -> onResetCamera());
-        Region viewportSpacer = new Region();
-        HBox.setHgrow(viewportSpacer, Priority.ALWAYS);
         viewportToolbar.getChildren().addAll(
                 selectedModelTitleLabel,
-                viewportSpacer,
-                styledLabel("Wireframe X-Ray", "switch-label"),
+                styledLabel(I18n.tr("equipment.inspector.wireframe"), "switch-label"),
                 wireframeToggleSwitch,
                 resetCamBtn);
         modelViewer3D = new M3ModelViewer3D();
@@ -219,35 +238,35 @@ public class EquipmentController implements ScreenController {
         detailsInner.getStyleClass().add("details-card-inner");
         detailsInner.setPadding(new Insets(14, 16, 14, 16));
         detailsInner.getChildren().add(
-                styledLabel("Asset State & Maintenance Controls", "card-section-title"));
+                styledLabel(I18n.tr("equipment.dock.header"), "card-section-title"));
 
         ToggleGroup conditionGroup = new ToggleGroup();
         ToggleGroup statusGroup = new ToggleGroup();
 
-        HBox conditionRow = new HBox(16);
+        FlowPane conditionRow = new FlowPane(16, 8);
         conditionRow.setAlignment(Pos.CENTER_LEFT);
-        conditionNewChip = selectionChip("New", EquipmentCondition.NEW.name(),
+        conditionNewChip = selectionChip(I18n.tr("equipment.condition.new"), EquipmentCondition.NEW.name(),
                 "conditionNewRadio", conditionGroup, () -> applyCondition(EquipmentCondition.NEW));
-        conditionGoodChip = selectionChip("Good", EquipmentCondition.GOOD.name(),
+        conditionGoodChip = selectionChip(I18n.tr("equipment.condition.good"), EquipmentCondition.GOOD.name(),
                 "conditionGoodRadio", conditionGroup, () -> applyCondition(EquipmentCondition.GOOD));
-        conditionFairChip = selectionChip("Fair", EquipmentCondition.FAIR.name(),
+        conditionFairChip = selectionChip(I18n.tr("equipment.condition.fair"), EquipmentCondition.FAIR.name(),
                 "conditionFairRadio", conditionGroup, () -> applyCondition(EquipmentCondition.FAIR));
-        conditionPoorChip = selectionChip("Poor", EquipmentCondition.POOR.name(),
+        conditionPoorChip = selectionChip(I18n.tr("equipment.condition.poor"), EquipmentCondition.POOR.name(),
                 "conditionPoorRadio", conditionGroup, () -> applyCondition(EquipmentCondition.POOR));
         conditionRow.getChildren().addAll(
-                styledLabel("Condition:", "dock-label"),
+                styledLabel(I18n.tr("equipment.dock.conditionLabel"), "dock-label"),
                 conditionNewChip, conditionGoodChip, conditionFairChip, conditionPoorChip);
 
-        HBox statusRow = new HBox(16);
+        FlowPane statusRow = new FlowPane(16, 8);
         statusRow.setAlignment(Pos.CENTER_LEFT);
-        statusAvailChip = selectionChip("Available", EquipmentStatus.AVAILABLE.name(),
+        statusAvailChip = selectionChip(I18n.tr("equipment.status.available"), EquipmentStatus.AVAILABLE.name(),
                 "statusAvailRadio", statusGroup, () -> applyStatus(EquipmentStatus.AVAILABLE));
-        statusMaintChip = selectionChip("In maintenance", EquipmentStatus.IN_MAINTENANCE.name(),
+        statusMaintChip = selectionChip(I18n.tr("equipment.status.maintenance"), EquipmentStatus.IN_MAINTENANCE.name(),
                 "statusMaintRadio", statusGroup, () -> applyStatus(EquipmentStatus.IN_MAINTENANCE));
-        statusRetireChip = selectionChip("Retired", EquipmentStatus.RETIRED.name(),
+        statusRetireChip = selectionChip(I18n.tr("equipment.status.retired"), EquipmentStatus.RETIRED.name(),
                 "statusRetireRadio", statusGroup, () -> applyStatus(EquipmentStatus.RETIRED));
         statusRow.getChildren().addAll(
-                styledLabel("Status:", "dock-label"),
+                styledLabel(I18n.tr("equipment.dock.statusLabel"), "dock-label"),
                 statusAvailChip, statusMaintChip, statusRetireChip);
 
         // Honest disabled state: every inspector control acts on the selected ledger row, so
@@ -258,29 +277,27 @@ public class EquipmentController implements ScreenController {
                 statusRetireChip)) {
             inspectorChip.setDisable(true);
             Tooltip.install(inspectorChip, M3Tooltip.plain(
-                    "Select an equipment row first — the change writes to that row."));
+                    I18n.tr("equipment.tooltip.selectFirst")));
         }
 
         // Quick maintenance logger CTA. Both dock actions (and the condition/status chips
         // above) act on the SELECTED ledger row, so they start disabled and carry a tooltip
         // explaining why — the enabled styling with nothing selected read as broken.
-        HBox dockActions = new HBox(12);
+        FlowPane dockActions = new FlowPane(12, 8);
         dockActions.setAlignment(Pos.CENTER_LEFT);
-        M3Button logMaintenanceBtn = new M3Button("Log Today's Maintenance", ButtonVariant.TONAL);
+        M3Button logMaintenanceBtn = new M3Button(I18n.tr("equipment.action.logMaintenance"), ButtonVariant.TONAL);
         logMaintenanceBtn.setGraphic(M3Icon.symbol("edit"));
         logMaintenanceBtn.getStyleClass().add("tonal-button");
         logMaintenanceBtn.setDisable(true);
         logMaintenanceBtn.setOnAction(e -> handleLogMaintenanceToday());
-        M3Button deleteBtn = new M3Button("Delete Item", ButtonVariant.TEXT);
+        M3Button deleteBtn = new M3Button(I18n.tr("equipment.action.delete"), ButtonVariant.TEXT);
         deleteBtn.setGraphic(M3Icon.symbol("delete"));
         deleteBtn.getStyleClass().add("danger-text-btn");
         deleteBtn.setDisable(true);
         deleteBtn.setOnAction(e -> handleDeleteSelected());
-        Region dockSpacer = new Region();
-        HBox.setHgrow(dockSpacer, Priority.ALWAYS);
-        dockActions.getChildren().addAll(logMaintenanceBtn, dockSpacer, deleteBtn);
-        Tooltip.install(logMaintenanceBtn, M3Tooltip.plain("Select an equipment row first."));
-        Tooltip.install(deleteBtn, M3Tooltip.plain("Select an equipment row first."));
+        dockActions.getChildren().addAll(logMaintenanceBtn, deleteBtn);
+        Tooltip.install(logMaintenanceBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
+        Tooltip.install(deleteBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
 
         detailsInner.getChildren().addAll(conditionRow, statusRow, dockActions);
         this.logMaintenanceBtn = logMaintenanceBtn;
@@ -288,10 +305,16 @@ public class EquipmentController implements ScreenController {
         inspectorCard.setContent(detailsInner);
         inspectorPane.getChildren().addAll(viewportBox, inspectorCard);
 
-        SplitPane workspaceSplit = new SplitPane(ledgerPane, inspectorPane);
+        // Desktop workspace: ledger left, 3D twin right. Compact counterpart: the SAME
+        // panes stacked full-width — at 600dp the split starved the ledger (the inspector
+        // card's dock buttons hold a ~313px min width, so the ledger slivered to its own
+        // minimum and the asset names clipped mid-word). Starts EMPTY; applyEquipmentLayout
+        // moves the panes on the first class swap.
+        workspaceSplit = new SplitPane(ledgerPane, inspectorPane);
         workspaceSplit.setDividerPositions(0.56);
         workspaceSplit.getStyleClass().add("bento-split-pane");
         workspaceSplit.setPadding(new Insets(8, 24, 48, 24));
+        compactWorkspace = new VBox(16);
         layout.setCenter(workspaceSplit);
 
         // Bottom: contextual action dock.
@@ -299,10 +322,10 @@ public class EquipmentController implements ScreenController {
         actionDock.setAlignment(Pos.CENTER_RIGHT);
         actionDock.getStyleClass().add("contextual-action-dock");
         actionDock.setPadding(new Insets(12, 24, 16, 24));
-        M3Button exportBtn = new M3Button("Export Asset Ledger (CSV)", ButtonVariant.OUTLINED);
+        M3Button exportBtn = new M3Button(I18n.tr("equipment.action.export"), ButtonVariant.OUTLINED);
         exportBtn.getStyleClass().add("outlined-btn");
         exportBtn.setOnAction(e -> onExportCsv());
-        M3Button refreshBtn = new M3Button("Refresh Inventory", ButtonVariant.TEXT);
+        M3Button refreshBtn = new M3Button(I18n.tr("equipment.action.refresh"), ButtonVariant.TEXT);
         refreshBtn.getStyleClass().add("text-btn");
         refreshBtn.setOnAction(e -> onRefresh());
         Region bottomDockSpacer = new Region();
@@ -321,7 +344,7 @@ public class EquipmentController implements ScreenController {
         maintenanceHistoryTable = new M3DataTable<>();
         VBox.setVgrow(maintenanceHistoryTable, Priority.ALWAYS);
         sheetContent.getChildren().addAll(
-                styledLabel("Maintenance History Ledger", "title-medium"),
+                styledLabel(I18n.tr("equipment.history.title"), "title-medium"),
                 maintenanceHistoryTable);
         maintenanceSideSheet.setContent(sheetContent);
 
@@ -340,7 +363,43 @@ public class EquipmentController implements ScreenController {
         viewRoot.getChildren().addAll(layout, maintenanceSideSheet);
         overlay = UiKit.installFeedback(viewRoot);
 
+        // Width-class listener (library breakpoints, same pattern as the dashboard's
+        // applyDashboardLayout): swaps the split workspace for the stacked counterpart.
+        // Deferred with Platform.runLater so the children lists are never mutated
+        // re-entrantly mid-layout.
+        viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
+            double w = width.doubleValue();
+            if (w <= 0) {
+                return;
+            }
+            WindowSizeClass next = WindowSizeClass.forWidth(w);
+            if (next == equipmentWidthClass) {
+                return;
+            }
+            equipmentWidthClass = next;
+            javafx.application.Platform.runLater(this::applyEquipmentLayout);
+        });
+
         loadEquipment();
+    }
+
+    /**
+     * Applies the current width class to the workspace by swapping between the desktop
+     * 56/44 split and the compact full-width stack (both panes share nodes across swaps;
+     * idempotent fills keep repeated swaps safe).
+     */
+    private void applyEquipmentLayout() {
+        boolean compact = equipmentWidthClass != WindowSizeClass.EXPANDED;
+        if (compact) {
+            compactWorkspace.getChildren().setAll(ledgerPane, inspectorPane);
+            layout.setCenter(compactWorkspace);
+            return;
+        }
+        if (workspaceSplit.getItems().isEmpty()) {
+            workspaceSplit.getItems().setAll(ledgerPane, inspectorPane);
+            workspaceSplit.setDividerPositions(0.56);
+        }
+        layout.setCenter(workspaceSplit);
     }
 
     /** Null-safe cell text: blank values render as an em dash. */
@@ -353,10 +412,10 @@ public class EquipmentController implements ScreenController {
             return "—";
         }
         return switch (condition) {
-            case NEW -> "New";
-            case GOOD -> "Good";
-            case FAIR -> "Fair";
-            case POOR -> "Poor";
+            case NEW -> I18n.tr("equipment.condition.new");
+            case GOOD -> I18n.tr("equipment.condition.good");
+            case FAIR -> I18n.tr("equipment.condition.fair");
+            case POOR -> I18n.tr("equipment.condition.poor");
         };
     }
 
@@ -365,9 +424,9 @@ public class EquipmentController implements ScreenController {
             return "—";
         }
         return switch (status) {
-            case AVAILABLE -> "Available";
-            case IN_MAINTENANCE -> "In maintenance";
-            case RETIRED -> "Retired";
+            case AVAILABLE -> I18n.tr("equipment.status.available");
+            case IN_MAINTENANCE -> I18n.tr("equipment.status.maintenance");
+            case RETIRED -> I18n.tr("equipment.status.retired");
         };
     }
 
@@ -467,8 +526,8 @@ public class EquipmentController implements ScreenController {
                     onCategoryChanged(activeCategory);
                     if (equipment.isEmpty()) {
                         stateOverlay.getChildren().setAll(UiKit.emptyState(
-                                "No equipment on record yet.",
-                                "Add Equipment", this::onAdd));
+                                I18n.tr("equipment.empty.title"),
+                                I18n.tr("equipment.action.addDialog"), this::onAdd));
                         stateOverlay.setVisible(true);
                     }
                     Equipment current = selected.get();
@@ -496,7 +555,7 @@ public class EquipmentController implements ScreenController {
             }
         }
         equipmentTableView.getItems().setAll(filtered);
-        assetCountLabel.setText(filtered.size() + " of " + loaded.size() + " equipment items");
+        assetCountLabel.setText(I18n.tr("equipment.footer.count", filtered.size(), loaded.size()));
         // Clear the current selection when it leaves the filtered view.
         if (selected.get() != null
                 && filtered.stream().noneMatch(e -> e.getId() == selected.get().getId())) {
@@ -536,7 +595,7 @@ public class EquipmentController implements ScreenController {
         logMaintenanceBtn.setDisable(!hasSelection);
         deleteBtn.setDisable(!hasSelection);
         if (item == null) {
-            selectedModelTitleLabel.setText("Select an asset in the ledger");
+            selectedModelTitleLabel.setText(I18n.tr("equipment.inspector.none"));
             modelViewer3D.setCurrentModel(ModelType.WORKOUT_BENCH);
             return;
         }
@@ -562,18 +621,18 @@ public class EquipmentController implements ScreenController {
 
     /** Applies a condition change to the selected equipment through the DAO. */
     public void applyCondition(EquipmentCondition condition) {
-        applyInspectorChange("condition", item -> item.setCondition(condition));
+        applyInspectorChange(I18n.tr("equipment.noun.condition"), item -> item.setCondition(condition));
     }
 
     /** Applies a status change to the selected equipment through the DAO. */
     public void applyStatus(EquipmentStatus status) {
-        applyInspectorChange("status", item -> item.setStatus(status));
+        applyInspectorChange(I18n.tr("equipment.noun.status"), item -> item.setStatus(status));
     }
 
     private void applyInspectorChange(String what, java.util.function.Consumer<Equipment> change) {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar("Select an equipment row first.");
+            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
             selectEquipment(null);
             return;
         }
@@ -589,14 +648,14 @@ public class EquipmentController implements ScreenController {
                     return item;
                 },
                 updated -> {
-                    overlay.showSnackbar(updated.getName() + " " + what + " updated.");
+                    overlay.showSnackbar(I18n.tr("equipment.snackbar.updated", updated.getName(), what));
                     // Rebase the selection onto the freshly written row (keeps the 3D twin honest).
                     selectEquipment(updated);
                 },
                 error -> {
                     // Surface the DAO's verdict verbatim and re-derive the chips from the
                     // in-memory row (which still holds the pre-write state).
-                    overlay.showSnackbar("Could not update " + what + ": " + error.getMessage());
+                    overlay.showSnackbar(I18n.tr("equipment.snackbar.updateFailed", what, error.getMessage()));
                     selectEquipment(item);
                 });
     }
@@ -607,21 +666,21 @@ public class EquipmentController implements ScreenController {
 
     /** Opens the Add Equipment dialog backed by {@link EquipmentDao#insert}. */
     public void onAdd() {
-        M3TextField nameField = new M3TextField("Equipment name", TextFieldVariant.OUTLINED);
+        M3TextField nameField = new M3TextField(I18n.tr("equipment.add.name"), TextFieldVariant.OUTLINED);
         M3TextField categoryField = new M3TextField(
-                "Category (CARDIO, STRENGTH, FREE WEIGHTS, RECOVERY)", TextFieldVariant.OUTLINED);
-        categoryField.setSupportingText("One of the ledger categories; free text is kept as typed");
+                I18n.tr("equipment.add.category"), TextFieldVariant.OUTLINED);
+        categoryField.setSupportingText(I18n.tr("equipment.add.categoryHelper"));
         M3TextField purchaseField = new M3TextField(
-                "Purchase date (YYYY-MM-DD, optional)", TextFieldVariant.OUTLINED);
-        Label hint = new Label("New equipment starts Available / New condition.");
+                I18n.tr("equipment.add.purchase"), TextFieldVariant.OUTLINED);
+        Label hint = new Label(I18n.tr("equipment.add.hint"));
         hint.setWrapText(true);
 
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button add = M3Button.text("Add Equipment");
-        M3Dialog dialog = M3Dialog.basic("Add equipment", new VBox(10,
-                UiKit.formRow("Name", nameField),
-                UiKit.formRow("Category", categoryField),
-                UiKit.formRow("Purchased", purchaseField),
+        M3Button cancel = M3Button.text(I18n.tr("equipment.dialog.cancel"));
+        M3Button add = M3Button.text(I18n.tr("equipment.action.addDialog"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("equipment.add.title"), new VBox(10,
+                UiKit.formRow(I18n.tr("equipment.add.row.name"), nameField),
+                UiKit.formRow(I18n.tr("equipment.add.row.category"), categoryField),
+                UiKit.formRow(I18n.tr("equipment.add.row.purchased"), purchaseField),
                 hint),
                 cancel, add);
         dialog.setDefaultAction(add::activate);
@@ -646,11 +705,11 @@ public class EquipmentController implements ScreenController {
                     inserted -> {
                         dialog.hide();
                         loadEquipment();
-                        overlay.showSnackbar(inserted.getName()
-                                + " added to the ledger (EQ-" + inserted.getId() + ").");
+                        overlay.showSnackbar(I18n.tr("equipment.snackbar.added",
+                                inserted.getName(), inserted.getId()));
                     },
                     error -> overlay.showSnackbar(
-                            "Could not add equipment: " + error.getMessage()));
+                            I18n.tr("equipment.snackbar.addFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -663,7 +722,7 @@ public class EquipmentController implements ScreenController {
     public void handleLogMaintenanceToday() {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar("Select an equipment row first.");
+            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
             return;
         }
         EquipmentDao dao = new EquipmentDao();
@@ -675,13 +734,12 @@ public class EquipmentController implements ScreenController {
                     return item;
                 },
                 updated -> {
-                    overlay.showSnackbar(updated.getName()
-                            + " logged for maintenance today ("
-                            + LocalDate.now() + ").");
+                    overlay.showSnackbar(I18n.tr("equipment.snackbar.maintLogged",
+                            updated.getName(), LocalDate.now()));
                     selectEquipment(updated);
                 },
                 error -> overlay.showSnackbar(
-                        "Could not log maintenance: " + error.getMessage()));
+                        I18n.tr("equipment.snackbar.maintFailed", error.getMessage())));
     }
 
     /**
@@ -693,13 +751,12 @@ public class EquipmentController implements ScreenController {
     public void handleDeleteSelected() {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar("Select an equipment row first.");
+            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
             return;
         }
-        UiKit.confirmDialog(overlay, "Delete equipment",
-                item.getName() + " will be removed from the ledger permanently. "
-                        + "To take it out of service without deleting, set its status to Retired.",
-                "Delete", "Cancel",
+        UiKit.confirmDialog(overlay, I18n.tr("equipment.delete.title"),
+                I18n.tr("equipment.delete.body", item.getName()),
+                I18n.tr("equipment.delete.confirm"), I18n.tr("equipment.dialog.cancel"),
                 () -> {
                     EquipmentDao dao = new EquipmentDao();
                     Data.submit(
@@ -708,12 +765,12 @@ public class EquipmentController implements ScreenController {
                                 return item;
                             },
                             deleted -> {
-                                overlay.showSnackbar(deleted.getName() + " deleted from the ledger.");
+                                overlay.showSnackbar(I18n.tr("equipment.snackbar.deleted", deleted.getName()));
                                 selectEquipment(null);
                                 loadEquipment();
                             },
                             error -> overlay.showSnackbar(
-                                    "Could not delete: " + error.getMessage()));
+                                    I18n.tr("equipment.snackbar.deleteFailed", error.getMessage())));
                 });
     }
 
@@ -722,7 +779,7 @@ public class EquipmentController implements ScreenController {
      */
     public void onExportCsv() {
         if (loaded.isEmpty()) {
-            overlay.showSnackbar("Nothing to export — the ledger is empty.");
+            overlay.showSnackbar(I18n.tr("equipment.snackbar.nothingToExport"));
             return;
         }
         List<Equipment> snapshot = List.copyOf(loaded);
@@ -747,9 +804,10 @@ public class EquipmentController implements ScreenController {
                     Files.writeString(file, csv.toString(), StandardCharsets.UTF_8);
                     return file;
                 },
-                file -> overlay.showSnackbar("Exported " + snapshot.size()
-                        + " items to " + file.toAbsolutePath()),
-                error -> overlay.showSnackbar("Could not export: " + error.getMessage()));
+                file -> overlay.showSnackbar(I18n.tr("equipment.snackbar.exported",
+                        snapshot.size(), file.toAbsolutePath())),
+                error -> overlay.showSnackbar(I18n.tr("equipment.snackbar.exportFailed",
+                        error.getMessage())));
     }
 
     /** CSV cell escaping: quotes wrap cells; embedded quotes double up. */

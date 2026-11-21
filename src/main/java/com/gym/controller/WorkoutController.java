@@ -7,6 +7,7 @@ import com.gym.model.Customer;
 import com.gym.model.Trainer;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -71,6 +72,45 @@ public class WorkoutController implements ScreenController {
         "Bench Press", "Incline Dumbbell Press", "Overhead Press", "Pull-Up",
         "Barbell Row", "Seated Cable Row", "Lat Pulldown", "Biceps Curl",
         "Triceps Pushdown", "Bulgarian Split Squat", "Hip Thrust", "Farmer's Walk"};
+
+    /** The i18n key suffix of one catalog exercise (the array keeps the stable English names). */
+    private static String exerciseKey(String exercise) {
+        return switch (exercise) {
+            case "Barbell Back Squat" -> "squat";
+            case "Front Squat" -> "frontSquat";
+            case "Romanian Deadlift" -> "rdl";
+            case "Conventional Deadlift" -> "deadlift";
+            case "Bench Press" -> "bench";
+            case "Incline Dumbbell Press" -> "inclineDbPress";
+            case "Overhead Press" -> "overheadPress";
+            case "Pull-Up" -> "pullUp";
+            case "Barbell Row" -> "row";
+            case "Seated Cable Row" -> "cableRow";
+            case "Lat Pulldown" -> "latPulldown";
+            case "Biceps Curl" -> "bicepsCurl";
+            case "Triceps Pushdown" -> "tricepsPushdown";
+            case "Bulgarian Split Squat" -> "splitSquat";
+            case "Hip Thrust" -> "hipThrust";
+            default -> "farmersWalk";
+        };
+    }
+
+    /** The catalog list as localized display labels (re-read so locale switches apply). */
+    private static List<String> libraryItems() {
+        List<String> items = new ArrayList<>();
+        for (String exercise : EXERCISE_LIBRARY) {
+            items.add(I18n.tr("workout.library." + exerciseKey(exercise)));
+        }
+        return items;
+    }
+
+    /** The i18n key of a template preset's button label (the record keeps the stable name). */
+    private static String presetLabelKey(Preset preset) {
+        return switch (preset.label()) {
+            case "Push / Pull / Legs (6-Day Split)" -> "workout.preset.ppl";
+            default -> "workout.preset.ul";
+        };
+    }
 
     /** Program template presets for the template buttons (real inserts, honest copy). */
     private record Preset(String label, String name, String exercises) {
@@ -191,11 +231,11 @@ public class WorkoutController implements ScreenController {
         metadataFlow.setAlignment(Pos.CENTER_LEFT);
         metadataFlow.getStyleClass().add("app-header-box");
         metadataFlow.setPadding(new Insets(12, 20, 12, 20));
-        versionBadgeChip = new M3Chip("Draft", ChipVariant.ASSIST);
+        versionBadgeChip = new M3Chip(I18n.tr("workout.badge.draft"), ChipVariant.ASSIST);
         versionBadgeChip.getStyleClass().add("version-chip");
         customerSelectorComboBox = new ComboBox<>();
         customerSelectorComboBox.setPrefWidth(220);
-        customerSelectorComboBox.setPromptText("Select Athlete...");
+        customerSelectorComboBox.setPromptText(I18n.tr("workout.selector.athletePrompt"));
         customerSelectorComboBox.valueProperty().addListener((obs, o, v) -> {
             // Switching the athlete clears the staged builder (the loaded program belongs to
             // the previous athlete); the History dialog reloads a version explicitly.
@@ -205,25 +245,25 @@ public class WorkoutController implements ScreenController {
         });
         // The signature is the NAME only — the header already carries the "Creator:" meta
         // label, so prefixing it again doubled the word ("Creator:   Creator: Coach ...").
-        trainerSignatureLabel = new Label("first coach on the roster");
+        trainerSignatureLabel = new Label(I18n.tr("workout.creator.placeholder"));
         trainerSignatureLabel.getStyleClass().add("meta-value-bold");
         metadataFlow.getChildren().addAll(
-                styledLabel("Workout Routine Builder", "header-title-text"),
+                styledLabel(I18n.tr("workout.title"), "header-title-text"),
                 versionBadgeChip,
-                styledLabel("Customer:", "meta-label"),
+                styledLabel(I18n.tr("workout.meta.customer"), "meta-label"),
                 customerSelectorComboBox,
-                styledLabel("Creator:", "meta-label"),
+                styledLabel(I18n.tr("workout.meta.creator"), "meta-label"),
                 trainerSignatureLabel);
 
         HBox routineNameBar = new HBox(12);
         routineNameBar.setAlignment(Pos.CENTER_LEFT);
         routineNameBar.getStyleClass().add("routine-name-bar");
         routineNameBar.setPadding(new Insets(8, 20, 12, 20));
-        programNameField = new M3TextField("Program Title (e.g., Meso 1 - Hypertrophy Pull)",
+        programNameField = new M3TextField(I18n.tr("workout.name.prompt"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
         programNameField.getStyleClass().add("program-title-field");
         HBox.setHgrow(programNameField, Priority.ALWAYS);
-        M3Button historyBtn = new M3Button("History & Versions", ButtonVariant.FILLED);
+        M3Button historyBtn = new M3Button(I18n.tr("workout.action.history"), ButtonVariant.FILLED);
         historyBtn.getStyleClass().add("tonal-button");
         historyBtn.setOnAction(e -> onNewVersion());
         routineNameBar.getChildren().addAll(programNameField, historyBtn);
@@ -235,24 +275,24 @@ public class WorkoutController implements ScreenController {
         catalogRail = new VBox(12);
         catalogRail.getStyleClass().add("catalog-rail");
         catalogRail.setPadding(new Insets(16));
-        catalogRail.getChildren().add(styledLabel("Exercise Library (catalog)", "section-header-title"));
-        exerciseSearchField = new M3TextField("Search exercises, lifts, drills...",
+        catalogRail.getChildren().add(styledLabel(I18n.tr("workout.library.title"), "section-header-title"));
+        exerciseSearchField = new M3TextField(I18n.tr("workout.library.searchPrompt"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
         exerciseSearchField.getStyleClass().add("search-field");
 
         // Category filter chips (real filtering over the catalog list).
         FlowPane filterChips = new FlowPane(6, 6);
         filterChips.getStyleClass().add("filter-chip-deck");
-        M3Chip allChip = new M3Chip("All", ChipVariant.ASSIST);
+        M3Chip allChip = new M3Chip(I18n.tr("workout.filter.all"), ChipVariant.ASSIST);
         allChip.setSelected(true);
         allChip.setOnAction(e -> applyCatalogFilter("All"));
-        M3Chip squatChip = new M3Chip("Squat", ChipVariant.ASSIST);
+        M3Chip squatChip = new M3Chip(I18n.tr("workout.filter.squat"), ChipVariant.ASSIST);
         squatChip.setOnAction(e -> applyCatalogFilter("Squat"));
-        M3Chip pressChip = new M3Chip("Press", ChipVariant.ASSIST);
+        M3Chip pressChip = new M3Chip(I18n.tr("workout.filter.press"), ChipVariant.ASSIST);
         pressChip.setOnAction(e -> applyCatalogFilter("Press"));
-        M3Chip pullChip = new M3Chip("Pull", ChipVariant.ASSIST);
+        M3Chip pullChip = new M3Chip(I18n.tr("workout.filter.pull"), ChipVariant.ASSIST);
         pullChip.setOnAction(e -> applyCatalogFilter("Pull"));
-        M3Chip curlChip = new M3Chip("Curl", ChipVariant.ASSIST);
+        M3Chip curlChip = new M3Chip(I18n.tr("workout.filter.curl"), ChipVariant.ASSIST);
         curlChip.setOnAction(e -> applyCatalogFilter("Curl"));
         filterChips.getChildren().addAll(allChip, squatChip, pressChip, pullChip, curlChip);
 
@@ -260,10 +300,13 @@ public class WorkoutController implements ScreenController {
         exerciseCatalogListView = new ListView<>();
         VBox.setVgrow(exerciseCatalogListView, Priority.ALWAYS);
         exerciseCatalogListView.getStyleClass().add("catalog-list-view");
-        // Pref-height floor: a ListView's own minimum is ~2px, so a height squeeze (compact
-        // stack in a short window) collapses the catalog to a sliver instead of scrolling.
-        exerciseCatalogListView.setMinHeight(Region.USE_PREF_SIZE);
-        exerciseCatalogListView.getItems().setAll(EXERCISE_LIBRARY);
+        // Bounded height floor: a ListView's own minimum is ~2px, so a height squeeze
+        // (compact stack in a short window) collapses the catalog to a sliver. The floor
+        // must stay BELOW the mesocycle section's need though — with min = pref (~430px)
+        // the list refused to yield and the template caption clipped to one line with its
+        // second preset button cut at the rail edge.
+        exerciseCatalogListView.setMinHeight(140);
+        exerciseCatalogListView.getItems().setAll(libraryItems());
         exerciseCatalogListView.setOnMouseClicked(e -> {
             String selected = exerciseCatalogListView.getSelectionModel().getSelectedItem();
             if (selected != null && e.getClickCount() == 2) {
@@ -274,12 +317,20 @@ public class WorkoutController implements ScreenController {
         // Quick templates section: the buttons really insert preset programs.
         VBox templateBox = new VBox(6);
         templateBox.getStyleClass().add("template-preset-box");
-        Label templateCaption = styledLabel("Pre-Engineered Mesocycles (insert for the"
-                + " selected athlete)", "sub-header-title");
+        // Never shrinks: when the rail overflows (list pref + sections > rail height) the
+        // VBox shrink pass ate the caption's two-line reserve back down to an ellipsis.
+        // The scrollable catalog list is the flexible child — the template section keeps
+        // its full height instead.
+        templateBox.setMinHeight(Region.USE_PREF_SIZE);
+        Label templateCaption = styledLabel(I18n.tr("workout.template.caption"),
+                "sub-header-title");
         templateCaption.setWrapText(true); // wraps in the narrow catalog rail, never slivers
+        // Two-line reserve: the rail chain computes heights at pref widths (one line), so
+        // the wrapped second line would clip back to an ellipsis without the reserved band.
+        templateCaption.setPrefHeight(40);
         templateBox.getChildren().add(templateCaption);
         for (Preset preset : PRESETS) {
-            M3Button presetBtn = new M3Button(preset.label(), ButtonVariant.FILLED);
+            M3Button presetBtn = new M3Button(I18n.tr(presetLabelKey(preset)), ButtonVariant.FILLED);
             presetBtn.getStyleClass().add("text-button-compact");
             presetBtn.setMaxWidth(Double.MAX_VALUE);
             presetBtn.setOnAction(e -> onTemplate(preset));
@@ -294,7 +345,7 @@ public class WorkoutController implements ScreenController {
         stagingArena.setPadding(new Insets(16));
         HBox stagingHeader = new HBox(12);
         stagingHeader.setAlignment(Pos.CENTER_LEFT);
-        M3Button clearBtn = new M3Button("Clear Staged", ButtonVariant.OUTLINED);
+        M3Button clearBtn = new M3Button(I18n.tr("workout.action.clear"), ButtonVariant.OUTLINED);
         clearBtn.getStyleClass().add("outlined-button-compact");
         clearBtn.setOnAction(e -> {
             pipelineItems.clear();
@@ -303,7 +354,7 @@ public class WorkoutController implements ScreenController {
         Region stagingSpacer = new Region();
         HBox.setHgrow(stagingSpacer, Priority.ALWAYS);
         stagingHeader.getChildren().addAll(
-                styledLabel("Routine Execution Pipeline (double-click a library exercise to stage)",
+                styledLabel(I18n.tr("workout.pipeline.title"),
                         "section-header-title"),
                 stagingSpacer,
                 clearBtn);
@@ -324,7 +375,7 @@ public class WorkoutController implements ScreenController {
         telemetryRail = new VBox(16);
         telemetryRail.getStyleClass().add("telemetry-rail");
         telemetryRail.setPadding(new Insets(16));
-        telemetryRail.getChildren().add(styledLabel("Musculoskeletal Impact", "section-header-title"));
+        telemetryRail.getChildren().add(styledLabel(I18n.tr("workout.anatomy.title"), "section-header-title"));
 
         // 3D anatomy viewport container.
         M3GlassPane anatomyViewport = new M3GlassPane();
@@ -340,12 +391,12 @@ public class WorkoutController implements ScreenController {
         VBox telemetryBox = new VBox(8);
         telemetryBox.getStyleClass().add("telemetry-metrics-box");
         telemetryBox.setPadding(new Insets(14));
-        telemetryBox.getChildren().add(styledLabel("Session Volume Telemetry", "card-subhead"));
-        totalSetsLabel = metricRow(telemetryBox, "Staged Exercises:", "0", "metric-value");
-        totalTonnageLabel = metricRow(telemetryBox, "Planned Tonnage:", "- (no loads on the"
-                + " catalog)", "metric-value-accent");
-        averageRpeLabel = metricRow(telemetryBox, "Average Intensity:", "- (no RPE on the"
-                + " catalog)", "metric-value-warning");
+        telemetryBox.getChildren().add(styledLabel(I18n.tr("workout.telemetry.title"), "card-subhead"));
+        totalSetsLabel = metricRow(telemetryBox, I18n.tr("workout.telemetry.staged"), "0", "metric-value");
+        totalTonnageLabel = metricRow(telemetryBox, I18n.tr("workout.telemetry.tonnage"),
+                I18n.tr("workout.telemetry.noLoads"), "metric-value-accent");
+        averageRpeLabel = metricRow(telemetryBox, I18n.tr("workout.telemetry.intensity"),
+                I18n.tr("workout.telemetry.noRpe"), "metric-value-warning");
         telemetryCard.setContent(telemetryBox);
 
         Region telemetrySpacer = new Region();
@@ -354,11 +405,11 @@ public class WorkoutController implements ScreenController {
         // Client reassignment quick flyout.
         VBox reassignmentBox = new VBox(8);
         reassignmentBox.getStyleClass().add("reassignment-box");
-        reassignmentBox.getChildren().add(styledLabel("Transfer Loaded Program", "card-subhead"));
+        reassignmentBox.getChildren().add(styledLabel(I18n.tr("workout.transfer.title"), "card-subhead"));
         reassignCustomerComboBox = new ComboBox<>();
         reassignCustomerComboBox.setMaxWidth(Double.MAX_VALUE);
-        reassignCustomerComboBox.setPromptText("Select Target Client...");
-        M3Button reassignBtn = new M3Button("Reassign Program", ButtonVariant.FILLED);
+        reassignCustomerComboBox.setPromptText(I18n.tr("workout.transfer.prompt"));
+        M3Button reassignBtn = new M3Button(I18n.tr("workout.action.reassign"), ButtonVariant.FILLED);
         reassignBtn.getStyleClass().add("tonal-button");
         reassignBtn.setMaxWidth(Double.MAX_VALUE);
         reassignBtn.setOnAction(e -> onReassign());
@@ -382,13 +433,13 @@ public class WorkoutController implements ScreenController {
         actionDock.setAlignment(Pos.CENTER_RIGHT);
         actionDock.getStyleClass().add("contextual-action-dock");
         actionDock.setPadding(new Insets(14, 20, 14, 20));
-        M3Button deleteBtn = new M3Button("Delete Loaded Version", ButtonVariant.FILLED);
+        M3Button deleteBtn = new M3Button(I18n.tr("workout.action.delete"), ButtonVariant.FILLED);
         deleteBtn.getStyleClass().add("danger-text-button");
         deleteBtn.setOnAction(e -> onDelete());
-        M3Button duplicateBtn = new M3Button("Duplicate as Next Version", ButtonVariant.FILLED);
+        M3Button duplicateBtn = new M3Button(I18n.tr("workout.action.duplicate"), ButtonVariant.FILLED);
         duplicateBtn.getStyleClass().add("outlined-button");
         duplicateBtn.setOnAction(e -> onNewVersion());
-        saveSplitButton = new M3SplitButton("Save Routine", ButtonVariant.FILLED, null);
+        saveSplitButton = new M3SplitButton(I18n.tr("workout.action.save"), ButtonVariant.FILLED, null);
         saveSplitButton.getStyleClass().add("filled-primary-split-button");
         saveSplitButton.setOnAction(e -> onBuild());
         Region dockSpacer = new Region();
@@ -415,7 +466,10 @@ public class WorkoutController implements ScreenController {
      * are safe.
      */
     private void applyWorkoutLayout() {
-        boolean compact = workoutWidthClass == WindowSizeClass.COMPACT;
+        // Compact covers COMPACT and MEDIUM: the desktop 25/48/27 split gives the catalog
+        // rail ~165px at 700dp — captions and preset buttons sliver there, so everything
+        // below EXPANDED stacks the rails full-width.
+        boolean compact = workoutWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             if (compactRails.getChildren().isEmpty()) {
                 compactRails.getChildren().setAll(catalogRail, stagingArena, telemetryRail);
@@ -459,8 +513,8 @@ public class WorkoutController implements ScreenController {
 
     /** The customer key used in the selector combos ("FullName (M-0006)"). */
     private static String customerLabel(Customer customer) {
-        return customer.getFullName() + " (M-"
-                + String.format("%04d", customer.getId()) + ")";
+        return I18n.tr("workout.customer.label", customer.getFullName(),
+                String.format("%04d", customer.getId()));
     }
 
     /** Parses the customer id back out of a combo label ("FullName (M-0006)" -> 6). */
@@ -490,7 +544,7 @@ public class WorkoutController implements ScreenController {
     private void applyCatalogFilter(String query) {
         String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
         List<String> visible = new ArrayList<>();
-        for (String exercise : EXERCISE_LIBRARY) {
+        for (String exercise : libraryItems()) {
             if (q.isEmpty() || exercise.toLowerCase(java.util.Locale.ROOT).contains(q)) {
                 visible.add(exercise);
             }
@@ -520,12 +574,11 @@ public class WorkoutController implements ScreenController {
             pipelineContainer.getChildren().add(card);
         }
         if (pipelineItems.isEmpty()) {
-            Label empty = new Label("Nothing staged — double-click an exercise in the library"
-                    + " to add it to the pipeline.");
+            Label empty = new Label(I18n.tr("workout.pipeline.empty"));
             empty.getStyleClass().add("body-small");
             pipelineContainer.getChildren().add(empty);
         }
-        totalSetsLabel.setText(pipelineItems.size() + " staged");
+        totalSetsLabel.setText(I18n.tr("workout.telemetry.stagedValue", pipelineItems.size()));
     }
 
     private static String orEmpty(String value) {
@@ -613,7 +666,7 @@ public class WorkoutController implements ScreenController {
             },
             read -> {
                 contentHost.getChildren().set(0, workoutWidthClass
-                        == WindowSizeClass.COMPACT ? compactRails : arenaView);
+                        != WindowSizeClass.EXPANDED ? compactRails : arenaView);
                 @SuppressWarnings("unchecked")
                 List<Customer> customers = (List<Customer>) read[0];
                 customerRoster.clear();
@@ -626,7 +679,7 @@ public class WorkoutController implements ScreenController {
                 reassignCustomerComboBox.setItems(FXCollections.observableArrayList(labels));
                 Trainer creator = (Trainer) read[1];
                 trainerSignatureLabel.setText(creator == null
-                        ? "no coach on the roster"
+                        ? I18n.tr("workout.creator.none")
                         : creator.getFullName() + " (#" + creator.getId() + ")");
                 WorkoutProgram latest = (WorkoutProgram) read[2];
                 if (latest != null) {
@@ -642,7 +695,7 @@ public class WorkoutController implements ScreenController {
     private void loadProgramIntoBuilder(WorkoutProgram program) {
         loadedProgram = program;
         programNameField.setText(program.getName());
-        versionBadgeChip.setText("v" + program.getVersion() + " loaded");
+        versionBadgeChip.setText(I18n.tr("workout.badge.loaded", program.getVersion()));
         customerSelectorComboBox.setValue(customerLabelById(program.getCustomerId()));
         stageFromProgram(program);
     }
@@ -651,7 +704,7 @@ public class WorkoutController implements ScreenController {
     private void clearBuilder() {
         loadedProgram = null;
         programNameField.setText("");
-        versionBadgeChip.setText("Draft");
+        versionBadgeChip.setText(I18n.tr("workout.badge.draft"));
         pipelineItems.clear();
         rebuildPipeline();
     }
@@ -663,7 +716,7 @@ public class WorkoutController implements ScreenController {
                 return customerLabel(customer);
             }
         }
-        return "Customer #" + customerId;
+        return I18n.tr("workout.customer.fallback", customerId);
     }
 
     /** The selected customer id from the header combo, or -1. */
@@ -682,17 +735,16 @@ public class WorkoutController implements ScreenController {
         }
         if (customer == null) {
             throw new com.gym.exception.ValidationException(
-                    "Select an athlete in the header first.");
+                    I18n.tr("workout.error.selectAthlete"));
         }
         if (customer.getTrainerId() == null) {
             throw new com.gym.exception.ValidationException(
-                    "The selected athlete has no assigned coach - every program records its"
-                            + " creator (assign one from the profile screen first).");
+                    I18n.tr("workout.error.noCoach"));
         }
         Trainer trainer = new TrainerDao().findById(customer.getTrainerId());
         if (trainer == null) {
             throw new com.gym.exception.ValidationException(
-                    "The assigned coach no longer exists in the database");
+                    I18n.tr("workout.error.coachGone"));
         }
         return trainer;
     }
@@ -702,17 +754,17 @@ public class WorkoutController implements ScreenController {
         int customerId = selectedCustomerId();
         if (customerId <= 0) {
             throw new com.gym.exception.ValidationException(
-                    "Select an athlete in the header first.");
+                    I18n.tr("workout.error.selectAthlete"));
         }
         String name = programNameField.getText() == null ? "" : programNameField.getText().trim();
         if (name.isEmpty()) {
             programNameField.setError(true);
             throw new com.gym.exception.ValidationException(
-                    "Enter a program title before saving.");
+                    I18n.tr("workout.error.noTitle"));
         }
         if (pipelineItems.isEmpty()) {
             throw new com.gym.exception.ValidationException(
-                    "Stage at least one exercise in the pipeline before saving.");
+                    I18n.tr("workout.error.noExercises"));
         }
         Trainer creator = resolveCreator();
         return new String[] {String.valueOf(customerId), name,
@@ -751,12 +803,11 @@ public class WorkoutController implements ScreenController {
                     },
                     saved -> {
                         loadedProgram = saved;
-                        versionBadgeChip.setText("v" + saved.getVersion() + " saved");
-                        feedback.showSnackbar("Routine saved — " + saved.getName() + " v"
-                                + saved.getVersion() + " for "
-                                + customerLabelById(saved.getCustomerId()) + ".");
+                        versionBadgeChip.setText(I18n.tr("workout.badge.saved", saved.getVersion()));
+                        feedback.showSnackbar(I18n.tr("workout.snackbar.saved", saved.getName(),
+                                saved.getVersion(), customerLabelById(saved.getCustomerId())));
                     },
-                    error -> feedback.showSnackbar("Could not save routine: " + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.saveFailed", error.getMessage())));
         } catch (Exception e) {
             feedback.showSnackbar(e.getMessage());
         }
@@ -770,16 +821,15 @@ public class WorkoutController implements ScreenController {
     public void onNewVersion() {
         int customerId = selectedCustomerId();
         if (customerId <= 0) {
-            feedback.showSnackbar("Select an athlete in the header first — versions are per"
-                    + " athlete.");
+            feedback.showSnackbar(I18n.tr("workout.snackbar.selectAthleteVersions"));
             return;
         }
         Data.submit(
                 () -> new WorkoutProgramDao().findByCustomerId(customerId),
                 programs -> {
                     if (programs.isEmpty()) {
-                        feedback.showSnackbar("No saved programs for "
-                                + customerSelectorComboBox.getValue() + " yet — save one first.");
+                        feedback.showSnackbar(I18n.tr("workout.snackbar.noPrograms",
+                                customerSelectorComboBox.getValue()));
                         return;
                     }
                     M3Menu menu = new M3Menu();
@@ -788,12 +838,12 @@ public class WorkoutController implements ScreenController {
                                         + orEmpty(program.getCreatedDate()) + ")",
                                 () -> loadProgramIntoBuilder(program));
                     }
-                    feedback.showSnackbar(programs.size() + " saved version(s) — pick one to"
-                            + " load it into the builder.");
+                    feedback.showSnackbar(I18n.tr("workout.snackbar.versionsAvailable",
+                            programs.size()));
                     // The menu anchors under the History button's parent card region.
                     menu.showBelow(versionBadgeChip);
                 },
-                error -> feedback.showSnackbar("Could not load versions: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("workout.snackbar.versionsFailed", error.getMessage())));
     }
 
     /**
@@ -811,16 +861,16 @@ public class WorkoutController implements ScreenController {
      */
     public void onReassign() {
         if (loadedProgram == null) {
-            feedback.showSnackbar("No program loaded — load one via History & Versions first.");
+            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
             return;
         }
         int targetId = customerKey(reassignCustomerComboBox.getValue());
         if (targetId <= 0) {
-            feedback.showSnackbar("Select a target client in the transfer box first.");
+            feedback.showSnackbar(I18n.tr("workout.snackbar.selectTarget"));
             return;
         }
         if (targetId == loadedProgram.getCustomerId()) {
-            feedback.showSnackbar("The program already belongs to that client.");
+            feedback.showSnackbar(I18n.tr("workout.snackbar.alreadyOwner"));
             return;
         }
         int programId = loadedProgram.getId();
@@ -829,21 +879,20 @@ public class WorkoutController implements ScreenController {
                     WorkoutProgram current = new WorkoutProgramDao().findById(programId);
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Program no longer exists in the database");
+                                I18n.tr("workout.error.programGone"));
                     }
                     current.setCustomerId(targetId);
                     new WorkoutProgramDao().update(current);
                     return current;
                 },
                 transferred -> {
-                    feedback.showSnackbar("Program \"" + transferred.getName()
-                            + "\" reassigned to " + customerLabelById(transferred.getCustomerId())
-                            + ".");
+                    feedback.showSnackbar(I18n.tr("workout.snackbar.reassigned",
+                            transferred.getName(), customerLabelById(transferred.getCustomerId())));
                     loadedProgram = transferred;
                     customerSelectorComboBox
                             .setValue(customerLabelById(transferred.getCustomerId()));
                 },
-                error -> feedback.showSnackbar("Could not reassign: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("workout.snackbar.reassignFailed", error.getMessage())));
     }
 
     /**
@@ -852,17 +901,16 @@ public class WorkoutController implements ScreenController {
      */
     public void onDelete() {
         if (loadedProgram == null) {
-            feedback.showSnackbar("No program loaded — load one via History & Versions first.");
+            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
             return;
         }
         WorkoutProgram target = loadedProgram;
-        M3Button keep = M3Button.text("Keep Version");
-        M3Button delete = M3Button.text("Delete Version");
-        M3Dialog dialog = M3Dialog.basic("Delete this program version?",
-                new Label(target.getName() + " v" + target.getVersion() + " ("
-                        + orEmpty(target.getCreatedDate()) + ") for "
-                        + customerLabelById(target.getCustomerId()) + " is removed from the"
-                        + " database."),
+        M3Button keep = M3Button.text(I18n.tr("workout.dialog.keep"));
+        M3Button delete = M3Button.text(I18n.tr("workout.dialog.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("workout.dialog.title"),
+                new Label(I18n.tr("workout.dialog.body", target.getName(), target.getVersion(),
+                        orEmpty(target.getCreatedDate()),
+                        customerLabelById(target.getCustomerId()))),
                 keep, delete);
         dialog.setDefaultAction(delete::activate);
         keep.setOnAction(e -> dialog.hide());
@@ -875,10 +923,10 @@ public class WorkoutController implements ScreenController {
                         return programId;
                     },
                     deleted -> {
-                        feedback.showSnackbar("Program version #" + deleted + " deleted.");
+                        feedback.showSnackbar(I18n.tr("workout.snackbar.deleted", deleted));
                         clearBuilder();
                     },
-                    error -> feedback.showSnackbar("Could not delete: " + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.deleteFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -902,13 +950,13 @@ public class WorkoutController implements ScreenController {
                         return new WorkoutProgramDao().insert(program);
                     },
                     saved -> {
-                        feedback.showSnackbar("Preset inserted — " + saved.getName() + " v"
-                                + saved.getVersion() + " saved for "
-                                + customerLabelById(saved.getCustomerId()) + ".");
+                        feedback.showSnackbar(I18n.tr("workout.snackbar.presetInserted",
+                                saved.getName(), saved.getVersion(),
+                                customerLabelById(saved.getCustomerId())));
                         loadProgramIntoBuilder(saved);
                     },
-                    error -> feedback.showSnackbar("Could not insert the preset: "
-                            + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.presetFailed",
+                            error.getMessage())));
         } catch (Exception e) {
             feedback.showSnackbar(e.getMessage());
         }

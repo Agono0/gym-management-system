@@ -4,6 +4,7 @@ import com.gym.dao.AdministratorDao;
 import com.gym.model.Administrator;
 import com.gym.model.StaffRole;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.ButtonVariant;
@@ -112,11 +113,11 @@ public class StaffController implements ScreenController {
                     instanceof AppShellController shell) {
                 String name = shell.getSignedInName();
                 if (name == null || name.isBlank()) {
-                    roleBadge.setText("ROLE: NOT SIGNED IN");
+                    roleBadge.setText(I18n.tr("staff.badge.notSignedIn"));
                 } else {
                     StaffRole role = shell.getSignedInRole() == null
                             ? StaffRole.STAFF : shell.getSignedInRole();
-                    roleBadge.setText("ROLE: " + role + " (" + name + ")");
+                    roleBadge.setText(I18n.tr("staff.badge.role", role, name));
                 }
             }
         });
@@ -139,8 +140,8 @@ public class StaffController implements ScreenController {
 
         // B/C7: the audit timeline is an honest empty state — the current data model does not
         // record administrator actions, and none are invented here.
-        auditTimeline.addItem("—", "No audit trail recorded yet",
-                "Administrator actions are not captured by the current data model.",
+        auditTimeline.addItem("—", I18n.tr("staff.audit.emptyTitle"),
+                I18n.tr("staff.audit.emptyDetail"),
                 M3Timeline.Status.PENDING);
     }
 
@@ -157,20 +158,20 @@ public class StaffController implements ScreenController {
         VBox topBarContainer = new VBox(8);
         topBarContainer.getStyleClass().add("top-bar-container");
 
-        M3TopAppBar topAppBar = new M3TopAppBar("Staff & Access Governance",
+        M3TopAppBar topAppBar = new M3TopAppBar(I18n.tr("staff.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
         topAppBar.setNavigationIcon(M3Icon.symbol("arrow_back"));
 
         HBox topRow = new HBox(16);
         topRow.setAlignment(Pos.CENTER_LEFT);
         topRow.setPadding(new Insets(4, 24, 12, 24));
-        btnTopAddStaff = new M3Button("Add Staff", io.m3fx.controls.button.ButtonVariant.FILLED);
+        btnTopAddStaff = new M3Button(I18n.tr("staff.action.add"), io.m3fx.controls.button.ButtonVariant.FILLED);
         btnTopAddStaff.setOnAction(e -> onAddStaff());
-        Label topCaption = new Label("Role-based access, audit trail and administrative overrides");
+        Label topCaption = new Label(I18n.tr("staff.subtitle"));
         topCaption.getStyleClass().add("body-medium");
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        roleBadge = new Label("ROLE: NOT SIGNED IN");
+        roleBadge = new Label(I18n.tr("staff.badge.notSignedIn"));
         roleBadge.getStyleClass().add("badge-admin");
         topRow.getChildren().addAll(topCaption, topSpacer, roleBadge, btnTopAddStaff);
         topBarContainer.getChildren().addAll(topAppBar, topRow);
@@ -182,7 +183,7 @@ public class StaffController implements ScreenController {
 
         HBox searchRow = new HBox(12);
         searchRow.setAlignment(Pos.CENTER_LEFT);
-        txtSearchStaff = new M3TextField("Search staff members...", io.m3fx.controls.textfield.TextFieldVariant.FILLED);
+        txtSearchStaff = new M3TextField(I18n.tr("staff.search.prompt"), io.m3fx.controls.textfield.TextFieldVariant.FILLED);
         HBox.setHgrow(txtSearchStaff, Priority.ALWAYS);
         searchRow.getChildren().add(txtSearchStaff);
 
@@ -193,22 +194,22 @@ public class StaffController implements ScreenController {
         staffDataTable.setOnRowAction(this::selectStaffRow);
         rosterHost.getChildren().add(staffDataTable);
 
-        lblSelectedStaff = new Label("Select a staff row to enable the actions below.");
+        lblSelectedStaff = new Label(I18n.tr("staff.hint.none"));
         lblSelectedStaff.getStyleClass().add("body-small");
         lblSelectedStaff.setWrapText(true);
 
         HBox rosterToolbar = new HBox(10);
         rosterToolbar.setAlignment(Pos.CENTER_RIGHT);
-        btnEditStaffAction = new M3Button("Edit Profile", ButtonVariant.TONAL);
+        btnEditStaffAction = new M3Button(I18n.tr("staff.action.edit"), ButtonVariant.TONAL);
         btnEditStaffAction.getStyleClass().add("m3-button-tonal");
         btnEditStaffAction.setOnAction(e -> onEditStaffClick());
-        btnResetPasswordAction = new M3Button("Reset Password", ButtonVariant.OUTLINED);
+        btnResetPasswordAction = new M3Button(I18n.tr("staff.action.resetPassword"), ButtonVariant.OUTLINED);
         btnResetPasswordAction.getStyleClass().add("m3-button-outlined");
         btnResetPasswordAction.setOnAction(e -> onResetPasswordClick());
-        btnToggleActiveAction = new M3Button("Disable", ButtonVariant.OUTLINED);
+        btnToggleActiveAction = new M3Button(I18n.tr("staff.action.disable"), ButtonVariant.OUTLINED);
         btnToggleActiveAction.getStyleClass().add("m3-button-outlined");
         btnToggleActiveAction.setOnAction(e -> onToggleActiveClick());
-        btnDeleteStaffAction = new M3Button("Delete Staff", ButtonVariant.TEXT);
+        btnDeleteStaffAction = new M3Button(I18n.tr("staff.action.delete"), ButtonVariant.TEXT);
         btnDeleteStaffAction.getStyleClass().add("m3-button-text-danger");
         btnDeleteStaffAction.setOnAction(e -> onDeleteStaffClick());
         // Honest disabled state: without a selected row the toolbar cannot act on anything,
@@ -217,8 +218,7 @@ public class StaffController implements ScreenController {
         for (M3Button action : List.of(btnEditStaffAction, btnResetPasswordAction,
                 btnToggleActiveAction, btnDeleteStaffAction)) {
             action.setDisable(true);
-            Tooltip.install(action, M3Tooltip.plain("Select a staff row first — the action"
-                    + " targets the selected row."));
+            Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
         rosterToolbar.getChildren().addAll(
                 btnEditStaffAction, btnResetPasswordAction, btnToggleActiveAction, btnDeleteStaffAction);
@@ -230,14 +230,14 @@ public class StaffController implements ScreenController {
         VBox overrideCommandCard = new VBox(12);
         overrideCommandCard.getStyleClass().add("override-command-card");
         overrideCommandCard.getChildren().add(
-                styledLabel("ADMINISTRATIVE OVERRIDE COMMANDS", "title-medium"));
+                styledLabel(I18n.tr("staff.override.header"), "title-medium"));
         HBox overrideButtons = new HBox(10);
-        btnReassignAction = new M3Button("Reassign Athlete Coach", ButtonVariant.TONAL);
+        btnReassignAction = new M3Button(I18n.tr("staff.action.reassign"), ButtonVariant.TONAL);
         btnReassignAction.getStyleClass().add("m3-button-tonal");
         btnReassignAction.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(btnReassignAction, Priority.ALWAYS);
         btnReassignAction.setOnAction(e -> onReassign());
-        btnAdjustPaymentAction = new M3Button("Adjust Payment Record", ButtonVariant.OUTLINED);
+        btnAdjustPaymentAction = new M3Button(I18n.tr("staff.action.adjustPayment"), ButtonVariant.OUTLINED);
         btnAdjustPaymentAction.getStyleClass().add("m3-button-outlined");
         btnAdjustPaymentAction.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(btnAdjustPaymentAction, Priority.ALWAYS);
@@ -247,7 +247,7 @@ public class StaffController implements ScreenController {
 
         VBox auditFeed = new VBox(8);
         auditFeed.getChildren().add(
-                styledLabel("CHRONOLOGICAL AUDIT & SECURITY TIMELINE", "label-small"));
+                styledLabel(I18n.tr("staff.audit.header"), "label-small"));
         auditTimeline = new M3Timeline();
         VBox.setVgrow(auditTimeline, Priority.ALWAYS);
         auditFeed.getChildren().add(auditTimeline);
@@ -270,11 +270,11 @@ public class StaffController implements ScreenController {
 
         HBox sheetHeader = new HBox();
         sheetHeader.setAlignment(Pos.CENTER_LEFT);
-        lblSideSheetTitle = new Label("Administrative Override");
+        lblSideSheetTitle = new Label(I18n.tr("staff.sheet.title"));
         lblSideSheetTitle.getStyleClass().add("headline-small");
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        M3Button closeBtn = new M3Button("Close", ButtonVariant.TEXT);
+        M3Button closeBtn = new M3Button(I18n.tr("staff.sheet.close"), ButtonVariant.TEXT);
         closeBtn.setOnAction(e -> onCloseSideSheetClick());
         sheetHeader.getChildren().addAll(lblSideSheetTitle, headerSpacer, closeBtn);
 
@@ -283,17 +283,17 @@ public class StaffController implements ScreenController {
 
         HBox sheetActions = new HBox(10);
         sheetActions.setAlignment(Pos.CENTER_RIGHT);
-        M3Button cancelBtn = new M3Button("Cancel", ButtonVariant.OUTLINED);
+        M3Button cancelBtn = new M3Button(I18n.tr("staff.sheet.cancel"), ButtonVariant.OUTLINED);
         cancelBtn.getStyleClass().add("m3-button-outlined");
         cancelBtn.setOnAction(e -> onCloseSideSheetClick());
-        M3Button executeBtn = new M3Button("Execute Override", ButtonVariant.FILLED);
+        M3Button executeBtn = new M3Button(I18n.tr("staff.sheet.execute"), ButtonVariant.FILLED);
         executeBtn.getStyleClass().add("m3-button-filled");
         executeBtn.setOnAction(e -> onExecuteOverride());
         sheetActions.getChildren().addAll(cancelBtn, executeBtn);
 
         sheetContent.getChildren().addAll(
                 sheetHeader,
-                styledLabel("Configure entity parameters and review audit implications.", "body-small"),
+                styledLabel(I18n.tr("staff.sheet.subtitle"), "body-small"),
                 sideSheetFormContainer,
                 sheetActions);
         overrideSideSheet.setContent(sheetContent);
@@ -321,15 +321,18 @@ public class StaffController implements ScreenController {
         if (!staffDataTable.getColumns().isEmpty()) {
             return;
         }
+        // Widths sum to ~620px so the phone numbers render whole inside the 55% roster
+        // pane (the old 710px sum ellipsized every phone to "01012…" behind a scrollbar).
         staffDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>("ID", a -> String.valueOf(a.getId()), 60),
-                new M3DataTable.Column<>("Name", Administrator::getFullName, 170),
-                new M3DataTable.Column<>("Username", Administrator::getUsername, 130),
-                new M3DataTable.Column<>("Role", a -> roleName(a), 110),
-                new M3DataTable.Column<>("Status",
-                        a -> a.isActive() ? "ACTIVE" : "INACTIVE", 100),
-                new M3DataTable.Column<>("Phone",
-                        a -> a.getPhone() == null ? "" : a.getPhone(), 140)));
+                new M3DataTable.Column<>(I18n.tr("staff.column.id"), a -> String.valueOf(a.getId()), 50),
+                new M3DataTable.Column<>(I18n.tr("staff.column.name"), Administrator::getFullName, 150),
+                new M3DataTable.Column<>(I18n.tr("staff.column.username"), Administrator::getUsername, 110),
+                new M3DataTable.Column<>(I18n.tr("staff.column.role"), a -> roleName(a), 90),
+                new M3DataTable.Column<>(I18n.tr("staff.column.status"),
+                        a -> a.isActive() ? I18n.tr("staff.status.active")
+                                : I18n.tr("staff.status.inactive"), 90),
+                new M3DataTable.Column<>(I18n.tr("staff.column.phone"),
+                        a -> a.getPhone() == null ? "" : a.getPhone(), 130)));
     }
 
     // ------------------------------------------------------------------
@@ -380,20 +383,22 @@ public class StaffController implements ScreenController {
     /** The selection hint under the roster, so the acting target is never a guess. */
     private void updateSelectionHint() {
         if (selectedAdmin == null) {
-            lblSelectedStaff.setText("Select a staff row to enable the actions below.");
+            lblSelectedStaff.setText(I18n.tr("staff.hint.none"));
         } else {
-            lblSelectedStaff.setText("Selected: #" + selectedAdmin.getId() + " "
-                    + selectedAdmin.getFullName() + " (" + roleName(selectedAdmin) + ", "
-                    + (selectedAdmin.isActive() ? "ACTIVE" : "INACTIVE") + ")");
+            lblSelectedStaff.setText(I18n.tr("staff.hint.selected", selectedAdmin.getId(),
+                    selectedAdmin.getFullName(), roleName(selectedAdmin),
+                    selectedAdmin.isActive() ? I18n.tr("staff.status.active")
+                            : I18n.tr("staff.status.inactive")));
         }
     }
 
     /** The disable/enable button follows the selected administrator's active flag. */
     private void refreshToggleLabel() {
         if (selectedAdmin != null) {
-            btnToggleActiveAction.setText(selectedAdmin.isActive() ? "Disable" : "Enable");
+            btnToggleActiveAction.setText(selectedAdmin.isActive()
+                    ? I18n.tr("staff.action.disable") : I18n.tr("staff.action.enable"));
         } else {
-            btnToggleActiveAction.setText("Disable");
+            btnToggleActiveAction.setText(I18n.tr("staff.action.disable"));
         }
     }
 
@@ -440,27 +445,29 @@ public class StaffController implements ScreenController {
 
     /** Opens the Add Staff dialog (full name, username, password, phone, role). */
     public void onAddStaff() {
-        Label title = new Label("New staff account (rule 16): the account signs in with the "
-                + "username and password below.");
+        Label title = new Label(I18n.tr("staff.add.intro"));
         title.setWrapText(true);
-        M3TextField nameField = new M3TextField("Full name", io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        M3TextField usernameField = new M3TextField("Username (3+ chars, no spaces)",
+        M3TextField nameField = new M3TextField(I18n.tr("staff.add.name"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        M3TextField passwordField = new M3TextField("Password", io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        M3TextField phoneField = new M3TextField("Phone (01xxxxxxxxx)", io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        M3TextField roleField = new M3TextField("Role: ADMIN, MANAGER or STAFF",
+        M3TextField usernameField = new M3TextField(I18n.tr("staff.add.username"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        M3TextField passwordField = new M3TextField(I18n.tr("staff.add.password"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        M3TextField phoneField = new M3TextField(I18n.tr("staff.add.phone"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        M3TextField roleField = new M3TextField(I18n.tr("staff.add.role"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
         roleField.setText("STAFF");
         VBox form = new VBox(10, title,
-                UiKit.formRow("Full name", nameField),
-                UiKit.formRow("Username", usernameField),
-                UiKit.formRow("Password", passwordField),
-                UiKit.formRow("Phone", phoneField),
-                UiKit.formRow("Role", roleField));
+                UiKit.formRow(I18n.tr("staff.add.name"), nameField),
+                UiKit.formRow(I18n.tr("staff.add.row.username"), usernameField),
+                UiKit.formRow(I18n.tr("staff.add.row.password"), passwordField),
+                UiKit.formRow(I18n.tr("staff.add.row.phone"), phoneField),
+                UiKit.formRow(I18n.tr("staff.add.row.role"), roleField));
         form.setPrefWidth(420);
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button create = M3Button.text("Create Account");
-        M3Dialog dialog = M3Dialog.basic("Add Staff Member", form, cancel, create);
+        M3Button cancel = M3Button.text(I18n.tr("staff.dialog.cancel"));
+        M3Button create = M3Button.text(I18n.tr("staff.add.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("staff.add.title"), form, cancel, create);
         dialog.setDefaultAction(create::activate);
         cancel.setOnAction(e -> dialog.hide());
         create.setOnAction(e -> {
@@ -477,8 +484,8 @@ public class StaffController implements ScreenController {
                         dialog.hide();
                         selectedAdmin = inserted;
                         loadStaff();
-                        feedback.showSnackbar("Staff account created: " + inserted.getFullName()
-                                + " (" + roleName(inserted) + ")");
+                        feedback.showSnackbar(I18n.tr("staff.snackbar.created",
+                                inserted.getFullName(), roleName(inserted)));
                     },
                     error -> {
                         String message = error.getMessage() == null
@@ -522,9 +529,9 @@ public class StaffController implements ScreenController {
         if (admin == null) {
             return;
         }
-        showOverrideForm("Edit Staff Profile #" + admin.getId(),
-                "Full name", admin.getFullName(),
-                "Phone", admin.getPhone(), "edit");
+        showOverrideForm(I18n.tr("staff.override.editTitle", admin.getId()),
+                I18n.tr("staff.add.name"), admin.getFullName(),
+                I18n.tr("staff.add.row.phone"), admin.getPhone(), "edit");
     }
 
     /** Opens the password reset side sheet for the selected administrator. */
@@ -533,8 +540,9 @@ public class StaffController implements ScreenController {
         if (admin == null) {
             return;
         }
-        showOverrideForm("Reset Password — " + admin.getFullName(),
-                "New password", "", "Repeat new password", "", "reset");
+        showOverrideForm(I18n.tr("staff.override.resetTitle", admin.getFullName()),
+                I18n.tr("staff.field.newPassword"), "",
+                I18n.tr("staff.field.repeatPassword"), "", "reset");
     }
 
     /** Disables or enables the selected administrator (rule 16), through the DAO. */
@@ -549,7 +557,7 @@ public class StaffController implements ScreenController {
                     Administrator updated = new AdministratorDao().findById(admin.getId());
                     if (updated == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Staff account #" + admin.getId() + " no longer exists.");
+                                I18n.tr("staff.error.gone", admin.getId()));
                     }
                     updated.setActive(!disabling);
                     new AdministratorDao().update(updated);
@@ -558,12 +566,11 @@ public class StaffController implements ScreenController {
                 updated -> {
                     selectedAdmin = updated;
                     loadStaff();
-                    feedback.showSnackbar(updated.getFullName()
-                            + (updated.isActive()
-                            ? " re-enabled — the account can sign in again."
-                            : " disabled — inactive accounts cannot sign in (rule 16)."));
+                    feedback.showSnackbar(updated.isActive()
+                            ? I18n.tr("staff.snackbar.enabled", updated.getFullName())
+                            : I18n.tr("staff.snackbar.disabled", updated.getFullName()));
                 },
-                error -> feedback.showSnackbar("Could not update the account: " + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("staff.snackbar.updateFailed", error.getMessage())));
     }
 
     /** Destructive: confirms the delete in an M3Dialog, then removes the account via the DAO. */
@@ -572,9 +579,9 @@ public class StaffController implements ScreenController {
         if (admin == null) {
             return;
         }
-        UiKit.confirmDialog(feedback, "Delete " + admin.getFullName() + "?",
-                "The staff account is removed immediately and can no longer sign in.",
-                "Delete account", "Keep account",
+        UiKit.confirmDialog(feedback, I18n.tr("staff.delete.title", admin.getFullName()),
+                I18n.tr("staff.delete.body"),
+                I18n.tr("staff.delete.confirm"), I18n.tr("staff.delete.cancel"),
                 () -> {
                     selectedAdmin = null;
                     Data.submit(
@@ -584,12 +591,12 @@ public class StaffController implements ScreenController {
                             },
                             removed -> {
                                 loadStaff();
-                                feedback.showSnackbar(removed.getFullName()
-                                        + " removed from the staff roster.");
+                                feedback.showSnackbar(I18n.tr("staff.snackbar.removed",
+                                        removed.getFullName()));
                             },
                             error -> {
                                 loadStaff();
-                                feedback.showSnackbar("Could not delete: " + error.getMessage());
+                                feedback.showSnackbar(I18n.tr("staff.snackbar.deleteFailed", error.getMessage()));
                             });
                 });
     }
@@ -626,25 +633,26 @@ public class StaffController implements ScreenController {
     }
 
     public void onAdjustPayment(int paymentId) {
-        feedback.showSnackbar("Adjusting payment #" + paymentId
-                + " happens in the payment register (rule 19).");
+        feedback.showSnackbar(I18n.tr("staff.snackbar.paymentAdjustHint", paymentId));
     }
 
     /** Requires a selected row; answers with the selection hint when none is active. */
     private Administrator requireSelection() {
         if (selectedAdmin == null) {
-            feedback.showSnackbar("Select a staff row first — the actions act on the selected row.");
+            feedback.showSnackbar(I18n.tr("staff.snackbar.selectFirst"));
             return null;
         }
         return selectedAdmin;
     }
 
     public void onReassign() {
-        showOverrideForm("Reassign Athlete Coach (Rule 15)", "Athlete ID", "", "New coach ID", "", "reassign");
+        showOverrideForm(I18n.tr("staff.override.reassignTitle"), I18n.tr("staff.field.athleteId"),
+                "", I18n.tr("staff.field.newCoachId"), "", "reassign");
     }
 
     public void onAdjustPaymentClick() {
-        showOverrideForm("Adjust Payment Record (Rule 19)", "Payment ID", "", "New amount (USD)", "", "payment");
+        showOverrideForm(I18n.tr("staff.override.paymentTitle"), I18n.tr("staff.field.paymentId"),
+                "", I18n.tr("staff.field.newAmount"), "", "payment");
     }
 
     public void onCloseSideSheetClick() {
@@ -663,7 +671,7 @@ public class StaffController implements ScreenController {
         overrideFieldB = new M3TextField();
         overrideFieldB.setLabelText(fieldBLabel);
         overrideFieldB.setText(fieldBValue);
-        Label hint = new Label("Committing runs a confirmation dialog before the change applies.");
+        Label hint = new Label(I18n.tr("staff.sheet.hint"));
         hint.getStyleClass().add("body-small");
         hint.setWrapText(true);
         sideSheetFormContainer.getChildren().setAll(overrideFieldA, overrideFieldB, hint);
@@ -675,7 +683,7 @@ public class StaffController implements ScreenController {
         if (overrideFieldA != null && (overrideFieldA.getText() == null
                 || overrideFieldA.getText().isBlank())) {
             overrideFieldA.setError(true);
-            overrideFieldA.setSupportingText("This field is required.");
+            overrideFieldA.setSupportingText(I18n.tr("staff.field.required"));
             return;
         }
         String kind = pendingOverride == null ? "" : pendingOverride;
@@ -683,18 +691,18 @@ public class StaffController implements ScreenController {
         // payment register) and no audit trail is invented here.
         if ("reassign".equals(kind)) {
             onCloseSideSheetClick();
-            feedback.showSnackbar("Coach reassignment happens on the customer profile (rule 15).");
+            feedback.showSnackbar(I18n.tr("staff.snackbar.reassignRedirect"));
             return;
         }
         if ("payment".equals(kind)) {
             onCloseSideSheetClick();
-            feedback.showSnackbar("Payment adjustments happen in the payment register (rule 19).");
+            feedback.showSnackbar(I18n.tr("staff.snackbar.paymentRegisterHint"));
             return;
         }
-        M3Button keep = M3Button.text("Review again");
-        M3Button confirm = M3Button.text("Execute");
-        M3Dialog dialog = M3Dialog.basic("Apply this change?",
-                new Label("The change is written to the staff roster immediately."),
+        M3Button keep = M3Button.text(I18n.tr("staff.dialog.review"));
+        M3Button confirm = M3Button.text(I18n.tr("staff.dialog.execute"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("staff.dialog.title"),
+                new Label(I18n.tr("staff.dialog.body")),
                 keep, confirm);
         dialog.setDefaultAction(confirm::activate);
         keep.setOnAction(e -> dialog.hide());
@@ -715,7 +723,7 @@ public class StaffController implements ScreenController {
                             Administrator updated = new AdministratorDao().findById(admin.getId());
                             if (updated == null) {
                                 throw new com.gym.exception.ValidationException(
-                                        "Staff account #" + admin.getId() + " no longer exists.");
+                                        I18n.tr("staff.error.gone", admin.getId()));
                             }
                             updated.setFullName(name);
                             updated.setPhone(phone);
@@ -725,11 +733,11 @@ public class StaffController implements ScreenController {
                         updated -> {
                             selectedAdmin = updated;
                             loadStaff();
-                            feedback.showSnackbar("Profile updated for " + updated.getFullName() + ".");
+                            feedback.showSnackbar(I18n.tr("staff.snackbar.profileUpdated", updated.getFullName()));
                         },
                         error -> {
                             loadStaff();
-                            feedback.showSnackbar("Could not update the profile: " + error.getMessage());
+                            feedback.showSnackbar(I18n.tr("staff.snackbar.profileUpdateFailed", error.getMessage()));
                         });
             }
             onCloseSideSheetClick();

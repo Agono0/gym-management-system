@@ -1,5 +1,6 @@
 package com.gym.controller;
 
+import com.gym.ui.I18n;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.CardVariant;
@@ -124,7 +125,7 @@ public class LoginController implements ScreenController {
         brandLogoIcon.getStyleClass().add("brand-logo-icon");
         brandRow.getChildren().addAll(
                 brandLogoIcon,
-                styledLabel("GYM-OS // ATHLETIC ENGINE", "brand-heading"));
+                styledLabel(I18n.tr("login.brand.heading"), "brand-heading"));
 
         // 3D gyro kinetic centerpiece with scanline (fills the hero column, shrinks with it).
         StackPane gyroWrapper = new StackPane();
@@ -145,11 +146,15 @@ public class LoginController implements ScreenController {
         statusBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
         Region telemetrySpacer = new Region();
         HBox.setHgrow(telemetrySpacer, Priority.ALWAYS);
-        securityBadgeChip = new M3Chip("TLS 1.3 / WAL ACTIVE", ChipVariant.ASSIST);
-        // Short station copy: the previous "STATION: FRONT_DESK_01" collapsed to a bare
-        // "..." pill at compact width; this form fits the telemetry bar at every width.
+        securityBadgeChip = new M3Chip(I18n.tr("login.telemetry.badge"), ChipVariant.ASSIST);
+        Label stationLabel = styledLabel(I18n.tr("login.telemetry.station"), "telemetry-label");
+        // Short station copy: the telemetry bar runs ~1px past its pref with the longer forms
+        // ("STATION: FRONT_DESK_01", then "STATION: FRONT DESK" — both still slivered to a bare
+        // "..." pill at 600px), so the location tag alone rides next to the beacon, and its min
+        // is its full text so it can never collapse to an ellipsis again.
+        stationLabel.setMinWidth(Region.USE_PREF_SIZE);
         telemetryBar.getChildren().addAll(statusBeacon,
-                styledLabel("STATION: FRONT DESK", "telemetry-label"),
+                stationLabel,
                 telemetrySpacer,
                 securityBadgeChip);
 
@@ -169,8 +174,8 @@ public class LoginController implements ScreenController {
         // Title header.
         VBox titleHeader = new VBox(6);
         titleHeader.getChildren().addAll(
-                styledLabel("Operator Authentication", "card-title"),
-                styledLabel("Enter credentials to initialize shift console", "card-subtitle"));
+                styledLabel(I18n.tr("login.card.title"), "card-title"),
+                styledLabel(I18n.tr("login.card.subtitle"), "card-subtitle"));
 
         // Feedback alert tray (dynamic error/warning box).
         feedbackContainer = new StackPane();
@@ -180,7 +185,7 @@ public class LoginController implements ScreenController {
         feedbackBox.setAlignment(Pos.CENTER_LEFT);
         feedbackBox.getStyleClass().add("feedback-tray-error");
         feedbackIcon = M3Icon.symbol("close");
-        feedbackLabel = new Label("Invalid credentials");
+        feedbackLabel = new Label(I18n.tr("login.feedback.invalid"));
         feedbackLabel.setWrapText(true);
         feedbackBox.getChildren().addAll(feedbackIcon, feedbackLabel);
         feedbackContainer.getChildren().add(feedbackBox);
@@ -188,9 +193,9 @@ public class LoginController implements ScreenController {
         // Staff ID field — the M3TextField's floating label is the identifier label; the old
         // static label above it duplicated the text (the login overlay bug).
         VBox staffIdGroup = new VBox(6);
-        usernameField = new M3TextField("Staff Identifier", TextFieldVariant.FILLED);
+        usernameField = new M3TextField(I18n.tr("login.field.staffId"), TextFieldVariant.FILLED);
         usernameField.setPrefHeight(56);
-        usernameHelper = styledLabel("Case-sensitive unique employee ID", "helper-label");
+        usernameHelper = styledLabel(I18n.tr("login.field.staffIdHelper"), "helper-label");
         staffIdGroup.getChildren().addAll(usernameField, usernameHelper);
 
         // Password field & reveal toggle — the M3 floating label replaces the old static
@@ -198,15 +203,15 @@ public class LoginController implements ScreenController {
         VBox passwordGroup = new VBox(6);
         HBox passwordRow = new HBox(8);
         passwordRow.setAlignment(Pos.CENTER_LEFT);
-        passwordField = new M3TextField("Master Password", TextFieldVariant.FILLED);
+        passwordField = new M3TextField(I18n.tr("login.field.password"), TextFieldVariant.FILLED);
         passwordField.setPrefHeight(56);
-        passwordField.getInput().setPromptText("Enter secure passphrase");
+        passwordField.getInput().setPromptText(I18n.tr("login.field.passwordPrompt"));
         HBox.setHgrow(passwordField, Priority.ALWAYS);
         passwordToggleBtn = new M3IconButton(M3Icon.symbol("visibility"), IconButtonVariant.STANDARD);
         passwordToggleBtn.setOnAction(e -> onTogglePasswordVisibility());
         passwordRow.getChildren().addAll(passwordField, passwordToggleBtn);
         buildMaskedInput();
-        capsLockAlert = new Label("[!] Caps Lock is ON");
+        capsLockAlert = new Label(I18n.tr("login.alert.capsLock"));
         capsLockAlert.setManaged(false);
         capsLockAlert.getStyleClass().add("caps-alert-label");
         capsLockAlert.setVisible(false);
@@ -215,14 +220,14 @@ public class LoginController implements ScreenController {
         // Session persistence.
         HBox rememberRow = new HBox(8);
         rememberRow.setAlignment(Pos.CENTER_LEFT);
-        rememberMeCheckBox = new M3CheckBox("Keep active for full 12h shift");
+        rememberMeCheckBox = new M3CheckBox(I18n.tr("login.action.remember"));
         rememberRow.getChildren().add(rememberMeCheckBox);
 
         // Submit button with spinner.
         StackPane submitHolder = new StackPane();
         submitHolder.setAlignment(Pos.CENTER);
         submitHolder.setPrefHeight(56);
-        loginButton = new M3Button("INITIALIZE CONSOLE", ButtonVariant.FILLED);
+        loginButton = new M3Button(I18n.tr("login.action.submit"), ButtonVariant.FILLED);
         loginButton.setMaxWidth(Double.MAX_VALUE);
         loginButton.setPrefHeight(56);
         loginButton.getStyleClass().add("btn-primary-action");
@@ -237,7 +242,7 @@ public class LoginController implements ScreenController {
         // Forgot password link.
         HBox forgotRow = new HBox();
         forgotRow.setAlignment(Pos.CENTER);
-        forgotPasswordButton = new M3Button("Trouble signing in? Contact Administrator / Reset",
+        forgotPasswordButton = new M3Button(I18n.tr("login.action.forgot"),
                 ButtonVariant.TEXT);
         forgotPasswordButton.getStyleClass().add("btn-tertiary-link");
         forgotPasswordButton.setOnAction(e -> onForgotPassword());
@@ -267,7 +272,7 @@ public class LoginController implements ScreenController {
 
         installFeedbackLayer(rootPane);
         passwordToggleBtn.setGraphic(M3Icon.symbol("visibility"));
-        passwordToggleBtn.setAccessibleText("Show password");
+        passwordToggleBtn.setAccessibleText(I18n.tr("login.a11y.showPassword"));
         // Editing again clears the inline tray and the field error.
         usernameField.textProperty().addListener((obs, ov, nv) -> clearErrors());
 
@@ -328,16 +333,16 @@ public class LoginController implements ScreenController {
         boolean identifierOk = !identifier.isEmpty();
         usernameField.setError(!identifierOk);
         if (!identifierOk) {
-            usernameField.setSupportingText("Enter your staff identifier or email to continue.");
+            usernameField.setSupportingText(I18n.tr("login.error.staffIdRequired"));
         }
 
         boolean passwordOk = password.length() >= MIN_PASSWORD_LENGTH;
         if (!passwordOk) {
-            showFeedback("Your password needs at least " + MIN_PASSWORD_LENGTH + " characters.");
+            showFeedback(I18n.tr("login.error.passwordLength", MIN_PASSWORD_LENGTH));
         }
 
         if (!identifierOk || !passwordOk) {
-            feedback.showSnackbar("Sign-in blocked — fix the highlighted fields (demo).");
+            feedback.showSnackbar(I18n.tr("login.error.blocked"));
             return;
         }
         navigateToDashboard();
@@ -345,11 +350,9 @@ public class LoginController implements ScreenController {
 
     /** Demo answer for the reset link: resets are handled by the administrator — a real dialog. */
     public void onForgotPassword() {
-        M3Button gotIt = M3Button.text("Got it");
-        M3Dialog dialog = M3Dialog.basic("Trouble signing in?",
-                new Label("Password resets are handled by the administrator at the front desk "
-                        + "(demo). On this console any non-empty staff identifier and a 4+ "
-                        + "character password signs in."),
+        M3Button gotIt = M3Button.text(I18n.tr("login.dialog.gotIt"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("login.dialog.title"),
+                new Label(I18n.tr("login.dialog.body")),
                 gotIt);
         dialog.setDefaultAction(gotIt::activate);
         gotIt.setOnAction(e -> dialog.hide());
@@ -376,7 +379,8 @@ public class LoginController implements ScreenController {
         HBox.setHgrow(visibleNext, Priority.ALWAYS);
         passwordRevealed = !passwordRevealed;
         passwordToggleBtn.setGraphic(M3Icon.symbol(passwordRevealed ? "visibility_off" : "visibility"));
-        passwordToggleBtn.setAccessibleText(passwordRevealed ? "Hide password" : "Show password");
+        passwordToggleBtn.setAccessibleText(I18n.tr(passwordRevealed
+                ? "login.a11y.hidePassword" : "login.a11y.showPassword"));
         visibleNext.requestFocus();
         if (visibleNext instanceof TextField textField) {
             textField.positionCaret(textField.getText() == null ? 0 : textField.getText().length());
@@ -394,7 +398,7 @@ public class LoginController implements ScreenController {
      * {@link AppShellController#SHELL_CONTROLLER_KEY}). Standalone previews answer via snackbar.
      */
     private void navigateToDashboard() {
-        String standaloneAnswer = "Signed in (demo) — the dashboard opens in the app window.";
+        String standaloneAnswer = I18n.tr("login.snackbar.signedIn");
         if (rootPane.getScene() == null
                 || !(rootPane.getScene().getRoot() instanceof Parent sceneRoot)) {
             feedback.showSnackbar(standaloneAnswer);
@@ -416,7 +420,7 @@ public class LoginController implements ScreenController {
     private void buildMaskedInput() {
         passwordMasked = new PasswordField();
         passwordMasked.getStyleClass().addAll(passwordField.getInput().getStyleClass());
-        passwordMasked.setPromptText("Enter secure passphrase");
+        passwordMasked.setPromptText(I18n.tr("login.field.passwordPrompt"));
         passwordField.getInput().textProperty().addListener((obs, ov, nv) -> {
             if (syncingPasswordText) {
                 return;

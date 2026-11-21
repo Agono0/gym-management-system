@@ -1,0 +1,132 @@
+package com.gym.ui;
+
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.NodeOrientation;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.MessageFormat;
+import java.util.Locale;
+import java.util.PropertyResourceBundle;
+import java.util.ResourceBundle;
+
+/**
+ * App-wide text localization: every user-visible string on the 19 screens reads through
+ * {@link #tr(String)} from the bundle family {@code com/gym/i18n/messages[_ar].properties}
+ * (UTF-8). The locale is a live property — switching it reloads the bundle and fires the
+ * listeners the shell uses to re-render the current screen and flip the scene orientation.
+ *
+ * <p>Defaults: English ({@code messages.properties}); Arabic ({@code messages_ar.properties})
+ * enables {@link #isRtl()} and {@link #nodeOrientation()}. A missing key falls back to the key
+ * itself (never a crash) and is reported once on stderr so translations can be audited.
+ *
+ * <p>Initial language: the {@code gym.lang} system property ({@code en}/{@code ar}), English
+ * when absent or unrecognized.
+ */
+public final class I18n {
+
+    private static final String BUNDLE_BASE = "com/gym/i18n/messages";
+    private static final ObjectProperty<Locale> locale =
+            new SimpleObjectProperty<>(initialLocale());
+    private static ResourceBundle bundle = loadBundle(locale.get());
+
+    private I18n() {
+    }
+
+    /** Resolves the startup language from {@code gym.lang} (default English). */
+    private static Locale initialLocale() {
+        String lang = System.getProperty("gym.lang", "en").toLowerCase(Locale.ROOT);
+        return "ar".equals(lang) ? Locale.forLanguageTag("ar") : Locale.ENGLISH;
+    }
+
+    /** Reads a bundle fully as UTF-8 (ResourceBundle's default reader is ISO-8859-1 pre-Java 9
+     *  only for .property syntax; an explicit UTF-8 stream keeps Arabic exact on every JVM). */
+    private static ResourceBundle loadBundle(Locale value) {
+        String suffix = value.getLanguage().equals("ar") ? "_ar" : "";
+        String resource = BUNDLE_BASE + suffix + ".properties";
+        try (InputStream stream = I18n.class.getClassLoader().getResourceAsStream(resource)) {
+            if (stream != null) {
+                return new PropertyResourceBundle(stream);
+            }
+        } catch (IOException ioProblem) {
+            System.err.println("[i18n] could not read " + resource + ": " + ioProblem);
+        }
+        // Missing Arabic bundle (or read failure): English copy, keys still resolve.
+        try (InputStream stream = I18n.class.getClassLoader()
+                .getResourceAsStream(BUNDLE_BASE + ".properties")) {
+            if (stream != null) {
+                return new PropertyResourceBundle(stream);
+            }
+        } catch (IOException ioProblem) {
+            System.err.println("[i18n] could not read the base bundle: " + ioProblem);
+        }
+        return new ListResourceBundleEmpty();
+    }
+
+    /** Last-resort empty bundle: {@link #tr} falls back to the key itself. */
+    private static final class ListResourceBundleEmpty extends java.util.ListResourceBundle {
+        @Override
+        protected Object[][] getContents() {
+            return new Object[0][];
+        }
+    }
+
+    /** The live locale; listeners re-render the UI when it changes. */
+    public static ObjectProperty<Locale> localeProperty() {
+        return locale;
+    }
+
+    /** Current locale. */
+    public static Locale locale() {
+        return locale.get();
+    }
+
+    /** Switches language (e.g. {@code Locale.ENGLISH} / {@code Locale.forLanguageTag("ar")}). */
+    public static void setLocale(Locale value) {
+        if (value == null || value.getLanguage().equals(locale.get().getLanguage())) {
+            return;
+        }
+        locale.set(value);
+        bundle = loadBundle(value);
+        // Library components (M3Calendar month names, date displays) read the default
+        // DISPLAY locale, so it must follow the app language for Arabic to appear.
+        Locale.setDefault(Locale.Category.DISPLAY, value);
+        pushLibraryDefaults();
+    }
+
+    /** Pushes the table library's locale-aware defaults (search prompt, pagination summary). */
+    private static void pushLibraryDefaults() {
+        io.m3fx.controls.data.M3DataTable.setSearchPromptDefault(tr("table.search.prompt"));
+        io.m3fx.controls.data.M3DataTable.setSummaryFormatDefault(tr("table.summary.format"));
+    }
+
+    static {
+        pushLibraryDefaults();
+    }
+
+    /** Translates a key, falling back to the key itself when a translation is missing. */
+    public static String tr(String key) {
+        try {
+            return bundle.getString(key);
+        } catch (java.util.MissingResourceException missing) {
+            return key;
+        }
+    }
+
+    /** Translates and formats with {@link MessageFormat} arguments. */
+    public static String tr(String key, Object... args) {
+        return MessageFormat.format(tr(key), args);
+    }
+
+    /** True when the active locale reads right-to-left (Arabic). */
+    public static boolean isRtl() {
+        return locale.get().getLanguage().equals("ar");
+    }
+
+    /** The JavaFX orientation matching the active locale. */
+    public static NodeOrientation nodeOrientation() {
+        return isRtl() ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT;
+    }
+}

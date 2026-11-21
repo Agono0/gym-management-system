@@ -6,6 +6,7 @@ import com.gym.dao.SessionDao;
 import com.gym.model.Equipment;
 import com.gym.model.EquipmentStatus;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -31,6 +32,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -147,6 +149,20 @@ public class GymFloorMapController implements ScreenController {
             "Functional Turf", "RECOVERY"));
 
     /**
+     * The localized zone name for a {@link #ZONE_CATEGORIES} key (the map keys are the zone's
+     * English names; the category values stay untranslated matching strings).
+     */
+    private static String zoneName(String zone) {
+        return switch (zone) {
+            case "Cardio Deck" -> I18n.tr("floor.zone.cardio");
+            case "Free Weights Arena" -> I18n.tr("floor.zone.freeWeights");
+            case "Olympic Platforms" -> I18n.tr("floor.zone.olympic");
+            case "Functional Turf" -> I18n.tr("floor.zone.turf");
+            default -> zone;
+        };
+    }
+
+    /**
      * Loads the telemetry rail and header chip from the real DAOs on a background task:
      * equipment readiness per zone (EquipmentDao), people currently inside (AttendanceDao:
      * today's check-ins without a check-out) and today's CONFIRMED session count (SessionDao).
@@ -180,13 +196,13 @@ public class GymFloorMapController implements ScreenController {
                             confirmedToday);
                 },
                 snapshot -> {
-                    occupancyChip.setText("Inside now: " + snapshot.insideNow()
-                            + " | Sessions today: " + snapshot.sessionsToday()
-                            + " (" + snapshot.confirmedToday() + " confirmed)");
+                    occupancyChip.setText(I18n.tr("floor.header.occupancy",
+                            snapshot.insideNow(), snapshot.sessionsToday(),
+                            snapshot.confirmedToday()));
                     rebuildZoneCards(snapshot.equipment());
                 },
                 error -> {
-                    occupancyChip.setText("Occupancy: unavailable");
+                    occupancyChip.setText(I18n.tr("floor.header.occupancyError"));
                     zoneCardsBox.getChildren().setAll(
                             UiKit.errorState(error.getMessage(), this::loadOccupancy));
                 });
@@ -223,12 +239,12 @@ public class GymFloorMapController implements ScreenController {
         row.setAlignment(Pos.CENTER_LEFT);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        row.getChildren().addAll(styledLabel(zone, "zone-name"), spacer);
+        row.getChildren().addAll(styledLabel(zoneName(zone), "zone-name"), spacer);
 
         if (inZone.isEmpty()) {
-            row.getChildren().add(styledLabel("No equipment data", "zone-val-low"));
+            row.getChildren().add(styledLabel(I18n.tr("floor.zone.noData"), "zone-val-low"));
             content.getChildren().addAll(row,
-                    styledLabel("No " + category + " rows in the ledger", "zone-name"));
+                    styledLabel(I18n.tr("floor.zone.noRows", category), "zone-name"));
             card.setContent(content);
             return card;
         }
@@ -238,7 +254,7 @@ public class GymFloorMapController implements ScreenController {
                 .count();
         double ratio = (double) operational / inZone.size();
         Label valueLabel = styledLabel(
-                operational + " of " + inZone.size() + " operational", "zone-val-normal");
+                I18n.tr("floor.zone.operational", operational, inZone.size()), "zone-val-normal");
         if (ratio < 0.6) {
             valueLabel.getStyleClass().add("zone-val-warn");
         }
@@ -266,23 +282,29 @@ public class GymFloorMapController implements ScreenController {
         HBox headerRow = new HBox(16);
         headerRow.setAlignment(Pos.CENTER_LEFT);
         headerRow.getStyleClass().add("header-row");
-        occupancyChip = new M3Chip("Occupancy: loading…", ChipVariant.ASSIST);
+        occupancyChip = new M3Chip(I18n.tr("floor.header.occupancyLoading"), ChipVariant.ASSIST);
         occupancyChip.getStyleClass().add("occupancy-badge");
         M3IconButton zoomOutBtn = new M3IconButton(M3Icon.symbol("remove"), IconButtonVariant.STANDARD);
         zoomOutBtn.getStyleClass().add("zoom-btn");
         zoomOutBtn.setOnAction(e -> onZoomOut());
         zoomPercentLabel = new Label("100%");
         zoomPercentLabel.getStyleClass().add("zoom-label");
+        // The zoom readout used to collapse to a bare ellipsis when the header row ran out of
+        // width at compact sizes (gym-floor-map 600px shots); a minimum keeps it readable.
+        zoomPercentLabel.setMinWidth(44);
+        zoomPercentLabel.setAlignment(Pos.CENTER);
         M3IconButton zoomInBtn = new M3IconButton(M3Icon.symbol("add"), IconButtonVariant.STANDARD);
         zoomInBtn.getStyleClass().add("zoom-btn");
         zoomInBtn.setOnAction(e -> onZoomIn());
-        M3Button resetViewBtn = new M3Button("Reset View", ButtonVariant.TEXT);
+        M3Button resetViewBtn = new M3Button(I18n.tr("floor.action.resetView"), ButtonVariant.TEXT);
         resetViewBtn.getStyleClass().add("text-btn-compact");
         resetViewBtn.setOnAction(e -> onResetView());
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        Label headerTitle = styledLabel(I18n.tr("floor.title"), "header-title-text");
+        headerTitle.setWrapText(true);
         headerRow.getChildren().addAll(
-                styledLabel("Gym Floor Blueprint & 3D Spatial Twin", "header-title-text"),
+                headerTitle,
                 occupancyChip,
                 headerSpacer,
                 zoomOutBtn,
@@ -291,32 +313,33 @@ public class GymFloorMapController implements ScreenController {
                 new Separator(Orientation.VERTICAL),
                 resetViewBtn);
 
-        // Layer toggle strip.
-        HBox layerStrip = new HBox(8);
+        // Layer toggle strip — a FlowPane so the chips reflow instead of squeezing the
+        // "Layers:" label down to a bare ellipsis at compact widths.
+        FlowPane layerStrip = new FlowPane(8, 8);
         layerStrip.setAlignment(Pos.CENTER_LEFT);
         layerStrip.getStyleClass().add("layer-toggle-strip");
-        layerPinsChip = new M3Chip("Machine Pins", ChipVariant.FILTER);
+        layerPinsChip = new M3Chip(I18n.tr("floor.layer.pins"), ChipVariant.FILTER);
         layerPinsChip.setSelected(true);
-        layerHeatmapChip = new M3Chip("Occupancy Heatmap", ChipVariant.FILTER);
+        layerHeatmapChip = new M3Chip(I18n.tr("floor.layer.heatmap"), ChipVariant.FILTER);
         layerHeatmapChip.setSelected(true);
-        layerZonesChip = new M3Chip("Zone Boundaries", ChipVariant.FILTER);
+        layerZonesChip = new M3Chip(I18n.tr("floor.layer.zones"), ChipVariant.FILTER);
         layerZonesChip.setSelected(true);
-        layerSensorsChip = new M3Chip("IoT Sensors", ChipVariant.FILTER);
+        layerSensorsChip = new M3Chip(I18n.tr("floor.layer.sensors"), ChipVariant.FILTER);
         layerSensorsChip.setSelected(false);
         layerPinsChip.setOnAction(e -> onTogglePinsLayer());
         // M3GymFloorMap exposes no heatmap/zone-boundary/sensor layer visibility (component
         // gap, flagged for lane B) - the honest UI states that instead of fake toggles.
         M3Tooltip.installIfAbsent(layerHeatmapChip,
-                "Not available yet: the floor-map component has no heatmap layer toggle");
+                I18n.tr("floor.tooltip.noHeatmap"));
         M3Tooltip.installIfAbsent(layerZonesChip,
-                "Not available yet: the floor-map component has no zone-boundary toggle");
+                I18n.tr("floor.tooltip.noZones"));
         M3Tooltip.installIfAbsent(layerSensorsChip,
-                "Not available yet: the floor-map component has no sensor layer");
+                I18n.tr("floor.tooltip.noSensors"));
         layerHeatmapChip.setDisable(true);
         layerZonesChip.setDisable(true);
         layerSensorsChip.setDisable(true);
         layerStrip.getChildren().addAll(
-                styledLabel("Layers:", "layer-label"),
+                styledLabel(I18n.tr("floor.layers.label"), "layer-label"),
                 layerPinsChip, layerHeatmapChip, layerZonesChip, layerSensorsChip);
 
         topBarBox.getChildren().addAll(headerRow, layerStrip);
@@ -340,7 +363,7 @@ public class GymFloorMapController implements ScreenController {
         popoverContent.setPadding(new Insets(16));
         HBox popoverHeader = new HBox();
         popoverHeader.setAlignment(Pos.CENTER_LEFT);
-        inspectEquipmentNameLabel = new Label("Olympic Power Cage #01");
+        inspectEquipmentNameLabel = new Label(I18n.tr("floor.inspect.title", "Olympic Power Cage", "01"));
         inspectEquipmentNameLabel.getStyleClass().add("popover-title");
         M3IconButton closeInspectBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
         closeInspectBtn.getStyleClass().add("popover-close-btn");
@@ -351,20 +374,21 @@ public class GymFloorMapController implements ScreenController {
         HBox statusChipsRow = new HBox(8);
         inspectStatusChip = new M3Chip("AVAILABLE", ChipVariant.ASSIST);
         inspectStatusChip.getStyleClass().add("chip-status-available");
-        inspectConditionChip = new M3Chip("CONDITION: GOOD", ChipVariant.ASSIST);
+        inspectConditionChip = new M3Chip(I18n.tr("floor.inspect.condition"), ChipVariant.ASSIST);
         inspectConditionChip.getStyleClass().add("chip-condition-good");
         statusChipsRow.getChildren().addAll(inspectStatusChip, inspectConditionChip);
         inspectModelViewer3D = new M3ModelViewer3D();
         inspectModelViewer3D.setPrefSize(340, 220);
         inspectModelViewer3D.getStyleClass().add("popover-3d-viewport");
-        inspectLastMaintLabel = new Label("Last Maintenance: 2026-10-15");
+        inspectLastMaintLabel = new Label(I18n.tr("floor.inspect.lastMaintenance", "2026-10-15"));
         inspectLastMaintLabel.getStyleClass().add("popover-subtext");
         HBox popoverActions = new HBox(10);
         popoverActions.setAlignment(Pos.CENTER);
-        M3Button markMaintenanceBtn = new M3Button("Mark Maintenance", ButtonVariant.TONAL);
+        M3Button markMaintenanceBtn = new M3Button(I18n.tr("floor.action.markMaintenance"),
+                ButtonVariant.TONAL);
         markMaintenanceBtn.getStyleClass().add("tonal-btn-compact");
         markMaintenanceBtn.setOnAction(e -> onScheduleServiceFromMap());
-        M3Button fullAssetBtn = new M3Button("Full Asset Page", ButtonVariant.FILLED);
+        M3Button fullAssetBtn = new M3Button(I18n.tr("floor.action.fullAsset"), ButtonVariant.FILLED);
         fullAssetBtn.getStyleClass().add("filled-btn-compact");
         fullAssetBtn.setOnAction(e -> onOpenFullAssetDetails());
         popoverActions.getChildren().addAll(markMaintenanceBtn, fullAssetBtn);
@@ -380,7 +404,8 @@ public class GymFloorMapController implements ScreenController {
         telemetryRail.setPrefWidth(300);
         telemetryRail.getStyleClass().add("spatial-telemetry-rail");
         telemetryRail.setPadding(new Insets(8, 24, 48, 16));
-        telemetryRail.getChildren().add(styledLabel("Zone Readiness Telemetry", "telemetry-section-title"));
+        telemetryRail.getChildren().add(
+                styledLabel(I18n.tr("floor.telemetry.title"), "telemetry-section-title"));
         zoneCardsBox = new VBox(14);
         telemetryRail.getChildren().add(zoneCardsBox);
         // Loading state until the first real load lands (app-ui-foundation contract).
@@ -392,14 +417,14 @@ public class GymFloorMapController implements ScreenController {
 
         VBox legendBox = new VBox(8);
         legendBox.getStyleClass().add("quick-legend-box");
-        legendBox.getChildren().add(styledLabel("Map Legend", "legend-header"));
+        legendBox.getChildren().add(styledLabel(I18n.tr("floor.legend.title"), "legend-header"));
         legendBox.getChildren().addAll(
                 // Semantic role mapping, no hardcoded hex: available = success → the tertiary
                 // accent (green family under this seed), occupied/live = the error role,
                 // maintenance/service = the neutral secondary accent.
-                legendRow(UiKit.themeRole(ColorRole.TERTIARY), "Available / Operational"),
-                legendRow(UiKit.themeRole(ColorRole.ERROR), "Occupied / Live Set"),
-                legendRow(UiKit.themeRole(ColorRole.SECONDARY), "In Maintenance / Service Req"));
+                legendRow(UiKit.themeRole(ColorRole.TERTIARY), I18n.tr("floor.legend.available")),
+                legendRow(UiKit.themeRole(ColorRole.ERROR), I18n.tr("floor.legend.occupied")),
+                legendRow(UiKit.themeRole(ColorRole.SECONDARY), I18n.tr("floor.legend.maintenance")));
         telemetryRail.getChildren().add(legendBox);
         layout.setRight(telemetryRail);
 
@@ -408,19 +433,20 @@ public class GymFloorMapController implements ScreenController {
         bottomDock.setAlignment(Pos.CENTER_RIGHT);
         bottomDock.getStyleClass().add("blueprint-bottom-dock");
         bottomDock.setPadding(new Insets(12, 24, 16, 24));
-        M3Button perspectiveBtn = new M3Button("2.5D / 2D Perspective Toggle", ButtonVariant.OUTLINED);
+        M3Button perspectiveBtn = new M3Button(I18n.tr("floor.action.perspective"),
+                ButtonVariant.OUTLINED);
         perspectiveBtn.getStyleClass().add("outlined-btn");
         perspectiveBtn.setOnAction(e -> onTogglePerspective());
-        M3Button exportBtn = new M3Button("Export Blueprint Layout (DXF/PDF)", ButtonVariant.TEXT);
+        M3Button exportBtn = new M3Button(I18n.tr("floor.action.export"), ButtonVariant.TEXT);
         exportBtn.getStyleClass().add("text-btn");
         exportBtn.setOnAction(e -> onExportBlueprint());
-        M3Button placePinBtn = new M3Button("+ Place Equipment Pin", ButtonVariant.FILLED);
+        M3Button placePinBtn = new M3Button(I18n.tr("floor.action.placePin"), ButtonVariant.FILLED);
         placePinBtn.getStyleClass().add("filled-primary-btn");
         // The Equipment model has no floor-location fields, so there is nothing to place -
         // the honest answer is a disabled button with the reason (C5 contract).
         placePinBtn.setDisable(true);
         M3Tooltip.installIfAbsent(placePinBtn,
-                "Unavailable: equipment records have no floor-location fields yet");
+                I18n.tr("floor.tooltip.noPinPlacement"));
         Region dockSpacer = new Region();
         HBox.setHgrow(dockSpacer, Priority.ALWAYS);
         bottomDock.getChildren().addAll(perspectiveBtn, dockSpacer, exportBtn, placePinBtn);
@@ -482,13 +508,13 @@ public class GymFloorMapController implements ScreenController {
             return;
         }
         inspectedNode = node;
-        inspectEquipmentNameLabel.setText(node.name + " #" + node.id);
+        inspectEquipmentNameLabel.setText(I18n.tr("floor.inspect.title", node.name, node.id));
         if (node.status != null) {
             inspectStatusChip.setText(node.status.label.toUpperCase());
         }
-        inspectLastMaintLabel.setText("Operator: "
-                + (node.currentUser == null || node.currentUser.isBlank() ? "—" : node.currentUser)
-                + " · " + node.timeRemainingMinutes + " min remaining");
+        inspectLastMaintLabel.setText(I18n.tr("floor.inspect.operator",
+                node.currentUser == null || node.currentUser.isBlank() ? "—" : node.currentUser,
+                node.timeRemainingMinutes));
         if (node.modelType != null) {
             inspectModelViewer3D.setCurrentModel(node.modelType);
         }
@@ -576,7 +602,7 @@ public class GymFloorMapController implements ScreenController {
         AppShellController shell = shellFromScene();
         if (shell == null) {
             M3Overlay feedback = new M3Overlay();
-            feedback.showSnackbar("Open the shell to view the full asset page.");
+            feedback.showSnackbar(I18n.tr("floor.snackbar.openShell"));
             return;
         }
         shell.openScreenViaRail("navEquipment", Screen.EQUIPMENT, null);

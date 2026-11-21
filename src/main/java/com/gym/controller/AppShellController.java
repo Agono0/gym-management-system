@@ -1,6 +1,7 @@
 package com.gym.controller;
 
 import com.gym.model.StaffRole;
+import com.gym.ui.I18n;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.appbar.TopAppBarVariant;
 import io.m3fx.controls.button.ButtonVariant;
@@ -156,6 +157,10 @@ public class AppShellController implements ScreenController {
     private M3Switch reducedMotionSwitch;
     /** Q1: drives MotionTokens.setMotionScheme live (no restart). */
     private M3Switch schemeSwitch;
+    /** I18n: English ↔ العربية toggle; re-renders the current screen on switch. */
+    private M3Chip langChip;
+    /** The last screen the shell loaded (locale switches re-load it). */
+    private Screen currentScreen;
     private M3Chip userRoleChip;
     /** The Ctrl+K badge inside the search trigger; hidden when the cluster is tight. */
     private Label shortcutBadge;
@@ -198,7 +203,7 @@ public class AppShellController implements ScreenController {
         StackPane appBarContainer = new StackPane();
         appBarContainer.getStyleClass().add("glass-app-bar-container");
 
-        topAppBar = new M3TopAppBar("GYM-OS // ENTERPRISE 2026", TopAppBarVariant.SMALL);
+        topAppBar = new M3TopAppBar(I18n.tr("shell.title.long"), TopAppBarVariant.SMALL);
         topAppBar.setMinWidth(0);
         // Q4: the title label must not pin the top-bar minimum — it ellipsizes instead.
         Label shellTitle = (Label) topAppBar.lookup(".m3-top-app-bar-title");
@@ -236,12 +241,12 @@ public class AppShellController implements ScreenController {
             }
         });
         searchTriggerBar.setAccessibleText(
-                "Quick Command or Search — opens the command palette (Ctrl+K)");
+                I18n.tr("shell.search.accessible"));
         Region searchSpacer = new Region();
         HBox.setHgrow(searchSpacer, Priority.ALWAYS);
         searchTriggerBar.getChildren().addAll(
                 M3Icon.symbol("search"),
-                placeholderLabel("Quick Command or Search...", "search-placeholder"),
+                placeholderLabel(I18n.tr("shell.search.prompt"), "search-placeholder"),
                 searchSpacer,
                 shortcutBadge = placeholderLabel("Ctrl + K", "shortcut-badge"));
 
@@ -259,7 +264,7 @@ public class AppShellController implements ScreenController {
         dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
         telemetryPill.getChildren().addAll(
                 dbSyncBeacon,
-                placeholderLabel("DB: WAL ONLINE", "telemetry-text"));
+                placeholderLabel(I18n.tr("shell.telemetry.db"), "telemetry-text"));
 
         themeModeSwitch = new M3Switch(true);
         // B/Q3: the theme toggle fires on the selection change, so keyboard Space toggles
@@ -275,33 +280,41 @@ public class AppShellController implements ScreenController {
         reducedMotionSwitch = new M3Switch(io.m3fx.core.token.MotionTokens.isReducedMotion());
         reducedMotionSwitch.getStyleClass().add("motion-switch");
         reducedMotionSwitch.setId("reducedMotionSwitch");
-        reducedMotionSwitch.setAccessibleText("Reduce motion: springs snap and transitions "
-                + "become short fades");
+        reducedMotionSwitch.setAccessibleText(I18n.tr("shell.motion.reduced.accessible"));
         reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
                 io.m3fx.core.token.MotionTokens.setReducedMotion(on));
         io.m3fx.controls.common.M3Tooltip.install(reducedMotionSwitch,
-                "Reduce motion: springs snap, transitions become short fades (accessibility)");
+                I18n.tr("shell.motion.reduced.tooltip"));
         schemeSwitch = new M3Switch(
                 io.m3fx.core.token.MotionTokens.getMotionScheme()
                         == io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD);
         schemeSwitch.getStyleClass().add("motion-switch");
         schemeSwitch.setId("schemeSwitch");
-        schemeSwitch.setAccessibleText("Standard springs: settle without bounce");
+        schemeSwitch.setAccessibleText(I18n.tr("shell.motion.standard.accessible"));
         schemeSwitch.selectedProperty().addListener((obs, o, standard) ->
                 io.m3fx.core.token.MotionTokens.setMotionScheme(standard
                         ? io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD
                         : io.m3fx.core.token.MotionTokens.MotionScheme.EXPRESSIVE));
         io.m3fx.controls.common.M3Tooltip.install(schemeSwitch,
-                "Motion scheme: expressive springs bounce, standard springs settle");
+                I18n.tr("shell.motion.standard.tooltip"));
 
-        userRoleChip = new M3Chip("Alex Carter [ADMIN]", ChipVariant.ASSIST);
+        userRoleChip = new M3Chip(I18n.tr("shell.user.chip.default"), ChipVariant.ASSIST);
         userRoleChip.setOnAction(e -> onOpenUserMenu());
 
         logoutBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
         logoutBtn.setOnAction(e -> onLogout());
 
+        // Language toggle (I18n): flips English ↔ العربية, flips the scene orientation and
+        // re-renders the current screen so every tr() string re-reads in the new language.
+        langChip = new M3Chip(com.gym.ui.I18n.isRtl() ? "EN" : "عربي", ChipVariant.ASSIST);
+        langChip.setId("langChip");
+        langChip.setAccessibleText(I18n.tr("shell.lang.accessible"));
+        io.m3fx.controls.common.M3Tooltip.install(langChip,
+                I18n.tr("shell.lang.tooltip"));
+        langChip.setOnAction(e -> onToggleLanguage());
+
         systemCluster.getChildren().addAll(telemetryPill, reducedMotionSwitch, schemeSwitch,
-                themeModeSwitch, userRoleChip, logoutBtn);
+                themeModeSwitch, langChip, userRoleChip, logoutBtn);
         topRow.getChildren().addAll(searchTriggerBar, topRowSpacer, systemCluster);
         appBarContainer.getChildren().addAll(topAppBar, topRow);
         rootShellPane.setTop(appBarContainer);
@@ -316,7 +329,7 @@ public class AppShellController implements ScreenController {
         railActionContainer.setAlignment(Pos.CENTER);
         railActionContainer.getStyleClass().add("rail-action-container");
         railActionContainer.setPadding(new Insets(16.0, 8.0, 16.0, 8.0));
-        globalActionSplitBtn = new M3SplitButton("FAST CHECK-IN", ButtonVariant.FILLED, null);
+        globalActionSplitBtn = new M3SplitButton(I18n.tr("shell.action.fastcheckin"), ButtonVariant.FILLED, null);
         globalActionSplitBtn.setOnAction(e -> onFastCheckIn());
         globalActionSplitBtn.setMaxWidth(Double.MAX_VALUE);
         railActionContainer.getChildren().add(globalActionSplitBtn);
@@ -335,16 +348,16 @@ public class AppShellController implements ScreenController {
         railButtonsBox.setPadding(new Insets(0, 4.0, 64.0, 4.0));
 
         ToggleGroup railNavGroup = new ToggleGroup();
-        navDashboard = railDestination("Dashboard", "home", railNavGroup, true, this::onNavDashboard);
-        navCustomers = railDestination("Members", "group", railNavGroup, false, this::onNavCustomers);
-        navTrainers = railDestination("Trainers", "person", railNavGroup, false, this::onNavTrainers);
-        navSchedule = railDestination("Schedule", "calendar", railNavGroup, false, this::onNavSchedule);
-        navMemberships = railDestination("Plans", "favorite", railNavGroup, false, this::onNavMemberships);
-        navEquipment = railDestination("Equipment", "stats", railNavGroup, false, this::onNavEquipment);
-        navAttendance = railDestination("Attendance", "check", railNavGroup, false, this::onNavAttendance);
-        navPayments = railDestination("Finance", "money", railNavGroup, false, this::onNavPayments);
-        navStaff = railDestination("Staff & Admin", "settings", railNavGroup, false, this::onNavStaff);
-        navHelp = railDestination("Documentation", "info", railNavGroup, false, this::onNavHelp);
+        navDashboard = railDestination(I18n.tr("shell.rail.dashboard"), "home", railNavGroup, true, this::onNavDashboard);
+        navCustomers = railDestination(I18n.tr("shell.rail.members"), "group", railNavGroup, false, this::onNavCustomers);
+        navTrainers = railDestination(I18n.tr("shell.rail.trainers"), "person", railNavGroup, false, this::onNavTrainers);
+        navSchedule = railDestination(I18n.tr("shell.rail.schedule"), "calendar", railNavGroup, false, this::onNavSchedule);
+        navMemberships = railDestination(I18n.tr("shell.rail.plans"), "favorite", railNavGroup, false, this::onNavMemberships);
+        navEquipment = railDestination(I18n.tr("shell.rail.equipment"), "stats", railNavGroup, false, this::onNavEquipment);
+        navAttendance = railDestination(I18n.tr("shell.rail.attendance"), "check", railNavGroup, false, this::onNavAttendance);
+        navPayments = railDestination(I18n.tr("shell.rail.finance"), "money", railNavGroup, false, this::onNavPayments);
+        navStaff = railDestination(I18n.tr("shell.rail.staff"), "settings", railNavGroup, false, this::onNavStaff);
+        navHelp = railDestination(I18n.tr("shell.rail.help"), "info", railNavGroup, false, this::onNavHelp);
         railButtonsBox.getChildren().addAll(
                 navDashboard, navCustomers, navTrainers, navSchedule, navMemberships,
                 navEquipment, navAttendance, navPayments,
@@ -530,7 +543,7 @@ public class AppShellController implements ScreenController {
         // keep the app bar readable instead of overlapping it.
         // Q4: the medium top bar is too tight for the long title once the motion
         // switches share the system cluster — the short form reads better there too.
-        topAppBar.setTitle(compact || medium ? "GYM-OS" : "GYM-OS // ENTERPRISE 2026");
+        topAppBar.setTitle(compact || medium ? I18n.tr("shell.title.short") : I18n.tr("shell.title.long"));
         contentArea.setPadding(largeWindow && !compact ? new Insets(0, 12, 0, 12) : Insets.EMPTY);
     }
 
@@ -542,11 +555,11 @@ public class AppShellController implements ScreenController {
      */
     private void buildCompactNavBar() {
         List<M3NavDestination> destinations = new ArrayList<>();
-        destinations.add(M3NavDestination.of("Dashboard", "home"));
-        destinations.add(M3NavDestination.of("Members", "group"));
-        destinations.add(M3NavDestination.of("Trainers", "person"));
-        destinations.add(M3NavDestination.of("Schedule", "calendar"));
-        destinations.add(M3NavDestination.of("More", "more"));
+        destinations.add(M3NavDestination.of(I18n.tr("shell.rail.dashboard"), "home"));
+        destinations.add(M3NavDestination.of(I18n.tr("shell.rail.members"), "group"));
+        destinations.add(M3NavDestination.of(I18n.tr("shell.rail.trainers"), "person"));
+        destinations.add(M3NavDestination.of(I18n.tr("shell.rail.schedule"), "calendar"));
+        destinations.add(M3NavDestination.of(I18n.tr("shell.rail.more"), "more"));
         navBar = new M3NavigationBar(destinations);
         navBar.setId("navBar");
         navBar.selectedIndexProperty().addListener((obs, oldIndex, index) ->
@@ -571,13 +584,13 @@ public class AppShellController implements ScreenController {
      */
     private void openCompactMoreMenu() {
         M3Menu menu = new M3Menu();
-        menu.item("Plans", M3Icon.symbol("favorite"), () -> navigateFromCompact("navMemberships"));
-        menu.item("Equipment", M3Icon.symbol("stats"), () -> navigateFromCompact("navEquipment"));
-        menu.item("Attendance", M3Icon.symbol("check"), () -> navigateFromCompact("navAttendance"));
-        menu.item("Finance", M3Icon.symbol("money"), () -> navigateFromCompact("navPayments"));
-        menu.item("Staff & Admin", M3Icon.symbol("settings"), () -> navigateFromCompact("navStaff"));
+        menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("favorite"), () -> navigateFromCompact("navMemberships"));
+        menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("stats"), () -> navigateFromCompact("navEquipment"));
+        menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("check"), () -> navigateFromCompact("navAttendance"));
+        menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("money"), () -> navigateFromCompact("navPayments"));
+        menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("settings"), () -> navigateFromCompact("navStaff"));
         menu.divider();
-        menu.item("Documentation", M3Icon.symbol("info"), this::onNavHelp);
+        menu.item(I18n.tr("shell.rail.help"), M3Icon.symbol("info"), this::onNavHelp);
         menu.popup().setOnHidden(e -> navBar.setSelectedIndex(compactPrimaryIndex));
         ToggleButton moreButton = compactNavBarButton(COMPACT_PRIMARY_KEYS.length);
         if (moreButton != null) {
@@ -626,8 +639,8 @@ public class AppShellController implements ScreenController {
 
         if (globalActionSplitBtn.getParent() instanceof javafx.scene.layout.Pane actionContainer) {
             collapsedActionBtn = new M3IconButton(M3Icon.symbol("bolt"), IconButtonVariant.FILLED);
-            collapsedActionBtn.setAccessibleText("Fast Check-In");
-            Tooltip.install(collapsedActionBtn, new Tooltip("Fast Check-In"));
+            collapsedActionBtn.setAccessibleText(I18n.tr("shell.action.fastcheckin.title"));
+            Tooltip.install(collapsedActionBtn, new Tooltip(I18n.tr("shell.action.fastcheckin.title")));
             collapsedActionBtn.setOnAction(e -> onFastCheckIn());
             collapsedActionBtn.setVisible(false);
             collapsedActionBtn.setManaged(false);
@@ -683,6 +696,7 @@ public class AppShellController implements ScreenController {
      * plays the fluid entrance. Synchronous: the page is in the scene graph when this returns.
      */
     public void loadScreen(Screen screen) {
+        currentScreen = screen;
         try {
             ScreenController controller = screen.create();
             lastLoadedController = controller;
@@ -736,7 +750,7 @@ public class AppShellController implements ScreenController {
         } catch (Exception e) {
             System.err.println("Failed to load screen " + screen.key() + ": " + e.getMessage());
             e.printStackTrace();
-            showShellSnackbar("Could not open " + screenDisplayName(screen.key()));
+            showShellSnackbar(I18n.tr("shell.snackbar.loadFailed", screenDisplayName(screen.key())));
         }
     }
 
@@ -991,7 +1005,7 @@ public class AppShellController implements ScreenController {
     }
 
     private void initCommandPalette() {
-        commandPalette.registerAction("Screens", "01. Authentication Vault", "Sign In & Biometrics", "person", () -> {
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.01.title"), I18n.tr("shell.palette.01.subtitle"), "person", () -> {
             // Gates enabled: re-open the real login gate (same flow as sign-out). Otherwise the
             // in-shell Authentication Vault screen stays available.
             if (com.gym.GymApp.SHOW_LAUNCH_GATES) {
@@ -1000,23 +1014,23 @@ public class AppShellController implements ScreenController {
                 loadScreen(Screen.LOGIN);
             }
         });
-        commandPalette.registerAction("Screens", "02. Executive Dashboard", "Bento Operations Center", "home", () -> loadScreen(Screen.DASHBOARD));
-        commandPalette.registerAction("Screens", "03. Member Directory", "Roster & Search Table", "group", () -> loadScreen(Screen.CUSTOMER_LIST));
-        commandPalette.registerAction("Screens", "04. Athlete VIP Dossier", "360 Profile & Hologram Pass", "person", () -> loadScreen(Screen.CUSTOMER_PROFILE));
-        commandPalette.registerAction("Screens", "05. Medical Profile", "Injury Assessment & 3D Anatomy", "favorite", () -> loadScreen(Screen.MEDICAL_PROFILE));
-        commandPalette.registerAction("Screens", "06. Athletic Progress", "VBT Scatter & 52-Week Heatmap", "stats", () -> loadScreen(Screen.PROGRESS));
-        commandPalette.registerAction("Screens", "07. Trainer Roster", "Coaching Staff Roster", "person", () -> loadScreen(Screen.TRAINER_LIST));
-        commandPalette.registerAction("Screens", "08. Trainer Profile", "Coach Dossier & Capacity Gauge", "person", () -> loadScreen(Screen.TRAINER_PROFILE));
-        commandPalette.registerAction("Screens", "09. Availability Matrix", "Weekly Booking & Slot Caps", "calendar", () -> loadScreen(Screen.AVAILABILITY));
-        commandPalette.registerAction("Screens", "10. Workout Builder", "Routine Pipeline & Exercises", "stats", () -> loadScreen(Screen.WORKOUT));
-        commandPalette.registerAction("Screens", "11. Live Workout HUD", "Kinetic Rep Counter & Cardiac Zones", "time", () -> loadScreen(Screen.LIVE_WORKOUT_HUD));
-        commandPalette.registerAction("Screens", "12. Schedule Calendar", "Class Agenda & Booking Drawer", "calendar", () -> loadScreen(Screen.SCHEDULE));
-        commandPalette.registerAction("Screens", "13. Equipment 3D Inventory", "12 Procedural 3D Models & Maintenance", "settings", () -> loadScreen(Screen.EQUIPMENT));
-        commandPalette.registerAction("Screens", "14. Gym Floorplan Map", "2.5D Facility Blueprint & Occupancy", "home", () -> loadScreen(Screen.GYM_FLOOR_MAP));
-        commandPalette.registerAction("Screens", "15. Attendance Scanner", "Turnstile Scanner & Peak Heatmap", "check", () -> loadScreen(Screen.ATTENDANCE));
-        commandPalette.registerAction("Screens", "16. Membership Plans", "Tier Cards & Conversion Funnel", "favorite", () -> loadScreen(Screen.MEMBERSHIP));
-        commandPalette.registerAction("Screens", "17. Cashless POS & Billing", "POS Terminal & Thermal Receipts", "money", () -> loadScreen(Screen.PAYMENT));
-        commandPalette.registerAction("Screens", "18. Staff RBAC Security", "Staff Permissions & Security Audit", "settings", () -> loadScreen(Screen.STAFF));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.02.title"), I18n.tr("shell.palette.02.subtitle"), "home", () -> loadScreen(Screen.DASHBOARD));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.03.title"), I18n.tr("shell.palette.03.subtitle"), "group", () -> loadScreen(Screen.CUSTOMER_LIST));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.04.title"), I18n.tr("shell.palette.04.subtitle"), "person", () -> loadScreen(Screen.CUSTOMER_PROFILE));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.05.title"), I18n.tr("shell.palette.05.subtitle"), "favorite", () -> loadScreen(Screen.MEDICAL_PROFILE));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.06.title"), I18n.tr("shell.palette.06.subtitle"), "stats", () -> loadScreen(Screen.PROGRESS));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.07.title"), I18n.tr("shell.palette.07.subtitle"), "person", () -> loadScreen(Screen.TRAINER_LIST));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.08.title"), I18n.tr("shell.palette.08.subtitle"), "person", () -> loadScreen(Screen.TRAINER_PROFILE));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.09.title"), I18n.tr("shell.palette.09.subtitle"), "calendar", () -> loadScreen(Screen.AVAILABILITY));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.10.title"), I18n.tr("shell.palette.10.subtitle"), "stats", () -> loadScreen(Screen.WORKOUT));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.11.title"), I18n.tr("shell.palette.11.subtitle"), "time", () -> loadScreen(Screen.LIVE_WORKOUT_HUD));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.12.title"), I18n.tr("shell.palette.12.subtitle"), "calendar", () -> loadScreen(Screen.SCHEDULE));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.13.title"), I18n.tr("shell.palette.13.subtitle"), "settings", () -> loadScreen(Screen.EQUIPMENT));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.14.title"), I18n.tr("shell.palette.14.subtitle"), "home", () -> loadScreen(Screen.GYM_FLOOR_MAP));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.15.title"), I18n.tr("shell.palette.15.subtitle"), "check", () -> loadScreen(Screen.ATTENDANCE));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.16.title"), I18n.tr("shell.palette.16.subtitle"), "favorite", () -> loadScreen(Screen.MEMBERSHIP));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.17.title"), I18n.tr("shell.palette.17.subtitle"), "money", () -> loadScreen(Screen.PAYMENT));
+        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.18.title"), I18n.tr("shell.palette.18.subtitle"), "settings", () -> loadScreen(Screen.STAFF));
         // Deferred one pulse so the lookup runs with the shell fully attached (same pattern as
         // the rail scroll-pane lookup above); a missed lookup simply keeps the plain card.
         javafx.application.Platform.runLater(this::applyCommandPaletteGlass);
@@ -1165,10 +1179,10 @@ public class AppShellController implements ScreenController {
      * badge) without re-deriving it from the database.
      */
     public void setSignedInUser(String fullName, StaffRole role) {
-        String name = fullName == null || fullName.isBlank() ? "Signed in" : fullName;
+        String name = fullName == null || fullName.isBlank() ? I18n.tr("shell.user.fallback") : fullName;
         signedInName = name;
         signedInRole = role == null ? StaffRole.STAFF : role;
-        userRoleChip.setText(name + " [" + signedInRole + "]");
+        userRoleChip.setText(I18n.tr("shell.user.chip", name, signedInRole));
     }
 
     /** The signed-in account's full name, or null when no gate sign-in has happened yet. */
@@ -1183,6 +1197,24 @@ public class AppShellController implements ScreenController {
 
     public void onOpenCommandPalette() {
         commandPalette.show();
+    }
+
+    /**
+     * I18n: flips English ↔ العربية, mirrors the whole scene (RTL for Arabic) and reloads the
+     * current screen so every {@code tr()} string re-reads in the new language. The rail and
+     * top-bar labels re-translate through the same re-render.
+     */
+    private void onToggleLanguage() {
+        boolean toArabic = !com.gym.ui.I18n.isRtl();
+        com.gym.ui.I18n.setLocale(toArabic
+                ? java.util.Locale.forLanguageTag("ar") : java.util.Locale.ENGLISH);
+        rootShellPane.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
+        langChip.setText(com.gym.ui.I18n.isRtl() ? "EN" : "عربي");
+        if (currentScreen != null) {
+            loadScreen(currentScreen);
+        }
+        showShellSnackbar(com.gym.ui.I18n.isRtl()
+                ? I18n.tr("shell.snackbar.language.ar") : I18n.tr("shell.snackbar.language.en"));
     }
 
     public void onToggleThemeMode() {
@@ -1262,11 +1294,11 @@ public class AppShellController implements ScreenController {
     public void onNavHelp() {
         M3Overlay overlay = shellOverlay();
         if (overlay == null) {
-            showShellSnackbar("Help opens inside the app window.");
+            showShellSnackbar(I18n.tr("shell.snackbar.helpWindow"));
             return;
         }
-        M3Button close = M3Button.text("Close");
-        M3Dialog dialog = M3Dialog.basic("About & help", helpContent(), close);
+        M3Button close = M3Button.text(I18n.tr("shell.dialog.close"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("shell.dialog.help.title"), helpContent(), close);
         close.setOnAction(e -> dialog.hide());
         dialog.setDefaultAction(close::activate);
         overlay.showDialog(dialog);
@@ -1289,24 +1321,24 @@ public class AppShellController implements ScreenController {
 
     /** Genuinely useful help content: shortcuts, seeded credentials, version, rules pointer. */
     private VBox helpContent() {
-        Label shortcuts = new Label("Keyboard");
+        Label shortcuts = new Label(I18n.tr("shell.help.keyboard"));
         shortcuts.getStyleClass().add("title-medium");
-        Label accounts = new Label("Seeded accounts (rule 16)");
+        Label accounts = new Label(I18n.tr("shell.help.accounts"));
         accounts.getStyleClass().add("title-medium");
-        Label about = new Label("About");
+        Label about = new Label(I18n.tr("shell.help.about"));
         about.getStyleClass().add("title-medium");
 
         VBox box = new VBox(8,
                 shortcuts,
-                helpRow("keyboard", "Ctrl + K", "Open the command palette: jump to any screen or action."),
-                helpRow("keyboard_arrow_down", "Arrow keys", "Move across rail destinations and the compact bottom bar."),
-                helpRow("check", "Enter / Esc", "Confirm or dismiss dialogs, menus and the palette."),
+                helpRow("keyboard", I18n.tr("shell.help.keys.palette"), I18n.tr("shell.help.palette.support")),
+                helpRow("keyboard_arrow_down", I18n.tr("shell.help.keys.arrows"), I18n.tr("shell.help.arrows.support")),
+                helpRow("check", I18n.tr("shell.help.keys.confirm"), I18n.tr("shell.help.confirm.support")),
                 accounts,
-                helpRow("person", "admin / admin123", "ADMIN role, active. manager / mgr123 and staff / staff123 also sign in."),
-                helpRow("info", "oldstaff / old123", "Seeded inactive account - refused at sign-in (rule 16)."),
+                helpRow("person", I18n.tr("shell.help.keys.admin"), I18n.tr("shell.help.admin.support")),
+                helpRow("info", I18n.tr("shell.help.keys.oldstaff"), I18n.tr("shell.help.oldstaff.support")),
                 about,
-                helpRow("star", "GYM-OS Enterprise 2026", "Version 1.0.0 - Java-built Material 3 Expressive UI."),
-                helpRow("event", "Business rules 1-19", "Enforced in the DAOs (com.gym.dao); see docs/UML.md."));
+                helpRow("star", I18n.tr("shell.help.keys.product"), I18n.tr("shell.help.version.support")),
+                helpRow("event", I18n.tr("shell.help.keys.rules"), I18n.tr("shell.help.rules.support")));
         box.setPrefWidth(420);
         return box;
     }

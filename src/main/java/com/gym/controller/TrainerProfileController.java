@@ -46,6 +46,7 @@ import com.gym.model.TrainerAvailability;
 import com.gym.model.TrainerSubscription;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Tab;
@@ -96,6 +97,9 @@ public class TrainerProfileController implements ScreenController {
     private StackPane viewRoot;
     private M3TopAppBar topAppBar;
     private M3GlassPane heroGlassPane;
+    private StackPane avatarPane;
+    private Label lblAvatarInitials;
+    private VBox gaugeEmptyHint;
     private Label lblCoachName;
     private Label lblSpecialization;
     private Label lblEmail;
@@ -156,12 +160,12 @@ public class TrainerProfileController implements ScreenController {
     public TrainerProfileController() {
         // Column declarations wired onto tableAssignedAthletes in wireCohortColumns()
         // (M3DataTable.Column is not declarable in markup).
-        colAthleteId = column("ID", 70, true);
-        colAthleteName = column("Athlete Full Name", 200, true);
-        colAthleteStatus = column("Status", 110, true);
-        colAthleteSubscription = column("Trainer Subscription", 160, true);
-        colAthleteProgram = column("Active Program", 200, true);
-        colAthleteMedicalAction = column("Clinical Records", 160, false);
+        colAthleteId = column(I18n.tr("coach.col.id"), 70, true);
+        colAthleteName = column(I18n.tr("coach.col.name"), 200, true);
+        colAthleteStatus = column(I18n.tr("coach.col.status"), 110, true);
+        colAthleteSubscription = column(I18n.tr("coach.col.subscription"), 160, true);
+        colAthleteProgram = column(I18n.tr("coach.col.program"), 200, true);
+        colAthleteMedicalAction = column(I18n.tr("coach.col.clinical"), 160, false);
 
         viewRoot = buildView();
 
@@ -231,7 +235,7 @@ public class TrainerProfileController implements ScreenController {
         shell.setSpacing(0);
 
         // Top app bar with back navigation.
-        topAppBar = new M3TopAppBar("Trainer Dossier",
+        topAppBar = new M3TopAppBar(I18n.tr("coach.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
         topAppBar.setNavigationIcon(M3Icon.symbol("arrow_back"));
 
@@ -246,57 +250,87 @@ public class TrainerProfileController implements ScreenController {
         heroContent.setAlignment(Pos.CENTER_LEFT);
         heroContent.setPadding(new Insets(20));
 
-        StackPane avatarPane = new StackPane();
+        // The avatar stays hidden until a coach is loaded — orphan initials floating in the
+        // empty hero ("ER" in the trainer-profile shots) read as a phantom coach.
+        avatarPane = new StackPane();
         avatarPane.getStyleClass().add("avatar-container");
         avatarPane.setPrefSize(100, 100);
         avatarPane.setMinSize(100, 100);
-        avatarPane.getChildren().add(styledLabel("ER", "avatar-initials"));
+        lblAvatarInitials = styledLabel("", "avatar-initials");
+        avatarPane.getChildren().add(lblAvatarInitials);
+        avatarPane.setVisible(false);
+        avatarPane.setManaged(false);
 
         VBox identityBlock = new VBox(6);
         HBox.setHgrow(identityBlock, Priority.ALWAYS);
         FlowPane nameFlow = new FlowPane(12, 4);
         nameFlow.setAlignment(Pos.CENTER_LEFT);
-        lblCoachName = new Label("No coach loaded");
+        lblCoachName = new Label(I18n.tr("coach.empty"));
         lblCoachName.getStyleClass().add("headline-medium");
         lblCoachName.setWrapText(true);
-        nameFlow.getChildren().addAll(lblCoachName, styledLabel("ACTIVE STAFF", "status-badge-active"));
-        lblSpecialization = new Label("Specialization: -");
+        nameFlow.getChildren().addAll(lblCoachName,
+                styledLabel(I18n.tr("coach.badge"), "status-badge-active"));
+        lblSpecialization = new Label(I18n.tr("coach.specialization", "-"));
         lblSpecialization.getStyleClass().add("body-large");
         lblSpecialization.setWrapText(true);
         FlowPane contactFlow = new FlowPane(16, 4);
         contactFlow.setAlignment(Pos.CENTER_LEFT);
-        lblEmail = new Label("Email: -");
+        lblEmail = new Label(I18n.tr("coach.email", "-"));
         lblEmail.getStyleClass().add("body-medium");
-        lblPhone = new Label("Phone: -");
+        lblPhone = new Label(I18n.tr("coach.phone", "-"));
         lblPhone.getStyleClass().add("body-medium");
-        lblExperience = new Label("Experience: -");
+        lblExperience = new Label(I18n.tr("coach.experience", "-"));
         lblExperience.getStyleClass().add("body-medium");
         contactFlow.getChildren().addAll(lblEmail, lblPhone, lblExperience);
         identityBlock.getChildren().addAll(nameFlow, lblSpecialization, contactFlow);
 
         VBox metricsBlock = new VBox(8);
         metricsBlock.setAlignment(Pos.CENTER_RIGHT);
-        txtHourlyRate = new M3TextField("Hourly Rate ($)",
+        // Keep the rate field, gauge and captions intact when the hero row squeezes at
+        // compact widths: the identity labels wrap instead of starving the metrics column
+        // (the "USD per session h…" and roster-helper truncations in the 600px shots).
+        metricsBlock.setMinWidth(160);
+        txtHourlyRate = new M3TextField(I18n.tr("coach.rateLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtHourlyRate.setSupportingText("USD per session hour");
-        txtHourlyRate.setPrefWidth(120);
+        txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
+        txtHourlyRate.setPrefWidth(160);
+        // The supporting text rides the field's width and used to truncate at compact widths
+        // ("USD per session h…"): wrap it under the field instead.
+        if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
+            rateSupport.setWrapText(true);
+        }
+        // Capacity gauge with an honest empty state: no coach loaded shows a dash and a
+        // caption instead of the control's "0 % METRIC" default.
         gaugeCapacity = new M3GaugeChart();
+        gaugeCapacity.setTitle(I18n.tr("coach.gaugeTitle"));
         gaugeCapacity.setPrefSize(160, 160);
-        lblCapacityText = new Label("Open a coach from the roster to load their real dossier.");
+        gaugeEmptyHint = new VBox(4);
+        gaugeEmptyHint.setAlignment(Pos.CENTER_RIGHT);
+        gaugeEmptyHint.getChildren().addAll(
+                styledLabel("—", "headline-medium"),
+                styledLabel(I18n.tr("coach.empty"), "label-small"));
+        gaugeEmptyHint.setVisible(false);
+        gaugeEmptyHint.setManaged(false);
+        // Short helper so it survives the metrics block's compact squeeze in one line (the
+        // dash and "No coach loaded" caption above carry the state); wrap stays on as a guard.
+        lblCapacityText = new Label(I18n.tr("coach.capacityHint"));
         lblCapacityText.getStyleClass().add("label-small");
-        metricsBlock.getChildren().addAll(txtHourlyRate, gaugeCapacity, lblCapacityText);
+        lblCapacityText.setWrapText(true);
+        metricsBlock.getChildren().addAll(txtHourlyRate, gaugeCapacity, gaugeEmptyHint,
+                lblCapacityText);
+        showGaugeEmptyState(true);
 
         heroContent.getChildren().addAll(avatarPane, identityBlock, metricsBlock);
         heroGlassPane.setContent(heroContent);
 
         // Navigation tabs.
-        tabOverview = new Tab("Overview & Biometrics");
+        tabOverview = new Tab(I18n.tr("coach.tab.overview"));
         tabOverview.setClosable(false);
         tabOverview.setContent(overviewTabContent());
-        tabAthletes = new Tab("Assigned Athletes");
+        tabAthletes = new Tab(I18n.tr("coach.tab.athletes"));
         tabAthletes.setClosable(false);
         tabAthletes.setContent(athletesTabContent());
-        tabCertifications = new Tab("Certifications & Career");
+        tabCertifications = new Tab(I18n.tr("coach.tab.certifications"));
         tabCertifications.setClosable(false);
         tabCertifications.setContent(certificationsTabContent());
         profileTabs = new M3Tabs();
@@ -308,11 +342,11 @@ public class TrainerProfileController implements ScreenController {
         FlowPane footerFlow = new FlowPane(16, 8);
         footerFlow.setAlignment(Pos.CENTER_RIGHT);
         footerFlow.setPadding(new Insets(16));
-        lblValidationStatus = new Label("All trainer credentials and rates verified.");
+        lblValidationStatus = new Label(I18n.tr("coach.status.verified"));
         lblValidationStatus.getStyleClass().add("body-small");
-        btnCancel = new M3Button("Cancel", ButtonVariant.OUTLINED);
+        btnCancel = new M3Button(I18n.tr("coach.action.cancel"), ButtonVariant.OUTLINED);
         btnCancel.setOnAction(e -> onCancel());
-        btnSave = new M3Button("Save Profile Changes", ButtonVariant.FILLED);
+        btnSave = new M3Button(I18n.tr("coach.action.save"), ButtonVariant.FILLED);
         btnSave.setOnAction(e -> onSave());
         footerFlow.getChildren().addAll(lblValidationStatus, btnCancel, btnSave);
         footerBar.setContent(footerFlow);
@@ -341,21 +375,21 @@ public class TrainerProfileController implements ScreenController {
         HBox medicalHeader = new HBox();
         medicalHeader.setAlignment(Pos.CENTER_LEFT);
         btnCloseMedicalFlyout = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        btnCloseMedicalFlyout.setAccessibleText("Close clinical dossier");
+        btnCloseMedicalFlyout.setAccessibleText(I18n.tr("coach.a11y.closeClinical"));
         btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
         Region medicalSpacer = new Region();
         HBox.setHgrow(medicalSpacer, Priority.ALWAYS);
         medicalHeader.getChildren().addAll(
-                styledLabel("Athlete Clinical Dossier", "headline-small"),
+                styledLabel(I18n.tr("coach.clinical.title"), "headline-small"),
                 medicalSpacer,
                 btnCloseMedicalFlyout);
 
         VBox athleteIdentity = new VBox(8);
-        lblMedAthleteName = new Label("Athlete: Maya Lin (#312)");
+        lblMedAthleteName = new Label(I18n.tr("coach.clinical.athlete", "Maya Lin", 312));
         lblMedAthleteName.getStyleClass().add("title-medium");
-        lblMedBloodType = new Label("Blood Type: O+");
+        lblMedBloodType = new Label(I18n.tr("coach.clinical.bloodType", "O+"));
         lblMedBloodType.getStyleClass().add("body-medium");
-        lblMedDoctor = new Label("Physician: Dr. Robert Chen (555-0199)");
+        lblMedDoctor = new Label(I18n.tr("coach.clinical.physician", "Dr. Robert Chen", "555-0199"));
         lblMedDoctor.getStyleClass().add("body-medium");
         athleteIdentity.getChildren().addAll(lblMedAthleteName, lblMedBloodType, lblMedDoctor);
 
@@ -363,20 +397,20 @@ public class TrainerProfileController implements ScreenController {
         anatomyCard.setPrefHeight(220);
         VBox anatomyContent = new VBox(8);
         anatomyContent.getChildren().addAll(
-                styledLabel("3D Musculoskeletal Injury Map", "title-medium"),
+                styledLabel(I18n.tr("coach.clinical.anatomyTitle"), "title-medium"),
                 anatomyViewer());
         anatomyCard.setContent(anatomyContent);
 
         VBox conditionsBlock = new VBox(6);
         conditionsBlock.getChildren().addAll(
-                styledLabel("Restrictive Conditions & Injuries:", "label-medium"),
+                styledLabel(I18n.tr("coach.clinical.conditionsLabel"), "label-medium"),
                 conditionsArea(80));
         VBox allergiesBlock = new VBox(6);
         allergiesBlock.getChildren().addAll(
-                styledLabel("Allergies & Medications:", "label-medium"),
+                styledLabel(I18n.tr("coach.clinical.allergiesLabel"), "label-medium"),
                 allergiesArea(60));
 
-        btnPrintMedical = new M3Button("Print Clinical Sheet", ButtonVariant.TONAL);
+        btnPrintMedical = new M3Button(I18n.tr("coach.clinical.print"), ButtonVariant.TONAL);
         btnPrintMedical.setOnAction(e -> onPrintMedical());
         Region medicalBodySpacer = new Region();
         VBox.setVgrow(medicalBodySpacer, Priority.ALWAYS);
@@ -407,7 +441,7 @@ public class TrainerProfileController implements ScreenController {
         HBox.setHgrow(cardRadar, Priority.ALWAYS);
         VBox radarContent = new VBox(8);
         radarContent.getChildren().addAll(
-                styledLabel("Coaching Competency Radar", "title-medium"),
+                styledLabel(I18n.tr("coach.radar.title"), "title-medium"),
                 competencyRadar());
         cardRadar.setContent(radarContent);
         cardScheduleDensity = new M3Card();
@@ -416,7 +450,7 @@ public class TrainerProfileController implements ScreenController {
         heatmapWeeklySchedule = new M3Heatmap();
         heatmapWeeklySchedule.setPrefHeight(240);
         densityContent.getChildren().addAll(
-                styledLabel("Weekly Booking Density", "title-medium"),
+                styledLabel(I18n.tr("coach.density.title"), "title-medium"),
                 heatmapWeeklySchedule);
         cardScheduleDensity.setContent(densityContent);
         chartsRow.getChildren().addAll(cardRadar, cardScheduleDensity);
@@ -439,9 +473,9 @@ public class TrainerProfileController implements ScreenController {
         cohortHeader.setAlignment(Pos.CENTER_LEFT);
         Region cohortSpacer = new Region();
         HBox.setHgrow(cohortSpacer, Priority.ALWAYS);
-        cohortHeaderLabel = styledLabel("No assigned athletes loaded", "body-medium");
+        cohortHeaderLabel = styledLabel(I18n.tr("coach.cohort.empty"), "body-medium");
         cohortHeader.getChildren().addAll(
-                styledLabel("Assigned Athlete Cohort (Rule 15 Authoritative)", "title-medium"),
+                styledLabel(I18n.tr("coach.cohort.title"), "title-medium"),
                 cohortSpacer,
                 cohortHeaderLabel);
         tableAssignedAthletes = new M3DataTable<>();
@@ -465,7 +499,7 @@ public class TrainerProfileController implements ScreenController {
         timelineCertifications = new M3Timeline();
         timelineCertifications.setPrefHeight(260);
         timelineContent.getChildren().addAll(
-                styledLabel("Verified Professional Credentials", "title-medium"),
+                styledLabel(I18n.tr("coach.credentials.title"), "title-medium"),
                 timelineCertifications);
         cardTimeline.setContent(timelineContent);
         content.getChildren().add(cardTimeline);
@@ -490,6 +524,38 @@ public class TrainerProfileController implements ScreenController {
         return txtAllergies;
     }
 
+    /** Swaps the capacity gauge for the honest no-coach placeholder (and back). */
+    private void showGaugeEmptyState(boolean empty) {
+        gaugeCapacity.setVisible(!empty);
+        gaugeCapacity.setManaged(!empty);
+        gaugeEmptyHint.setVisible(empty);
+        gaugeEmptyHint.setManaged(empty);
+    }
+
+    /** Shows or hides the hero avatar; initials are derived from the loaded coach's name. */
+    private void showAvatar(String fullName) {
+        String initials = initialsOf(fullName);
+        lblAvatarInitials.setText(initials);
+        boolean show = !initials.isEmpty();
+        avatarPane.setVisible(show);
+        avatarPane.setManaged(show);
+    }
+
+    /** Up to two leading initials of a person name ("Rami Nassar" → "RN"). */
+    private static String initialsOf(String fullName) {
+        String trimmed = fullName == null ? "" : fullName.trim();
+        StringBuilder initials = new StringBuilder();
+        for (String part : trimmed.split("\\s+")) {
+            if (!part.isEmpty() && Character.isLetter(part.charAt(0))) {
+                initials.append(Character.toUpperCase(part.charAt(0)));
+            }
+            if (initials.length() == 2) {
+                break;
+            }
+        }
+        return initials.toString();
+    }
+
     /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {
         Label label = new Label(text);
@@ -512,14 +578,14 @@ public class TrainerProfileController implements ScreenController {
      */
     private void wireCohortColumns() {
         javafx.collections.ObservableList<M3DataTable.Column<String>> columns = tableAssignedAthletes.getColumns();
-        columns.add(new M3DataTable.Column<>("ID", r -> field(r, 0), colAthleteId.getPrefWidth()));
+        columns.add(new M3DataTable.Column<>(I18n.tr("coach.col.id"), r -> field(r, 0), colAthleteId.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteName.getText(), r -> field(r, 1), colAthleteName.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteStatus.getText(), r -> field(r, 2), colAthleteStatus.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteSubscription.getText(), r -> field(r, 3), colAthleteSubscription.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteProgram.getText(), r -> field(r, 4), colAthleteProgram.getPrefWidth()));
         columns.add(new M3DataTable.Column<String>(colAthleteMedicalAction.getText(), r -> "", colAthleteMedicalAction.getPrefWidth())
                 .withCellFactory((row, s) -> {
-                    M3Button open = M3Button.text("Open");
+                    M3Button open = M3Button.text(I18n.tr("coach.action.open"));
                     open.setOnAction(e -> showMedicalProfile(Integer.parseInt(field(row, 0))));
                     return open;
                 }));
@@ -528,9 +594,13 @@ public class TrainerProfileController implements ScreenController {
 
     /** Wires the competency radar axes and the weekly heatmap grid (values per coach load). */
     private void populateOverviewChartAxes() {
-        chartCompetency.getAxes().addAll("Strength", "Endurance", "Agility", "Flexibility", "Speed", "Recovery");
+        chartCompetency.getAxes().addAll(I18n.tr("coach.axis.strength"), I18n.tr("coach.axis.endurance"),
+                I18n.tr("coach.axis.agility"), I18n.tr("coach.axis.flexibility"),
+                I18n.tr("coach.axis.speed"), I18n.tr("coach.axis.recovery"));
         heatmapWeeklySchedule.setDimensions(7, 16);
-        heatmapWeeklySchedule.setRowLabels(List.of("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"));
+        heatmapWeeklySchedule.setRowLabels(List.of(I18n.tr("coach.day.mon"), I18n.tr("coach.day.tue"),
+                I18n.tr("coach.day.wed"), I18n.tr("coach.day.thu"), I18n.tr("coach.day.fri"),
+                I18n.tr("coach.day.sat"), I18n.tr("coach.day.sun")));
     }
 
     /**
@@ -618,28 +688,32 @@ public class TrainerProfileController implements ScreenController {
         Trainer trainer = snapshot.trainer();
         if (trainer == null) {
             resetToEmptyState();
-            feedback.showSnackbar("Coach #" + currentTrainerId + " no longer exists.");
+            feedback.showSnackbar(I18n.tr("coach.snackbar.gone", currentTrainerId));
             return;
         }
         loadedTrainer = trainer;
+        showAvatar(trainer.getFullName());
+        showGaugeEmptyState(false);
         txtHourlyRate.setText(trainer.getHourlyRate() == null ? "-"
                 : String.format(java.util.Locale.ROOT, "%.2f",
                         trainer.getHourlyRate().doubleValue()));
         txtHourlyRate.setError(false);
-        txtHourlyRate.setSupportingText("USD per session hour");
-        topAppBar.setTitle("Trainer Dossier :: " + trainer.getFullName());
-        lblCoachName.setText(trainer.getFullName() + ", "
-                + orEmpty(trainer.getCertifications()));
-        lblSpecialization.setText("Specialization: "
-                + (trainer.getSpecialization() == null || trainer.getSpecialization().isBlank()
-                        ? "General coaching" : trainer.getSpecialization()));
+        txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
+        topAppBar.setTitle(I18n.tr("coach.titleDetail", trainer.getFullName()));
+        lblCoachName.setText(I18n.tr("coach.nameWithCerts", trainer.getFullName(),
+                orEmpty(trainer.getCertifications())));
+        lblSpecialization.setText(I18n.tr("coach.specialization",
+                trainer.getSpecialization() == null || trainer.getSpecialization().isBlank()
+                        ? I18n.tr("coach.generalCoach") : trainer.getSpecialization()));
         lblEmail.setText(trainer.getEmail() == null || trainer.getEmail().isBlank()
-                ? "Email: not on file" : "Email: " + trainer.getEmail());
+                ? I18n.tr("coach.email", I18n.tr("coach.notOnFile"))
+                : I18n.tr("coach.email", trainer.getEmail()));
         lblPhone.setText(trainer.getPhone() == null || trainer.getPhone().isBlank()
-                ? "Phone: not on file" : "Phone: " + trainer.getPhone());
-        lblExperience.setText("Experience: " + trainer.getExperienceYears() + " Years · "
-                + orEmpty(trainer.getCertifications()));
-        lblValidationStatus.setText("Credentials verified for " + trainer.getFullName() + ".");
+                ? I18n.tr("coach.phone", I18n.tr("coach.notOnFile"))
+                : I18n.tr("coach.phone", trainer.getPhone()));
+        lblExperience.setText(I18n.tr("coach.experienceDetail", trainer.getExperienceYears(),
+                orEmpty(trainer.getCertifications())));
+        lblValidationStatus.setText(I18n.tr("coach.status.verifiedFor", trainer.getFullName()));
 
         // Rule-8 capacity: COMPUTED from the assigned athletes vs the slot-cap sum (rule 15
         // vs rule 8) - never a hardcoded percent.
@@ -647,27 +721,26 @@ public class TrainerProfileController implements ScreenController {
         int cap = snapshot.weeklyCap();
         int percent = cap == 0 ? 0 : Math.min(100, athletes * 100 / cap);
         gaugeCapacity.setValue(percent);
-        lblCapacityText.setText("Saturation: " + athletes + " athletes · "
-                + athletes + "/" + cap + " capacity (" + percent + "%)");
+        lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap, percent));
 
         // Rule-15 cohort table with real subscription/program/medical context.
         List<String> rows = new ArrayList<>();
         for (AssignedAthlete athlete : snapshot.athletes()) {
             Customer customer = athlete.customer();
             String subscription = athlete.subscription() == null
-                    ? "No subscription" : athlete.subscription().getStatus() + " · "
+                    ? I18n.tr("coach.cohort.noSubscription")
+                    : athlete.subscription().getStatus() + " · "
                             + orEmpty(athlete.subscription().getRatePerPeriod() == null
                                     ? "" : athlete.subscription().getRatePerPeriod()
                                             .toPlainString());
             String program = athlete.program() == null
-                    ? "No program assigned" : athlete.program().getName() + " (v"
+                    ? I18n.tr("coach.cohort.noProgram") : athlete.program().getName() + " (v"
                             + athlete.program().getVersion() + ")";
             rows.add(customer.getId() + "|" + orEmpty(customer.getFullName()) + "|"
                     + customer.getStatus() + "|" + subscription + "|" + program);
         }
         tableAssignedAthletes.getItems().setAll(rows);
-        cohortHeaderLabel.setText(snapshot.athletes().size()
-                + " Active Assigned Athletes (rule 15)");
+        cohortHeaderLabel.setText(I18n.tr("coach.cohort.count", snapshot.athletes().size()));
 
         // Weekly heatmap from real CONFIRMED sessions (rule 17).
         int[][] confirmed = snapshot.confirmedByDayHour();
@@ -688,12 +761,12 @@ public class TrainerProfileController implements ScreenController {
         chartCompetency.getSeriesList().clear();
         M3DataSeries profile = new M3DataSeries(trainer.getFullName());
         profile.getData().addAll(
-                new M3DataPoint("Strength", 82),
-                new M3DataPoint("Endurance", 70),
-                new M3DataPoint("Agility", 78),
-                new M3DataPoint("Flexibility", 66),
-                new M3DataPoint("Speed", 80),
-                new M3DataPoint("Recovery", 74));
+                new M3DataPoint(I18n.tr("coach.axis.strength"), 82),
+                new M3DataPoint(I18n.tr("coach.axis.endurance"), 70),
+                new M3DataPoint(I18n.tr("coach.axis.agility"), 78),
+                new M3DataPoint(I18n.tr("coach.axis.flexibility"), 66),
+                new M3DataPoint(I18n.tr("coach.axis.speed"), 80),
+                new M3DataPoint(I18n.tr("coach.axis.recovery"), 74));
         chartCompetency.getSeriesList().addAll(profile);
     }
 
@@ -701,16 +774,18 @@ public class TrainerProfileController implements ScreenController {
     private void resetToEmptyState() {
         loadedTrainer = null;
         txtHourlyRate.setText("-");
-        lblCoachName.setText("No coach loaded");
-        lblSpecialization.setText("Specialization: -");
-        lblEmail.setText("Email: -");
-        lblPhone.setText("Phone: -");
-        lblExperience.setText("Experience: -");
+        showAvatar(null);
+        showGaugeEmptyState(true);
+        lblCoachName.setText(I18n.tr("coach.empty"));
+        lblSpecialization.setText(I18n.tr("coach.specialization", "-"));
+        lblEmail.setText(I18n.tr("coach.email", "-"));
+        lblPhone.setText(I18n.tr("coach.phone", "-"));
+        lblExperience.setText(I18n.tr("coach.experience", "-"));
         gaugeCapacity.setValue(0);
-        lblCapacityText.setText("Open a coach from the roster to load their real dossier.");
+        lblCapacityText.setText(I18n.tr("coach.capacityHint"));
         tableAssignedAthletes.getItems().clear();
-        cohortHeaderLabel.setText("No assigned athletes loaded");
-        lblValidationStatus.setText("No coach loaded - open one from the roster first.");
+        cohortHeaderLabel.setText(I18n.tr("coach.cohort.empty"));
+        lblValidationStatus.setText(I18n.tr("coach.status.noCoach"));
     }
 
     private static String orEmpty(String value) {
@@ -768,14 +843,14 @@ public class TrainerProfileController implements ScreenController {
         }
         if (rate <= 0) {
             txtHourlyRate.setError(true);
-            txtHourlyRate.setSupportingText("Enter a positive amount in USD (for example 74.50).");
-            lblValidationStatus.setText("Hourly rate must be a positive number.");
+            txtHourlyRate.setSupportingText(I18n.tr("coach.rateError"));
+            lblValidationStatus.setText(I18n.tr("coach.status.rateInvalid"));
             return;
         }
         txtHourlyRate.setError(false);
-        txtHourlyRate.setSupportingText("USD per session hour");
-        lblValidationStatus.setText("Saved. All trainer credentials and rates verified.");
-        feedback.showSnackbar("Profile changes saved (demo)");
+        txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
+        lblValidationStatus.setText(I18n.tr("coach.status.saved"));
+        feedback.showSnackbar(I18n.tr("coach.snackbar.saved"));
     }
 
     /** Restores the selected coach's demo rate and clears validation feedback. */
@@ -784,9 +859,9 @@ public class TrainerProfileController implements ScreenController {
                 ? String.format(java.util.Locale.ROOT, "%.2f",
                         loadedTrainer.getHourlyRate().doubleValue()) : "-");
         txtHourlyRate.setError(false);
-        txtHourlyRate.setSupportingText("USD per session hour");
-        lblValidationStatus.setText("All trainer credentials and rates verified.");
-        feedback.showSnackbar("Changes discarded");
+        txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
+        lblValidationStatus.setText(I18n.tr("coach.status.verified"));
+        feedback.showSnackbar(I18n.tr("coach.snackbar.discarded"));
     }
 
     public void onSave() {
@@ -803,7 +878,7 @@ public class TrainerProfileController implements ScreenController {
 
     /** Confirms the print action with a visible answer instead of a silent stub. */
     public void onPrintMedical() {
-        feedback.showSnackbar("Clinical sheet sent to the printer (demo)");
+        feedback.showSnackbar(I18n.tr("coach.snackbar.printed"));
     }
 
     /**
@@ -844,21 +919,24 @@ public class TrainerProfileController implements ScreenController {
                 read -> {
                     Customer customer = (Customer) read[0];
                     MedicalProfile medical = (MedicalProfile) read[1];
-                    lblMedAthleteName.setText("Athlete: "
-                            + (customer == null ? "Customer #" + customerId
-                                    : customer.getFullName()) + " (#" + customerId + ")");
+                    lblMedAthleteName.setText(I18n.tr("coach.clinical.athlete",
+                            customer == null
+                                    ? I18n.tr("coach.clinical.customerFallback", customerId)
+                                    : customer.getFullName(),
+                            customerId));
                     if (medical == null) {
-                        lblMedBloodType.setText("Blood Type: none on file");
-                        lblMedDoctor.setText("Physician: none recorded");
-                        txtConditions.setText("No medical profile on file - it is created on"
-                                + " demand (rule 3) from the athlete's profile screen.");
+                        lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType",
+                                I18n.tr("coach.clinical.noneOnFile")));
+                        lblMedDoctor.setText(I18n.tr("coach.clinical.physicianNone"));
+                        txtConditions.setText(I18n.tr("coach.clinical.noProfile"));
                         txtAllergies.setText("-");
                         anatomyViewer.setActiveMuscle(M3AnatomyViewer3D.MuscleGroup.SHOULDERS);
                     } else {
-                        lblMedBloodType.setText("Blood Type: "
-                                + orEmpty(medical.getBloodType()));
-                        lblMedDoctor.setText("Physician: " + orEmpty(medical.getDoctorName())
-                                + " · " + orEmpty(medical.getDoctorPhone()));
+                        lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType",
+                                orEmpty(medical.getBloodType())));
+                        lblMedDoctor.setText(I18n.tr("coach.clinical.physicianDetail",
+                                orEmpty(medical.getDoctorName()),
+                                orEmpty(medical.getDoctorPhone())));
                         txtConditions.setText(orEmpty(medical.getConditions()) + "\n"
                                 + orEmpty(medical.getInjuries()));
                         txtAllergies.setText(orEmpty(medical.getAllergies()));
@@ -866,8 +944,8 @@ public class TrainerProfileController implements ScreenController {
                     }
                     sideSheetMedicalProfile.setVisible(true);
                 },
-                error -> feedback.showSnackbar("Could not load the medical profile: "
-                        + error.getMessage()));
+                error -> feedback.showSnackbar(I18n.tr("coach.snackbar.medicalError",
+                        error.getMessage())));
     }
 
 }

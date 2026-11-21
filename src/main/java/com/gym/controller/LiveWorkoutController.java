@@ -6,6 +6,7 @@ import com.gym.model.Customer;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.chart.M3SplineChart;
@@ -221,7 +222,7 @@ public class LiveWorkoutController implements ScreenController {
         metaHeader.setAlignment(Pos.CENTER_LEFT);
         metaHeader.getStyleClass().add("hud-meta-header");
         metaHeader.setPadding(new Insets(8, 20, 8, 20));
-        athleteNameLabel = new Label("No session loaded");
+        athleteNameLabel = new Label(I18n.tr("hud.meta.noSession"));
         athleteNameLabel.getStyleClass().add("hud-meta-value");
         exerciseTitleLabel = new Label("—");
         exerciseTitleLabel.getStyleClass().add("hud-meta-value-accent");
@@ -235,22 +236,22 @@ public class LiveWorkoutController implements ScreenController {
         HBox.setHgrow(metaSpacer, Priority.ALWAYS);
         // Honest telemetry: the velocities/BPM/cadence below are simulated instruments — the
         // badge says so, and everything that touches the session record is real.
-        Label simulatedBadge = new Label("SIMULATED TELEMETRY");
+        Label simulatedBadge = new Label(I18n.tr("hud.badge.simulated"));
         simulatedBadge.getStyleClass().add("hud-meta-label");
         simulatedBadge.setStyle("-fx-text-fill: -md-sys-color-tertiary;"
                 + " -fx-border-color: -md-sys-color-tertiary; -fx-border-radius: 6;"
                 + " -fx-padding: 2 6 2 6;");
         metaHeader.getChildren().addAll(
-                styledLabel("ATHLETE:", "hud-meta-label"),
+                styledLabel(I18n.tr("hud.meta.athlete"), "hud-meta-label"),
                 athleteNameLabel,
                 new Separator(Orientation.VERTICAL),
-                styledLabel("EXERCISE:", "hud-meta-label"),
+                styledLabel(I18n.tr("hud.meta.exercise"), "hud-meta-label"),
                 exerciseTitleLabel,
                 new Separator(Orientation.VERTICAL),
-                styledLabel("SET:", "hud-meta-label"),
+                styledLabel(I18n.tr("hud.meta.set"), "hud-meta-label"),
                 setTrackerLabel,
                 new Separator(Orientation.VERTICAL),
-                styledLabel("LOAD:", "hud-meta-label"),
+                styledLabel(I18n.tr("hud.meta.load"), "hud-meta-label"),
                 targetLoadLabel,
                 simulatedBadge,
                 metaSpacer,
@@ -289,14 +290,14 @@ public class LiveWorkoutController implements ScreenController {
         VBox vbtContent = new VBox(10);
         vbtContent.getStyleClass().add("hud-card-padded");
         vbtContent.setPadding(new Insets(14));
-        vbtContent.getChildren().add(styledLabel("Velocity-Based Training", "hud-card-header"));
-        meanVelocityLabel = metricRow(vbtContent, "Mean Velocity:", "0.68 m/s", "hud-metric-value-green");
-        peakVelocityLabel = metricRow(vbtContent, "Peak Velocity:", "0.92 m/s", "hud-metric-value");
-        velocityLossLabel = metricRow(vbtContent, "Velocity Loss:", "-14.2%", "hud-metric-value-warning");
+        vbtContent.getChildren().add(styledLabel(I18n.tr("hud.vbt.title"), "hud-card-header"));
+        meanVelocityLabel = metricRow(vbtContent, I18n.tr("hud.vbt.meanVelocity"), "0.68 m/s", "hud-metric-value-green");
+        peakVelocityLabel = metricRow(vbtContent, I18n.tr("hud.vbt.peakVelocity"), "0.92 m/s", "hud-metric-value");
+        velocityLossLabel = metricRow(vbtContent, I18n.tr("hud.vbt.velocityLoss"), "-14.2%", "hud-metric-value-warning");
         vbtContent.getChildren().addAll(
                 new Separator(),
-                styledLabel("Estimated 1RM: 168.5 kg", "hud-metric-subtext"),
-                styledLabel("Accumulated Tonnage: 11,200 kg", "hud-metric-subtext"));
+                styledLabel(I18n.tr("hud.vbt.estimated1rm"), "hud-metric-subtext"),
+                styledLabel(I18n.tr("hud.vbt.tonnage"), "hud-metric-subtext"));
         vbtVisor.getGlassChildren().add(vbtContent);
 
         M3GlassPane cardiacVisor = new M3GlassPane();
@@ -305,13 +306,14 @@ public class LiveWorkoutController implements ScreenController {
         VBox cardiacContent = new VBox(8);
         cardiacContent.getStyleClass().add("hud-card-padded");
         cardiacContent.setPadding(new Insets(12));
-        cardiacContent.getChildren().add(styledLabel("Live Cardiac Stream", "hud-card-header"));
+        cardiacContent.getChildren().add(styledLabel(I18n.tr("hud.cardiac.title"), "hud-card-header"));
         HBox bpmRow = new HBox();
         bpmRow.setAlignment(Pos.CENTER);
         currentBpmLabel = new Label(String.valueOf(SIMULATED_BPM));
         currentBpmLabel.getStyleClass().add("hud-bpm-large");
-        bpmRow.getChildren().addAll(currentBpmLabel, styledLabel(" BPM", "hud-bpm-unit"));
-        cardiacZoneLabel = new Label("Zone 5: VO2 Max Strain");
+        bpmRow.getChildren().addAll(currentBpmLabel,
+                styledLabel(" " + I18n.tr("hud.cardiac.bpmUnit"), "hud-bpm-unit"));
+        cardiacZoneLabel = new Label(I18n.tr("hud.cardiac.zone"));
         cardiacZoneLabel.setAlignment(Pos.CENTER);
         cardiacZoneLabel.setMaxWidth(Double.MAX_VALUE);
         cardiacZoneLabel.getStyleClass().add("hud-zone-pill-red");
@@ -331,7 +333,7 @@ public class LiveWorkoutController implements ScreenController {
         cockpitContent.setAlignment(Pos.CENTER);
         cockpitContent.getStyleClass().add("hud-center-deck");
         cockpitContent.setPadding(new Insets(16));
-        cockpitContent.getChildren().add(styledLabel("CONCENTRIC KINETIC IMPULSE", "hud-cockpit-subhead"));
+        cockpitContent.getChildren().add(styledLabel(I18n.tr("hud.cockpit.title"), "hud-cockpit-subhead"));
 
         // Core M3RepCounter component with manual controls.
         HBox repControlsRow = new HBox(24);
@@ -353,7 +355,7 @@ public class LiveWorkoutController implements ScreenController {
         incrementBtn.setOnAction(e -> onManualRepIncrement());
         repControlsRow.getChildren().addAll(decrementBtn, repCounterDisplay, incrementBtn);
 
-        cadenceDisplayLabel = new Label("Cadence: 3.2s | Ecc: 2.1s | Con: 0.9s");
+        cadenceDisplayLabel = new Label(I18n.tr("hud.cadence.caption"));
         cadenceDisplayLabel.getStyleClass().add("hud-cadence-caption");
         cadenceSplineChart = new M3SplineChart();
         cadenceSplineChart.setPrefHeight(100);
@@ -373,13 +375,13 @@ public class LiveWorkoutController implements ScreenController {
         restContent.setAlignment(Pos.CENTER);
         restContent.getStyleClass().add("hud-card-padded");
         restContent.setPadding(new Insets(14));
-        restContent.getChildren().add(styledLabel("Rest Interval Countdown", "hud-card-header"));
+        restContent.getChildren().add(styledLabel(I18n.tr("hud.rest.title"), "hud-card-header"));
         intervalCountdownTimer = new M3IntervalTimer();
         intervalCountdownTimer.setPrefSize(180, 180);
         intervalCountdownTimer.setMinWidth(0); // same canvas minimum freeze as the rep counter
-        timerStateLabel = new Label("Target Rest: 180s");
+        timerStateLabel = new Label(I18n.tr("hud.rest.target"));
         timerStateLabel.getStyleClass().add("hud-metric-subtext");
-        M3Button skipRestBtn = new M3Button("Skip Rest Window", ButtonVariant.FILLED);
+        M3Button skipRestBtn = new M3Button(I18n.tr("hud.rest.skip"), ButtonVariant.FILLED);
         skipRestBtn.getStyleClass().add("hud-secondary-btn");
         skipRestBtn.setOnAction(e -> onSkipRest());
         restContent.getChildren().addAll(intervalCountdownTimer, timerStateLabel, skipRestBtn);
@@ -391,7 +393,7 @@ public class LiveWorkoutController implements ScreenController {
         VBox rpeContent = new VBox(8);
         rpeContent.getStyleClass().add("hud-card-padded");
         rpeContent.setPadding(new Insets(12));
-        rpeContent.getChildren().add(styledLabel("Perceived Exertion (RPE)", "hud-card-header"));
+        rpeContent.getChildren().add(styledLabel(I18n.tr("hud.rpe.title"), "hud-card-header"));
         HBox rpeRow = new HBox(6);
         rpeRow.setAlignment(Pos.CENTER);
         rpeRow.getChildren().addAll(
@@ -420,22 +422,22 @@ public class LiveWorkoutController implements ScreenController {
         actionDock.setAlignment(Pos.CENTER_RIGHT);
         actionDock.getStyleClass().add("hud-bottom-action-dock");
         actionDock.setPadding(new Insets(14, 20, 14, 20));
-        sessionStatusLabel = new Label("No CONFIRMED session running");
+        sessionStatusLabel = new Label(I18n.tr("hud.status.idle"));
         sessionStatusLabel.getStyleClass().add("hud-metric-subtext");
-        M3Button abortBtn = new M3Button("ABORT SESSION", ButtonVariant.FILLED);
+        M3Button abortBtn = new M3Button(I18n.tr("hud.action.abort"), ButtonVariant.FILLED);
         abortButton = abortBtn;
         abortBtn.setGraphic(M3Icon.symbol("stop"));
         abortBtn.getStyleClass().add("hud-danger-btn");
         abortBtn.setOnAction(e -> onAbortSession());
-        M3Button pauseBtn = new M3Button("PAUSE", ButtonVariant.FILLED);
+        M3Button pauseBtn = new M3Button(I18n.tr("hud.action.pause"), ButtonVariant.FILLED);
         pauseBtn.setGraphic(M3Icon.symbol("pause"));
         pauseBtn.getStyleClass().add("hud-neutral-btn");
         pauseBtn.setOnAction(this::onTogglePause);
-        M3Button recalibrateBtn = new M3Button("RE-CALIBRATE", ButtonVariant.FILLED);
+        M3Button recalibrateBtn = new M3Button(I18n.tr("hud.action.recalibrate"), ButtonVariant.FILLED);
         recalibrateBtn.setGraphic(M3Icon.symbol("refresh"));
         recalibrateBtn.getStyleClass().add("hud-neutral-btn");
         recalibrateBtn.setOnAction(e -> onRecalibrateSensor());
-        completeSetButton = new M3Button("COMPLETE SESSION", ButtonVariant.FILLED);
+        completeSetButton = new M3Button(I18n.tr("hud.action.complete"), ButtonVariant.FILLED);
         completeSetButton.setGraphic(M3Icon.symbol("check"));
         completeSetButton.getStyleClass().add("hud-complete-set-btn");
         completeSetButton.setOnAction(e -> onCompleteSession());
@@ -485,7 +487,10 @@ public class LiveWorkoutController implements ScreenController {
      * fills, so repeated swaps are safe.
      */
     private void applyHudLayout() {
-        boolean compact = hudWidthClass == WindowSizeClass.COMPACT;
+        // Compact covers COMPACT and MEDIUM: the desktop meta header and action dock are
+        // one-line HBoxes (~860px min with loaded data), so at 600-840 they slivered to
+        // "AT… | Omar H… | EXE…" — the wrapped counterparts fit both widths.
+        boolean compact = hudWidthClass != WindowSizeClass.EXPANDED;
         BorderPane shell = (BorderPane) viewRoot.getChildren().get(0);
         if (compact) {
             // Fill from the CANONICAL lists (never from the sibling container, which a
@@ -588,7 +593,7 @@ public class LiveWorkoutController implements ScreenController {
         // not a skip-to-end): the remaining rest is forfeit and the next countdown begins now.
         intervalCountdownTimer.reset();
         intervalCountdownTimer.start();
-        timerStateLabel.setText("Rest window restarted — next round begins at 180s.");
+        timerStateLabel.setText(I18n.tr("hud.rest.restarted"));
     }
 
     /** Moves the active highlight to the tapped RPE button. */
@@ -619,19 +624,18 @@ public class LiveWorkoutController implements ScreenController {
      */
     public void onAbortSession() {
         if (activeSession == null || sessionFinished) {
-            notice("No CONFIRMED session is running — nothing to abort.");
+            notice(I18n.tr("hud.snackbar.nothingToAbort"));
             return;
         }
         TextField reasonField = new TextField();
-        reasonField.setPromptText("Required (rule 10) — recorded on the session");
+        reasonField.setPromptText(I18n.tr("hud.abort.prompt"));
         reasonField.setTextFormatter(new TextFormatter<>(change ->
                 change.getControlNewText().length() <= 120 ? change : null));
-        M3Button keep = M3Button.text("Keep running");
-        M3Button abort = M3Button.text("Abort session");
-        M3Dialog dialog = M3Dialog.basic("Abort this session?",
+        M3Button keep = M3Button.text(I18n.tr("hud.abort.cancel"));
+        M3Button abort = M3Button.text(I18n.tr("hud.abort.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("hud.abort.title"),
                 new VBox(10,
-                        new Label("Session #" + activeSession.getId() + " will be marked"
-                                + " CANCELLED and the athlete is notified."),
+                        new Label(I18n.tr("hud.abort.body", activeSession.getId())),
                         reasonField),
                 keep, abort);
         dialog.setDefaultAction(abort::activate);
@@ -649,7 +653,7 @@ public class LiveWorkoutController implements ScreenController {
                         Session current = new SessionDao().findById(sessionId);
                         if (current == null) {
                             throw new com.gym.exception.ValidationException(
-                                    "Session no longer exists in the database");
+                                    I18n.tr("hud.error.sessionGone"));
                         }
                         long minutesUntilStart = java.time.Duration.between(
                                 java.time.LocalDateTime.now(),
@@ -659,11 +663,11 @@ public class LiveWorkoutController implements ScreenController {
                         current.setCancelReason(reason);
                         new SessionDao().update(current);
                         return minutesUntilStart >= 120
-                                ? "Rule 10: Free cancellation (>= 2h notice)."
-                                : "Rule 10: Late cancellation (< 2h before start). Reason recorded.";
+                                ? I18n.tr("hud.rule10.free")
+                                : I18n.tr("hud.rule10.late");
                     },
-                    verdict -> endSessionLocally("Session aborted. " + verdict),
-                    error -> notice("Could not abort session: " + error.getMessage()));
+                    verdict -> endSessionLocally(I18n.tr("hud.snackbar.aborted", verdict)),
+                    error -> notice(I18n.tr("hud.snackbar.abortFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -685,7 +689,7 @@ public class LiveWorkoutController implements ScreenController {
         if (event.getSource() instanceof M3Button pauseButton) {
             // The clocks just flipped: what was paused now resumes, so the button offers the
             // opposite action (Material Symbols pause / play_arrow instead of emoji glyphs).
-            pauseButton.setText(paused ? "PAUSE" : "RESUME");
+            pauseButton.setText(paused ? I18n.tr("hud.action.pause") : I18n.tr("hud.action.resume"));
             pauseButton.setGraphic(M3Icon.symbol(paused ? "pause" : "play_arrow"));
         }
     }
@@ -697,7 +701,7 @@ public class LiveWorkoutController implements ScreenController {
      */
     public void onRecalibrateSensor() {
         if (activeSession == null) {
-            notice("No session loaded — nothing to calibrate.");
+            notice(I18n.tr("hud.snackbar.nothingToCalibrate"));
             return;
         }
         int sessionId = activeSession.getId();
@@ -715,15 +719,15 @@ public class LiveWorkoutController implements ScreenController {
                     Session current = (Session) read[0];
                     String athlete = (String) read[1];
                     if (current == null) {
-                        notice("The session record no longer exists — the HUD keeps its last state.");
+                        notice(I18n.tr("hud.snackbar.sessionGone"));
                         return;
                     }
                     activeSession = current;
                     applySessionLabels(current, athlete);
-                    timerStateLabel.setText("Calibrated against the session record — rest restarted.");
-                    notice("Telemetry re-read from the session record (#" + sessionId + ").");
+                    timerStateLabel.setText(I18n.tr("hud.rest.calibrated"));
+                    notice(I18n.tr("hud.snackbar.calibrated", sessionId));
                 },
-                error -> notice("Could not re-read the session: " + error.getMessage()));
+                error -> notice(I18n.tr("hud.snackbar.recallFailed", error.getMessage())));
     }
 
     /** The schedule handoff: runs this HUD against the given CONFIRMED session. */
@@ -742,19 +746,19 @@ public class LiveWorkoutController implements ScreenController {
                     Session session = (Session) read[0];
                     String athlete = (String) read[1];
                     if (session == null) {
-                        notice("Session #" + sessionId + " no longer exists.");
+                        notice(I18n.tr("hud.snackbar.handoffGone", sessionId));
                         return;
                     }
                     if (session.getStatus() != SessionStatus.CONFIRMED) {
-                        notice("Only CONFIRMED sessions run in the HUD — session #"
-                                + sessionId + " is " + statusLabel(session.getStatus()) + ".");
+                        notice(I18n.tr("hud.snackbar.notConfirmed", sessionId,
+                                statusLabel(session.getStatus())));
                         return;
                     }
                     activeSession = session;
                     applySessionLabels(session, athlete);
-                    notice("Running session #" + sessionId + " — telemetry is simulated.");
+                    notice(I18n.tr("hud.snackbar.running", sessionId));
                 },
-                error -> notice("Could not load session #" + sessionId + ": " + error.getMessage()));
+                error -> notice(I18n.tr("hud.snackbar.loadFailed", sessionId, error.getMessage())));
     }
 
     /**
@@ -787,32 +791,30 @@ public class LiveWorkoutController implements ScreenController {
                     Session first = (Session) read[0];
                     String athlete = (String) read[1];
                     if (first == null) {
-                        sessionStatusLabel.setText("No CONFIRMED session booked — book one from"
-                                + " the schedule screen to run it here.");
-                        notice("No CONFIRMED session found — book one from the schedule screen.");
+                        sessionStatusLabel.setText(I18n.tr("hud.status.noneBooked"));
+                        notice(I18n.tr("hud.snackbar.noneFound"));
                         return;
                     }
                     activeSession = first;
                     applySessionLabels(first, athlete);
                 },
-                error -> sessionStatusLabel.setText(
-                        "Could not load sessions: " + error.getMessage()));
+                error -> sessionStatusLabel.setText(I18n.tr("hud.snackbar.loadAllFailed",
+                        error.getMessage())));
     }
 
     /** Applies a loaded session to the HUD labels and resets the in-cockpit instruments. */
     private void applySessionLabels(Session session, String athleteName) {
         athleteNameLabel.setText(athleteName == null || athleteName.isBlank()
-                ? "Member #" + session.getCustomerId() : athleteName);
+                ? I18n.tr("hud.member.fallback", session.getCustomerId()) : athleteName);
         exerciseTitleLabel.setText(session.getSessionNotes() == null
                 || session.getSessionNotes().isBlank()
-                ? "Session #" + session.getId() : session.getSessionNotes());
+                ? I18n.tr("hud.exercise.fallback", session.getId()) : session.getSessionNotes());
         // Training load is a weight, not a price — the simulated instrument starts at its
         // 0 kg baseline (the session's price was never a load).
         targetLoadLabel.setText("0 kg");
-        setTrackerLabel.setText("Set 1 · " + session.getDurationMin() + " min block");
-        sessionStatusLabel.setText("Session #" + session.getId() + " · "
-                + session.getDate() + " at " + session.getStartTime() + " · "
-                + statusLabel(session.getStatus()));
+        setTrackerLabel.setText(I18n.tr("hud.setTracker", 1, session.getDurationMin()));
+        sessionStatusLabel.setText(I18n.tr("hud.status.session", session.getId(),
+                session.getDate(), session.getStartTime(), statusLabel(session.getStatus())));
         sessionFinished = false;
         completeSetButton.setDisable(false);
         abortButton.setDisable(false);
@@ -836,11 +838,11 @@ public class LiveWorkoutController implements ScreenController {
     /** Session-status copy shared by the labels and snackbars (sentence case). */
     private static String statusLabel(SessionStatus status) {
         return switch (status) {
-            case REQUESTED -> "Requested";
-            case CONFIRMED -> "Confirmed";
-            case COMPLETED -> "Completed";
-            case NO_SHOW -> "No-show";
-            case CANCELLED -> "Cancelled";
+            case REQUESTED -> I18n.tr("hud.status.requested");
+            case CONFIRMED -> I18n.tr("hud.status.confirmed");
+            case COMPLETED -> I18n.tr("hud.status.completed");
+            case NO_SHOW -> I18n.tr("hud.status.noShow");
+            case CANCELLED -> I18n.tr("hud.status.cancelled");
         };
     }
 
@@ -851,7 +853,7 @@ public class LiveWorkoutController implements ScreenController {
      */
     public void onCompleteSession() {
         if (activeSession == null || sessionFinished) {
-            notice("No CONFIRMED session is running — nothing to complete.");
+            notice(I18n.tr("hud.snackbar.nothingToComplete"));
             return;
         }
         int sessionId = activeSession.getId();
@@ -860,15 +862,15 @@ public class LiveWorkoutController implements ScreenController {
                     Session current = new SessionDao().findById(sessionId);
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Session no longer exists in the database");
+                                I18n.tr("hud.error.sessionGone"));
                     }
                     current.setStatus(SessionStatus.COMPLETED);
                     new SessionDao().update(current);
                     return current;
                 },
-                completed -> endSessionLocally("Session #" + completed.getId()
-                        + " completed — saved as COMPLETED in the database."),
-                error -> notice("Could not complete session: " + error.getMessage()));
+                completed -> endSessionLocally(I18n.tr("hud.snackbar.completed",
+                        completed.getId())),
+                error -> notice(I18n.tr("hud.snackbar.completeFailed", error.getMessage())));
     }
 
     public M3HeartRateZones getHeartRateZonesBar() { return heartRateZonesBar; }

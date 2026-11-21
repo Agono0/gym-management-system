@@ -20,6 +20,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -117,10 +118,10 @@ public class DashboardController implements ScreenController {
     // ---- Responsive layout (width-class reflow, shared nodes — see applyDashboardLayout) ----
     private VBox bentoGrid;
     private HBox heroRow;
-    /** Q4: wraps the hero action cluster below the greeting at compact widths. */
-    private javafx.scene.layout.FlowPane heroActionsWrap;
     private VBox heroColumn;
     private Region heroSpacer;
+    /** Greeting sub-row (beacon + occupancy + clock); its pref height reserves wrap lines. */
+    private HBox statusRow;
     private VBox greetingBlock;
     private HBox actionsBar;
     private M3Card trafficCard;
@@ -135,6 +136,24 @@ public class DashboardController implements ScreenController {
     private VBox diagnosticsStack;
     /** Current window width class driving the hero/bento layout swaps. */
     private WindowSizeClass dashboardWidthClass = WindowSizeClass.EXPANDED;
+    /** Last laid-out width; the hero/bento compact rule is width-based below HERO_MIN_WIDTH. */
+    private double lastRootWidth;
+    /** Compact state the listener last applied, so sub-class width changes still reflow. */
+    private boolean layoutCompact = false;
+
+    /**
+     * Compact treatment covers the MEDIUM class AND the low end of EXPANDED: the
+     * side-by-side hero needs ~950px (full occupancy line + three action buttons), so
+     * everything below {@value #HERO_MIN_WIDTH}px stacks — the M3 class breakpoints alone
+     * left 840-999px windows with a squeezed, truncating hero row.
+     */
+    private static final double HERO_MIN_WIDTH = 1000;
+
+    /** True when the stacked hero/bento layouts must run for the current width. */
+    private boolean isCompactWidth() {
+        return dashboardWidthClass != WindowSizeClass.EXPANDED
+                || (lastRootWidth > 0 && lastRootWidth < HERO_MIN_WIDTH);
+    }
 
     /**
      * Content host around the bento grid: {@link Data#loadAsync} swaps it to a loading state
@@ -145,6 +164,10 @@ public class DashboardController implements ScreenController {
     private List<Customer> checkableCustomers = new ArrayList<>();
     /** Maintenance unit count of the last snapshot, re-applied on width-class swaps. */
     private int lastMaintenanceUnits;
+    /** Roster/payment/pending counts of the last snapshot, re-applied on width-class swaps. */
+    private int totalMembersForCopy;
+    private int paymentsTodayForCopy;
+    private int pendingSessionsForCopy;
 
     /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
     private final M3Overlay overlay = new M3Overlay();
@@ -168,61 +191,72 @@ public class DashboardController implements ScreenController {
         heroRow = new HBox(16);
         heroRow.setAlignment(Pos.CENTER_LEFT);
         // Q4: the action cluster moves below the greeting at compact widths instead of
-        // clipping at the window edge (600px dashboard shots) — HBox cannot wrap, so the
-        // hero actions live in a FlowPane that reflows when the width runs out.
-        heroActionsWrap = new javafx.scene.layout.FlowPane(12, 8);
-        heroActionsWrap.setMaxWidth(Double.MAX_VALUE);
+        // clipping at the window edge (600px dashboard shots) — applyDashboardLayout swaps
+        // the side-by-side row for the stacked heroColumn below the EXPANDED breakpoint.
 
         greetingBlock = new VBox(4);
-        welcomeGreetingLabel = new Label("Good Morning, Administrator");
+        welcomeGreetingLabel = new Label(I18n.tr("dashboard.hero.greeting", I18n.tr("dashboard.hero.daypart.morning")));
         welcomeGreetingLabel.getStyleClass().add("greeting-title");
-        HBox statusRow = new HBox(12);
+        statusRow = new HBox(12);
         statusRow.setAlignment(Pos.CENTER_LEFT);
+        // Reserves two text lines up front: the layout chain computes its heights at pref
+        // widths (one line), so a squeezed wrap would clip to a single ellipsized line.
+        // The compact branch resets this to one line (the stacked hero never wraps).
+        statusRow.setPrefHeight(40);
         occupancyBeacon = new M3PulseBeacon();
         occupancyBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
-        occupancyBeacon.setAccessibleText("Live floor status beacon: online");
-        capacityStatusLabel = new Label("Floor Occupancy: 82% [Optimal Dynamic Range]");
+        occupancyBeacon.setAccessibleText(I18n.tr("dashboard.hero.beaconAccessible"));
+        capacityStatusLabel = new Label(I18n.tr("dashboard.hero.occupancy.placeholder"));
         capacityStatusLabel.getStyleClass().add("telemetry-subtitle");
+        // Wraps to continuation lines when the action buttons squeeze the row — the shell
+        // hero must never ellipsize mid-sentence ("...members inside - 1…").
+        capacityStatusLabel.setWrapText(true);
         Label dividerPipe = new Label("|");
         dividerPipe.getStyleClass().add("divider-pipe");
         liveTimeLabel = new Label("10:42 AM");
         liveTimeLabel.getStyleClass().add("telemetry-subtitle");
+        // The pipe and clock are one glanceable unit: they keep their full width and the
+        // occupancy text yields instead ("6:2…" was a truncated clock).
+        dividerPipe.setMinWidth(Region.USE_PREF_SIZE);
+        liveTimeLabel.setMinWidth(Region.USE_PREF_SIZE);
         statusRow.getChildren().addAll(occupancyBeacon, capacityStatusLabel, dividerPipe, liveTimeLabel);
         greetingBlock.getChildren().addAll(welcomeGreetingLabel, statusRow);
 
         // Action controls bar.
         actionsBar = new HBox(12);
         actionsBar.setAlignment(Pos.CENTER_RIGHT);
-        refreshButton = new M3Button("REFRESH TELEMETRY", ButtonVariant.TONAL);
+        refreshButton = new M3Button(I18n.tr("dashboard.action.refresh"), ButtonVariant.TONAL);
         refreshIcon = M3Icon.symbol("refresh");
         refreshButton.setGraphic(refreshIcon);
         refreshButton.setOnAction(e -> refreshData());
-        quickActionSplitBtn = new M3SplitButton("QUICK CHECK-IN", ButtonVariant.FILLED, null);
-        logoutButton = new M3Button("END SHIFT", ButtonVariant.OUTLINED);
+        quickActionSplitBtn = new M3SplitButton(I18n.tr("dashboard.action.quickCheckIn"), ButtonVariant.FILLED, null);
+        logoutButton = new M3Button(I18n.tr("dashboard.action.endShift"), ButtonVariant.OUTLINED);
         logoutButton.setGraphic(M3Icon.symbol("close"));
         logoutButton.setOnAction(e -> onLogout());
         actionsBar.getChildren().addAll(refreshButton, quickActionSplitBtn, logoutButton);
-        heroActionsWrap.getChildren().add(actionsBar);
 
         heroSpacer = new Region();
         HBox.setHgrow(heroSpacer, Priority.ALWAYS);
-        heroRow.getChildren().addAll(greetingBlock, heroSpacer, heroActionsWrap);
+        heroRow.getChildren().addAll(greetingBlock, heroSpacer, actionsBar);
         heroColumn = new VBox(12);
         heroColumn.setAlignment(Pos.CENTER_LEFT);
         heroBannerCard.setContent(heroRow);
-        heroBannerCard.setPrefHeight(84);
+        // Explicit pref INCLUDING the card's 16px CSS padding: the skin computes its pref
+        // from the bare content, so an 84 pref left 52px of content — one status line —
+        // and the reserved second line clipped to an ellipsis. 96 = 64 content + 32 pad.
+        heroBannerCard.setPrefHeight(96);
 
         // BENTO ROW 1: 4 key metric stat cards. Desktop widths keep the stretching row; compact
         // widths swap the same cards into a 2x2 grid (below), so nothing is ever clipped.
         // Values fill from the database once the load task returns.
         kpiRow = new HBox(16);
-        statActiveMembers = new M3StatCard("ACTIVE MEMBERS", "-", "of the loaded roster");
+        statActiveMembers = new M3StatCard(I18n.tr("dashboard.kpi.activeMembers.title"), "-", I18n.tr("dashboard.kpi.activeMembers.delta"));
         statActiveMembers.getStyleClass().add("stat-card-teal");
-        statDailyRevenue = new M3StatCard("TODAY'S REVENUE", "-", "from recorded payments");
+        statDailyRevenue = new M3StatCard(I18n.tr("dashboard.kpi.revenue.title"), "-", I18n.tr("dashboard.kpi.revenue.delta"));
         statDailyRevenue.getStyleClass().add("stat-card-azure");
-        statTodaySessions = new M3StatCard("TODAY'S SESSIONS", "-", "Pending Confirmation");
+        statTodaySessions = new M3StatCard(I18n.tr("dashboard.kpi.sessions.title"), "-", I18n.tr("dashboard.kpi.sessions.delta"));
         statTodaySessions.getStyleClass().add("stat-card-purple");
-        statEquipmentHealth = new M3StatCard("EQUIPMENT OPERATIONAL", "-", "Units in Maintenance");
+        statEquipmentHealth = new M3StatCard(I18n.tr("dashboard.kpi.equipment.title"), "-", I18n.tr("dashboard.kpi.equipment.delta"));
         statEquipmentHealth.getStyleClass().add("stat-card-coral");
         for (M3StatCard card : List.of(statActiveMembers, statDailyRevenue, statTodaySessions, statEquipmentHealth)) {
             HBox.setHgrow(card, Priority.ALWAYS);
@@ -256,12 +290,12 @@ public class DashboardController implements ScreenController {
         trafficHeader.setAlignment(Pos.CENTER_LEFT);
         VBox trafficTitles = new VBox(4);
         trafficTitles.getChildren().addAll(
-                sectionTitle("Hourly Attendance & Floor Traffic"),
-                sectionSubtitle("Real-time check-in density plotted against 14-day rolling average"));
+                sectionTitle(I18n.tr("dashboard.chart.traffic.title")),
+                sectionSubtitle(I18n.tr("dashboard.chart.traffic.subtitle")));
         Region trafficSpacer = new Region();
         HBox.setHgrow(trafficSpacer, Priority.ALWAYS);
         trafficHeader.getChildren().addAll(trafficTitles, trafficSpacer,
-                new M3Chip("LIVE VELOCITY: +8/MIN", ChipVariant.ASSIST));
+                new M3Chip(I18n.tr("dashboard.chart.traffic.chip"), ChipVariant.ASSIST));
         trafficSplineChart = new M3SplineChart();
         trafficSplineChart.setPrefHeight(260);
         VBox.setVgrow(trafficSplineChart, Priority.ALWAYS);
@@ -279,8 +313,8 @@ public class DashboardController implements ScreenController {
         agendaHeader.setAlignment(Pos.CENTER_LEFT);
         VBox agendaTitles = new VBox(4);
         agendaTitles.getChildren().addAll(
-                sectionTitle("Today's Session Schedule"),
-                sectionSubtitle("Click a pending row to confirm it; headers sort the agenda"));
+                sectionTitle(I18n.tr("dashboard.chart.agenda.title")),
+                sectionSubtitle(I18n.tr("dashboard.chart.agenda.subtitle")));
         Region agendaSpacer = new Region();
         HBox.setHgrow(agendaSpacer, Priority.ALWAYS);
         agendaHeader.getChildren().addAll(agendaTitles, agendaSpacer);
@@ -304,7 +338,7 @@ public class DashboardController implements ScreenController {
         VBox donutContent = new VBox(12);
         equipmentDonutChart = new M3DonutChart();
         equipmentDonutChart.setPrefHeight(140);
-        donutContent.getChildren().addAll(sectionTitle("Equipment Health Distribution"), equipmentDonutChart);
+        donutContent.getChildren().addAll(sectionTitle(I18n.tr("dashboard.chart.donut.title")), equipmentDonutChart);
         donutCard.setContent(donutContent);
 
         barCard = new M3Card(CardVariant.ELEVATED);
@@ -316,7 +350,7 @@ public class DashboardController implements ScreenController {
         VBox barContent = new VBox(12);
         planBarChart = new M3BarChart();
         planBarChart.setPrefHeight(140);
-        barContent.getChildren().addAll(sectionTitle("Active Membership Plans"), planBarChart);
+        barContent.getChildren().addAll(sectionTitle(I18n.tr("dashboard.chart.plans.title")), planBarChart);
         barCard.setContent(barContent);
 
         // 3D kinetic facility radar card.
@@ -328,15 +362,15 @@ public class DashboardController implements ScreenController {
         facilityRadarCard.setPadding(new Insets(16, 20, 16, 20));
         VBox radarContent = new VBox(8);
         radarContent.getChildren().addAll(
-                sectionTitle("Floor Density Radar"),
-                sectionSubtitle("Live zone utilisation right now"));
+                sectionTitle(I18n.tr("dashboard.chart.radar.title")),
+                sectionSubtitle(I18n.tr("dashboard.chart.radar.subtitle")));
         Region radarSpacer = new Region();
         VBox.setVgrow(radarSpacer, Priority.ALWAYS);
         radarContent.getChildren().add(radarSpacer);
         radarContent.getChildren().addAll(
-                densityBar("Cardio", "90%", 0.90),
-                densityBar("Free Weights", "75%", 0.75),
-                densityBar("Studio", "40%", 0.40));
+                densityBar(I18n.tr("dashboard.zone.cardio"), "90%", 0.90),
+                densityBar(I18n.tr("dashboard.zone.freeWeights"), "75%", 0.75),
+                densityBar(I18n.tr("dashboard.zone.studio"), "40%", 0.40));
         facilityRadarCard.setContent(radarContent);
 
         diagnosticsRow.getChildren().addAll(donutCard, barCard, facilityRadarCard);
@@ -387,11 +421,14 @@ public class DashboardController implements ScreenController {
             if (w <= 0) {
                 return;
             }
+            lastRootWidth = w;
             WindowSizeClass next = WindowSizeClass.forWidth(w);
-            if (next == dashboardWidthClass) {
+            boolean nextCompact = isCompactWidth();
+            if (next == dashboardWidthClass && nextCompact == layoutCompact) {
                 return;
             }
             dashboardWidthClass = next;
+            layoutCompact = nextCompact;
             javafx.application.Platform.runLater(this::applyDashboardLayout);
         });
 
@@ -452,6 +489,9 @@ public class DashboardController implements ScreenController {
     private static Label sectionSubtitle(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("card-section-subtitle");
+        // Card captions wrap to continuation lines next to header chips instead of
+        // slivering mid-sentence ("...plotted against 14-day r…").
+        label.setWrapText(true);
         return label;
     }
 
@@ -467,7 +507,7 @@ public class DashboardController implements ScreenController {
     public void refreshData() {
         refreshGreetingAndClock();
         loadDashboard();
-        overlay.showSnackbar("Telemetry refreshed at " + clockText());
+        overlay.showSnackbar(I18n.tr("dashboard.snackbar.refreshed", clockText()));
     }
 
     /**
@@ -477,11 +517,10 @@ public class DashboardController implements ScreenController {
      * without the shell keep the previous visible answer (button disables + snackbar).
      */
     public void onLogout() {
-        M3Button cancel = M3Button.text("Stay on Shift");
-        M3Button confirm = M3Button.text("End Shift");
-        M3Dialog dialog = M3Dialog.basic("End the current shift?",
-                new Label("Live telemetry stays on the wall display, but your operator session "
-                        + "closes and check-ins hand over to the next administrator."),
+        M3Button cancel = M3Button.text(I18n.tr("dashboard.dialog.stay"));
+        M3Button confirm = M3Button.text(I18n.tr("dashboard.dialog.confirm"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("dashboard.dialog.title"),
+                new Label(I18n.tr("dashboard.dialog.body")),
                 cancel, confirm);
         dialog.setDefaultAction(confirm::activate);
         confirm.setOnAction(e -> {
@@ -490,8 +529,7 @@ public class DashboardController implements ScreenController {
                 return;
             }
             logoutButton.setDisable(true);
-            overlay.showSnackbar("Shift ended at " + clockText()
-                    + " — check-ins handed to the next administrator.");
+            overlay.showSnackbar(I18n.tr("dashboard.snackbar.shiftEnded", clockText()));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -671,9 +709,9 @@ public class DashboardController implements ScreenController {
             agendaRows.add(new Object[] {
                     session.getStartTime(),
                     customerNames.getOrDefault(session.getCustomerId(),
-                            "Member #" + session.getCustomerId()),
+                            I18n.tr("dashboard.agenda.memberFallback", session.getCustomerId())),
                     trainerNames.getOrDefault(session.getTrainerId(),
-                            "Coach #" + session.getTrainerId()),
+                            I18n.tr("dashboard.agenda.coachFallback", session.getTrainerId())),
                     capacity,
                     status,
                     session.getId()});
@@ -738,11 +776,11 @@ public class DashboardController implements ScreenController {
     /** User-facing agenda copy for a session status (sentence case, no enum shout). */
     private static String sessionStatusLabel(SessionStatus status) {
         return switch (status) {
-            case REQUESTED -> "Pending";
-            case CONFIRMED -> "Confirmed";
-            case COMPLETED -> "Completed";
-            case NO_SHOW -> "No-show";
-            case CANCELLED -> "Cancelled";
+            case REQUESTED -> I18n.tr("dashboard.status.pending");
+            case CONFIRMED -> I18n.tr("dashboard.status.confirmed");
+            case COMPLETED -> I18n.tr("dashboard.status.completed");
+            case NO_SHOW -> I18n.tr("dashboard.status.noShow");
+            case CANCELLED -> I18n.tr("dashboard.status.cancelled");
         };
     }
 
@@ -751,28 +789,27 @@ public class DashboardController implements ScreenController {
         checkableCustomers = snapshot.checkableCustomers();
 
         statActiveMembers.setValue(String.valueOf(snapshot.activeMembers()));
-        statActiveMembers.setDeltaText("of " + snapshot.totalMembers() + " members on roster");
         statDailyRevenue.setValue(String.format("$%,.2f", snapshot.revenueToday()));
-        statDailyRevenue.setDeltaText("from " + snapshot.paymentsToday() + " payments today");
-        statTodaySessions.setValue(snapshot.agendaRows().size() + " today");
-        statTodaySessions.setDeltaText(snapshot.pendingSessions() + " Pending Confirmation");
+        statTodaySessions.setValue(I18n.tr("dashboard.kpi.sessions.value", snapshot.agendaRows().size()));
         double operational = snapshot.equipmentTotal() == 0 ? 0
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
         statEquipmentHealth.setValue(String.format("%.1f%%", operational));
         lastMaintenanceUnits = snapshot.equipmentInMaintenance();
-        applyEquipmentKpi(dashboardWidthClass == WindowSizeClass.COMPACT);
+        applyKpiCopy(isCompactWidth());
+        totalMembersForCopy = snapshot.totalMembers();
+        paymentsTodayForCopy = snapshot.paymentsToday();
+        pendingSessionsForCopy = snapshot.pendingSessions();
 
         refreshGreetingAndClock();
-        capacityStatusLabel.setText("Floor Occupancy: " + snapshot.insideNow() + " of "
-                + snapshot.activeMembers() + " members inside · " + snapshot.checkedInToday()
-                + " checked in today");
+        capacityStatusLabel.setText(I18n.tr("dashboard.hero.occupancy", snapshot.insideNow(),
+                snapshot.activeMembers(), snapshot.checkedInToday()));
 
         mountSparkline(statActiveMembers, memberSparkline, snapshot.attendanceTrend());
         mountSparkline(statDailyRevenue, revenueSparkline, snapshot.revenueTrend());
 
         trafficSplineChart.getSeriesList().setAll(
-                M3DataSeries.of("Today", snapshot.todayHourlyLoad()),
-                M3DataSeries.of("14-day average", snapshot.baselineHourlyLoad()));
+                M3DataSeries.of(I18n.tr("dashboard.series.today"), snapshot.todayHourlyLoad()),
+                M3DataSeries.of(I18n.tr("dashboard.series.average"), snapshot.baselineHourlyLoad()));
 
         agendaTable.getItems().setAll(snapshot.agendaRows());
 
@@ -782,8 +819,10 @@ public class DashboardController implements ScreenController {
 
     private void refreshGreetingAndClock() {
         int hour = LocalTime.now().getHour();
-        String dayPart = hour < 12 ? "Morning" : hour < 18 ? "Afternoon" : "Evening";
-        welcomeGreetingLabel.setText("Good " + dayPart + ", Administrator");
+        String dayPart = hour < 12 ? I18n.tr("dashboard.hero.daypart.morning")
+                : hour < 18 ? I18n.tr("dashboard.hero.daypart.afternoon")
+                : I18n.tr("dashboard.hero.daypart.evening");
+        welcomeGreetingLabel.setText(I18n.tr("dashboard.hero.greeting", dayPart));
         liveTimeLabel.setText(clockText());
     }
 
@@ -807,11 +846,15 @@ public class DashboardController implements ScreenController {
 
     /** Wires the agenda columns and the confirm row action; rows come from the snapshot. */
     private void wireAgendaColumns() {
-        agendaTable.getColumns().add(new M3DataTable.Column<>("Time", row -> (String) row[0], 76.0));
-        agendaTable.getColumns().add(new M3DataTable.Column<>("Session", row -> (String) row[1], 190.0));
-        agendaTable.getColumns().add(new M3DataTable.Column<>("Coach", row -> (String) row[2], 150.0));
-        agendaTable.getColumns().add(new M3DataTable.Column<>("Capacity", row -> (String) row[3], 92.0));
-        agendaTable.getColumns().add(new M3DataTable.Column<>("Status", row -> (String) row[4], 104.0));
+        // Column widths sized to the agenda card at the bento split (~452-544px content):
+        // the old 612px sum pushed Coach cells to "Coach Sara Manso…" and Status past the
+        // pane edge. A sliver of h-scroll remains at the narrowest split; every visible
+        // column renders whole.
+        agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.time"), row -> (String) row[0], 56.0));
+        agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.session"), row -> (String) row[1], 124.0));
+        agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.coach"), row -> (String) row[2], 140.0));
+        agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.capacity"), row -> (String) row[3], 64.0));
+        agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.status"), row -> (String) row[4], 84.0));
         agendaTable.setOnRowAction(this::confirmPendingSession);
     }
 
@@ -821,47 +864,59 @@ public class DashboardController implements ScreenController {
      * capacity and the KPI delta all reflect the database.
      */
     private void confirmPendingSession(Object[] row) {
-        if (!"Pending".equals(row[4])) {
-            overlay.showSnackbar(row[1] + " at " + row[0] + " is already " + row[4] + ".");
+        if (!I18n.tr("dashboard.status.pending").equals(row[4])) {
+            overlay.showSnackbar(I18n.tr("dashboard.snackbar.already", row[1], row[0], row[4]));
             return;
         }
         int sessionId = (Integer) row[5];
-        String description = row[1] + " at " + row[0] + " with " + row[2];
+        String description = I18n.tr("dashboard.agenda.description", row[1], row[0], row[2]);
         Data.submit(
                 () -> {
                     Session session = new SessionDao().findById(sessionId);
                     if (session == null) {
                         throw new com.gym.exception.ValidationException(
-                                "Session no longer exists in the database");
+                                I18n.tr("dashboard.error.sessionGone"));
                     }
                     session.setStatus(SessionStatus.CONFIRMED);
                     new SessionDao().update(session);
                     return session;
                 },
                 confirmed -> {
-                    overlay.showSnackbar("Session confirmed: " + description + ".");
+                    overlay.showSnackbar(I18n.tr("dashboard.snackbar.confirmed", description));
                     loadDashboard();
                 },
-                error -> overlay.showSnackbar("Could not confirm session: " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("dashboard.snackbar.confirmFailed", error.getMessage())));
     }
 
     /** Singular/plural maintenance delta copy ("1 Unit in Maintenance"). */
     private static String maintenanceUnitsLabel(int units) {
-        return units + (units == 1 ? " Unit in Maintenance" : " Units in Maintenance");
+        return units == 1 ? I18n.tr("dashboard.kpi.unitsMaintenance.one", units)
+                : I18n.tr("dashboard.kpi.unitsMaintenance.many", units);
     }
 
     /**
-     * Applies the equipment KPI's title and delta for the current width class: the compact
-     * cards carry the short pair ("EQUIPMENT HEALTH" / "1 Unit") because the full pair
-     * slivers the title mid-word on a narrow card — the full delta copy stays reachable
-     * through the stat card's own tooltips.
+     * Applies every KPI card's title and delta copy for the current width class: on the
+     * compact 2x2 grid the long deltas ("of 20 members on roster") squeezed the titles to
+     * "ACTIVE ME…" slivers, so compact cards carry short deltas — the full copy stays
+     * reachable through the stat card's own tooltips ("title — delta").
      */
-    private void applyEquipmentKpi(boolean compact) {
-        statEquipmentHealth.setTitle(compact ? "EQUIPMENT HEALTH" : "EQUIPMENT OPERATIONAL");
+    private void applyKpiCopy(boolean compact) {
+        statEquipmentHealth.setTitle(compact ? I18n.tr("dashboard.kpi.equipment.titleCompact")
+                : I18n.tr("dashboard.kpi.equipment.title"));
         int units = lastMaintenanceUnits;
         statEquipmentHealth.setDeltaText(compact
-                ? units + (units == 1 ? " Unit" : " Units")
+                ? (units == 1 ? I18n.tr("dashboard.kpi.units.one", units)
+                        : I18n.tr("dashboard.kpi.units.many", units))
                 : maintenanceUnitsLabel(units));
+        statActiveMembers.setDeltaText(compact
+                ? I18n.tr("dashboard.kpi.activeMembers.deltaCompact", totalMembersForCopy)
+                : I18n.tr("dashboard.kpi.activeMembers.deltaFull", totalMembersForCopy));
+        statDailyRevenue.setDeltaText(compact
+                ? I18n.tr("dashboard.kpi.revenue.deltaCompact", paymentsTodayForCopy)
+                : I18n.tr("dashboard.kpi.revenue.deltaFull", paymentsTodayForCopy));
+        statTodaySessions.setDeltaText(compact
+                ? I18n.tr("dashboard.kpi.sessions.deltaCompact", pendingSessionsForCopy)
+                : I18n.tr("dashboard.kpi.sessions.deltaFull", pendingSessionsForCopy));
     }
 
     /**
@@ -872,16 +927,21 @@ public class DashboardController implements ScreenController {
      * reads as broken. Idempotent fills, so repeated swaps are safe.
      */
     private void applyDashboardLayout() {
-        boolean compact = dashboardWidthClass == WindowSizeClass.COMPACT;
-        applyEquipmentKpi(compact);
+        // Compact treatment covers COMPACT, MEDIUM and the low end of EXPANDED: the
+        // side-by-side hero needs ~950px (full occupancy line + three action buttons), so
+        // everything below HERO_MIN_WIDTH stacks — see isCompactWidth().
+        boolean compact = isCompactWidth();
+        applyKpiCopy(compact);
         if (compact) {
+            statusRow.setPrefHeight(20); // full-width hero: the occupancy line never wraps
             heroColumn.getChildren().setAll(greetingBlock, actionsBar);
             heroBannerCard.setContent(heroColumn);
             heroBannerCard.setPrefHeight(124);
         } else {
+            statusRow.setPrefHeight(40); // side-by-side hero: reserve the wrapped line
             heroRow.getChildren().setAll(greetingBlock, heroSpacer, actionsBar);
             heroBannerCard.setContent(heroRow);
-            heroBannerCard.setPrefHeight(84);
+            heroBannerCard.setPrefHeight(96);
         }
         if (compact) {
             kpiGrid.getChildren().setAll(statActiveMembers, statDailyRevenue,
@@ -905,35 +965,35 @@ public class DashboardController implements ScreenController {
     private void populateEquipmentDonut(DashboardSnapshot snapshot) {
         if (snapshot.equipmentTotal() == 0) {
             equipmentDonutChart.setCenterHeadline("—");
-            equipmentDonutChart.setCenterSubtitle("No equipment recorded");
+            equipmentDonutChart.setCenterSubtitle(I18n.tr("dashboard.donut.empty"));
             equipmentDonutChart.getRings().clear();
             return;
         }
         equipmentDonutChart.setCenterHeadline(String.format("%.1f%%",
                 snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal()));
-        equipmentDonutChart.setCenterSubtitle("Operational");
+        equipmentDonutChart.setCenterSubtitle(I18n.tr("dashboard.donut.operational"));
         equipmentDonutChart.getRings().clear();
         // Semantic role mapping, no hardcoded hex: available = the success state → the tertiary
         // accent (green family under this seed), in-maintenance = the problem state → the error
         // role. Retired units close the ring in the neutral secondary accent.
-        equipmentDonutChart.addRing("Operational", snapshot.equipmentAvailable(),
+        equipmentDonutChart.addRing(I18n.tr("dashboard.ring.operational"), snapshot.equipmentAvailable(),
                 snapshot.equipmentTotal(), UiKit.themeRole(ColorRole.TERTIARY));
-        equipmentDonutChart.addRing("In Maintenance", snapshot.equipmentInMaintenance(),
+        equipmentDonutChart.addRing(I18n.tr("dashboard.ring.inMaintenance"), snapshot.equipmentInMaintenance(),
                 snapshot.equipmentTotal(), UiKit.themeRole(ColorRole.ERROR));
         if (snapshot.equipmentRetired() > 0) {
-            equipmentDonutChart.addRing("Retired", snapshot.equipmentRetired(),
+            equipmentDonutChart.addRing(I18n.tr("dashboard.ring.retired"), snapshot.equipmentRetired(),
                     snapshot.equipmentTotal(), UiKit.themeRole(ColorRole.SECONDARY));
         }
     }
 
     private void populatePlanBarChart(DashboardSnapshot snapshot) {
-        M3DataSeries plans = new M3DataSeries("Active plans");
+        M3DataSeries plans = new M3DataSeries(I18n.tr("dashboard.series.plans"));
         plans.getData().addAll(List.of(
-                new M3DataPoint("Monthly",
+                new M3DataPoint(I18n.tr("dashboard.plan.monthly"),
                         snapshot.activePlans().getOrDefault(PlanType.MONTHLY, 0)),
-                new M3DataPoint("Quarterly",
+                new M3DataPoint(I18n.tr("dashboard.plan.quarterly"),
                         snapshot.activePlans().getOrDefault(PlanType.QUARTERLY, 0)),
-                new M3DataPoint("Annual",
+                new M3DataPoint(I18n.tr("dashboard.plan.annual"),
                         snapshot.activePlans().getOrDefault(PlanType.YEARLY, 0))));
         planBarChart.getSeriesList().setAll(plans);
     }
@@ -952,7 +1012,7 @@ public class DashboardController implements ScreenController {
     private void openCheckInMenu(Node anchor) {
         M3Menu menu = new M3Menu();
         if (checkableCustomers.isEmpty()) {
-            menu.item("No members are eligible to check in right now", () -> { });
+            menu.item(I18n.tr("dashboard.menu.noEligible"), () -> { });
         } else {
             for (Customer customer : checkableCustomers) {
                 menu.item(customer.getFullName() + " · " + customer.getPhone(),
@@ -962,7 +1022,7 @@ public class DashboardController implements ScreenController {
         if (anchor.getScene() != null && anchor.getScene().getWindow() != null) {
             menu.showBelow(anchor);
         } else {
-            overlay.showSnackbar("Check-in opens inside the app window.");
+            overlay.showSnackbar(I18n.tr("dashboard.snackbar.checkinWindow"));
         }
     }
 
@@ -988,19 +1048,19 @@ public class DashboardController implements ScreenController {
                     return "checked in";
                 },
                 outcome -> {
-                    overlay.showSnackbar(customer.getFullName() + (outcome.equals("updated")
-                            ? " re-checked in — the same-day row was updated (rule 5)."
-                            : " checked in at " + clockText() + "."));
+                    overlay.showSnackbar(outcome.equals("updated")
+                            ? I18n.tr("dashboard.snackbar.rechecked", customer.getFullName())
+                            : I18n.tr("dashboard.snackbar.checkedIn", customer.getFullName(), clockText()));
                     loadDashboard();
                 },
-                error -> overlay.showSnackbar("Could not check in "
-                        + customer.getFullName() + ": " + error.getMessage()));
+                error -> overlay.showSnackbar(I18n.tr("dashboard.snackbar.checkinFailed",
+                        customer.getFullName(), error.getMessage())));
     }
 
     /** The floating speed dial mirrors the two real dashboard answers. */
     private void wireSpeedDial() {
-        quickActionSpeedDial.addAction("Quick Check-In", M3Icon.symbol("person"),
+        quickActionSpeedDial.addAction(I18n.tr("dashboard.dial.checkIn"), M3Icon.symbol("person"),
                 () -> openCheckInMenu(quickActionSpeedDial));
-        quickActionSpeedDial.addAction("Refresh Telemetry", M3Icon.symbol("refresh"), this::refreshData);
+        quickActionSpeedDial.addAction(I18n.tr("dashboard.dial.refresh"), M3Icon.symbol("refresh"), this::refreshData);
     }
 }

@@ -10,6 +10,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.ButtonVariant;
@@ -145,14 +146,14 @@ public class TrainerListController implements ScreenController {
     public TrainerListController() {
         // Column declarations wired onto tableTrainers in wireRosterColumns()
         // (M3DataTable.Column is not declarable in markup).
-        colId = column("ID", 70, true);
-        colName = column("Coach Full Name", 180, true);
-        colSpecialization = column("Primary Specialization", 160, true);
-        colExperience = column("Exp (Yrs)", 90, true);
-        colRate = column("Hourly Rate", 110, true);
-        colAssignedAthletes = column("Active Athletes", 120, true);
-        colCapacityGauge = column("Capacity Saturation", 180, true);
-        colActions = column("Actions", 160, false);
+        colId = column(I18n.tr("trainers.col.id"), 70, true);
+        colName = column(I18n.tr("trainers.col.name"), 180, true);
+        colSpecialization = column(I18n.tr("trainers.col.specialization"), 160, true);
+        colExperience = column(I18n.tr("trainers.col.experience"), 90, true);
+        colRate = column(I18n.tr("trainers.col.rate"), 110, true);
+        colAssignedAthletes = column(I18n.tr("trainers.col.athletes"), 120, true);
+        colCapacityGauge = column(I18n.tr("trainers.col.capacity"), 180, true);
+        colActions = column(I18n.tr("trainers.col.actions"), 160, false);
 
         viewRoot = buildView();
 
@@ -216,8 +217,16 @@ public class TrainerListController implements ScreenController {
         root.setSpacing(0);
         root.getStyleClass().add("trainer-list-root");
 
-        topAppBar = new M3TopAppBar("Coaching & Athletic Staff Management",
+        topAppBar = new M3TopAppBar(I18n.tr("trainers.title"),
                 io.m3fx.controls.appbar.TopAppBarVariant.LARGE);
+        // The LARGE bar renders the title twice (row title + large headline) from one property,
+        // which read as a duplicated H1 (trainer-list shots). The row title is retexted to a
+        // distinct eyebrow; the headline keeps the full screen title.
+        Label topBarEyebrow = (Label) topAppBar.lookup(".m3-top-app-bar-title");
+        if (topBarEyebrow != null) {
+            topBarEyebrow.textProperty().unbind();
+            topBarEyebrow.setText(I18n.tr("trainers.eyebrow"));
+        }
 
         ScrollPane workspaceScroll = new ScrollPane();
         workspaceScroll.setFitToWidth(true);
@@ -231,10 +240,14 @@ public class TrainerListController implements ScreenController {
         // Stat card bento grid (reflows to 2x2 at ~804px content width instead of clipping).
         FlowPane statGrid = new FlowPane(16, 16);
         statGrid.setAlignment(Pos.CENTER_LEFT);
-        statTotalCoaches = new M3StatCard("TOTAL ACTIVE COACHES", "-", "From the coach roster");
-        statCapacitySaturation = new M3StatCard("STAFF CAPACITY UTILIZATION", "-", "Rule-15 athletes vs rule-8 caps");
-        statTodaySlots = new M3StatCard("SLOTS BOOKED TODAY", "-", "Rule-17 CONFIRMED sessions");
-        statAverageRate = new M3StatCard("AVERAGE HOURLY RATE", "-", "Across the roster");
+        statTotalCoaches = new M3StatCard(I18n.tr("trainers.stat.coaches"), "-",
+                I18n.tr("trainers.stat.coachesHint"));
+        statCapacitySaturation = new M3StatCard(I18n.tr("trainers.stat.utilization"), "-",
+                I18n.tr("trainers.stat.utilizationHint"));
+        statTodaySlots = new M3StatCard(I18n.tr("trainers.stat.slots"), "-",
+                I18n.tr("trainers.stat.slotsHint"));
+        statAverageRate = new M3StatCard(I18n.tr("trainers.stat.rate"), "-",
+                I18n.tr("trainers.stat.rateHint"));
         statGrid.getChildren().addAll(statTotalCoaches, statCapacitySaturation, statTodaySlots, statAverageRate);
 
         // Featured on-duty carousel header.
@@ -242,15 +255,15 @@ public class TrainerListController implements ScreenController {
         HBox carouselHeader = new HBox();
         carouselHeader.setAlignment(Pos.CENTER_LEFT);
         btnCarouselPrev = new M3IconButton(M3Icon.symbol("chevron_left"), IconButtonVariant.STANDARD);
-        btnCarouselPrev.setAccessibleText("Previous Coach Cards");
+        btnCarouselPrev.setAccessibleText(I18n.tr("trainers.a11y.prev"));
         btnCarouselPrev.setOnAction(e -> onCarouselPrev());
         btnCarouselNext = new M3IconButton(M3Icon.symbol("chevron_right"), IconButtonVariant.STANDARD);
-        btnCarouselNext.setAccessibleText("Next Coach Cards");
+        btnCarouselNext.setAccessibleText(I18n.tr("trainers.a11y.next"));
         btnCarouselNext.setOnAction(e -> onCarouselNext());
         Region carouselSpacer = new Region();
         HBox.setHgrow(carouselSpacer, Priority.ALWAYS);
         carouselHeader.getChildren().addAll(
-                styledLabel("On-Duty Athletic Coaches Today", "title-medium"),
+                styledLabel(I18n.tr("trainers.carousel.title"), "title-medium"),
                 carouselSpacer,
                 btnCarouselPrev,
                 btnCarouselNext);
@@ -266,12 +279,13 @@ public class TrainerListController implements ScreenController {
         filterContent.setPadding(new Insets(16));
         HBox commandRow = new HBox(12);
         commandRow.setAlignment(Pos.CENTER_LEFT);
-        txtSearch = new M3TextField("Search coaches...", io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtSearch.setSupportingText("Filters the roster below by name, specialization, or email");
+        txtSearch = new M3TextField(I18n.tr("trainers.search.label"),
+                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
+        txtSearch.setSupportingText(I18n.tr("trainers.search.helper"));
         txtSearch.setPrefWidth(380);
         HBox.setHgrow(txtSearch, Priority.ALWAYS);
-        btnSortOptions = new M3SplitButton("Sort: Name", ButtonVariant.FILLED, null);
-        btnAddTrainer = new M3Button("Onboard Coach", ButtonVariant.FILLED);
+        btnSortOptions = new M3SplitButton(I18n.tr("trainers.sort.name"), ButtonVariant.FILLED, null);
+        btnAddTrainer = new M3Button(I18n.tr("trainers.action.onboard"), ButtonVariant.FILLED);
         btnAddTrainer.setOnAction(e -> onAdd());
         commandRow.getChildren().addAll(
                 txtSearch,
@@ -280,22 +294,23 @@ public class TrainerListController implements ScreenController {
                 btnAddTrainer);
         FlowPane domainChips = new FlowPane(8, 8);
         domainChips.setAlignment(Pos.CENTER_LEFT);
-        chipFilterAll = new M3Chip("All", ChipVariant.ASSIST);
+        chipFilterAll = new M3Chip(I18n.tr("trainers.chip.all"), ChipVariant.ASSIST);
         chipFilterAll.setSelected(true);
         // The four domain chips are relabeled from the real roster in applySnapshot.
-        chipFilterStrength = new M3Chip("Strength", ChipVariant.ASSIST);
-        chipFilterHypertrophy = new M3Chip("Hypertrophy", ChipVariant.ASSIST);
-        chipFilterRehab = new M3Chip("Post-Rehab", ChipVariant.ASSIST);
-        chipFilterCardio = new M3Chip("Cardio & VO2", ChipVariant.ASSIST);
+        chipFilterStrength = new M3Chip(I18n.tr("trainers.chip.strength"), ChipVariant.ASSIST);
+        chipFilterHypertrophy = new M3Chip(I18n.tr("trainers.chip.hypertrophy"), ChipVariant.ASSIST);
+        chipFilterRehab = new M3Chip(I18n.tr("trainers.chip.rehab"), ChipVariant.ASSIST);
+        chipFilterCardio = new M3Chip(I18n.tr("trainers.chip.cardio"), ChipVariant.ASSIST);
         domainChips.getChildren().addAll(
-                styledLabel("Domain:", "label-small"),
+                styledLabel(I18n.tr("trainers.chips.label"), "label-small"),
                 chipFilterAll, chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio);
         filterContent.getChildren().addAll(commandRow, domainChips);
         filterGlassPane.setContent(filterContent);
 
         // Master table roster.
         VBox rosterSection = new VBox(12);
-        rosterSection.getChildren().add(styledLabel("Master Coaching Roster", "title-medium"));
+        rosterSection.getChildren().add(
+                styledLabel(I18n.tr("trainers.roster.title"), "title-medium"));
         tableTrainers = new M3DataTable<>();
         tableTrainers.setMinHeight(360);
         VBox.setVgrow(tableTrainers, Priority.ALWAYS);
@@ -307,7 +322,7 @@ public class TrainerListController implements ScreenController {
         HBox.setHgrow(cardSpecializationRadar, Priority.ALWAYS);
         VBox radarContent = new VBox(8);
         radarContent.getChildren().addAll(
-                styledLabel("Coaching Domain Coverage", "title-medium"),
+                styledLabel(I18n.tr("trainers.radar.title"), "title-medium"),
                 radarChart());
         cardSpecializationRadar.setContent(radarContent);
         cardFacilityDensity = new M3Card();
@@ -316,7 +331,7 @@ public class TrainerListController implements ScreenController {
         heatmapBookingDensity = new M3Heatmap();
         heatmapBookingDensity.setPrefHeight(240);
         densityContent.getChildren().addAll(
-                styledLabel("Facility Weekly Booking Density", "title-medium"),
+                styledLabel(I18n.tr("trainers.heatmap.title"), "title-medium"),
                 heatmapBookingDensity);
         cardFacilityDensity.setContent(densityContent);
         chartFooter.getChildren().addAll(cardSpecializationRadar, cardFacilityDensity);
@@ -359,7 +374,7 @@ public class TrainerListController implements ScreenController {
      */
     private void wireRosterColumns() {
         javafx.collections.ObservableList<M3DataTable.Column<String>> columns = tableTrainers.getColumns();
-        columns.add(new M3DataTable.Column<>("ID", r -> field(r, 0), colId.getPrefWidth()));
+        columns.add(new M3DataTable.Column<>(I18n.tr("trainers.col.id"), r -> field(r, 0), colId.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colName.getText(), r -> field(r, 1), colName.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colSpecialization.getText(), r -> field(r, 2), colSpecialization.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colExperience.getText(), r -> field(r, 3), colExperience.getPrefWidth()));
@@ -368,7 +383,7 @@ public class TrainerListController implements ScreenController {
         columns.add(new M3DataTable.Column<>(colCapacityGauge.getText(), r -> field(r, 6), colCapacityGauge.getPrefWidth()));
         columns.add(new M3DataTable.Column<String>(colActions.getText(), r -> "", colActions.getPrefWidth())
                 .withCellFactory((row, s) -> {
-                    M3Button open = M3Button.text("Open");
+                    M3Button open = M3Button.text(I18n.tr("trainers.action.open"));
                     open.setOnAction(e -> onOpenProfile(rowTrainerIds.get(row) == null ? -1 : rowTrainerIds.get(row)));
                     return open;
                 }));
@@ -398,10 +413,10 @@ public class TrainerListController implements ScreenController {
     /** Attaches the sort menu to the split button: choosing an entry reorders the visible roster. */
     private void wireSortMenu() {
         M3Menu sortMenu = new M3Menu()
-                .item("Sort: Name", () -> sortByField(1, true))
-                .item("Sort: Experience", () -> sortByField(3, false))
-                .item("Sort: Hourly Rate", () -> sortByField(4, false))
-                .item("Sort: Active Athletes", () -> sortByField(5, false));
+                .item(I18n.tr("trainers.sort.name"), () -> sortByField(1, true))
+                .item(I18n.tr("trainers.sort.experience"), () -> sortByField(3, false))
+                .item(I18n.tr("trainers.sort.rate"), () -> sortByField(4, false))
+                .item(I18n.tr("trainers.sort.athletes"), () -> sortByField(5, false));
         btnSortOptions.setMenu(sortMenu);
     }
 
@@ -451,7 +466,7 @@ public class TrainerListController implements ScreenController {
             }
         }
         tableTrainers.getItems().setAll(visible);
-        chipFilterAll.setText("All (" + sourceRows.size() + ")");
+        chipFilterAll.setText(I18n.tr("trainers.chip.allCount", sourceRows.size()));
     }
 
     /**
@@ -552,7 +567,7 @@ public class TrainerListController implements ScreenController {
     }
 
     private static String displayValue(String value) {
-        return value == null || value.isBlank() ? "General coaching" : value;
+        return value == null || value.isBlank() ? I18n.tr("trainers.spec.general") : value;
     }
 
     /** Applies a finished snapshot: stats, carousel, roster rows, chips, radar and heatmap. */
@@ -567,19 +582,20 @@ public class TrainerListController implements ScreenController {
         double utilization = totalWeeklyCap == 0 ? 0
                 : Math.min(100.0, totalAthletes * 100.0 / totalWeeklyCap);
         statTotalCoaches.setValue(String.valueOf(coaches.size()));
-        statTotalCoaches.setDeltaText("From the coach roster");
+        statTotalCoaches.setDeltaText(I18n.tr("trainers.stat.coachesHint"));
         statCapacitySaturation.setValue(String.format(Locale.ROOT, "%.1f%%", utilization));
-        statCapacitySaturation.setDeltaText(totalAthletes + " / " + totalWeeklyCap
-                + " Athletes (rule 15 vs rule 8)");
-        statTodaySlots.setValue(confirmedToday + " / " + todayCap);
-        statTodaySlots.setDeltaText(todayCap == 0 ? "No slots published for today"
-                : String.format(Locale.ROOT, "%.1f%% Fill Rate",
-                        confirmedToday * 100.0 / todayCap));
+        statCapacitySaturation.setDeltaText(I18n.tr("trainers.stat.utilizationDetail",
+                totalAthletes, totalWeeklyCap));
+        statTodaySlots.setValue(I18n.tr("trainers.stat.slotsValue", confirmedToday, todayCap));
+        statTodaySlots.setDeltaText(todayCap == 0 ? I18n.tr("trainers.stat.noSlots")
+                : I18n.tr("trainers.stat.fillRate",
+                        String.format(Locale.ROOT, "%.1f", confirmedToday * 100.0 / todayCap)));
         statAverageRate.setValue(String.format(Locale.ROOT, "$%,.2f", avgRate));
         double minRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).min().orElse(0);
         double maxRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).max().orElse(0);
-        statAverageRate.setDeltaText(String.format(Locale.ROOT,
-                "Min $%,.2f / Max $%,.2f", minRate, maxRate));
+        statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateRange",
+                String.format(Locale.ROOT, "%,.2f", minRate),
+                String.format(Locale.ROOT, "%,.2f", maxRate)));
 
         // Carousel: one real card per coach with slots today (the on-duty coaches).
         carouselCoaches.getItems().clear();
@@ -589,9 +605,8 @@ public class TrainerListController implements ScreenController {
                 continue;
             }
             String initials = initials(coach.name());
-            String detail = displayValue(coach.specialization()) + " · "
-                    + coach.slotsTodayCap() + " slots today, "
-                    + coach.confirmedThisWeek() + " confirmed";
+            String detail = I18n.tr("trainers.carousel.detail", displayValue(coach.specialization()),
+                    coach.slotsTodayCap(), coach.confirmedThisWeek());
             VBox body = new VBox(6);
             body.setAlignment(Pos.CENTER_LEFT);
             body.setPadding(new Insets(16));
@@ -613,7 +628,7 @@ public class TrainerListController implements ScreenController {
             body.setAlignment(Pos.CENTER_LEFT);
             body.setPadding(new Insets(16));
             body.getChildren().add(styledLabel(
-                    "No coach has slots published for today.", "body-medium"));
+                    I18n.tr("trainers.carousel.empty"), "body-medium"));
             M3Card card = new M3Card();
             card.setContent(body);
             card.setPrefSize(260, 188);
@@ -655,7 +670,8 @@ public class TrainerListController implements ScreenController {
                 .forEach(e -> top.add(capitalize(e.getKey())));
         M3Chip[] chips = {chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio};
         for (int i = 0; i < chips.length; i++) {
-            chips[i].setText(i < top.size() ? top.get(i) : "Domain " + (i + 1));
+            chips[i].setText(i < top.size() ? top.get(i)
+                    : I18n.tr("trainers.chip.domainFallback", i + 1));
         }
     }
 
@@ -697,7 +713,7 @@ public class TrainerListController implements ScreenController {
         }
         chartSpecialization.getAxes().setAll(axes);
         chartSpecialization.getSeriesList().clear();
-        M3DataSeries coverage = new M3DataSeries("Coaches per domain");
+        M3DataSeries coverage = new M3DataSeries(I18n.tr("trainers.radar.series"));
         for (int i = 0; i < axes.size(); i++) {
             coverage.getData().add(new M3DataPoint(axes.get(i), normalized.get(i)));
         }
@@ -705,7 +721,10 @@ public class TrainerListController implements ScreenController {
 
         // Weekly booking density from real CONFIRMED sessions (rule 17), this week.
         heatmapBookingDensity.setDimensions(7, 16);
-        heatmapBookingDensity.setRowLabels(List.of("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"));
+        heatmapBookingDensity.setRowLabels(List.of(I18n.tr("trainers.day.mon"),
+                I18n.tr("trainers.day.tue"), I18n.tr("trainers.day.wed"),
+                I18n.tr("trainers.day.thu"), I18n.tr("trainers.day.fri"),
+                I18n.tr("trainers.day.sat"), I18n.tr("trainers.day.sun")));
         int[][] booked = new int[7][16];
         try {
             LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
@@ -775,7 +794,7 @@ public class TrainerListController implements ScreenController {
             }
         }
         if (coach == null) {
-            feedback.showSnackbar("Coach #" + trainerId + " is not on the roster.");
+            feedback.showSnackbar(I18n.tr("trainers.snackbar.notFound", trainerId));
             return;
         }
         TrainerProfileController.TrainerSnapshot payload =
@@ -794,7 +813,7 @@ public class TrainerListController implements ScreenController {
             });
             return;
         }
-        feedback.showSnackbar("Opening coach profile — " + coach.name() + " (standalone preview)");
+        feedback.showSnackbar(I18n.tr("trainers.snackbar.openStandalone", coach.name()));
     }
 
     /** The coach rows of the last successful snapshot (used by the profile handoff). */
@@ -849,17 +868,16 @@ public class TrainerListController implements ScreenController {
      */
     public void onAdd() {
         M3TextField nameField = new M3TextField();
-        nameField.setLabelText("Coach full name");
+        nameField.setLabelText(I18n.tr("trainers.dialog.nameLabel"));
         M3TextField phoneField = new M3TextField();
-        phoneField.setLabelText("Phone");
-        phoneField.setSupportingText("11 digits starting 010, 011, 012 or 015");
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button confirm = M3Button.filled("Onboard");
+        phoneField.setLabelText(I18n.tr("trainers.dialog.phoneLabel"));
+        phoneField.setSupportingText(I18n.tr("trainers.dialog.phoneHelper"));
+        M3Button cancel = M3Button.text(I18n.tr("trainers.action.cancel"));
+        M3Button confirm = M3Button.filled(I18n.tr("trainers.action.confirm"));
         M3Dialog dialog = M3Dialog.basic(
-                "Onboard a new coach",
+                I18n.tr("trainers.dialog.onboardTitle"),
                 new VBox(10, nameField, phoneField,
-                        new Label("The coach joins the roster with a Starter capacity profile"
-                                + " and can publish slots from the Availability screen.")),
+                        new Label(I18n.tr("trainers.dialog.onboardBody"))),
                 cancel, confirm);
         dialog.setDefaultAction(confirm::activate);
         cancel.setOnAction(e -> dialog.hide());
@@ -882,12 +900,12 @@ public class TrainerListController implements ScreenController {
             Data.submit(
                     () -> new TrainerDao().insert(trainer),
                     inserted -> {
-                        feedback.showSnackbar(inserted.getFullName()
-                                + " onboarded to the roster (id " + inserted.getId() + ").");
+                        feedback.showSnackbar(I18n.tr("trainers.snackbar.onboarded",
+                                inserted.getFullName(), inserted.getId()));
                         loadTrainers();
                     },
-                    error -> feedback.showSnackbar("Could not onboard coach: "
-                            + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("trainers.snackbar.onboardError",
+                            error.getMessage())));
         });
         feedback.showDialog(dialog);
         nameField.getInput().requestFocus();
@@ -910,11 +928,10 @@ public class TrainerListController implements ScreenController {
         if (row == null) {
             return;
         }
-        M3Button cancel = M3Button.text("Cancel");
-        M3Button confirm = M3Button.text("Delete");
-        M3Dialog dialog = M3Dialog.basic("Remove " + name + "?",
-                new Label("Rule 4: the hard delete is refused while the coach still has"
-                        + " assigned athletes, sessions or slots."),
+        M3Button cancel = M3Button.text(I18n.tr("trainers.action.cancel"));
+        M3Button confirm = M3Button.text(I18n.tr("trainers.action.delete"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("trainers.dialog.removeTitle", name),
+                new Label(I18n.tr("trainers.dialog.removeBody")),
                 cancel, confirm);
         dialog.setDefaultAction(confirm::activate);
         cancel.setOnAction(e -> dialog.hide());
@@ -926,11 +943,11 @@ public class TrainerListController implements ScreenController {
                         return trainerId;
                     },
                     removed -> {
-                        feedback.showSnackbar("Coach #" + removed + " removed from the roster.");
+                        feedback.showSnackbar(I18n.tr("trainers.snackbar.removed", removed));
                         loadTrainers();
                     },
-                    error -> feedback.showSnackbar("Could not remove coach: "
-                            + error.getMessage()));
+                    error -> feedback.showSnackbar(I18n.tr("trainers.snackbar.removeError",
+                            error.getMessage())));
         });
         feedback.showDialog(dialog);
     }

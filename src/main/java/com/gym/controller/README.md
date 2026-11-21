@@ -15,6 +15,12 @@
 >    honest placeholders -> `loadX()` wraps a content host in `UiKit.loadingState()` -> a
 >    `Data.loadAsync` snapshot computes immutable display values off the FX thread ->
 >    `applySnapshot` lands them on the FX thread -> actions run through `Data.submit` and re-query.
+> 2b. **i18n:** every user-visible string a screen renders goes through
+>    [`com.gym.ui.I18n.tr(key)`](../ui/I18n.java) (`I18n.tr(key, args)` for formatted text with
+>    `{0}`-style placeholders); the English values live in the bundle family
+>    `com/gym/i18n/messages[_ar].properties`, and each extraction lane records its keys in
+>    `src/main/resources/com/gym/i18n/fragments/`. The shell re-renders the current screen on a
+>    locale switch, so build-time `tr()` calls are enough — no per-node listeners.
 > 3. **Reading this file:** Sections §1–§8 below still preserve early FXML/`*Service` teaching sketches
 >    for reference; use [`Screen.java`](Screen.java), [`AppShellController.java`](AppShellController.java),
 >    and [`docs/UML.md`](../../../../docs/UML.md) §2 & §5 as the canonical view of shipped names.
