@@ -746,7 +746,15 @@ specularLight2.setVisible(false);
         WritableImage image = new WritableImage(iw, ih);
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
-        params.setViewport(new Rectangle2D(vx, vy, vw, vh));
+        // A snapshot renders the node in its own (unmirrored) local space, while an RTL node is
+        // painted mirrored inside that space: the viewport x has to be mirrored too, or the
+        // backdrop is captured from the wrong side and the pane paints a displaced copy of its
+        // own content (the ghost cards on the Arabic HUD).
+        double captureX = vx;
+        if (captureSource.getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT) {
+            captureX = captureSource.getLayoutBounds().getWidth() - (vx + vw);
+        }
+        params.setViewport(new Rectangle2D(captureX, vy, vw, vh));
 
         double previousSkinOpacity = root.getOpacity();
         root.setOpacity(0.0);
