@@ -251,17 +251,64 @@ public class M3RadarChart extends Region {
             gc.setStroke(Color.color(webColor.getRed(), webColor.getGreen(), webColor.getBlue(), 0.45));
             gc.strokeLine(cx, cy, endX, endY);
 
-            // Draw axis text label
-            if (isShowLabels() && i < axes.size()) {
-                double labelDist = radius + 18.0;
-                double lx = cx + labelDist * Math.cos(angle);
-                double ly = cy + labelDist * Math.sin(angle);
+        }
 
-                gc.setFill(onSurfaceVariant);
-                gc.setFont(Font.font("Roboto", FontWeight.BOLD, 11.5));
-                gc.setTextAlign(TextAlignment.CENTER);
-                gc.setTextBaseline(VPos.CENTER);
-                gc.fillText(axes.get(i), lx, ly);
+        // 2b. Axis labels: alternating rings, then pushed apart until no two labels overlap,
+        // so long axis names stay readable inside a small card.
+        if (isShowLabels() && !axes.isEmpty()) {
+            int count = Math.min(nAxes, axes.size());
+            Font labelFont = Font.font("Roboto", FontWeight.BOLD, 11.5);
+            double labelH = 11.5 * 1.4;
+            double[] lx = new double[count];
+            double[] ly = new double[count];
+            double[] lw = new double[count];
+            for (int i = 0; i < count; i++) {
+                double angle = angleStep * i - Math.PI / 2.0;
+                double cos = Math.cos(angle);
+                double sin = Math.sin(angle);
+                lw[i] = measureWidth(axes.get(i), labelFont);
+                // Clear the vertex dot: offset by half the label's own extent along the axis.
+                double extent = (Math.abs(cos) * lw[i] + Math.abs(sin) * labelH) / 2.0;
+                double stagger = (i % 2 == 1) ? labelH : 0.0;
+                double dist = radius + 8.0 + extent + stagger;
+                lx[i] = cx + dist * cos;
+                ly[i] = cy + dist * sin;
+            }
+            for (int pass = 0; pass < 6; pass++) {
+                boolean moved = false;
+                for (int i = 0; i < count; i++) {
+                    for (int j = i + 1; j < count; j++) {
+                        boolean overlapX = Math.abs(lx[i] - lx[j]) < (lw[i] + lw[j]) / 2.0 + 4.0;
+                        boolean overlapY = Math.abs(ly[i] - ly[j]) < labelH + 2.0;
+                        if (!overlapX || !overlapY) {
+                            continue;
+                        }
+                        for (int k : new int[] {i, j}) {
+                            double angle = angleStep * k - Math.PI / 2.0;
+                            double dx = Math.cos(angle);
+                            double dy = Math.sin(angle);
+                            if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+                                dy = -1.0;
+                            }
+                            lx[k] += dx * 6.0;
+                            ly[k] += dy * 6.0;
+                        }
+                        moved = true;
+                    }
+                }
+                if (!moved) {
+                    break;
+                }
+            }
+            gc.setFill(onSurfaceVariant);
+            gc.setFont(labelFont);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
+            for (int i = 0; i < count; i++) {
+                double halfW = lw[i] / 2.0;
+                double px = Math.max(halfW + 2, Math.min(w - halfW - 2, lx[i]));
+                double py = Math.max(labelH / 2.0 + 2, Math.min(h - labelH / 2.0 - 2, ly[i]));
+                gc.fillText(axes.get(i), px, py);
             }
         }
 
@@ -407,5 +454,11 @@ public class M3RadarChart extends Region {
     public void setShowLabels(boolean showLabels) {
         this.showLabels.set(showLabels);
     }
-}
 
+    /** Measures a label's width for canvas layout (canvas text has no layout bounds). */
+    private static double measureWidth(String text, Font font) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(font);
+        return probe.getLayoutBounds().getWidth();
+    }
+}
