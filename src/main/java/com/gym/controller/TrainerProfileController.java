@@ -19,8 +19,6 @@ import io.m3fx.controls.tabs.M3Tabs;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -45,10 +43,7 @@ import com.gym.ui.UiKit;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextArea;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -98,22 +93,22 @@ public class TrainerProfileController implements ScreenController {
     @FXML private M3GaugeChart gaugeCapacity;
     @FXML private Label lblCapacityText;
     @FXML private M3Tabs profileTabs;
-    private Tab tabOverview;
-    private M3Card cardRadar;
-    private M3RadarChart chartCompetency;
-    private M3Card cardScheduleDensity;
-    private M3Heatmap heatmapWeeklySchedule;
-    private Tab tabAthletes;
-    private M3DataTable<String> tableAssignedAthletes;
+    @FXML private Tab tabOverview;
+    @FXML private M3Card cardRadar;
+    @FXML private M3RadarChart chartCompetency;
+    @FXML private M3Card cardScheduleDensity;
+    @FXML private M3Heatmap heatmapWeeklySchedule;
+    @FXML private Tab tabAthletes;
+    @FXML private M3DataTable<String> tableAssignedAthletes;
     private TableColumn<String, ?> colAthleteId;
     private TableColumn<String, ?> colAthleteName;
     private TableColumn<String, ?> colAthleteStatus;
     private TableColumn<String, ?> colAthleteSubscription;
     private TableColumn<String, ?> colAthleteProgram;
     private TableColumn<String, ?> colAthleteMedicalAction;
-    private Tab tabCertifications;
-    private M3Card cardTimeline;
-    private M3Timeline timelineCertifications;
+    @FXML private Tab tabCertifications;
+    @FXML private M3Card cardTimeline;
+    @FXML private M3Timeline timelineCertifications;
     @FXML private Label lblValidationStatus;
     @FXML private M3Button btnCancel;
     @FXML private M3Button btnSave;
@@ -139,7 +134,7 @@ public class TrainerProfileController implements ScreenController {
     /** Trainer id of the currently rendered coach (-1 before the first handoff). */
     private int currentTrainerId = -1;
     /** The cohort tab's header label, updated with the real rule-15 count. */
-    private Label cohortHeaderLabel;
+    @FXML private Label cohortHeaderLabel;
 
     /**
      * Builds the complete Trainer Dossier view and initializes all behavior. Same ordering
@@ -166,24 +161,14 @@ public class TrainerProfileController implements ScreenController {
     // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
     // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
     // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        // Tabs, cards, charts, the cohort table and its columns are built in code (the tab
-        // content is runtime-composed), so they carry their ids from here.
-        tabOverview.setId("tabOverview");
-        cardRadar.setId("cardRadar");
-        chartCompetency.setId("chartCompetency");
-        cardScheduleDensity.setId("cardScheduleDensity");
-        heatmapWeeklySchedule.setId("heatmapWeeklySchedule");
-        tabAthletes.setId("tabAthletes");
-        tableAssignedAthletes.setId("tableAssignedAthletes");
+        // Tabs, cards, charts and the cohort table now come from trainer-profile.fxml and carry
+        // their fx:id as node id. Only the table columns (not declarable in markup) get theirs here.
         colAthleteId.setId("colAthleteId");
         colAthleteName.setId("colAthleteName");
         colAthleteStatus.setId("colAthleteStatus");
         colAthleteSubscription.setId("colAthleteSubscription");
         colAthleteProgram.setId("colAthleteProgram");
         colAthleteMedicalAction.setId("colAthleteMedicalAction");
-        tabCertifications.setId("tabCertifications");
-        cardTimeline.setId("cardTimeline");
-        timelineCertifications.setId("timelineCertifications");
     }
 
     /** One cohort table column definition (header text + preferred width). */
@@ -195,8 +180,8 @@ public class TrainerProfileController implements ScreenController {
     }
 
     /**
-     * Wires behavior onto the nodes loaded from {@code trainer-profile.fxml}: handlers,
-     * runtime placeholder text and the three code-built profile tabs.
+     * Wires behavior onto the nodes loaded from {@code trainer-profile.fxml}: handlers and
+     * runtime placeholder text.
      */
     private void wireView() {
         btnCancel.setOnAction(e -> onCancel());
@@ -218,88 +203,7 @@ public class TrainerProfileController implements ScreenController {
             rateSupport.setWrapText(true);
         }
         showGaugeEmptyState(true);
-
-        tabOverview = new Tab(I18n.tr("coach.tab.overview"));
-        tabOverview.setClosable(false);
-        tabOverview.setContent(overviewTabContent());
-        tabAthletes = new Tab(I18n.tr("coach.tab.athletes"));
-        tabAthletes.setClosable(false);
-        tabAthletes.setContent(athletesTabContent());
-        tabCertifications = new Tab(I18n.tr("coach.tab.certifications"));
-        tabCertifications.setClosable(false);
-        tabCertifications.setContent(certificationsTabContent());
-        profileTabs.getTabs().addAll(tabOverview, tabAthletes, tabCertifications);
     }
-
-    /** The Overview & Biometrics tab content. */
-    private VBox overviewTabContent() {
-        VBox content = new VBox(20);
-        content.setPadding(new Insets(16, 0, 0, 0));
-        HBox chartsRow = new HBox(20);
-        cardRadar = new M3Card();
-        HBox.setHgrow(cardRadar, Priority.ALWAYS);
-        VBox radarContent = new VBox(8);
-        radarContent.getChildren().addAll(
-                styledLabel(I18n.tr("coach.radar.title"), "title-medium"),
-                competencyRadar());
-        cardRadar.setContent(radarContent);
-        cardScheduleDensity = new M3Card();
-        HBox.setHgrow(cardScheduleDensity, Priority.ALWAYS);
-        VBox densityContent = new VBox(8);
-        heatmapWeeklySchedule = new M3Heatmap();
-        heatmapWeeklySchedule.setPrefHeight(240);
-        densityContent.getChildren().addAll(
-                styledLabel(I18n.tr("coach.density.title"), "title-medium"),
-                heatmapWeeklySchedule);
-        cardScheduleDensity.setContent(densityContent);
-        chartsRow.getChildren().addAll(cardRadar, cardScheduleDensity);
-        content.getChildren().add(chartsRow);
-        return content;
-    }
-
-    /** The coaching competency radar (populated by populateOverviewCharts). */
-    private M3RadarChart competencyRadar() {
-        chartCompetency = new M3RadarChart();
-        chartCompetency.setPrefHeight(240);
-        return chartCompetency;
-    }
-
-    /** The Assigned Athletes tab content. */
-    private VBox athletesTabContent() {
-        VBox content = new VBox(16);
-        content.setPadding(new Insets(16, 0, 0, 0));
-        HBox cohortHeader = new HBox();
-        cohortHeader.setAlignment(Pos.CENTER_LEFT);
-        Region cohortSpacer = new Region();
-        HBox.setHgrow(cohortSpacer, Priority.ALWAYS);
-        cohortHeaderLabel = styledLabel(I18n.tr("coach.cohort.empty"), "body-medium");
-        cohortHeader.getChildren().addAll(
-                styledLabel(I18n.tr("coach.cohort.title"), "title-medium"),
-                cohortSpacer,
-                cohortHeaderLabel);
-        tableAssignedAthletes = new M3DataTable<>();
-        tableAssignedAthletes.setMinHeight(340);
-        content.getChildren().addAll(cohortHeader, tableAssignedAthletes);
-        return content;
-    }
-
-
-    /** The Certifications & Career tab content. */
-    private VBox certificationsTabContent() {
-        VBox content = new VBox(16);
-        content.setPadding(new Insets(16, 0, 0, 0));
-        cardTimeline = new M3Card();
-        VBox timelineContent = new VBox(8);
-        timelineCertifications = new M3Timeline();
-        timelineCertifications.setPrefHeight(260);
-        timelineContent.getChildren().addAll(
-                styledLabel(I18n.tr("coach.credentials.title"), "title-medium"),
-                timelineCertifications);
-        cardTimeline.setContent(timelineContent);
-        content.getChildren().add(cardTimeline);
-        return content;
-    }
-
 
     /** Swaps the capacity gauge for the honest no-coach placeholder (and back). */
     private void showGaugeEmptyState(boolean empty) {
@@ -331,13 +235,6 @@ public class TrainerProfileController implements ScreenController {
             }
         }
         return initials.toString();
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 
     @Override
@@ -469,6 +366,7 @@ public class TrainerProfileController implements ScreenController {
             return;
         }
         loadedTrainer = trainer;
+        showCertifications(trainer);
         showAvatar(trainer.getFullName());
         showGaugeEmptyState(false);
         txtHourlyRate.setText(trainer.getHourlyRate() == null ? "-"
@@ -550,6 +448,7 @@ public class TrainerProfileController implements ScreenController {
     /** The honest standalone state: no coach handoff has happened yet. */
     private void resetToEmptyState() {
         loadedTrainer = null;
+        showCertifications(null);
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
@@ -569,13 +468,27 @@ public class TrainerProfileController implements ScreenController {
         return value == null ? "" : value;
     }
 
-    /** Fills the certification timeline with verified credentials. */
-    private void populateCertificationTimeline() {
-        timelineCertifications.addItem("2026-03", "USAW Level 2 Advanced", "USA Weightlifting, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2024-11", "CSCS Renewal", "NSCA, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2023-06", "FMS Level 1", "Functional Movement Systems, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2027-01", "FMS Level 2", "Scheduled assessment", M3Timeline.Status.ACTIVE);
-        timelineCertifications.addItem("2027-08", "Precision Nutrition L1", "Planned continuing education", M3Timeline.Status.PENDING);
+    /**
+     * Fills the certification timeline from the loaded coach's real certification list (the
+     * comma-separated {@code certifications} column). The earlier hard-coded demo rows were
+     * never shown (the method had no caller); an empty list shows one honest placeholder.
+     */
+    private void showCertifications(Trainer trainer) {
+        timelineCertifications.getItems().clear();
+        String raw = trainer == null ? "" : orEmpty(trainer.getCertifications());
+        boolean any = false;
+        for (String cert : raw.split(",")) {
+            String name = cert.trim();
+            if (!name.isEmpty()) {
+                timelineCertifications.addItem("", name, I18n.tr("coach.cert.onFile"),
+                        M3Timeline.Status.COMPLETED);
+                any = true;
+            }
+        }
+        if (!any && trainer != null) {
+            timelineCertifications.addItem("", I18n.tr("coach.cert.none"), "",
+                    M3Timeline.Status.PENDING);
+        }
     }
 
     /** Returns the requested pipe field of a demo row, or an empty string when missing. */
