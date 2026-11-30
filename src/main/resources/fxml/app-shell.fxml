@@ -41,9 +41,6 @@
             </center>
             <left>
                 <M3NavigationRail fx:id="navigationRail" prefWidth="220">
-                    <fx:define>
-                        <ToggleGroup fx:id="railNavGroup"/>
-                    </fx:define>
                     <styleClass>
                         <String fx:value="side-nav-rail"/>
                     </styleClass>
@@ -69,7 +66,10 @@
                                         <Insets top="0" right="4" bottom="64" left="4"/>
                                     </padding>
                                     <children>
-                                <ToggleButton fx:id="navDashboard" alignment="CENTER_LEFT" maxWidth="Infinity" selected="true" text="%shell.rail.dashboard" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navDashboard" alignment="CENTER_LEFT" maxWidth="Infinity" selected="true" text="%shell.rail.dashboard">
+                                    <toggleGroup>
+                                        <ToggleGroup fx:id="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="home" symbolName="home"/>
                                     </graphic>
@@ -77,7 +77,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navCustomers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.members" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navCustomers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.members">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="group" symbolName="group"/>
                                     </graphic>
@@ -85,7 +88,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navTrainers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.trainers" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navTrainers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.trainers">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="person" symbolName="person"/>
                                     </graphic>
@@ -93,7 +99,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navSchedule" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.schedule" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navSchedule" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.schedule">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="calendar" symbolName="calendar"/>
                                     </graphic>
@@ -101,7 +110,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navMemberships" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.plans" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navMemberships" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.plans">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="favorite" symbolName="favorite"/>
                                     </graphic>
@@ -109,7 +121,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navEquipment" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.equipment" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navEquipment" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.equipment">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="stats" symbolName="stats"/>
                                     </graphic>
@@ -117,7 +132,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navAttendance" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.attendance" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navAttendance" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.attendance">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="check" symbolName="check"/>
                                     </graphic>
@@ -125,7 +143,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navPayments" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.finance" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navPayments" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.finance">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="money" symbolName="money"/>
                                     </graphic>
@@ -134,7 +155,10 @@
                                     </styleClass>
                                 </ToggleButton>
                                         <Separator/>
-                                <ToggleButton fx:id="navStaff" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.staff" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navStaff" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.staff">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="settings" symbolName="settings"/>
                                     </graphic>
@@ -142,7 +166,10 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navHelp" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.help" toggleGroup="$railNavGroup">
+                                <ToggleButton fx:id="navHelp" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.help">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="info" symbolName="info"/>
                                     </graphic>

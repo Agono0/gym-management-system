@@ -85,18 +85,27 @@
                                             </styleClass>
                                         </M3Card>
                                         <VBox spacing="8">
-                                            <fx:define>
-                                                <ToggleGroup fx:id="itemGroup"/>
-                                            </fx:define>
                                             <children>
                                                 <Label text="%payment.item.header">
                                                     <styleClass>
                                                         <String fx:value="label-small"/>
                                                     </styleClass>
                                                 </Label>
-                                                <RadioButton fx:id="rbMembership" toggleGroup="$itemGroup" selected="true" text="%payment.item.membership"/>
-                                                <RadioButton fx:id="rbSubscription" toggleGroup="$itemGroup" text="%payment.item.subscription"/>
-                                                <RadioButton fx:id="rbSession" toggleGroup="$itemGroup" text="%payment.item.session"/>
+                                                <RadioButton fx:id="rbMembership" selected="true" text="%payment.item.membership">
+                                                    <toggleGroup>
+                                                        <ToggleGroup fx:id="itemGroup"/>
+                                                    </toggleGroup>
+                                                </RadioButton>
+                                                <RadioButton fx:id="rbSubscription" text="%payment.item.subscription">
+                                                    <toggleGroup>
+                                                        <fx:reference source="itemGroup"/>
+                                                    </toggleGroup>
+                                                </RadioButton>
+                                                <RadioButton fx:id="rbSession" text="%payment.item.session">
+                                                    <toggleGroup>
+                                                        <fx:reference source="itemGroup"/>
+                                                    </toggleGroup>
+                                                </RadioButton>
                                             </children>
                                         </VBox>
                                         <VBox spacing="8">

@@ -1,16 +1,19 @@
 # `fxml` — Legacy Declarative Screen Artifacts (Archived Reference)
 
-> **Status note (updated after pure-Java screen migration + Milestone 2).**
-> In commit `fb3486d`, all 19 UI screens and `AppShellController` were migrated from `FXMLLoader`
-> XML files to pure Java controllers implementing [`ScreenController`](../../java/com/gym/controller/ScreenController.java)
-> (`javafx.fxml` is no longer a Gradle module dependency, and the former `src/test/` harness was
-> removed per `docs/DECISIONS.md` 77).
-> **Runtime does not load any `.fxml` file in this folder today.** These 20 `.fxml` files stay on
-> disk as visual layout reference artifacts alongside the shipped Java controllers in `com.gym.controller`,
-> and the notes below document how the historical FXML layer was structured.
+> **Status note (updated after the FXML migration).**
+> All 19 screens and the app shell are loaded at runtime from the `.fxml` files in this folder through
+> `FxmlSupport.load(this, "<name>")`; each controller wires behavior in `wireView()`. A screen's `fx:id`
+> nodes are injected into `@FXML` fields, and `FxmlScreensTest` checks every `@FXML` field is set.
+> Verification so far: every file loads with `FXMLLoader`, and all 19 open in the official Gluon Scene
+> Builder 27.0.0 without errors when the m3fx jars are in its user library (no resource bundle,
+> stylesheet or controller classes were supplied, so `%keys` show literally and theme colors are absent).
+> Scene Builder rule found by that run: assign a `ToggleGroup` with the nested form
+> (`<toggleGroup><ToggleGroup fx:id="g"/></toggleGroup>`, then `<fx:reference source="g"/>`), never
+> `toggleGroup="$g"` with `<fx:define>`, which Scene Builder fails to refresh.
+> Still code-built: the trainer-profile tab contents.
 >
-> **Not documented here:** current controller behavior (`Screen`, `ScreenController`, demo data,
-> planned Milestone 3 DAO wiring) lives in `src/main/java/com/gym/controller/README.md`.
+> Current controller behavior lives in `src/main/java/com/gym/controller/README.md`. The sections below
+> describe the original FXML layer and are partly historical.
 
 ## 1. Purpose — the problem this folder solves
 
