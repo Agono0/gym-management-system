@@ -24,6 +24,7 @@ import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.geometry.HPos;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -79,26 +80,31 @@ public class LiveWorkoutController implements ScreenController {
     private static final int SIMULATED_BPM = 184;
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3HeartRateZones heartRateZonesBar;
-    private Label athleteNameLabel;
-    private Label exerciseTitleLabel;
-    private Label setTrackerLabel;
-    private Label targetLoadLabel;
-    private Label elapsedSessionTimerLabel;
-    private Label meanVelocityLabel;
-    private Label peakVelocityLabel;
-    private Label velocityLossLabel;
-    private Label currentBpmLabel;
-    private Label cardiacZoneLabel;
-    private M3RepCounter repCounterDisplay;
-    private Label cadenceDisplayLabel;
-    private M3SplineChart cadenceSplineChart;
-    private M3IntervalTimer intervalCountdownTimer;
-    private Label timerStateLabel;
-    private M3Button completeSetButton;
-    private M3Button abortButton;
-    private Label sessionStatusLabel;
+    @FXML private StackPane viewRoot;
+    @FXML private M3HeartRateZones heartRateZonesBar;
+    @FXML private Label athleteNameLabel;
+    @FXML private Label exerciseTitleLabel;
+    @FXML private Label setTrackerLabel;
+    @FXML private Label targetLoadLabel;
+    @FXML private Label elapsedSessionTimerLabel;
+    @FXML private Label meanVelocityLabel;
+    @FXML private Label peakVelocityLabel;
+    @FXML private Label velocityLossLabel;
+    @FXML private Label currentBpmLabel;
+    @FXML private Label cardiacZoneLabel;
+    @FXML private M3RepCounter repCounterDisplay;
+    @FXML private Label cadenceDisplayLabel;
+    @FXML private M3SplineChart cadenceSplineChart;
+    @FXML private M3IntervalTimer intervalCountdownTimer;
+    @FXML private Label timerStateLabel;
+    @FXML private M3Button completeSetButton;
+    @FXML private M3Button abortButton;
+    @FXML private M3Button pauseButton;
+    @FXML private M3Button recalibrateButton;
+    @FXML private M3Button skipRestButton;
+    @FXML private M3IconButton decrementButton;
+    @FXML private M3IconButton incrementButton;
+    @FXML private Label sessionStatusLabel;
 
     /** FX-thread ticker driving the elapsed session clock; never touches the scene graph off-thread. */
     private Timeline sessionClock;
@@ -113,27 +119,27 @@ public class LiveWorkoutController implements ScreenController {
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyHudLayout) ----
     /** Desktop telemetry grid: VBT / impulse / rest in 25/50/25 percent columns. */
-    private GridPane bentoGrid;
+    @FXML private GridPane bentoGrid;
     /** Compact counterpart of the grid: the SAME sections stacked full-width. Starts EMPTY. */
     private VBox compactColumns;
     /** The shared telemetry sections, moved between the grid and the compact stack. */
-    private VBox leftColumnBox;
-    private VBox centerColumnBox;
-    private VBox rightColumnBox;
+    @FXML private VBox leftColumnBox;
+    @FXML private VBox centerColumnBox;
+    @FXML private VBox rightColumnBox;
     /** Desktop meta header (one line) and its compact FlowPane counterpart. */
-    private HBox metaHeader;
+    @FXML private HBox metaHeader;
     private FlowPane metaHeaderFlow;
     /** Desktop action dock (one line) and its compact FlowPane counterpart. */
-    private HBox actionDock;
+    @FXML private HBox actionDock;
     private FlowPane actionDockFlow;
     /** Canonical content of the meta header — the swap source of truth (never drained). */
     private final java.util.List<Node> metaHeaderNodes = new java.util.ArrayList<>();
     /** Canonical content of the action dock — the swap source of truth (never drained). */
     private final java.util.List<Node> actionDockNodes = new java.util.ArrayList<>();
     /** The meta header's grow spacer (re-constrained on the expanded swap). */
-    private Region metaSpacer;
+    @FXML private Region metaSpacer;
     /** The action dock's grow spacer (re-constrained on the expanded swap). */
-    private Region dockSpacer;
+    @FXML private Region dockSpacer;
     /** Current window width class driving the HUD swaps. */
     private WindowSizeClass hudWidthClass = WindowSizeClass.EXPANDED;
 
@@ -143,7 +149,8 @@ public class LiveWorkoutController implements ScreenController {
      * assigned before the former {@code initialize()} work runs.
      */
     public LiveWorkoutController() {
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "live-workout-hud");
+        wireView();
 
         // Match the configured rest window announced in the HUD ("Target Rest: 180s")
         // and start the rest countdown; M3IntervalTimer animates via its own FX AnimationTimer.
@@ -201,268 +208,33 @@ public class LiveWorkoutController implements ScreenController {
      * Constructs the whole node tree (the programmatic replacement for live-workout-hud.fxml)
      * and wires every handler.
      */
-    private StackPane buildView() {
-        BorderPane layout = new BorderPane();
+    private void wireView() {
+        abortButton.setOnAction(e -> onAbortSession());
+        pauseButton.setOnAction(this::onTogglePause);
+        recalibrateButton.setOnAction(e -> onRecalibrateSensor());
+        completeSetButton.setOnAction(e -> onCompleteSession());
+        decrementButton.setOnAction(e -> onManualRepDecrement());
+        incrementButton.setOnAction(e -> onManualRepIncrement());
+        skipRestButton.setOnAction(e -> onSkipRest());
 
-        // Top: 5-zone cardiac intensity gauge.
-        VBox topContainer = new VBox();
-        topContainer.getStyleClass().add("hud-top-container");
-        heartRateZonesBar = new M3HeartRateZones();
-        heartRateZonesBar.setPrefHeight(28);
-        heartRateZonesBar.setMaxWidth(Double.MAX_VALUE);
-        // The zone bar's canvas freezes its minimum at the first drawn width (the desktop
-        // pulse), which pinned the whole HUD's minimum near 1600px and kept the compact
-        // layout from ever engaging — let the bar shrink with the window.
-        heartRateZonesBar.setMinWidth(0);
-        // One simulated BPM everywhere: the control defaults to 142 while the cardiac stream
-        // below shows its own value — both now read SIMULATED_BPM.
-        heartRateZonesBar.setCurrentBpm(SIMULATED_BPM);
-
-        metaHeader = new HBox(20);
-        metaHeader.setAlignment(Pos.CENTER_LEFT);
-        metaHeader.getStyleClass().add("hud-meta-header");
-        metaHeader.setPadding(new Insets(8, 20, 8, 20));
-        athleteNameLabel = new Label(I18n.tr("hud.meta.noSession"));
-        athleteNameLabel.getStyleClass().add("hud-meta-value");
-        exerciseTitleLabel = new Label("—");
-        exerciseTitleLabel.getStyleClass().add("hud-meta-value-accent");
-        setTrackerLabel = new Label("—");
-        setTrackerLabel.getStyleClass().add("hud-meta-value");
-        targetLoadLabel = new Label("—");
-        targetLoadLabel.getStyleClass().add("hud-meta-value-bold");
-        elapsedSessionTimerLabel = new Label("00:00:00");
-        elapsedSessionTimerLabel.getStyleClass().add("hud-clock-label");
-        metaSpacer = new Region();
-        HBox.setHgrow(metaSpacer, Priority.ALWAYS);
-        // Honest telemetry: the velocities/BPM/cadence below are simulated instruments — the
-        // badge says so, and everything that touches the session record is real.
-        Label simulatedBadge = new Label(I18n.tr("hud.badge.simulated"));
-        simulatedBadge.getStyleClass().add("hud-meta-label");
-        simulatedBadge.setStyle("-fx-text-fill: -md-sys-color-tertiary;"
-                + " -fx-border-color: -md-sys-color-tertiary; -fx-border-radius: 6;"
-                + " -fx-padding: 2 6 2 6;");
-        metaHeader.getChildren().addAll(
-                styledLabel(I18n.tr("hud.meta.athlete"), "hud-meta-label"),
-                athleteNameLabel,
-                new Separator(Orientation.VERTICAL),
-                styledLabel(I18n.tr("hud.meta.exercise"), "hud-meta-label"),
-                exerciseTitleLabel,
-                new Separator(Orientation.VERTICAL),
-                styledLabel(I18n.tr("hud.meta.set"), "hud-meta-label"),
-                setTrackerLabel,
-                new Separator(Orientation.VERTICAL),
-                styledLabel(I18n.tr("hud.meta.load"), "hud-meta-label"),
-                targetLoadLabel,
-                simulatedBadge,
-                metaSpacer,
-                elapsedSessionTimerLabel);
+        // Compact counterparts of the grid, header and dock: the SAME nodes are re-parented by
+        // applyHudLayout on the class swap, so these containers start empty (never in the FXML).
+        compactColumns = new VBox(16);
         metaHeaderFlow = new FlowPane(20, 8);
         metaHeaderFlow.getStyleClass().add("hud-meta-header");
         metaHeaderFlow.setPadding(new Insets(8, 20, 8, 20));
-        topContainer.getChildren().addAll(heartRateZonesBar, metaHeader);
-        layout.setTop(topContainer);
-
-        // Center: bento cockpit telemetry grid.
-        bentoGrid = new GridPane(16, 16);
-        bentoGrid.getStyleClass().add("hud-bento-grid");
-        bentoGrid.setPadding(new Insets(16));
-        // Grow-based columns (not percent widths): a percent column pins the grid's minimum
-        // to its content preference (the 25% rest column's 384px pref forced a ~1568px grid
-        // minimum), while grow columns shrink to content and share the extra space.
-        ColumnConstraints leftColumn = new ColumnConstraints();
-        leftColumn.setHgrow(Priority.ALWAYS);
-        ColumnConstraints centerColumn = new ColumnConstraints();
-        centerColumn.setHgrow(Priority.ALWAYS);
-        ColumnConstraints rightColumn = new ColumnConstraints();
-        rightColumn.setHgrow(Priority.ALWAYS);
-        RowConstraints fullRow = new RowConstraints();
-        fullRow.setPercentHeight(100);
-        bentoGrid.getColumnConstraints().addAll(leftColumn, centerColumn, rightColumn);
-        bentoGrid.getRowConstraints().add(fullRow);
-
-        // Column 0: VBT & muscular power telemetry.
-        leftColumnBox = new VBox(12);
-        leftColumnBox.getStyleClass().add("telemetry-column");
-
-        M3GlassPane vbtVisor = new M3GlassPane();
-        vbtVisor.getStyleClass().add("hud-glass-visor");
-        VBox.setVgrow(vbtVisor, Priority.ALWAYS);
-        VBox vbtContent = new VBox(10);
-        vbtContent.getStyleClass().add("hud-card-padded");
-        vbtContent.setPadding(new Insets(14));
-        vbtContent.getChildren().add(styledLabel(I18n.tr("hud.vbt.title"), "hud-card-header"));
-        meanVelocityLabel = metricRow(vbtContent, I18n.tr("hud.vbt.meanVelocity"), "0.68 m/s", "hud-metric-value-green");
-        peakVelocityLabel = metricRow(vbtContent, I18n.tr("hud.vbt.peakVelocity"), "0.92 m/s", "hud-metric-value");
-        velocityLossLabel = metricRow(vbtContent, I18n.tr("hud.vbt.velocityLoss"), "-14.2%", "hud-metric-value-warning");
-        vbtContent.getChildren().addAll(
-                new Separator(),
-                styledLabel(I18n.tr("hud.vbt.estimated1rm"), "hud-metric-subtext"),
-                styledLabel(I18n.tr("hud.vbt.tonnage"), "hud-metric-subtext"));
-        vbtVisor.getGlassChildren().add(vbtContent);
-
-        M3GlassPane cardiacVisor = new M3GlassPane();
-        cardiacVisor.getStyleClass().add("hud-glass-visor");
-        cardiacVisor.setPrefHeight(160);
-        VBox cardiacContent = new VBox(8);
-        cardiacContent.getStyleClass().add("hud-card-padded");
-        cardiacContent.setPadding(new Insets(12));
-        cardiacContent.getChildren().add(styledLabel(I18n.tr("hud.cardiac.title"), "hud-card-header"));
-        HBox bpmRow = new HBox();
-        bpmRow.setAlignment(Pos.CENTER);
-        currentBpmLabel = new Label(String.valueOf(SIMULATED_BPM));
-        currentBpmLabel.getStyleClass().add("hud-bpm-large");
-        bpmRow.getChildren().addAll(currentBpmLabel,
-                styledLabel(" " + I18n.tr("hud.cardiac.bpmUnit"), "hud-bpm-unit"));
-        cardiacZoneLabel = new Label(I18n.tr("hud.cardiac.zone"));
-        cardiacZoneLabel.setAlignment(Pos.CENTER);
-        cardiacZoneLabel.setMaxWidth(Double.MAX_VALUE);
-        cardiacZoneLabel.getStyleClass().add("hud-zone-pill-red");
-        cardiacContent.getChildren().addAll(bpmRow, cardiacZoneLabel);
-        cardiacVisor.getGlassChildren().add(cardiacContent);
-
-        leftColumnBox.getChildren().addAll(vbtVisor, cardiacVisor);
-
-        // Column 1: center kinetic rep counter & cadence visor.
-        centerColumnBox = new VBox(12);
-        centerColumnBox.setAlignment(Pos.CENTER);
-        centerColumnBox.getStyleClass().add("center-cockpit-column");
-        M3GlassPane cockpitVisor = new M3GlassPane();
-        cockpitVisor.getStyleClass().add("hud-glass-visor");
-        VBox.setVgrow(cockpitVisor, Priority.ALWAYS);
-        VBox cockpitContent = new VBox(16);
-        cockpitContent.setAlignment(Pos.CENTER);
-        cockpitContent.getStyleClass().add("hud-center-deck");
-        cockpitContent.setPadding(new Insets(16));
-        cockpitContent.getChildren().add(styledLabel(I18n.tr("hud.cockpit.title"), "hud-cockpit-subhead"));
-
-        // Core M3RepCounter component with manual controls.
-        HBox repControlsRow = new HBox(24);
-        repControlsRow.setAlignment(Pos.CENTER);
-        M3IconButton decrementBtn = new M3IconButton();
-        decrementBtn.getStyleClass().add("hud-rep-pill-btn");
-        Label minusPill = new Label("-");
-        minusPill.getStyleClass().add("hud-rep-pill-text");
-        decrementBtn.setGraphic(minusPill);
-        decrementBtn.setOnAction(e -> onManualRepDecrement());
-        repCounterDisplay = new M3RepCounter();
-        repCounterDisplay.setPrefSize(240, 180);
-        // Canvas-based instruments freeze their minimum at the drawn size; without a floor
-        // override the compact stack cannot shrink below the instrument's first width.
-        repCounterDisplay.setMinWidth(0);
-        M3IconButton incrementBtn = new M3IconButton();
-        incrementBtn.getStyleClass().add("hud-rep-pill-btn");
-        incrementBtn.setGraphic(M3Icon.symbol("add"));
-        incrementBtn.setOnAction(e -> onManualRepIncrement());
-        repControlsRow.getChildren().addAll(decrementBtn, repCounterDisplay, incrementBtn);
-
-        cadenceDisplayLabel = new Label(I18n.tr("hud.cadence.caption"));
-        cadenceDisplayLabel.getStyleClass().add("hud-cadence-caption");
-        cadenceSplineChart = new M3SplineChart();
-        cadenceSplineChart.setPrefHeight(100);
-        cadenceSplineChart.getStyleClass().add("hud-cadence-chart");
-        cadenceSplineChart.setMinWidth(0); // chart minimums must not pin the compact stack
-        cockpitContent.getChildren().addAll(repControlsRow, cadenceDisplayLabel, cadenceSplineChart);
-        cockpitVisor.getGlassChildren().add(cockpitContent);
-        centerColumnBox.getChildren().add(cockpitVisor);
-
-        // Column 2: concentric interval timer & quick RPE logging.
-        rightColumnBox = new VBox(12);
-        rightColumnBox.getStyleClass().add("telemetry-column");
-        M3GlassPane restVisor = new M3GlassPane();
-        restVisor.getStyleClass().add("hud-glass-visor");
-        VBox.setVgrow(restVisor, Priority.ALWAYS);
-        VBox restContent = new VBox(12);
-        restContent.setAlignment(Pos.CENTER);
-        restContent.getStyleClass().add("hud-card-padded");
-        restContent.setPadding(new Insets(14));
-        restContent.getChildren().add(styledLabel(I18n.tr("hud.rest.title"), "hud-card-header"));
-        intervalCountdownTimer = new M3IntervalTimer();
-        intervalCountdownTimer.setPrefSize(180, 180);
-        intervalCountdownTimer.setMinWidth(0); // same canvas minimum freeze as the rep counter
-        timerStateLabel = new Label(I18n.tr("hud.rest.target"));
-        timerStateLabel.getStyleClass().add("hud-metric-subtext");
-        M3Button skipRestBtn = new M3Button(I18n.tr("hud.rest.skip"), ButtonVariant.FILLED);
-        skipRestBtn.getStyleClass().add("hud-secondary-btn");
-        skipRestBtn.setOnAction(e -> onSkipRest());
-        restContent.getChildren().addAll(intervalCountdownTimer, timerStateLabel, skipRestBtn);
-        restVisor.getGlassChildren().add(restContent);
-
-        M3GlassPane rpeVisor = new M3GlassPane();
-        rpeVisor.getStyleClass().add("hud-glass-visor");
-        rpeVisor.setPrefHeight(160);
-        VBox rpeContent = new VBox(8);
-        rpeContent.getStyleClass().add("hud-card-padded");
-        rpeContent.setPadding(new Insets(12));
-        rpeContent.getChildren().add(styledLabel(I18n.tr("hud.rpe.title"), "hud-card-header"));
-        HBox rpeRow = new HBox(6);
-        rpeRow.setAlignment(Pos.CENTER);
-        rpeRow.getChildren().addAll(
-                rpeButton("7", "rpe-btn"),
-                rpeButton("8", "rpe-btn"),
-                rpeButton("8.5", "rpe-btn-active"),
-                rpeButton("9", "rpe-btn"),
-                rpeButton("10", "rpe-btn-red"));
-        rpeContent.getChildren().add(rpeRow);
-        rpeVisor.getGlassChildren().add(rpeContent);
-
-        rightColumnBox.getChildren().addAll(restVisor, rpeVisor);
-
-        bentoGrid.add(leftColumnBox, 0, 0);
-        bentoGrid.add(centerColumnBox, 1, 0);
-        bentoGrid.add(rightColumnBox, 2, 0);
-        // Compact counterpart of the grid: the SAME sections stacked full-width (the 25/50/25
-        // columns cannot fit a 600dp window, which pinned the HUD's minimum near 1600px).
-        // Starts EMPTY; applyHudLayout moves the sections on the class swap.
-        compactColumns = new VBox(16);
-        layout.setCenter(bentoGrid);
-
-        // Bottom: high-visibility contextual cockpit controls. The leading status label carries
-        // the real session state; the telemetry buttons stay simulated per the badge above.
-        actionDock = new HBox(20);
-        actionDock.setAlignment(Pos.CENTER_RIGHT);
-        actionDock.getStyleClass().add("hud-bottom-action-dock");
-        actionDock.setPadding(new Insets(14, 20, 14, 20));
-        sessionStatusLabel = new Label(I18n.tr("hud.status.idle"));
-        sessionStatusLabel.getStyleClass().add("hud-metric-subtext");
-        M3Button abortBtn = new M3Button(I18n.tr("hud.action.abort"), ButtonVariant.FILLED);
-        abortButton = abortBtn;
-        abortBtn.setGraphic(M3Icon.symbol("stop"));
-        abortBtn.getStyleClass().add("hud-danger-btn");
-        abortBtn.setOnAction(e -> onAbortSession());
-        M3Button pauseBtn = new M3Button(I18n.tr("hud.action.pause"), ButtonVariant.FILLED);
-        pauseBtn.setGraphic(M3Icon.symbol("pause"));
-        pauseBtn.getStyleClass().add("hud-neutral-btn");
-        pauseBtn.setOnAction(this::onTogglePause);
-        M3Button recalibrateBtn = new M3Button(I18n.tr("hud.action.recalibrate"), ButtonVariant.FILLED);
-        recalibrateBtn.setGraphic(M3Icon.symbol("refresh"));
-        recalibrateBtn.getStyleClass().add("hud-neutral-btn");
-        recalibrateBtn.setOnAction(e -> onRecalibrateSensor());
-        completeSetButton = new M3Button(I18n.tr("hud.action.complete"), ButtonVariant.FILLED);
-        completeSetButton.setGraphic(M3Icon.symbol("check"));
-        completeSetButton.getStyleClass().add("hud-complete-set-btn");
-        completeSetButton.setOnAction(e -> onCompleteSession());
-        dockSpacer = new Region();
-        HBox.setHgrow(dockSpacer, Priority.ALWAYS);
-        actionDock.getChildren().addAll(
-                sessionStatusLabel, dockSpacer, abortBtn, pauseBtn, recalibrateBtn, completeSetButton);
-        // Canonical lists: the desktop HBox and the compact FlowPane both fill from THESE, so
-        // a repeated class flip can never drain the source container and strand the header or
-        // the dock empty (a compact -> compact re-fill from the drained HBox did exactly that).
-        metaHeaderNodes.addAll(metaHeader.getChildren());
-        actionDockNodes.addAll(actionDock.getChildren());
         actionDockFlow = new FlowPane(20, 8);
         actionDockFlow.getStyleClass().add("hud-bottom-action-dock");
         actionDockFlow.setPadding(new Insets(14, 20, 14, 20));
-        layout.setBottom(actionDock);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("live-hud-root");
-        viewRoot.getChildren().add(layout);
+        // Canonical lists: the desktop HBox and the compact FlowPane both fill from THESE, so
+        // a repeated class flip can never drain the source container and strand the header or
+        // the dock empty.
+        metaHeaderNodes.addAll(metaHeader.getChildren());
+        actionDockNodes.addAll(actionDock.getChildren());
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
-        // applyDashboardLayout): swaps the meta header, the telemetry grid and the action
-        // dock between the desktop and compact layouts. Deferred with Platform.runLater so
-        // the children lists are never mutated re-entrantly mid-layout.
+        // applyDashboardLayout). Deferred with Platform.runLater so the children lists are
+        // never mutated re-entrantly mid-layout.
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -475,7 +247,6 @@ public class LiveWorkoutController implements ScreenController {
             hudWidthClass = next;
             Platform.runLater(this::applyHudLayout);
         });
-        return viewRoot;
     }
 
     /**
