@@ -165,7 +165,7 @@
                                 <M3Icon id="m3-appbar-nav" accessibleText="arrow_back" symbolName="arrow_back"/>
                             </navigationIcon>
                         </M3TopAppBar>
-                        <HBox alignment="CENTER_LEFT" spacing="16">
+                        <HBox fillHeight="false" alignment="CENTER_LEFT" spacing="16">
                             <padding>
                                 <Insets top="4" right="24" bottom="12" left="24"/>
                             </padding>

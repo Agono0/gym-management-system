@@ -263,16 +263,17 @@ public class GymFloorMapController implements ScreenController {
         VBox content = new VBox(8);
         content.getStyleClass().add("zone-stat-box");
         content.setPadding(new javafx.geometry.Insets(12, 14, 12, 14));
-        HBox row = new HBox();
-        row.setAlignment(Pos.CENTER_LEFT);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        row.getChildren().addAll(styledLabel(zoneName(zone), "zone-name"), spacer);
+        // Name stacked above the value: side by side, the name ellipsized in the 300px rail
+        // ("Functional ... 1 of 1 operati...") because both labels competed for one line.
+        Label nameLabel = styledLabel(zoneName(zone), "zone-name");
+        nameLabel.setWrapText(true);
 
         if (inZone.isEmpty()) {
-            row.getChildren().add(styledLabel(I18n.tr("floor.zone.noData"), "zone-val-low"));
-            content.getChildren().addAll(row,
-                    styledLabel(I18n.tr("floor.zone.noRows", category), "zone-name"));
+            Label noData = styledLabel(I18n.tr("floor.zone.noData"), "zone-val-low");
+            noData.setWrapText(true);
+            Label noRows = styledLabel(I18n.tr("floor.zone.noRows", category), "zone-name");
+            noRows.setWrapText(true);
+            content.getChildren().addAll(new VBox(2, nameLabel, noData), noRows);
             card.setContent(content);
             return card;
         }
@@ -286,7 +287,8 @@ public class GymFloorMapController implements ScreenController {
         if (ratio < 0.6) {
             valueLabel.getStyleClass().add("zone-val-warn");
         }
-        row.getChildren().add(valueLabel);
+        valueLabel.setWrapText(true);
+        VBox row = new VBox(2, nameLabel, valueLabel);
         M3LinearProgress bar = new M3LinearProgress(ratio);
         bar.getStyleClass().add(ratio < 0.6 ? "progress-warn" : "progress-normal");
         content.getChildren().addAll(row, bar);
@@ -302,16 +304,13 @@ public class GymFloorMapController implements ScreenController {
         VBox content = new VBox(8);
         content.getStyleClass().add("zone-stat-box");
         content.setPadding(new Insets(12, 14, 12, 14));
-        HBox row = new HBox();
-        row.setAlignment(Pos.CENTER_LEFT);
+        // Name above value: side by side they ellipsized in the 300px rail ("Free Weights ...").
         Label valueLabel = new Label(value);
         valueLabel.getStyleClass().add(valueStyle);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        row.getChildren().addAll(
-                styledLabel(zone, "zone-name"),
-                spacer,
-                valueLabel);
+        valueLabel.setWrapText(true);
+        Label nameLabel = styledLabel(zone, "zone-name");
+        nameLabel.setWrapText(true);
+        VBox row = new VBox(2, nameLabel, valueLabel);
         M3LinearProgress bar = new M3LinearProgress(progress);
         bar.getStyleClass().add(progressStyle);
         content.getChildren().addAll(row, bar);

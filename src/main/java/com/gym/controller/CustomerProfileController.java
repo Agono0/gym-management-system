@@ -209,6 +209,7 @@ public class CustomerProfileController implements ScreenController {
         // steal the zones out of the desktop grid; applyCockpitLayout moves the nodes on
         // the first class swap.
         cockpitStack = new VBox(16);
+        cockpitStack.setPadding(new javafx.geometry.Insets(20, 24, 64, 24));
 
         resetToEmptyState();
         populateCapacityRadar();
@@ -226,7 +227,9 @@ public class CustomerProfileController implements ScreenController {
             if (w <= 0) {
                 return;
             }
-            WindowSizeClass next = WindowSizeClass.forWidth(w);
+            // The 28/44/28 grid needs about 1380px of cards; below that it clipped the right
+            // column (and the shell rail takes 220px of a 1280 window), so stack instead.
+            WindowSizeClass next = w < 1400 ? WindowSizeClass.COMPACT : WindowSizeClass.forWidth(w);
             if (next == cockpitWidthClass) {
                 return;
             }
@@ -333,6 +336,11 @@ public class CustomerProfileController implements ScreenController {
                 return new ProfileSnapshot(customer, membership, progress, trainer, medical);
             },
             snapshot -> {
+                // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
+                // center slot: clear it and drop the stray child before re-seating the dossier
+                // (otherwise "duplicate children" aborts the load and the profile stays empty).
+                contentHost.setCenter(null);
+                contentHost.getChildren().remove(cockpitDossier);
                 contentHost.setCenter(cockpitDossier);
                 applyProfile(snapshot);
             },
@@ -906,14 +914,17 @@ public class CustomerProfileController implements ScreenController {
                     : loadedCustomer.getFullName())
                 : txtFullName.getText().trim();
         Label nameLabel = new Label(name);
-        nameLabel.getStyleClass().add("m3-list-headline");
+        nameLabel.getStyleClass().addAll("m3-list-headline", "title-large");
         String membershipCopy = loadedMembershipRef == null ? I18n.tr("profile.plan.none")
                 : I18n.tr("profile.pass.membership", badgeMembershipStatus.getText(),
                         planLabel(loadedMembershipRef.getPlan()));
         Label meta = new Label(I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
-        holographicPass.setContent(new VBox(6, nameLabel, meta));
+        VBox passBody = new VBox(6, nameLabel, meta);
+        passBody.setPadding(new javafx.geometry.Insets(20, 24, 20, 24));
+        passBody.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        holographicPass.setContent(passBody);
     }
 
     /** The program dialog content: the record's own description and metadata. */

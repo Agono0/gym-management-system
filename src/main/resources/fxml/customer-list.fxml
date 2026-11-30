@@ -162,19 +162,15 @@
                                         <String fx:value="m3-top-app-bar-center-aligned"/>
                                     </styleClass>
                                 </M3TopAppBar>
-                                <HBox alignment="CENTER_RIGHT" spacing="8">
+                                <HBox alignment="CENTER_RIGHT" fillHeight="false" spacing="8">
                                     <padding>
                                         <Insets top="0" right="16" bottom="0" left="0"/>
                                     </padding>
                                     <children>
-                                        <M3IconButton fx:id="btnExport" accessibleText="%roster.export.accessible">
-                                            <graphic>
-                                                <M3Icon accessibleText="arrow_drop_down" symbolName="arrow_drop_down"/>
-                                            </graphic>
-                                        </M3IconButton>
+                                        <M3Button fx:id="btnExport" text="%roster.export.label"/>
                                         <M3IconButton fx:id="btnHelp" accessibleText="%roster.help.accessible">
                                             <graphic>
-                                                <M3Icon accessibleText="info" symbolName="info"/>
+                                                <M3Icon accessibleText="help" symbolName="help"/>
                                             </graphic>
                                         </M3IconButton>
                                     </children>

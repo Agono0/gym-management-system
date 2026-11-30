@@ -39,7 +39,7 @@
                         <Insets top="20" right="24" bottom="112" left="24"/>
                     </padding>
                     <children>
-                        <M3Card fx:id="heroBannerCard" prefHeight="96">
+                        <M3Card fx:id="heroBannerCard" minHeight="96" prefHeight="-1">
                             <content>
                                 <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="16">
                                     <children>
@@ -53,11 +53,11 @@
                                                 <HBox
                                                     fx:id="statusRow"
                                                     alignment="CENTER_LEFT"
-                                                    prefHeight="40"
+                                                    minHeight="40"
                                                     spacing="12">
                                                     <children>
                                                         <M3PulseBeacon fx:id="occupancyBeacon" accessibleText="%dashboard.hero.beaconAccessible"/>
-                                                        <Label fx:id="capacityStatusLabel" text="%dashboard.hero.occupancy.placeholder" wrapText="true">
+                                                        <Label fx:id="capacityStatusLabel" minHeight="-Infinity" text="%dashboard.hero.occupancy.placeholder" wrapText="true">
                                                             <styleClass>
                                                                 <String fx:value="telemetry-subtitle"/>
                                                             </styleClass>
@@ -171,7 +171,7 @@
                                                                         <String fx:value="card-section-title"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Label text="%dashboard.chart.traffic.subtitle" wrapText="true">
+                                                                <Label minHeight="-Infinity" text="%dashboard.chart.traffic.subtitle" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="card-section-subtitle"/>
                                                                     </styleClass>
