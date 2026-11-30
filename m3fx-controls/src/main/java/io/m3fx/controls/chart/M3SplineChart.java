@@ -295,9 +295,16 @@ public class M3SplineChart extends Region {
             gc.setLineDashes(null);
         }
 
-        // Render each series
+        // Crosshair index: derive it from the FIRST series' geometry. The X scale is the shared
+        // point index; tracking the nearest point per series let whichever series was iterated
+        // last steal the index, so unequal-length series highlighted the wrong point.
         int nearestIdx = -1;
-        double nearestDist = Double.MAX_VALUE;
+        if (isHovering && !seriesList.isEmpty()) {
+            int firstCount = seriesList.get(0).getData().size();
+            if (firstCount >= 2) {
+                nearestIdx = nearestIndex(hoverMouseX, padLeft, plotW, firstCount);
+            }
+        }
 
         for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
             M3DataSeries series = seriesList.get(sIdx);
@@ -313,14 +320,6 @@ public class M3SplineChart extends Region {
                 double norm = (series.getData().get(i).getValue() - minVal) / (maxVal - minVal);
                 py[i] = padTop + (1.0 - norm) * plotH;
 
-                // Track nearest index to mouse X
-                if (isHovering) {
-                    double dist = Math.abs(hoverMouseX - px[i]);
-                    if (dist < nearestDist) {
-                        nearestDist = dist;
-                        nearestIdx = i;
-                    }
-                }
             }
 
             // Draw Area Fill
@@ -452,6 +451,21 @@ public class M3SplineChart extends Region {
         for (int i = 1; i < lines.size(); i++) {
             gc.fillText(lines.get(i), tipX + pad, tipY + pad + 11 + i * lineH);
         }
+    }
+
+    /** Index of the point whose X is closest to the cursor on the shared point-index scale. */
+    static int nearestIndex(double hoverX, double padLeft, double plotW, int pointCount) {
+        int best = -1;
+        double bestDist = Double.MAX_VALUE;
+        for (int i = 0; i < pointCount; i++) {
+            double x = padLeft + (i / (double) (pointCount - 1)) * plotW;
+            double dist = Math.abs(hoverX - x);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+        return best;
     }
 
     /**
