@@ -321,6 +321,10 @@ public class M3GlassEffectContainer extends Pane {
             clearPendingMorph();
             return;
         }
+        // Consume the request BEFORE morphing: the morph adds its ghost to a host that can be this
+        // container, which fires the children listener and re-enters tryFireMorph; with the
+        // request still pending that recursed until StackOverflowError.
+        clearPendingMorph();
         if (from instanceof M3GlassPane fromPane && to instanceof M3GlassPane toPane) {
             GlassMorph.morph(fromPane, toPane);
         } else {
@@ -328,7 +332,6 @@ public class M3GlassEffectContainer extends Pane {
             // target is laid out at its own place and appears to start where the from-pane was.
             MotionUtil.morphFromBounds(to, start, true, null);
         }
-        clearPendingMorph();
     }
 
     private Bounds usableStartBounds(Node from) {
@@ -373,6 +376,12 @@ public class M3GlassEffectContainer extends Pane {
                 Bounds inScene = child.localToScene(child.getBoundsInLocal());
                 if (usable(inScene)) {
                     lastSceneBounds.put(child, inScene);
+                    // GlassMorph.morph reads this key when the pane has just been removed;
+                    // layout bounds, because that is the pane's true rectangle.
+                    Bounds layoutInScene = child.localToScene(child.getLayoutBounds());
+                    if (usable(layoutInScene)) {
+                        child.getProperties().put(GlassMorph.LAST_SCENE_BOUNDS_KEY, layoutInScene);
+                    }
                 }
             }
         }

@@ -10,9 +10,7 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3ActivityCalendar;
 import io.m3fx.controls.chart.M3DataPoint;
@@ -20,12 +18,9 @@ import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3DonutChart;
 import io.m3fx.controls.chart.M3ScatterPlot;
 import io.m3fx.controls.chart.M3SplineChart;
-import io.m3fx.controls.common.M3Badge;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.data.M3Timeline;
 import io.m3fx.controls.effect.M3ParticleCanvas;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
@@ -33,23 +28,21 @@ import io.m3fx.controls.segmented.M3SegmentedButton;
 import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.slider.M3Slider;
 import io.m3fx.controls.textfield.M3TextField;
-import io.m3fx.controls.textfield.TextFieldVariant;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.core.theme.ColorRole;
 import javafx.application.Platform;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -58,7 +51,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -76,8 +68,8 @@ import java.util.stream.Collectors;
  * record — triggers the celebration canvas; the VBT load-velocity scatter stays an honest
  * dash (no data source records velocity yet).
  *
- * <p>The node tree is built in the constructor — the programmatic replacement for the former
- * progress.fxml: telemetry ribbon, trajectory chart, density calendar, composition donut, VBT
+ * <p>The node tree is declared in {@code progress.fxml} and loaded by {@link FxmlSupport}:
+ * telemetry ribbon, trajectory chart, density calendar, composition donut, VBT
  * scatter, tape timeline, log-entry sheet.
  */
 public class ProgressController implements ScreenController {
@@ -85,58 +77,60 @@ public class ProgressController implements ScreenController {
     /** Horizon windows in days for 1M / 3M / 6M / 1Y / ALL. */
     private static final int[] HORIZON_DAYS = {31, 92, 183, 365, Integer.MAX_VALUE};
 
-    // ---- View fields (the former fx:id injections, now built by the constructor) ----
-    private StackPane rootPane;
-    private BorderPane mainLayout;
-    private M3TopAppBar topAppBar;
-    private VBox headerHost;
-    private HBox appBarRow;
-    private HBox appActions;
+    // ---- View fields (injected from progress.fxml) ----
+    @FXML private StackPane rootPane;
+    @FXML private BorderPane mainLayout;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private VBox headerHost;
+    @FXML private HBox appBarRow;
+    @FXML private HBox appActions;
     /** Current width class of this screen; drives the header and workspace reflow. */
     private WindowSizeClass headerWidthClass = WindowSizeClass.EXPANDED;
     // ---- workspace reflow nodes (same width-class drive as the header) ----
-    private VBox workspace;
-    private HBox telemetryRibbon;
+    @FXML private VBox workspace;
+    @FXML private HBox telemetryRibbon;
     private GridPane telemetryGrid;
-    private M3Card splineCard;
-    private VBox densityColumn;
-    private M3Card vbtCard;
-    private M3Card tapeCard;
-    private HBox midRow;
-    private HBox lowerRow;
-    private M3IconButton btnBack;
-    private M3SegmentedButton segTimeHorizon;
-    private M3Button btnLogEntry;
-    private M3Button btnCustomerPicker;
-    private VBox compositionLegend;
-    private M3StatCard statCurrentWeight;
-    private M3StatCard statBodyFat;
-    private M3StatCard statLeanMass;
-    private M3StatCard statVbtMax;
-    private M3SplineChart splineBiometrics;
-    private M3ActivityCalendar activityHeatmap;
-    private M3DonutChart donutComposition;
-    private Label lblRegressionStats;
-    private M3ScatterPlot scatterVbt;
-    private M3Timeline timelineAnthropometrics;
-    private M3ParticleCanvas celebrationCanvas;
-    private M3BottomSheet sheetLogEntry;
-    private M3TextField txtEntryDate;
-    private M3TextField txtWeight;
-    private M3Slider sliderWeight;
-    private M3TextField txtBodyFat;
-    private M3TextField txtTargetWeight;
-    private M3TextField txtMeasurements;
+    @FXML private M3Card splineCard;
+    @FXML private VBox densityColumn;
+    @FXML private M3Card vbtCard;
+    @FXML private M3Card tapeCard;
+    @FXML private HBox midRow;
+    @FXML private HBox lowerRow;
+    @FXML private M3IconButton btnBack;
+    @FXML private M3SegmentedButton segTimeHorizon;
+    @FXML private M3Button btnLogEntry;
+    @FXML private M3Button btnCustomerPicker;
+    @FXML private VBox compositionLegend;
+    @FXML private M3StatCard statCurrentWeight;
+    @FXML private M3StatCard statBodyFat;
+    @FXML private M3StatCard statLeanMass;
+    @FXML private M3StatCard statVbtMax;
+    @FXML private M3SplineChart splineBiometrics;
+    @FXML private M3ActivityCalendar activityHeatmap;
+    @FXML private M3DonutChart donutComposition;
+    @FXML private Label lblRegressionStats;
+    @FXML private M3ScatterPlot scatterVbt;
+    @FXML private M3Timeline timelineAnthropometrics;
+    @FXML private M3ParticleCanvas celebrationCanvas;
+    @FXML private M3BottomSheet sheetLogEntry;
+    @FXML private M3TextField txtEntryDate;
+    @FXML private M3TextField txtWeight;
+    @FXML private M3Slider sliderWeight;
+    @FXML private M3TextField txtBodyFat;
+    @FXML private M3TextField txtTargetWeight;
+    @FXML private M3TextField txtMeasurements;
 
-    /** Overlay host for snackbars and the modal bottom sheet (no fx:id, added in code). */
-    private final M3Overlay overlay = new M3Overlay();
+    /** Overlay host for snackbars and the modal bottom sheet. */
+    @FXML private M3Overlay overlay;
+    @FXML private M3IconButton closeLogBtn;
+    @FXML private M3Button saveEntryBtn;
     /** Trajectory series kept as fields so horizons and new log entries can reslice them. */
     private M3DataSeries weightSeries;
     private M3DataSeries bodyFatSeries;
     /** The analytics workspace host (loadAsync swaps inside it; charts stay mounted). */
-    private StackPane workspaceStateHost;
+    @FXML private StackPane workspaceStateHost;
     /** Empty/error state overlay shown instead of the workspace when a load fails. */
-    private StackPane workspaceStateOverlay;
+    @FXML private StackPane workspaceStateOverlay;
 
     // ---- Loaded state ----
     private List<Customer> customers = List.of();
@@ -145,58 +139,11 @@ public class ProgressController implements ScreenController {
     private Customer selectedCustomer;
     private List<ProgressRecord> selectedRecords = List.of();
 
-    /** Creates the screen, builds the tree and starts the first real data load. */
+    /** Creates the screen, loads its FXML and starts the first real data load. */
     public ProgressController() {
-        viewRootSetup();
+        rootPane = FxmlSupport.load(this, "progress");
+        wireView();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        rootPane.setId("rootPane");
-        mainLayout.setId("mainLayout");
-        topAppBar.setId("topAppBar");
-        btnBack.setId("btnBack");
-        segTimeHorizon.setId("segTimeHorizon");
-        btnLogEntry.setId("btnLogEntry");
-        statCurrentWeight.setId("statCurrentWeight");
-        statBodyFat.setId("statBodyFat");
-        statLeanMass.setId("statLeanMass");
-        statVbtMax.setId("statVbtMax");
-        splineBiometrics.setId("splineBiometrics");
-        activityHeatmap.setId("activityHeatmap");
-        donutComposition.setId("donutComposition");
-        lblRegressionStats.setId("lblRegressionStats");
-        scatterVbt.setId("scatterVbt");
-        timelineAnthropometrics.setId("timelineAnthropometrics");
-        celebrationCanvas.setId("celebrationCanvas");
-        sheetLogEntry.setId("sheetLogEntry");
-        txtEntryDate.setId("txtEntryDate");
-        txtWeight.setId("txtWeight");
-        sliderWeight.setId("sliderWeight");
-        txtBodyFat.setId("txtBodyFat");
-        txtTargetWeight.setId("txtTargetWeight");
-        txtMeasurements.setId("txtMeasurements");
-        // The segmented control is an HBox (no onAction property), so the horizon answer is
-        // wired through its selection model; the handler stays the single entry point.
-        segTimeHorizon.selectedIndexProperty().addListener((obs, oldV, newV) -> onHorizonChanged());
-        // Dragging the slider drafts the weight reading in the open sheet.
-        sliderWeight.valueProperty().addListener((obs, oldV, newV) ->
-                txtWeight.setText(String.format(Locale.ROOT, "%.1f", newV.doubleValue())));
-        // Width-class listener (library breakpoints, same pattern as the shell's
-        // applyResponsiveChrome and the dashboard hero reflow). Deferred with
-        // Platform.runLater so the children lists are never mutated mid-layout.
-        rootPane.widthProperty().addListener((obs, oldWidth, width) -> {
-            double w = width.doubleValue();
-            if (w <= 0) {
-                return;
-            }
-            WindowSizeClass next = WindowSizeClass.forWidth(w);
-            if (next == headerWidthClass) {
-                return;
-            }
-            headerWidthClass = next;
-            Platform.runLater(this::applyHeaderLayout);
-        });
         loadProgress();
     }
 
@@ -240,65 +187,25 @@ public class ProgressController implements ScreenController {
         }
     }
 
-    /** Builds the whole node tree and mounts the overlay (the constructor's first step). */
-    private void viewRootSetup() {
-        mainLayout = new BorderPane();
-
-        // Top app bar.
-        topAppBar = new M3TopAppBar(I18n.tr("progress.header.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
-        HBox.setHgrow(topAppBar, Priority.ALWAYS);
-        btnBack = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
+    /**
+     * Wires behavior onto the nodes loaded from {@code progress.fxml}: handlers, the horizon
+     * segments, the log sheet defaults, the customer picker and the width-class listener.
+     */
+    private void wireView() {
         btnBack.setOnAction(e -> onNavigateBack());
-        btnBack.setAccessibleText(I18n.tr("progress.a11y.back"));
-        topAppBar.setNavigationIcon(btnBack);
-
-        appActions = new HBox(12);
-        appActions.setAlignment(Pos.CENTER_RIGHT);
-        appActions.setPadding(new Insets(0, 16, 0, 0));
-        segTimeHorizon = new M3SegmentedButton(List.of(
+        btnLogEntry.setOnAction(e -> onOpenLogDialog());
+        btnCustomerPicker.setOnAction(e -> showCustomerMenu());
+        closeLogBtn.setOnAction(e -> onCloseLogSheet());
+        saveEntryBtn.setOnAction(e -> onSaveRecord());
+        segTimeHorizon.setSegments(List.of(
                 I18n.tr("progress.horizon.month1"), I18n.tr("progress.horizon.month3"),
                 I18n.tr("progress.horizon.month6"), I18n.tr("progress.horizon.year1"),
                 I18n.tr("progress.horizon.all")));
         segTimeHorizon.setSelectedIndex(4);
-        btnCustomerPicker = customerPickerButton();
-        btnLogEntry = new M3Button(I18n.tr("progress.action.logEntry"), ButtonVariant.FILLED);
-        btnLogEntry.setGraphic(M3Icon.symbol("stats"));
-        btnLogEntry.setOnAction(e -> onOpenLogDialog());
-        appActions.getChildren().addAll(btnCustomerPicker, segTimeHorizon, btnLogEntry);
+        txtEntryDate.setText(LocalDate.now().toString());
 
-        appBarRow = new HBox();
-        appBarRow.setAlignment(Pos.CENTER_LEFT);
-        appBarRow.getStyleClass().add("app-bar-container");
-        appBarRow.getChildren().addAll(topAppBar, appActions);
-        // The action cluster reflows below the bar at compact/medium widths so the centered
-        // title keeps its name instead of collapsing to a bare ellipsis (progress 600px shots).
-        headerHost = new VBox();
-        headerHost.getChildren().add(appBarRow);
-        mainLayout.setTop(headerHost);
-
-        // Center scrollable analytics workspace, wrapped in the load/empty/error state host.
-        workspace = new VBox(20);
-        workspace.setPadding(new Insets(20, 24, 64, 24));
-
-        // Telemetry ribbon cards. The delta badges ("No VBT data recorded yet") pin each card's
-        // min width near 200px, so the 4-across row ran past the 600px window and clipped the
-        // fourth card at the edge — applyHeaderLayout() reflows them into this 2x2 grid below
-        // expanded widths.
-        telemetryRibbon = new HBox(16);
-        telemetryRibbon.setFillHeight(true);
-        statCurrentWeight = new M3StatCard(I18n.tr("progress.stat.currentWeight"), "—",
-                I18n.tr("progress.stat.noReadings"));
-        statBodyFat = new M3StatCard(I18n.tr("progress.stat.bodyFat"), "—",
-                I18n.tr("progress.stat.noReadings"));
-        statLeanMass = new M3StatCard(I18n.tr("progress.stat.leanMass"), "—",
-                I18n.tr("progress.stat.derivedFromLatest"));
-        statVbtMax = new M3StatCard(I18n.tr("progress.stat.vbtMax"), "—",
-                I18n.tr("progress.stat.noVbt"));
-        for (M3StatCard card : List.of(statCurrentWeight, statBodyFat, statLeanMass, statVbtMax)) {
-            HBox.setHgrow(card, Priority.ALWAYS);
-        }
-        telemetryRibbon.getChildren().addAll(statCurrentWeight, statBodyFat, statLeanMass, statVbtMax);
+        // The stat cards move between the ribbon and this grid in applyHeaderLayout() - a
+        // node has exactly one parent, so the grid starts empty and is never in the markup.
         telemetryGrid = new GridPane();
         telemetryGrid.setHgap(16);
         telemetryGrid.setVgap(16);
@@ -309,219 +216,43 @@ public class ProgressController implements ScreenController {
         halfColumnMirror.setPercentWidth(50);
         halfColumnMirror.setHgrow(Priority.ALWAYS);
         telemetryGrid.getColumnConstraints().addAll(halfColumn, halfColumnMirror);
-        // The cards themselves move between ribbon and grid in applyHeaderLayout() — a node
-        // has exactly one parent, so populating the grid here would empty the ribbon.
 
-        // Mid row: spline chart & heatmap + donut.
-        midRow = new HBox(20);
-
-        // Dual spline biometrics card.
-        splineCard = new M3Card(CardVariant.ELEVATED);
-        HBox.setHgrow(splineCard, Priority.ALWAYS);
-        VBox splineContent = new VBox(12);
-        splineContent.setPadding(new Insets(16));
-        HBox splineHeader = new HBox();
-        splineHeader.setAlignment(Pos.CENTER_LEFT);
-        Region splineSpacer = new Region();
-        HBox.setHgrow(splineSpacer, Priority.ALWAYS);
-        M3Badge dualSplineBadge = new M3Badge();
-        dualSplineBadge.setText(I18n.tr("progress.badge.dualSpline"));
-        // The header title wraps: its unwrapped text pinned the card's min width past the
-        // spline chart's released min, re-wedging the midRow past the viewport and clipping
-        // the density card at the right window edge in the 600px shots (the chart's own
-        // setMinWidth(0) release below is not enough on its own).
-        Label splineTitle = styledLabel(I18n.tr("progress.chart.trajectory"), "title-small");
-        splineTitle.setWrapText(true);
-        splineHeader.getChildren().addAll(
-                splineTitle,
-                splineSpacer,
-                dualSplineBadge);
-        splineBiometrics = new M3SplineChart();
-        splineBiometrics.setPrefHeight(320);
-        // The canvas-backed chart pins its min width to its first laid-out size, which wedged
-        // the midRow wider than the viewport and clipped the density card (and its
-        // "Check-ins by date" caption) at the right window edge. Release the min so the
-        // HBox can shrink the chart and keep the row inside the viewport (same release as
-        // the shell's topAppBar.setMinWidth(0)).
-        splineBiometrics.setMinWidth(0);
-        splineContent.getChildren().addAll(splineHeader, splineBiometrics);
-        splineCard.setContent(splineContent);
-
-        // Training density and body composition column.
-        densityColumn = new VBox(16);
-        densityColumn.setPrefWidth(420);
-        densityColumn.setMinWidth(380);
-
-        // Training density card (the selected customer's real attendance).
-        M3Card densityCard = new M3Card(CardVariant.OUTLINED);
-        VBox densityContent = new VBox(10);
-        densityContent.setPadding(new Insets(14));
-        HBox densityHeader = new HBox();
-        densityHeader.setAlignment(Pos.CENTER_LEFT);
-        Region densitySpacer = new Region();
-        HBox.setHgrow(densitySpacer, Priority.ALWAYS);
-        Label densityHelper = styledLabel(I18n.tr("progress.chart.densityHelper"), "label-small");
-        densityHelper.setWrapText(true);
-        densityHeader.getChildren().addAll(
-                styledLabel(I18n.tr("progress.chart.density"), "title-small"),
-                densitySpacer,
-                densityHelper);
-        activityHeatmap = new M3ActivityCalendar();
-        activityHeatmap.setPrefHeight(130);
-        // The canvas-backed calendar pins its min width to its first laid-out size, which
-        // wedged the density card past its column and clipped the card (and its
-        // "Check-ins by date" caption) at the right window edge. Release the min so the card
-        // tracks its column (same release as the spline chart above).
-        activityHeatmap.setMinWidth(0);
-        densityContent.getChildren().addAll(densityHeader, activityHeatmap);
-        densityCard.setContent(densityContent);
-
-        // Body composition donut card (real latest-record math).
-        M3Card compositionCard = new M3Card(CardVariant.OUTLINED);
-        HBox compositionContent = new HBox(16);
-        compositionContent.setAlignment(Pos.CENTER);
-        compositionContent.setPadding(new Insets(12, 14, 12, 14));
-        donutComposition = new M3DonutChart();
-        donutComposition.setPrefSize(140, 140);
-        compositionLegend = new VBox(6);
-        compositionLegend.setAlignment(Pos.CENTER_LEFT);
-        compositionLegend.getChildren().add(
-                styledLabel(I18n.tr("progress.chart.composition"), "title-small"));
-        compositionContent.getChildren().addAll(donutComposition, compositionLegend);
-        compositionCard.setContent(compositionContent);
-
-        densityColumn.getChildren().addAll(densityCard, compositionCard);
-        midRow.getChildren().addAll(splineCard, densityColumn);
-
-        // Lower row: VBT scatter plot & timeline.
-        lowerRow = new HBox(20);
-
-        // VBT load-velocity scatter plot card (honest dash: nothing records velocity yet).
-        vbtCard = new M3Card(CardVariant.ELEVATED);
-        HBox.setHgrow(vbtCard, Priority.ALWAYS);
-        VBox vbtContent = new VBox(12);
-        vbtContent.setPadding(new Insets(16));
-        HBox vbtHeader = new HBox();
-        vbtHeader.setAlignment(Pos.CENTER_LEFT);
-        Region vbtSpacer = new Region();
-        HBox.setHgrow(vbtSpacer, Priority.ALWAYS);
-        lblRegressionStats = new Label(I18n.tr("progress.stat.noVbt"));
-        lblRegressionStats.getStyleClass().add("label-small");
-        // Same wrap as the spline header above: the long unwrapped title pinned the VBT card's
-        // min width and clipped the tape-timeline card at the right window edge at 600px.
-        Label vbtTitle = styledLabel(I18n.tr("progress.chart.vbt"), "title-small");
-        vbtTitle.setWrapText(true);
-        vbtHeader.getChildren().addAll(
-                vbtTitle,
-                vbtSpacer,
-                lblRegressionStats);
-        scatterVbt = new M3ScatterPlot();
-        scatterVbt.setPrefHeight(280);
-        vbtContent.getChildren().addAll(vbtHeader, scatterVbt);
-        vbtCard.setContent(vbtContent);
-
-        // Anthropometric tape timeline card (real records, latest first).
-        tapeCard = new M3Card(CardVariant.OUTLINED);
-        tapeCard.setPrefWidth(420);
-        tapeCard.setMinWidth(380);
-        VBox tapeContent = new VBox(12);
-        tapeContent.setPadding(new Insets(16));
-        tapeContent.getChildren().add(
-                styledLabel(I18n.tr("progress.chart.tape"), "title-small"));
-        timelineAnthropometrics = new M3Timeline();
-        timelineAnthropometrics.setPrefHeight(260);
-        tapeContent.getChildren().add(timelineAnthropometrics);
-        tapeCard.setContent(tapeContent);
-
-        lowerRow.getChildren().addAll(vbtCard, tapeCard);
-
-        workspace.getChildren().addAll(telemetryRibbon, midRow, lowerRow);
-        ScrollPane workspaceScroll = new ScrollPane(workspace);
-        workspaceScroll.setFitToWidth(true);
-        workspaceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        workspaceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        // The workspace stays mounted through every load (loadAsync swaps inside this host).
-        workspaceStateHost = new StackPane(workspaceScroll);
-        mainLayout.setCenter(workspaceStateHost);
-
-        // Celebration confetti particle canvas.
-        celebrationCanvas = new M3ParticleCanvas();
-        celebrationCanvas.setVisible(false);
-        celebrationCanvas.setMouseTransparent(true);
-
-        // Bottom sheet for logging biometric entries.
-        sheetLogEntry = new M3BottomSheet();
-        sheetLogEntry.setVisible(false);
-        StackPane.setAlignment(sheetLogEntry, Pos.BOTTOM_CENTER);
-        VBox logContent = new VBox(16);
-        logContent.setPrefWidth(480);
-        logContent.setPadding(new Insets(20, 24, 24, 24));
-        HBox logHeader = new HBox();
-        logHeader.setAlignment(Pos.CENTER_LEFT);
-        M3IconButton closeLogBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        closeLogBtn.setOnAction(e -> onCloseLogSheet());
-        closeLogBtn.setAccessibleText(I18n.tr("progress.a11y.closeSheet"));
-        Region logSpacer = new Region();
-        HBox.setHgrow(logSpacer, Priority.ALWAYS);
-        logHeader.getChildren().addAll(
-                styledLabel(I18n.tr("progress.sheet.title"), "title-medium"),
-                logSpacer,
-                closeLogBtn);
-        txtEntryDate = outlinedField(I18n.tr("progress.field.entryDate"),
-                I18n.tr("progress.field.entryDateHint"));
-        txtEntryDate.setText(LocalDate.now().toString());
-        txtWeight = outlinedField(I18n.tr("progress.field.weight"),
-                I18n.tr("progress.field.weightHint"));
-        sliderWeight = new M3Slider(40, 160, 84.2);
-        sliderWeight.setAccessibleLabel(I18n.tr("progress.a11y.weightSlider"));
-        txtBodyFat = outlinedField(I18n.tr("progress.field.bodyFat"),
-                I18n.tr("progress.field.bodyFatHint"));
-        txtTargetWeight = outlinedField(I18n.tr("progress.field.target"),
-                I18n.tr("progress.field.targetHint"));
-        txtMeasurements = outlinedField(I18n.tr("progress.field.measurements"),
-                I18n.tr("progress.field.measurementsHint"));
-        M3Button saveEntryBtn = new M3Button(I18n.tr("progress.action.save"), ButtonVariant.FILLED);
-        saveEntryBtn.setMaxWidth(Double.MAX_VALUE);
-        saveEntryBtn.setOnAction(e -> onSaveRecord());
-        logContent.getChildren().addAll(logHeader, txtEntryDate, txtWeight, sliderWeight,
-                txtBodyFat, txtTargetWeight, txtMeasurements, saveEntryBtn);
-        sheetLogEntry.setContent(logContent);
-
-        // Empty/error state overlay (shown instead of the workspace on a failed or empty load).
-        workspaceStateOverlay = new StackPane();
-        workspaceStateOverlay.setVisible(false);
-        workspaceStateOverlay.getStyleClass().add("progress-state-overlay");
-
-        rootPane = new StackPane();
-        rootPane.getStyleClass().add("member-progress-root");
-        rootPane.getChildren().addAll(mainLayout, celebrationCanvas, sheetLogEntry,
-                workspaceStateOverlay, overlay);
-    }
-
-    /** The customer selector: a button opening an M3Menu over the loaded members. */
-    private M3Button customerPickerButton() {
-        M3Button picker = new M3Button(I18n.tr("progress.picker.select"), ButtonVariant.OUTLINED);
-        picker.getStyleClass().add("customer-picker-btn");
-        picker.setOnAction(e -> {
-            M3Menu menu = new M3Menu();
-            for (Customer customer : customers) {
-                String name = customer.getFullName();
-                menu.item(name, () -> selectCustomer(customer));
+        // The segmented control is an HBox (no onAction property), so the horizon answer is
+        // wired through its selection model; the handler stays the single entry point.
+        segTimeHorizon.selectedIndexProperty().addListener((obs, oldV, newV) -> onHorizonChanged());
+        // Dragging the slider drafts the weight reading in the open sheet.
+        sliderWeight.valueProperty().addListener((obs, oldV, newV) ->
+                txtWeight.setText(String.format(Locale.ROOT, "%.1f", newV.doubleValue())));
+        // Width-class listener (library breakpoints, same pattern as the shell's
+        // applyResponsiveChrome and the dashboard hero reflow). Deferred with
+        // Platform.runLater so the children lists are never mutated mid-layout.
+        rootPane.widthProperty().addListener((obs, oldWidth, width) -> {
+            double w = width.doubleValue();
+            if (w <= 0) {
+                return;
             }
-            if (customers.isEmpty()) {
-                menu.item(I18n.tr("progress.picker.empty"), () -> { });
+            WindowSizeClass next = WindowSizeClass.forWidth(w);
+            if (next == headerWidthClass) {
+                return;
             }
-            menu.showBelow(picker);
+            headerWidthClass = next;
+            Platform.runLater(this::applyHeaderLayout);
         });
-        return picker;
     }
 
-    /** One M3TextField with an outlined variant, label and supporting text. */
-    private static M3TextField outlinedField(String labelText, String supportingText) {
-        M3TextField field = new M3TextField(labelText, TextFieldVariant.OUTLINED);
-        field.setSupportingText(supportingText);
-        return field;
+    /** The customer selector: opens an M3Menu over the loaded members below the picker button. */
+    private void showCustomerMenu() {
+        M3Menu menu = new M3Menu();
+        for (Customer customer : customers) {
+            String name = customer.getFullName();
+            menu.item(name, () -> selectCustomer(customer));
+        }
+        if (customers.isEmpty()) {
+            menu.item(I18n.tr("progress.picker.empty"), () -> { });
+        }
+        menu.showBelow(btnCustomerPicker);
     }
+
 
     /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {

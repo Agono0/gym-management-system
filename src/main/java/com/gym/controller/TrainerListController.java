@@ -13,7 +13,6 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.M3Card;
@@ -22,35 +21,26 @@ import io.m3fx.controls.chart.M3DataPoint;
 import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3Heatmap;
 import io.m3fx.controls.chart.M3RadarChart;
-import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.effect.M3GlassPane;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.search.M3SearchBar;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -76,32 +66,31 @@ import java.util.TreeMap;
  * removal confirms first, then calls {@code TrainerDao.delete}, surfacing any
  * {@code ValidationException} (e.g. references still exist) verbatim.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former trainer-list.fxml: large app bar, stat bento, on-duty carousel, glass filter strip,
+ * <p>The node tree is declared in {@code trainer-list.fxml} and loaded by {@link FxmlSupport}: large app bar, stat bento, on-duty carousel, glass filter strip,
  * master roster table, sports-science radar + heatmap footer.
  */
 public class TrainerListController implements ScreenController {
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private VBox viewRoot;
-    private M3TopAppBar topAppBar;
-    private M3StatCard statTotalCoaches;
-    private M3StatCard statCapacitySaturation;
-    private M3StatCard statTodaySlots;
-    private M3StatCard statAverageRate;
-    private M3IconButton btnCarouselPrev;
-    private M3IconButton btnCarouselNext;
-    private M3Carousel carouselCoaches;
-    private M3GlassPane filterGlassPane;
-    private M3TextField txtSearch;
-    private M3Chip chipFilterAll;
-    private M3Chip chipFilterStrength;
-    private M3Chip chipFilterHypertrophy;
-    private M3Chip chipFilterRehab;
-    private M3Chip chipFilterCardio;
-    private M3SplitButton btnSortOptions;
-    private M3Button btnAddTrainer;
-    private M3DataTable<String> tableTrainers;
+    // ---- View fields (injected from trainer-list.fxml) ----
+    @FXML private VBox viewRoot;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3StatCard statTotalCoaches;
+    @FXML private M3StatCard statCapacitySaturation;
+    @FXML private M3StatCard statTodaySlots;
+    @FXML private M3StatCard statAverageRate;
+    @FXML private M3IconButton btnCarouselPrev;
+    @FXML private M3IconButton btnCarouselNext;
+    @FXML private M3Carousel carouselCoaches;
+    @FXML private M3GlassPane filterGlassPane;
+    @FXML private M3TextField txtSearch;
+    @FXML private M3Chip chipFilterAll;
+    @FXML private M3Chip chipFilterStrength;
+    @FXML private M3Chip chipFilterHypertrophy;
+    @FXML private M3Chip chipFilterRehab;
+    @FXML private M3Chip chipFilterCardio;
+    @FXML private M3SplitButton btnSortOptions;
+    @FXML private M3Button btnAddTrainer;
+    @FXML private M3DataTable<String> tableTrainers;
     private TableColumn<String, ?> colId;
     private TableColumn<String, ?> colName;
     private TableColumn<String, ?> colSpecialization;
@@ -110,10 +99,10 @@ public class TrainerListController implements ScreenController {
     private TableColumn<String, ?> colAssignedAthletes;
     private TableColumn<String, ?> colCapacityGauge;
     private TableColumn<String, ?> colActions;
-    private M3Card cardSpecializationRadar;
-    private M3RadarChart chartSpecialization;
-    private M3Card cardFacilityDensity;
-    private M3Heatmap heatmapBookingDensity;
+    @FXML private M3Card cardSpecializationRadar;
+    @FXML private M3RadarChart chartSpecialization;
+    @FXML private M3Card cardFacilityDensity;
+    @FXML private M3Heatmap heatmapBookingDensity;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
@@ -122,9 +111,9 @@ public class TrainerListController implements ScreenController {
      * Content host around the workspace: {@link Data#loadAsync} swaps it for loading/error
      * states while the coach snapshot builds.
      */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** The workspace node, restored after loading/error states. */
-    private Node workspaceView;
+    @FXML private Node workspaceView;
 
     /** Immutable result of one background coach snapshot. */
     private record TrainerSnapshot(long trainerId, String name, String specialization,
@@ -155,7 +144,8 @@ public class TrainerListController implements ScreenController {
         colCapacityGauge = column(I18n.tr("trainers.col.capacity"), 180, true);
         colActions = column(I18n.tr("trainers.col.actions"), 160, false);
 
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "trainer-list");
+        wireView();
 
         installFeedbackLayer(topAppBar);
         wireRosterColumns();
@@ -164,27 +154,8 @@ public class TrainerListController implements ScreenController {
         wireSortMenu();
         loadTrainers();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        topAppBar.setId("topAppBar");
-        statTotalCoaches.setId("statTotalCoaches");
-        statCapacitySaturation.setId("statCapacitySaturation");
-        statTodaySlots.setId("statTodaySlots");
-        statAverageRate.setId("statAverageRate");
-        btnCarouselPrev.setId("btnCarouselPrev");
-        btnCarouselNext.setId("btnCarouselNext");
-        carouselCoaches.setId("carouselCoaches");
-        filterGlassPane.setId("filterGlassPane");
-        txtSearch.setId("txtSearch");
-        chipFilterAll.setId("chipFilterAll");
-        chipFilterStrength.setId("chipFilterStrength");
-        chipFilterHypertrophy.setId("chipFilterHypertrophy");
-        chipFilterRehab.setId("chipFilterRehab");
-        chipFilterCardio.setId("chipFilterCardio");
-        btnSortOptions.setId("btnSortOptions");
-        btnAddTrainer.setId("btnAddTrainer");
-        tableTrainers.setId("tableTrainers");
+        // Table columns are code-only (M3DataTable.Column is not declarable in markup), so
+        // they carry their ids from here.
         colId.setId("colId");
         colName.setId("colName");
         colSpecialization.setId("colSpecialization");
@@ -193,10 +164,6 @@ public class TrainerListController implements ScreenController {
         colAssignedAthletes.setId("colAssignedAthletes");
         colCapacityGauge.setId("colCapacityGauge");
         colActions.setId("colActions");
-        cardSpecializationRadar.setId("cardSpecializationRadar");
-        chartSpecialization.setId("chartSpecialization");
-        cardFacilityDensity.setId("cardFacilityDensity");
-        heatmapBookingDensity.setId("heatmapBookingDensity");
         applyFilters();
     }
 
@@ -209,16 +176,13 @@ public class TrainerListController implements ScreenController {
     }
 
     /**
-     * Constructs the whole node tree (the programmatic replacement for trainer-list.fxml) and
-     * wires every handler.
+     * Wires behavior onto the nodes loaded from {@code trainer-list.fxml}: the carousel and
+     * onboarding handlers and the top bar's eyebrow title.
      */
-    private VBox buildView() {
-        VBox root = new VBox();
-        root.setSpacing(0);
-        root.getStyleClass().add("trainer-list-root");
-
-        topAppBar = new M3TopAppBar(I18n.tr("trainers.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.LARGE);
+    private void wireView() {
+        btnCarouselPrev.setOnAction(e -> onCarouselPrev());
+        btnCarouselNext.setOnAction(e -> onCarouselNext());
+        btnAddTrainer.setOnAction(e -> onAdd());
         // The LARGE bar renders the title twice (row title + large headline) from one property,
         // which read as a duplicated H1 (trainer-list shots). The row title is retexted to a
         // distinct eyebrow; the headline keeps the full screen title.
@@ -227,130 +191,8 @@ public class TrainerListController implements ScreenController {
             topBarEyebrow.textProperty().unbind();
             topBarEyebrow.setText(I18n.tr("trainers.eyebrow"));
         }
-
-        ScrollPane workspaceScroll = new ScrollPane();
-        workspaceScroll.setFitToWidth(true);
-        workspaceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        workspaceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        VBox.setVgrow(workspaceScroll, Priority.ALWAYS);
-
-        VBox workspace = new VBox(20);
-        workspace.setPadding(new Insets(24, 24, 64, 24));
-
-        // Stat card bento grid (reflows to 2x2 at ~804px content width instead of clipping).
-        FlowPane statGrid = new FlowPane(16, 16);
-        statGrid.setAlignment(Pos.CENTER_LEFT);
-        statTotalCoaches = new M3StatCard(I18n.tr("trainers.stat.coaches"), "-",
-                I18n.tr("trainers.stat.coachesHint"));
-        statCapacitySaturation = new M3StatCard(I18n.tr("trainers.stat.utilization"), "-",
-                I18n.tr("trainers.stat.utilizationHint"));
-        statTodaySlots = new M3StatCard(I18n.tr("trainers.stat.slots"), "-",
-                I18n.tr("trainers.stat.slotsHint"));
-        statAverageRate = new M3StatCard(I18n.tr("trainers.stat.rate"), "-",
-                I18n.tr("trainers.stat.rateHint"));
-        statGrid.getChildren().addAll(statTotalCoaches, statCapacitySaturation, statTodaySlots, statAverageRate);
-
-        // Featured on-duty carousel header.
-        VBox carouselSection = new VBox(12);
-        HBox carouselHeader = new HBox();
-        carouselHeader.setAlignment(Pos.CENTER_LEFT);
-        btnCarouselPrev = new M3IconButton(M3Icon.symbol("chevron_left"), IconButtonVariant.STANDARD);
-        btnCarouselPrev.setAccessibleText(I18n.tr("trainers.a11y.prev"));
-        btnCarouselPrev.setOnAction(e -> onCarouselPrev());
-        btnCarouselNext = new M3IconButton(M3Icon.symbol("chevron_right"), IconButtonVariant.STANDARD);
-        btnCarouselNext.setAccessibleText(I18n.tr("trainers.a11y.next"));
-        btnCarouselNext.setOnAction(e -> onCarouselNext());
-        Region carouselSpacer = new Region();
-        HBox.setHgrow(carouselSpacer, Priority.ALWAYS);
-        carouselHeader.getChildren().addAll(
-                styledLabel(I18n.tr("trainers.carousel.title"), "title-medium"),
-                carouselSpacer,
-                btnCarouselPrev,
-                btnCarouselNext);
-        carouselCoaches = new M3Carousel();
-        carouselCoaches.setPrefHeight(220);
-        carouselSection.getChildren().addAll(carouselHeader, carouselCoaches);
-
-        // Search, filter & command strip (glass pane) — rows wrap instead of clipping at
-        // ~804px content width: search + commands on row 1, domain chips reflow on row 2.
-        filterGlassPane = new M3GlassPane();
-        filterGlassPane.getStyleClass().add("filter-strip-container");
-        VBox filterContent = new VBox(12);
-        filterContent.setPadding(new Insets(16));
-        HBox commandRow = new HBox(12);
-        commandRow.setAlignment(Pos.CENTER_LEFT);
-        txtSearch = new M3TextField(I18n.tr("trainers.search.label"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtSearch.setSupportingText(I18n.tr("trainers.search.helper"));
-        txtSearch.setPrefWidth(380);
-        HBox.setHgrow(txtSearch, Priority.ALWAYS);
-        btnSortOptions = new M3SplitButton(I18n.tr("trainers.sort.name"), ButtonVariant.FILLED, null);
-        btnAddTrainer = new M3Button(I18n.tr("trainers.action.onboard"), ButtonVariant.FILLED);
-        btnAddTrainer.setOnAction(e -> onAdd());
-        commandRow.getChildren().addAll(
-                txtSearch,
-                new Separator(Orientation.VERTICAL),
-                btnSortOptions,
-                btnAddTrainer);
-        FlowPane domainChips = new FlowPane(8, 8);
-        domainChips.setAlignment(Pos.CENTER_LEFT);
-        chipFilterAll = new M3Chip(I18n.tr("trainers.chip.all"), ChipVariant.ASSIST);
-        chipFilterAll.setSelected(true);
-        // The four domain chips are relabeled from the real roster in applySnapshot.
-        chipFilterStrength = new M3Chip(I18n.tr("trainers.chip.strength"), ChipVariant.ASSIST);
-        chipFilterHypertrophy = new M3Chip(I18n.tr("trainers.chip.hypertrophy"), ChipVariant.ASSIST);
-        chipFilterRehab = new M3Chip(I18n.tr("trainers.chip.rehab"), ChipVariant.ASSIST);
-        chipFilterCardio = new M3Chip(I18n.tr("trainers.chip.cardio"), ChipVariant.ASSIST);
-        domainChips.getChildren().addAll(
-                styledLabel(I18n.tr("trainers.chips.label"), "label-small"),
-                chipFilterAll, chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio);
-        filterContent.getChildren().addAll(commandRow, domainChips);
-        filterGlassPane.setContent(filterContent);
-
-        // Master table roster.
-        VBox rosterSection = new VBox(12);
-        rosterSection.getChildren().add(
-                styledLabel(I18n.tr("trainers.roster.title"), "title-medium"));
-        tableTrainers = new M3DataTable<>();
-        tableTrainers.setMinHeight(360);
-        VBox.setVgrow(tableTrainers, Priority.ALWAYS);
-        rosterSection.getChildren().add(tableTrainers);
-
-        // Sports science HUD footer (radar & heatmap).
-        HBox chartFooter = new HBox(20);
-        cardSpecializationRadar = new M3Card();
-        HBox.setHgrow(cardSpecializationRadar, Priority.ALWAYS);
-        VBox radarContent = new VBox(8);
-        radarContent.getChildren().addAll(
-                styledLabel(I18n.tr("trainers.radar.title"), "title-medium"),
-                radarChart());
-        cardSpecializationRadar.setContent(radarContent);
-        cardFacilityDensity = new M3Card();
-        HBox.setHgrow(cardFacilityDensity, Priority.ALWAYS);
-        VBox densityContent = new VBox(8);
-        heatmapBookingDensity = new M3Heatmap();
-        heatmapBookingDensity.setPrefHeight(240);
-        densityContent.getChildren().addAll(
-                styledLabel(I18n.tr("trainers.heatmap.title"), "title-medium"),
-                heatmapBookingDensity);
-        cardFacilityDensity.setContent(densityContent);
-        chartFooter.getChildren().addAll(cardSpecializationRadar, cardFacilityDensity);
-
-        workspace.getChildren().addAll(statGrid, carouselSection, filterGlassPane, rosterSection, chartFooter);
-        // Content host so the real-data load can swap the workspace for loading/error states.
-        workspaceView = workspace;
-        contentHost = new StackPane(workspace);
-        workspaceScroll.setContent(contentHost);
-        root.getChildren().addAll(topAppBar, workspaceScroll);
-        return root;
     }
 
-    /** The domain-coverage radar chart, populated from the snapshot in populateCharts. */
-    private M3RadarChart radarChart() {
-        chartSpecialization = new M3RadarChart();
-        chartSpecialization.setPrefHeight(240);
-        return chartSpecialization;
-    }
 
     /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {

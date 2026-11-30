@@ -108,7 +108,7 @@ public final class GlassMorph {
         cancelGhost(to);
 
         Bounds startScene = usableStartBounds(from);
-        Bounds targetScene = to.localToScene(to.getBoundsInLocal());
+        Bounds targetScene = to.localToScene(to.getLayoutBounds());
         if (startScene == null || !usable(targetScene)) {
             return;
         }
@@ -195,7 +195,7 @@ public final class GlassMorph {
         if (glass == null || target == null || glass.getScene() == null || !usable(target)) {
             return;
         }
-        Bounds current = glass.localToScene(glass.getBoundsInLocal());
+        Bounds current = glass.localToScene(glass.getLayoutBounds());
         if (!usable(current)) {
             return;
         }
@@ -233,6 +233,10 @@ public final class GlassMorph {
     // Internals
     // ------------------------------------------------------------------
 
+    // Sizes and centers use LAYOUT bounds, not boundsInLocal: the glass skin's shadow/blur bleed
+    // makes boundsInLocal larger than the pane's true rectangle, which skewed the scale ratio, and
+    // JavaFX scales about the layout-bounds center.
+
     private static Pane hostOf(Node node) {
         if (node.getParent() instanceof Pane parent) {
             return parent;
@@ -242,7 +246,7 @@ public final class GlassMorph {
 
     private static Bounds usableStartBounds(Node from) {
         if (from.getScene() != null) {
-            Bounds inScene = from.localToScene(from.getBoundsInLocal());
+            Bounds inScene = from.localToScene(from.getLayoutBounds());
             return usable(inScene) ? inScene : null;
         }
         Object stashed = from.getProperties().get(LAST_SCENE_BOUNDS_KEY);
@@ -273,12 +277,29 @@ public final class GlassMorph {
     }
 
     private static void cancelGhost(Node target) {
+        cancelGhost(target, false);
+    }
+
+    /**
+     * @param deferRemoval remove the ghost from its host on a later pulse: required when called
+     *        from a scene listener, which fires while the host's children list is mid-change and
+     *        would reject a reentrant modification ("duplicate children added")
+     */
+    private static void cancelGhost(Node target, boolean deferRemoval) {
         Object previous = target.getProperties().remove(GHOST_KEY);
         if (previous instanceof Region oldGhost) {
             SpringAnimation.stopTransforms(oldGhost);
             SpringAnimation.stop(oldGhost.opacityProperty());
-            if (oldGhost.getParent() instanceof Pane host) {
-                host.getChildren().remove(oldGhost);
+            oldGhost.setVisible(false);
+            Runnable remove = () -> {
+                if (oldGhost.getParent() instanceof Pane host) {
+                    host.getChildren().remove(oldGhost);
+                }
+            };
+            if (deferRemoval) {
+                Platform.runLater(remove);
+            } else {
+                remove.run();
             }
         }
     }
@@ -306,7 +327,13 @@ public final class GlassMorph {
             if (newScene == null) {
                 node.getProperties().remove(SCENE_GUARD_KEY);
                 node.sceneProperty().removeListener(guard[0]);
-                resetMorph(node);
+                cancelGhost(node, true);
+                stopMorphTransforms(node);
+                node.setTranslateX(0);
+                node.setTranslateY(0);
+                node.setScaleX(1.0);
+                node.setScaleY(1.0);
+                node.setOpacity(1.0);
             }
         };
         node.sceneProperty().addListener(guard[0]);
