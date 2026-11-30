@@ -61,6 +61,7 @@ public final class ScreenShooter extends Application {
 
     private int trainerId = -1;
     private int trainerTab;
+    private int medicalId;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -96,6 +97,8 @@ public final class ScreenShooter extends Application {
                 fixedHeight = Integer.parseInt(arg.substring("--height=".length()));
             } else if (arg.startsWith("--trainer=")) {
                 trainerId = Integer.parseInt(arg.substring("--trainer=".length()));
+            } else if (arg.startsWith("--medical=")) {
+                medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--tab=")) {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
             } else if (arg.startsWith("--lang=")) {
@@ -209,6 +212,9 @@ public final class ScreenShooter extends Application {
             var tabsField = com.gym.controller.TrainerProfileController.class.getDeclaredField("profileTabs");
             tabsField.setAccessible(true);
             ((javafx.scene.control.TabPane) tabsField.get(profile)).getSelectionModel().select(trainerTab);
+            if (medicalId > 0) {
+                profile.showMedicalProfile(medicalId);
+            }
         }
         return controller.getRoot();
     }
