@@ -228,6 +228,7 @@ public class DashboardController implements ScreenController {
         statEquipmentHealth.setId("statEquipmentHealth");
         trafficSplineChart.setId("trafficSplineChart");
         agendaTable.setId("agendaTable");
+        agendaTable.setEmptyText(I18n.tr("dashboard.agenda.empty"));
         equipmentDonutChart.setId("equipmentDonutChart");
         planBarChart.setId("planBarChart");
         facilityRadarCard.setId("facilityRadarCard");

@@ -159,6 +159,7 @@ public class MembershipController implements ScreenController {
         // steal the panes out of the desktop split).
         topStack = new VBox(12);
         controlsRow = new HBox(16);
+        topStack.setPadding(new javafx.geometry.Insets(16, 24, 16, 24));
         splitStack = new VBox(16);
         workspaceView = workspace;
         wireView();
@@ -217,7 +218,7 @@ public class MembershipController implements ScreenController {
      * a 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
      */
     private void applyMembershipLayout() {
-        boolean compact = membershipWidthClass == WindowSizeClass.COMPACT;
+        boolean compact = membershipWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             if (topRow.getChildren().contains(screenTitle)) {
                 topRow.getChildren().remove(screenTitle);

@@ -937,6 +937,8 @@
   -fx-faint-focus-color: transparent;
   -fx-font-size: 16px;
   -fx-text-fill: -md-sys-color-on-surface;
+  /* Without this the prompt falls back to Modena's derived dark grey, unreadable on the dark field. */
+  -fx-prompt-text-fill: -md-sys-color-on-surface-variant;
 }
 .m3-search-suggestions { -fx-background-color: -md-sys-color-surface-container; }
 

@@ -156,6 +156,27 @@ public class M3DataTable<T> extends VBox {
                 ? "Showing {0}-{1} of {2} items (Page {3} of {4})" : format;
     }
 
+    private static String emptyDefault = "No items";
+    private static String noMatchDefault = "No matching items";
+    /** Per-table override for the empty-data-set placeholder; null uses the locale default. */
+    private String emptyText;
+
+    /** Sets the default placeholders ("no data" and "filter removed everything") for tables built afterwards. */
+    public static void setEmptyDefaults(String empty, String noMatch) {
+        emptyDefault = empty == null ? "No items" : empty;
+        noMatchDefault = noMatch == null ? "No matching items" : noMatch;
+    }
+
+    /** Overrides the placeholder shown when this table has no data at all (null restores the default). */
+    public void setEmptyText(String text) {
+        this.emptyText = text;
+        rebuildRows();
+    }
+
+    public String getEmptyText() {
+        return emptyText;
+    }
+
     private final M3SearchBar searchBar = new M3SearchBar(searchPromptDefault);
     private final HBox headerRow = new HBox(8);
     private final VBox rowsContainer = new VBox(2);
@@ -511,7 +532,8 @@ public class M3DataTable<T> extends VBox {
             // Quiet centered placeholder: "No items" for an empty data set, "No matching items"
             // when a search filter removed everything. Static (no animation), theme-colored via
             // the .m3-data-table-empty style class in m3fx.css.
-            Label empty = new Label(masterItems.isEmpty() ? "No items" : "No matching items");
+            Label empty = new Label(masterItems.isEmpty()
+                    ? (emptyText != null ? emptyText : emptyDefault) : noMatchDefault);
             empty.getStyleClass().add("m3-data-table-empty");
             empty.setMaxWidth(Double.MAX_VALUE);
             empty.setAlignment(Pos.CENTER);
