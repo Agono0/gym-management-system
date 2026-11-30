@@ -1,5 +1,6 @@
 package io.m3fx.controls.card;
 
+import javafx.beans.DefaultProperty;
 import io.m3fx.core.token.ShapeTokens;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -27,6 +28,7 @@ import javafx.scene.shape.Rectangle;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
+@DefaultProperty("content")
 public class M3Card extends Control {
 
     private final ObjectProperty<CardVariant> variant =

@@ -13,6 +13,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -84,6 +85,9 @@ public class M3HeartRateZones extends VBox {
 
         readoutLabel.getStyleClass().add("m3-heart-rate-readout");
         readoutLabel.setFont(Font.font("Roboto", FontWeight.BOLD, 15));
+        // Wrap instead of ellipsizing on narrow hosts: the readout is the primary HR data.
+        readoutLabel.setWrapText(true);
+        HBox.setHgrow(readoutLabel, Priority.ALWAYS);
 
         HBox headerRow = new HBox(10, statusBeacon, readoutLabel);
         headerRow.setAlignment(Pos.CENTER_LEFT);
