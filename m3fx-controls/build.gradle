@@ -8,7 +8,7 @@ version = '0.1.1'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(27)
+        languageVersion = JavaLanguageVersion.of(providers.gradleProperty('javaVersion').map { it as int }.orElse(21).get())
     }
 }
 

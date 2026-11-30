@@ -55,6 +55,18 @@ class M3TextFieldRestingLabelTest {
         }
     }
 
+    private static boolean stageFocusedOnFx(Stage stage) throws Throwable {
+        boolean[] result = new boolean[1];
+        runOnFx(() -> result[0] = stage.isFocused());
+        return result[0];
+    }
+
+    private static boolean floatedOnFx(javafx.scene.Node node) throws Throwable {
+        boolean[] result = new boolean[1];
+        runOnFx(() -> result[0] = floated(node));
+        return result[0];
+    }
+
     private static boolean floated(javafx.scene.Node node) {
         return node.getPseudoClassStates().contains(FLOATED);
     }
@@ -80,6 +92,17 @@ class M3TextFieldRestingLabelTest {
         });
         runOnFx(() -> {
             // The shown stage focuses the input: the focus path floats the label (B11).
+            stageHolder[0].requestFocus();
+        });
+        // Window focus needs a window manager. A bare Xvfb has none, so the stage never becomes
+        // focused and JavaFX never reports the input as focused. Wait for real focus, and when the
+        // environment cannot provide it, skip loudly (the CI workflow starts a window manager).
+        for (int i = 0; i < 50 && !stageFocusedOnFx(stageHolder[0]); i++) {
+            Thread.sleep(100);
+        }
+        org.junit.jupiter.api.Assumptions.assumeTrue(stageFocusedOnFx(stageHolder[0]),
+                "no window manager: stage cannot receive focus, focus-float path not testable here");
+        runOnFx(() -> {
             assertTrue(floated(holder[0]), "focus floats the label");
             // Blur to the focus sink: empty + unfocused -> the label rests inside the container.
             ((javafx.scene.control.Control) ((StackPane) stageHolder[0].getScene().getRoot())
