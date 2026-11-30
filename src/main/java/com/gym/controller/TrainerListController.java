@@ -290,15 +290,14 @@ public class TrainerListController implements ScreenController {
         String query = txtSearch.getText() != null
                 ? txtSearch.getText().trim().toLowerCase(Locale.ROOT)
                 : "";
+        // Filter on the canonical domain stored on the chip, never on its displayed text: the
+        // label is localized, and the roster holds the stored (English) specialization.
         String domain = null;
-        if (chipFilterStrength.isSelected()) {
-            domain = chipFilterStrength.getText().toLowerCase(Locale.ROOT);
-        } else if (chipFilterHypertrophy.isSelected()) {
-            domain = chipFilterHypertrophy.getText().toLowerCase(Locale.ROOT);
-        } else if (chipFilterRehab.isSelected()) {
-            domain = chipFilterRehab.getText().toLowerCase(Locale.ROOT);
-        } else if (chipFilterCardio.isSelected()) {
-            domain = chipFilterCardio.getText().toLowerCase(Locale.ROOT);
+        for (M3Chip chip : domainChips()) {
+            if (chip.isSelected() && chip.getUserData() instanceof String canonical) {
+                domain = canonical;
+                break;
+            }
         }
         List<String> visible = new ArrayList<>();
         for (String row : sourceRows) {
@@ -526,22 +525,36 @@ public class TrainerListController implements ScreenController {
         applyFilters();
     }
 
+    /** The four domain filter chips, in rail order. */
+    private M3Chip[] domainChips() {
+        return new M3Chip[] {chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio};
+    }
+
     /** Relabels the four domain chips from the most common real specializations. */
     private void relabelDomainChips(List<TrainerSnapshot> coaches) {
         Map<String, Integer> counts = new TreeMap<>();
         for (TrainerSnapshot coach : coaches) {
-            String firstWord = coach.specialization().split("[ &/]+")[0].toLowerCase(Locale.ROOT);
-            counts.merge(firstWord, 1, Integer::sum);
+            // Same split as the radar: spaces and ampersands only, so a slash pair stays whole.
+            String firstWord = coach.specialization().split("[ &]+")[0].toLowerCase(Locale.ROOT);
+            if (firstWord.length() > 2) {
+                counts.merge(firstWord, 1, Integer::sum);
+            }
         }
         List<String> top = new ArrayList<>();
         counts.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .limit(4)
-                .forEach(e -> top.add(capitalize(e.getKey())));
-        M3Chip[] chips = {chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio};
+                .forEach(e -> top.add(e.getKey()));
+        M3Chip[] chips = domainChips();
         for (int i = 0; i < chips.length; i++) {
-            chips[i].setText(i < top.size() ? top.get(i)
-                    : I18n.tr("trainers.chip.domainFallback", i + 1));
+            if (i < top.size()) {
+                String canonical = top.get(i);
+                chips[i].setUserData(canonical);
+                chips[i].setText(domainLabel(capitalize(canonical)));
+            } else {
+                chips[i].setUserData(null);
+                chips[i].setText(I18n.tr("trainers.chip.domainFallback", i + 1));
+            }
         }
     }
 
