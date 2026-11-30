@@ -51,7 +51,18 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
     /** Window-level watchers (window position/size) for the anchored panel's window. */
     private final List<Observable> anchoredWindowWatchers = new ArrayList<>();
     /** Full-recompute invalidations (layout/resize/window size). */
-    private final InvalidationListener anchoredRepositionListener = obs -> repositionAnchoredPanel();
+    /**
+     * Repositions on every change. An InvalidationListener on a property nobody reads fires only
+     * once (the property stays invalid and never notifies again), so a later window or anchor
+     * change would silently be missed (the cause of a rare stale panel position on CI). Reading
+     * the value here re-validates the property so the next change notifies again.
+     */
+    private final InvalidationListener anchoredRepositionListener = obs -> {
+        if (obs instanceof javafx.beans.value.ObservableValue<?> value) {
+            value.getValue();
+        }
+        repositionAnchoredPanel();
+    };
 
     /** Creates an empty, mouse-transparent-when-idle overlay layer. */
     public OverlayLayer() {
