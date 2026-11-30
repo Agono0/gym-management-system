@@ -373,6 +373,12 @@ public class M3GlassEffectContainer extends Pane {
                 Bounds inScene = child.localToScene(child.getBoundsInLocal());
                 if (usable(inScene)) {
                     lastSceneBounds.put(child, inScene);
+                    // GlassMorph.morph reads this key when the pane has just been removed;
+                    // layout bounds, because that is the pane's true rectangle.
+                    Bounds layoutInScene = child.localToScene(child.getLayoutBounds());
+                    if (usable(layoutInScene)) {
+                        child.getProperties().put(GlassMorph.LAST_SCENE_BOUNDS_KEY, layoutInScene);
+                    }
                 }
             }
         }
