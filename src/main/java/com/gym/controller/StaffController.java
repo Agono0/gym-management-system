@@ -334,7 +334,8 @@ public class StaffController implements ScreenController {
             Administrator admin = new Administrator(0,
                     nameField.getText() == null ? "" : nameField.getText().trim(),
                     usernameField.getText() == null ? "" : usernameField.getText().trim(),
-                    passwordField.getText() == null ? "" : passwordField.getText(),
+                    com.gym.util.Passwords.hash(
+                            (passwordField.getText() == null ? "" : passwordField.getText()).toCharArray()),
                     parseRole(roleField.getText()),
                     phoneField.getText() == null ? "" : phoneField.getText().trim(),
                     "", true, LocalDate.now().toString());
@@ -571,6 +572,40 @@ public class StaffController implements ScreenController {
             String name = overrideFieldA != null ? overrideFieldA.getText().trim() : "";
             if ("add".equals(kind)) {
                 onAddStaff();
+                onCloseSideSheetClick();
+                return;
+            }
+            if ("reset".equals(kind) && selectedAdmin != null) {
+                Administrator admin = selectedAdmin;
+                String first = overrideFieldA != null && overrideFieldA.getText() != null
+                        ? overrideFieldA.getText() : "";
+                String second = overrideFieldB != null && overrideFieldB.getText() != null
+                        ? overrideFieldB.getText() : "";
+                if (first.length() < 4) {
+                    overrideFieldA.setError(true);
+                    overrideFieldA.setSupportingText(I18n.tr("staff.field.passwordTooShort"));
+                    return;
+                }
+                if (!first.equals(second)) {
+                    overrideFieldB.setError(true);
+                    overrideFieldB.setSupportingText(I18n.tr("staff.field.passwordMismatch"));
+                    return;
+                }
+                Data.submit(
+                        () -> {
+                            Administrator updated = new AdministratorDao().findById(admin.getId());
+                            if (updated == null) {
+                                throw new com.gym.exception.ValidationException(
+                                        I18n.tr("staff.error.gone", admin.getId()));
+                            }
+                            updated.setPasswordHash(com.gym.util.Passwords.hash(first.toCharArray()));
+                            new AdministratorDao().update(updated);
+                            return updated;
+                        },
+                        updated -> feedback.showSnackbar(
+                                I18n.tr("staff.snackbar.passwordReset", updated.getFullName())),
+                        error -> feedback.showSnackbar(
+                                I18n.tr("staff.snackbar.passwordResetFailed", error.getMessage())));
                 onCloseSideSheetClick();
                 return;
             }

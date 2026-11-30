@@ -73,8 +73,22 @@ public class GymRulesHelper {
             throw new ValidationException("Password is required");
         }
         Administrator admin = adminDao.findByUsername(username.trim());
-        if (admin == null || admin.getPasswordHash() == null || !admin.getPasswordHash().equals(password)) {
+        if (admin == null || admin.getPasswordHash() == null) {
             throw new ValidationException("Invalid username or password");
+        }
+        String stored = admin.getPasswordHash();
+        if (com.gym.util.Passwords.isHashed(stored)) {
+            if (!com.gym.util.Passwords.verify(password.toCharArray(), stored)) {
+                throw new ValidationException("Invalid username or password");
+            }
+        } else {
+            // Legacy row written before password hashing: verify the raw value once, then
+            // upgrade it to a PBKDF2 record so the plaintext no longer sits in the database.
+            if (!stored.equals(password)) {
+                throw new ValidationException("Invalid username or password");
+            }
+            admin.setPasswordHash(com.gym.util.Passwords.hash(password.toCharArray()));
+            adminDao.update(admin);
         }
         if (!admin.isActive()) {
             throw new ValidationException("Rule 16: Account '" + admin.getUsername() + "' is inactive and cannot log in");
