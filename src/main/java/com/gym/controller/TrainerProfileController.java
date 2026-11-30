@@ -200,8 +200,7 @@ public class TrainerProfileController implements ScreenController {
         });
         heroStack.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < HERO_STACK_BREAKPOINT;
-            heroGlassPane.setGlassShape(narrow ? io.m3fx.controls.glass.GlassShape.RECT
-                    : io.m3fx.controls.glass.GlassShape.CAPSULE);
+            heroGlassPane.setGlassShape(io.m3fx.controls.glass.GlassShape.RECT);
             heroGlassPane.setCornerRadius(28);
             heroStack.setPadding(narrow ? new javafx.geometry.Insets(0, 20, 20, 20) : javafx.geometry.Insets.EMPTY);
             updateNameWrap();

@@ -69,7 +69,7 @@
                     </styleClass>
                     <children>
                         <M3GymFloorMap fx:id="gymFloorMap" prefHeight="520" prefWidth="800"/>
-                        <M3GlassPane
+                        <M3GlassPane glassShape="RECT" cornerRadius="24"
                             fx:id="inspectionGlassCard"
                             maxHeight="440"
                             maxWidth="380"

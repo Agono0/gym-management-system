@@ -44,9 +44,9 @@
                         </M3IconButton>
                     </navigationIcon>
                 </M3TopAppBar>
-                <M3GlassPane fx:id="controlStrip">
+                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="controlStrip" minHeight="-Infinity" prefHeight="-1">
                     <content>
-                        <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8">
+                        <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8" prefWrapLength="1100" minHeight="-Infinity">
                             <padding>
                                 <Insets top="12" right="24" bottom="12" left="24"/>
                             </padding>
@@ -205,7 +205,7 @@
                         </StackPane>
                     </content>
                 </ScrollPane>
-                <M3GlassPane fx:id="bottomCommandBar">
+                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="bottomCommandBar">
                     <content>
                         <FlowPane alignment="CENTER_LEFT" hgap="20" vgap="8">
                             <padding>

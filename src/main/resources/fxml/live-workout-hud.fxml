@@ -97,7 +97,7 @@
                                 <String fx:value="telemetry-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane VBox.vgrow="ALWAYS">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
                                     <content>
                                         <VBox spacing="10">
                                             <padding>
@@ -175,7 +175,7 @@
                                         <String fx:value="hud-glass-visor"/>
                                     </styleClass>
                                 </M3GlassPane>
-                                <M3GlassPane prefHeight="160">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="160">
                                     <content>
                                         <VBox spacing="8">
                                             <padding>
@@ -232,7 +232,7 @@
                                 <String fx:value="center-cockpit-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane VBox.vgrow="ALWAYS">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
                                     <content>
                                         <VBox alignment="CENTER" spacing="16">
                                             <padding>
@@ -304,7 +304,7 @@
                                 <String fx:value="telemetry-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane VBox.vgrow="ALWAYS">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
                                     <content>
                                         <VBox alignment="CENTER" spacing="12">
                                             <padding>
@@ -344,7 +344,7 @@
                                         <String fx:value="hud-glass-visor"/>
                                     </styleClass>
                                 </M3GlassPane>
-                                <M3GlassPane prefHeight="160">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="160">
                                     <content>
                                         <VBox spacing="8">
                                             <padding>

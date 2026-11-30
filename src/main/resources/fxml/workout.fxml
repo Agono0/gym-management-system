@@ -177,7 +177,7 @@
                                                 <String fx:value="section-header-title"/>
                                             </styleClass>
                                         </Label>
-                                        <M3GlassPane prefHeight="320">
+                                        <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="320">
                                             <content>
                                                 <M3AnatomyViewer3D fx:id="anatomyViewer3D" prefHeight="300" prefWidth="300"/>
                                             </content>

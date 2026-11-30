@@ -57,7 +57,7 @@
                                         <Insets top="24" right="24" bottom="64" left="24"/>
                                     </padding>
                                     <children>
-                                        <M3GlassPane fx:id="heroGlassPane">
+                                        <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="heroGlassPane">
                                             <content>
                                                 <VBox fx:id="heroStack" spacing="12">
                                                 <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="24">
@@ -272,7 +272,7 @@
                                                 </Tab>
                                             </tabs>
                                         </M3Tabs>
-                                        <M3GlassPane>
+                                        <M3GlassPane glassShape="RECT" cornerRadius="24">
                                             <content>
                                                 <FlowPane alignment="CENTER_RIGHT" hgap="16" vgap="8">
                                                     <padding>
