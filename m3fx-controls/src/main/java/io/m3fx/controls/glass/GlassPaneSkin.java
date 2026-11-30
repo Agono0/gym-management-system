@@ -733,6 +733,12 @@ specularLight2.setVisible(false);
         int ih = (int) Math.ceil(Math.max(1.0, vh));
         int maxDim = 4096;
         if (iw > maxDim || ih > maxDim) {
+            // Refused capture: drop the previous backdrop rather than leave a stale, wrongly
+            // sized image painted (every other failure path in this method clears it too).
+            backdropImage = null;
+            refractedImage = null;
+            backdropView.setImage(null);
+            sharpView.setImage(null);
             return;
         }
         double vx = b.getMinX() - pad;
