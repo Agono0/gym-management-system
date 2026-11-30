@@ -1,7 +1,10 @@
 package io.m3fx.controls.internal;
 
 import io.m3fx.core.token.MotionTokens;
+import io.m3fx.core.token.StateOpacity;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -16,7 +19,10 @@ import java.util.function.Supplier;
 
 /**
  * Shared M3 ripple helper: an expanding circle that grows from the press point, stays expanded
- * while pressed, and fades out on release.
+ * while pressed, and fades out on release. Timings follow Material Web v2.5.0 ({@code ripple.ts},
+ * {@code _ripple.scss}): 450ms standard-easing grow, 105ms fade-in, 225ms minimum hold, 375ms
+ * linear fade-out. The soft radial-gradient edge of the web ripple is not reproduced (the circle
+ * is a flat disc whose final radius still covers the farthest corner).
  *
  * <p>Components call {@link #attach(Node, Pane)} with an overlay region; the ripple circle is
  * added to that region on press and animated with {@link MotionTokens} timing. The region should
@@ -30,19 +36,28 @@ public final class Ripple {
     private static final String ACTIVE = "m3fx.ripple-active";
 
     /**
-     * Ripple ink alpha applied on top of the supplied base color. Not an M3 token: neither
-     * {@code io.m3fx.core.token.StateOpacity} (state layers are 8&ndash;16%, see
-     * {@link io.m3fx.core.token.StateOpacity}) nor the material-web ripple styles publish a
-     * ripple-ink opacity. This is the library's established visual, named so it is tuned here
-     * only.
+     * Ripple ink alpha: the pressed state-layer opacity, as in Material Web's ripple
+     * ({@code pressed-opacity}, {@code ripple/internal/_ripple.scss} v2.5.0).
      */
-    private static final double INK_ALPHA = 0.14;
+    private static final double INK_ALPHA = StateOpacity.PRESSED;
+
+    /** Grow duration of the press ripple (Material Web {@code PRESS_GROW_MS}, ripple.ts v2.5.0). */
+    static final double GROW_MS = 450;
+
+    /** Fade-in of the pressed layer ({@code transition-duration: 105ms}, _ripple.scss). */
+    static final double FADE_IN_MS = 105;
+
+    /** Fade-out after release ({@code transition: opacity 375ms linear}, _ripple.scss). */
+    static final double FADE_OUT_MS = 375;
 
     /**
-     * Initial ripple radius in px the press expands the ink from. Library visual (no spec source
-     * in the repo publishes a start radius); named so it is tuned here only.
+     * A release earlier than this after the press waits for it before the fade-out starts
+     * ({@code MINIMUM_PRESS_MS}, ripple.ts).
      */
-    private static final double INITIAL_RADIUS_PX = 5.0;
+    static final double MINIMUM_PRESS_MS = 225;
+
+    /** Initial ripple diameter as a share of the largest dimension ({@code INITIAL_ORIGIN_SCALE}). */
+    static final double INITIAL_ORIGIN_SCALE = 0.2;
 
     private Ripple() {}
 
@@ -83,7 +98,7 @@ public final class Ripple {
                     double pressX = event.getX();
                     double pressY = event.getY();
                     double maxDist = Math.hypot(Math.max(pressX, w - pressX), Math.max(pressY, h - pressY));
-                    double initialRadius = INITIAL_RADIUS_PX;
+                    double initialRadius = Math.max(1.0, Math.floor(Math.max(w, h) * INITIAL_ORIGIN_SCALE) / 2);
                     double targetScale = Math.max(1.0, (maxDist * 1.08) / initialRadius);
                     Color base = ink == null ? Color.WHITE : ink.get();
                     if (base == null) {
@@ -103,16 +118,25 @@ public final class Ripple {
                     layer.getChildren().add(ripple);
                     ScaleTransition scale =
                             new ScaleTransition(
-                                    Duration.millis(MotionTokens.DURATION_MEDIUM_2), ripple);
+                                    Duration.millis(GROW_MS), ripple);
                     scale.setToX(targetScale);
                     scale.setToY(targetScale);
-                    scale.setInterpolator(MotionTokens.emphasizedDecelerate());
-                    scale.play();
+                    scale.setInterpolator(MotionTokens.standard());
                     // Only one ripple may be held at a time; retire any previous one.
                     fadeOutActive(layer);
-                    layer.getProperties().put(ACTIVE, new ActiveRipple(ripple, scale, null));
+                    ripple.setOpacity(0);
+                    FadeTransition fadeIn = new FadeTransition(Duration.millis(FADE_IN_MS), ripple);
+                    fadeIn.setFromValue(0);
+                    fadeIn.setToValue(1);
+                    fadeIn.setInterpolator(Interpolator.LINEAR);
+                    fadeIn.play();
+                    scale.play();
+                    ActiveRipple active = new ActiveRipple(ripple, scale, null);
+                    active.fadeIn = fadeIn;
+                    active.pressedAtNanos = System.nanoTime();
+                    layer.getProperties().put(ACTIVE, active);
                 };
-        EventHandler<MouseEvent> released = event -> fadeOutActive(layer);
+        EventHandler<MouseEvent> released = event -> releaseActive(layer);
         // Insurance: a press whose release is lost (e.g. the window loses focus) must not leave
         // the ink stuck expanded.
         javafx.beans.value.ChangeListener<Scene> sceneGone = (obs, oldV, newV) -> {
@@ -145,17 +169,46 @@ public final class Ripple {
         layer.getChildren().clear();
     }
 
-    /** Fades out the held ripple (on release, cancel or a newer press). */
+    /**
+     * Release: fades out, but not before the ripple has been held for {@link #MINIMUM_PRESS_MS}.
+     */
+    private static void releaseActive(Pane layer) {
+        Object active = layer.getProperties().get(ACTIVE);
+        if (!(active instanceof ActiveRipple ripple) || ripple.fade != null || ripple.hold != null) {
+            return;
+        }
+        double heldMs = (System.nanoTime() - ripple.pressedAtNanos) / 1_000_000.0;
+        if (heldMs >= MINIMUM_PRESS_MS) {
+            fadeOutActive(layer);
+            return;
+        }
+        PauseTransition hold = new PauseTransition(Duration.millis(MINIMUM_PRESS_MS - heldMs));
+        ripple.hold = hold;
+        hold.setOnFinished(e -> {
+            if (layer.getProperties().get(ACTIVE) == ripple) {
+                fadeOutActive(layer);
+            }
+        });
+        hold.play();
+    }
+
+    /** Fades out the held ripple (on cancel, a newer press, or after the minimum hold). */
     private static void fadeOutActive(Pane layer) {
         Object active = layer.getProperties().remove(ACTIVE);
         if (!(active instanceof ActiveRipple ripple) || ripple.fade != null) {
             return;
         }
+        if (ripple.hold != null) {
+            ripple.hold.stop();
+        }
+        if (ripple.fadeIn != null) {
+            ripple.fadeIn.stop();
+        }
         FadeTransition fade =
-                new FadeTransition(Duration.millis(MotionTokens.DURATION_LONG_2), ripple.circle);
+                new FadeTransition(Duration.millis(FADE_OUT_MS), ripple.circle);
         fade.setFromValue(ripple.circle.getOpacity());
         fade.setToValue(0.0);
-        fade.setInterpolator(MotionTokens.standard());
+        fade.setInterpolator(Interpolator.LINEAR);
         fade.setOnFinished(e -> layer.getChildren().remove(ripple.circle));
         ripple.fade = fade;
         fade.play();
@@ -166,6 +219,12 @@ public final class Ripple {
         Object active = layer.getProperties().remove(ACTIVE);
         if (active instanceof ActiveRipple ripple) {
             ripple.scale.stop();
+            if (ripple.hold != null) {
+                ripple.hold.stop();
+            }
+            if (ripple.fadeIn != null) {
+                ripple.fadeIn.stop();
+            }
             if (ripple.fade != null) {
                 ripple.fade.stop();
             }
@@ -178,6 +237,9 @@ public final class Ripple {
         final Circle circle;
         final ScaleTransition scale;
         FadeTransition fade; // null while the ripple is still held
+        FadeTransition fadeIn;
+        PauseTransition hold; // minimum-hold wait after an early release
+        long pressedAtNanos;
 
         ActiveRipple(Circle circle, ScaleTransition scale, FadeTransition fade) {
             this.circle = circle;
