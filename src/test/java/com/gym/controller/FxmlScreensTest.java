@@ -37,7 +37,7 @@ class FxmlScreensTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"login", "staff"})
+    @ValueSource(strings = {"login", "staff", "dashboard"})
     void screenLoadsFromFxmlWithItsRealController(String key) throws Exception {
         Screen screen = Screen.byKey(key);
         CompletableFuture<ScreenController> created = new CompletableFuture<>();

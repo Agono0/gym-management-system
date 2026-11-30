@@ -47,6 +47,7 @@ import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.scene3d.M3TiltCard3D;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -91,48 +92,48 @@ import java.util.Map;
 public class DashboardController implements ScreenController {
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane dashboardRoot;
-    private M3Card heroBannerCard;
-    private Label welcomeGreetingLabel;
-    private M3PulseBeacon occupancyBeacon;
-    private Label capacityStatusLabel;
-    private Label liveTimeLabel;
-    private M3Button refreshButton;
-    private M3Icon refreshIcon;
-    private M3SplitButton quickActionSplitBtn;
-    private M3Button logoutButton;
-    private M3StatCard statActiveMembers;
+    @FXML private StackPane dashboardRoot;
+    @FXML private M3Card heroBannerCard;
+    @FXML private Label welcomeGreetingLabel;
+    @FXML private M3PulseBeacon occupancyBeacon;
+    @FXML private Label capacityStatusLabel;
+    @FXML private Label liveTimeLabel;
+    @FXML private M3Button refreshButton;
+    @FXML private M3Icon refreshIcon;
+    @FXML private M3SplitButton quickActionSplitBtn;
+    @FXML private M3Button logoutButton;
+    @FXML private M3StatCard statActiveMembers;
     private M3Sparkline memberSparkline;
-    private M3StatCard statDailyRevenue;
+    @FXML private M3StatCard statDailyRevenue;
     private M3Sparkline revenueSparkline;
-    private M3StatCard statTodaySessions;
-    private M3StatCard statEquipmentHealth;
-    private M3SplineChart trafficSplineChart;
-    private final M3DataTable<Object[]> agendaTable;
-    private M3DonutChart equipmentDonutChart;
-    private M3BarChart planBarChart;
-    private M3TiltCard3D facilityRadarCard;
-    private M3SpeedDial quickActionSpeedDial;
-    private StackPane dashboardSnackbar;
+    @FXML private M3StatCard statTodaySessions;
+    @FXML private M3StatCard statEquipmentHealth;
+    @FXML private M3SplineChart trafficSplineChart;
+    @FXML private M3DataTable<Object[]> agendaTable;
+    @FXML private M3DonutChart equipmentDonutChart;
+    @FXML private M3BarChart planBarChart;
+    @FXML private M3TiltCard3D facilityRadarCard;
+    @FXML private M3SpeedDial quickActionSpeedDial;
+    @FXML private StackPane dashboardSnackbar;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyDashboardLayout) ----
-    private VBox bentoGrid;
-    private HBox heroRow;
+    @FXML private VBox bentoGrid;
+    @FXML private HBox heroRow;
     private VBox heroColumn;
-    private Region heroSpacer;
+    @FXML private Region heroSpacer;
     /** Greeting sub-row (beacon + occupancy + clock); its pref height reserves wrap lines. */
-    private HBox statusRow;
-    private VBox greetingBlock;
-    private HBox actionsBar;
-    private M3Card trafficCard;
-    private M3Card agendaCard;
-    private M3Card donutCard;
-    private M3Card barCard;
-    private HBox kpiRow;
+    @FXML private HBox statusRow;
+    @FXML private VBox greetingBlock;
+    @FXML private HBox actionsBar;
+    @FXML private M3Card trafficCard;
+    @FXML private M3Card agendaCard;
+    @FXML private M3Card donutCard;
+    @FXML private M3Card barCard;
+    @FXML private HBox kpiRow;
     private GridPane kpiGrid;
-    private HBox vizRow;
+    @FXML private HBox vizRow;
     private VBox vizStack;
-    private HBox diagnosticsRow;
+    @FXML private HBox diagnosticsRow;
     private VBox diagnosticsStack;
     /** Current window width class driving the hero/bento layout swaps. */
     private WindowSizeClass dashboardWidthClass = WindowSizeClass.EXPANDED;
@@ -159,7 +160,7 @@ public class DashboardController implements ScreenController {
      * Content host around the bento grid: {@link Data#loadAsync} swaps it to a loading state
      * while the DAO snapshot is built and to an error state with retry when a load fails.
      */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** Customers eligible for a rule-5 check-in at the last successful load. */
     private List<Customer> checkableCustomers = new ArrayList<>();
     /** Maintenance unit count of the last snapshot, re-applied on width-class swaps. */
@@ -170,7 +171,7 @@ public class DashboardController implements ScreenController {
     private int pendingSessionsForCopy;
 
     /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
-    private final M3Overlay overlay = new M3Overlay();
+    @FXML private M3Overlay overlay;
 
     /**
      * Builds the complete Executive Operations Dashboard and initializes all behavior. Same
@@ -178,239 +179,8 @@ public class DashboardController implements ScreenController {
      * is assigned before the former {@code initialize()} work runs.
      */
     public DashboardController() {
-        // Main bento grid container.
-        bentoGrid = new VBox(20);
-        bentoGrid.setPadding(new Insets(20, 24, 112, 24));
-
-        // TOP: hero header banner. Two layouts share the same nodes: the side-by-side row at
-        // desktop widths and a stacked column at compact widths (the compact hero row would cut
-        // the action buttons) — swapped by the width-class listener at the bottom of buildView.
-        heroBannerCard = new M3Card(CardVariant.ELEVATED);
-        heroBannerCard.getStyleClass().add("hero-banner");
-        heroBannerCard.setPadding(new Insets(16, 24, 16, 24));
-        heroRow = new HBox(16);
-        heroRow.setAlignment(Pos.CENTER_LEFT);
-        // Q4: the action cluster moves below the greeting at compact widths instead of
-        // clipping at the window edge (600px dashboard shots) — applyDashboardLayout swaps
-        // the side-by-side row for the stacked heroColumn below the EXPANDED breakpoint.
-
-        greetingBlock = new VBox(4);
-        welcomeGreetingLabel = new Label(I18n.tr("dashboard.hero.greeting", I18n.tr("dashboard.hero.daypart.morning")));
-        welcomeGreetingLabel.getStyleClass().add("greeting-title");
-        statusRow = new HBox(12);
-        statusRow.setAlignment(Pos.CENTER_LEFT);
-        // Reserves two text lines up front: the layout chain computes its heights at pref
-        // widths (one line), so a squeezed wrap would clip to a single ellipsized line.
-        // The compact branch resets this to one line (the stacked hero never wraps).
-        statusRow.setPrefHeight(40);
-        occupancyBeacon = new M3PulseBeacon();
-        occupancyBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
-        occupancyBeacon.setAccessibleText(I18n.tr("dashboard.hero.beaconAccessible"));
-        capacityStatusLabel = new Label(I18n.tr("dashboard.hero.occupancy.placeholder"));
-        capacityStatusLabel.getStyleClass().add("telemetry-subtitle");
-        // Wraps to continuation lines when the action buttons squeeze the row — the shell
-        // hero must never ellipsize mid-sentence ("...members inside - 1…").
-        capacityStatusLabel.setWrapText(true);
-        Label dividerPipe = new Label("|");
-        dividerPipe.getStyleClass().add("divider-pipe");
-        liveTimeLabel = new Label("10:42 AM");
-        liveTimeLabel.getStyleClass().add("telemetry-subtitle");
-        // The pipe and clock are one glanceable unit: they keep their full width and the
-        // occupancy text yields instead ("6:2…" was a truncated clock).
-        dividerPipe.setMinWidth(Region.USE_PREF_SIZE);
-        liveTimeLabel.setMinWidth(Region.USE_PREF_SIZE);
-        statusRow.getChildren().addAll(occupancyBeacon, capacityStatusLabel, dividerPipe, liveTimeLabel);
-        greetingBlock.getChildren().addAll(welcomeGreetingLabel, statusRow);
-
-        // Action controls bar.
-        actionsBar = new HBox(12);
-        actionsBar.setAlignment(Pos.CENTER_RIGHT);
-        refreshButton = new M3Button(I18n.tr("dashboard.action.refresh"), ButtonVariant.TONAL);
-        refreshIcon = M3Icon.symbol("refresh");
-        refreshButton.setGraphic(refreshIcon);
-        refreshButton.setOnAction(e -> refreshData());
-        quickActionSplitBtn = new M3SplitButton(I18n.tr("dashboard.action.quickCheckIn"), ButtonVariant.FILLED, null);
-        logoutButton = new M3Button(I18n.tr("dashboard.action.endShift"), ButtonVariant.OUTLINED);
-        logoutButton.setGraphic(M3Icon.symbol("close"));
-        logoutButton.setOnAction(e -> onLogout());
-        actionsBar.getChildren().addAll(refreshButton, quickActionSplitBtn, logoutButton);
-
-        heroSpacer = new Region();
-        HBox.setHgrow(heroSpacer, Priority.ALWAYS);
-        heroRow.getChildren().addAll(greetingBlock, heroSpacer, actionsBar);
-        heroColumn = new VBox(12);
-        heroColumn.setAlignment(Pos.CENTER_LEFT);
-        heroBannerCard.setContent(heroRow);
-        // Explicit pref INCLUDING the card's 16px CSS padding: the skin computes its pref
-        // from the bare content, so an 84 pref left 52px of content — one status line —
-        // and the reserved second line clipped to an ellipsis. 96 = 64 content + 32 pad.
-        heroBannerCard.setPrefHeight(96);
-
-        // BENTO ROW 1: 4 key metric stat cards. Desktop widths keep the stretching row; compact
-        // widths swap the same cards into a 2x2 grid (below), so nothing is ever clipped.
-        // Values fill from the database once the load task returns.
-        kpiRow = new HBox(16);
-        statActiveMembers = new M3StatCard(I18n.tr("dashboard.kpi.activeMembers.title"), "-", I18n.tr("dashboard.kpi.activeMembers.delta"));
-        statActiveMembers.getStyleClass().add("stat-card-teal");
-        statDailyRevenue = new M3StatCard(I18n.tr("dashboard.kpi.revenue.title"), "-", I18n.tr("dashboard.kpi.revenue.delta"));
-        statDailyRevenue.getStyleClass().add("stat-card-azure");
-        statTodaySessions = new M3StatCard(I18n.tr("dashboard.kpi.sessions.title"), "-", I18n.tr("dashboard.kpi.sessions.delta"));
-        statTodaySessions.getStyleClass().add("stat-card-purple");
-        statEquipmentHealth = new M3StatCard(I18n.tr("dashboard.kpi.equipment.title"), "-", I18n.tr("dashboard.kpi.equipment.delta"));
-        statEquipmentHealth.getStyleClass().add("stat-card-coral");
-        for (M3StatCard card : List.of(statActiveMembers, statDailyRevenue, statTodaySessions, statEquipmentHealth)) {
-            HBox.setHgrow(card, Priority.ALWAYS);
-        }
-        kpiRow.getChildren().addAll(statActiveMembers, statDailyRevenue, statTodaySessions, statEquipmentHealth);
-        kpiGrid = new GridPane();
-        kpiGrid.setHgap(16);
-        kpiGrid.setVgap(16);
-        ColumnConstraints kpiColumn = new ColumnConstraints();
-        kpiColumn.setPercentWidth(50);
-        ColumnConstraints kpiColumnRight = new ColumnConstraints();
-        kpiColumnRight.setPercentWidth(50);
-        kpiGrid.getColumnConstraints().addAll(kpiColumn, kpiColumnRight);
-        GridPane.setConstraints(statActiveMembers, 0, 0);
-        GridPane.setConstraints(statDailyRevenue, 1, 0);
-        GridPane.setConstraints(statTodaySessions, 0, 1);
-        GridPane.setConstraints(statEquipmentHealth, 1, 1);
-
-        // BENTO ROW 2: core visualizations (spline chart & agenda table).
-        vizRow = new HBox(16);
-        VBox.setVgrow(vizRow, Priority.ALWAYS);
-
-        trafficCard = new M3Card(CardVariant.ELEVATED);
-        trafficCard.setPrefWidth(640);
-        trafficCard.setMinWidth(320);
-        trafficCard.getStyleClass().add("chart-bento-card");
-        HBox.setHgrow(trafficCard, Priority.ALWAYS);
-        trafficCard.setPadding(new Insets(20, 24, 20, 24));
-        VBox trafficContent = new VBox(16);
-        HBox trafficHeader = new HBox();
-        trafficHeader.setAlignment(Pos.CENTER_LEFT);
-        VBox trafficTitles = new VBox(4);
-        trafficTitles.getChildren().addAll(
-                sectionTitle(I18n.tr("dashboard.chart.traffic.title")),
-                sectionSubtitle(I18n.tr("dashboard.chart.traffic.subtitle")));
-        Region trafficSpacer = new Region();
-        HBox.setHgrow(trafficSpacer, Priority.ALWAYS);
-        trafficHeader.getChildren().addAll(trafficTitles, trafficSpacer,
-                new M3Chip(I18n.tr("dashboard.chart.traffic.chip"), ChipVariant.ASSIST));
-        trafficSplineChart = new M3SplineChart();
-        trafficSplineChart.setPrefHeight(260);
-        VBox.setVgrow(trafficSplineChart, Priority.ALWAYS);
-        trafficContent.getChildren().addAll(trafficHeader, trafficSplineChart);
-        trafficCard.setContent(trafficContent);
-
-        agendaCard = new M3Card(CardVariant.ELEVATED);
-        agendaCard.setPrefWidth(600);
-        agendaCard.setMinWidth(320);
-        agendaCard.getStyleClass().add("table-bento-card");
-        HBox.setHgrow(agendaCard, Priority.ALWAYS);
-        agendaCard.setPadding(new Insets(20, 24, 20, 24));
-        VBox agendaContent = new VBox(16);
-        HBox agendaHeader = new HBox();
-        agendaHeader.setAlignment(Pos.CENTER_LEFT);
-        VBox agendaTitles = new VBox(4);
-        agendaTitles.getChildren().addAll(
-                sectionTitle(I18n.tr("dashboard.chart.agenda.title")),
-                sectionSubtitle(I18n.tr("dashboard.chart.agenda.subtitle")));
-        Region agendaSpacer = new Region();
-        HBox.setHgrow(agendaSpacer, Priority.ALWAYS);
-        agendaHeader.getChildren().addAll(agendaTitles, agendaSpacer);
-        agendaTable = new M3DataTable<>();
-        agendaTable.setPrefHeight(260);
-        VBox.setVgrow(agendaTable, Priority.ALWAYS);
-        agendaContent.getChildren().addAll(agendaHeader, agendaTable);
-        agendaCard.setContent(agendaContent);
-
-        vizRow.getChildren().addAll(trafficCard, agendaCard);
-
-        // BENTO ROW 3: secondary facility diagnostics.
-        diagnosticsRow = new HBox(16);
-
-        donutCard = new M3Card(CardVariant.ELEVATED);
-        donutCard.setPrefWidth(400);
-        donutCard.setMinWidth(240);
-        donutCard.getStyleClass().add("mini-bento-card");
-        HBox.setHgrow(donutCard, Priority.ALWAYS);
-        donutCard.setPadding(new Insets(16, 20, 16, 20));
-        VBox donutContent = new VBox(12);
-        equipmentDonutChart = new M3DonutChart();
-        equipmentDonutChart.setPrefHeight(140);
-        donutContent.getChildren().addAll(sectionTitle(I18n.tr("dashboard.chart.donut.title")), equipmentDonutChart);
-        donutCard.setContent(donutContent);
-
-        barCard = new M3Card(CardVariant.ELEVATED);
-        barCard.setPrefWidth(400);
-        barCard.setMinWidth(240);
-        barCard.getStyleClass().add("mini-bento-card");
-        HBox.setHgrow(barCard, Priority.ALWAYS);
-        barCard.setPadding(new Insets(16, 20, 16, 20));
-        VBox barContent = new VBox(12);
-        planBarChart = new M3BarChart();
-        planBarChart.setPrefHeight(140);
-        barContent.getChildren().addAll(sectionTitle(I18n.tr("dashboard.chart.plans.title")), planBarChart);
-        barCard.setContent(barContent);
-
-        // 3D kinetic facility radar card.
-        facilityRadarCard = new M3TiltCard3D();
-        facilityRadarCard.setPrefSize(400, 180);
-        facilityRadarCard.setMinWidth(240);
-        facilityRadarCard.getStyleClass().add("mini-bento-card");
-        HBox.setHgrow(facilityRadarCard, Priority.ALWAYS);
-        facilityRadarCard.setPadding(new Insets(16, 20, 16, 20));
-        VBox radarContent = new VBox(8);
-        radarContent.getChildren().addAll(
-                sectionTitle(I18n.tr("dashboard.chart.radar.title")),
-                sectionSubtitle(I18n.tr("dashboard.chart.radar.subtitle")));
-        Region radarSpacer = new Region();
-        VBox.setVgrow(radarSpacer, Priority.ALWAYS);
-        radarContent.getChildren().add(radarSpacer);
-        radarContent.getChildren().addAll(
-                densityBar(I18n.tr("dashboard.zone.cardio"), "90%", 0.90),
-                densityBar(I18n.tr("dashboard.zone.freeWeights"), "75%", 0.75),
-                densityBar(I18n.tr("dashboard.zone.studio"), "40%", 0.40));
-        facilityRadarCard.setContent(radarContent);
-
-        diagnosticsRow.getChildren().addAll(donutCard, barCard, facilityRadarCard);
-
-        // Compact counterparts of the bento rows: the SAME cards stacked full-width (a card
-        // row cannot fit a 600dp window, and a clipped card is worse than a stacked one).
-        // The containers start EMPTY — filling them here would steal the cards out of the
-        // desktop rows; applyDashboardLayout moves the nodes on the first class swap.
-        vizStack = new VBox(16);
-        diagnosticsStack = new VBox(16);
-
-        bentoGrid.getChildren().addAll(heroBannerCard, kpiRow, vizRow, diagnosticsRow);
-
-        // Sparkline definitions for KPI telemetry cards (mounted into their cards below).
-        memberSparkline = new M3Sparkline();
-        revenueSparkline = new M3Sparkline();
-
-        // FLOATING actions & toasts.
-        quickActionSpeedDial = new M3SpeedDial();
-        quickActionSpeedDial.setMaxSize(56, 56);
-        quickActionSpeedDial.setPickOnBounds(false);
-        StackPane.setAlignment(quickActionSpeedDial, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(quickActionSpeedDial, new Insets(0, 32, 32, 0));
-
-        dashboardSnackbar = new StackPane();
-        dashboardSnackbar.setPickOnBounds(false);
-        dashboardSnackbar.setMouseTransparent(true);
-        dashboardSnackbar.setMaxSize(480, 48);
-        StackPane.setAlignment(dashboardSnackbar, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(dashboardSnackbar, new Insets(0, 0, 24, 0));
-
-        dashboardRoot = new StackPane();
-        dashboardRoot.getStyleClass().add("dashboard-root");
-        // The bento grid lives in a content host so the real-data load can swap it for
-        // loading/error states without touching the floating chrome around it. The speed
-        // dial pins to THIS host's bottom edge — the host is exactly the scroll content's
-        // height, so the FAB always sits in the reserved band below the last bento row (a
-        // root-pinned FAB would land mid-content wherever the scene clips the root).
-        contentHost = new StackPane(bentoGrid, quickActionSpeedDial);
-        dashboardRoot.getChildren().addAll(contentHost, dashboardSnackbar, overlay);
+        dashboardRoot = FxmlSupport.load(this, "dashboard");
+        wireView();
 
         // Width-class listener (library breakpoints, same pattern as the shell's
         // applyResponsiveChrome): swaps the hero and bento rows between the desktop and compact
@@ -464,6 +234,34 @@ public class DashboardController implements ScreenController {
         quickActionSpeedDial.setId("quickActionSpeedDial");
         dashboardSnackbar.setId("dashboardSnackbar");
         wireSpeedDial();
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code dashboard.fxml}: action handlers, the
+     * compact-layout containers (never part of the markup: they start empty and are filled by
+     * {@link #applyDashboardLayout()}), and the KPI sparklines mounted after each load.
+     */
+    private void wireView() {
+        refreshButton.setOnAction(e -> refreshData());
+        logoutButton.setOnAction(e -> onLogout());
+        heroColumn = new VBox(12);
+        heroColumn.setAlignment(Pos.CENTER_LEFT);
+        kpiGrid = new GridPane();
+        kpiGrid.setHgap(16);
+        kpiGrid.setVgap(16);
+        ColumnConstraints kpiColumn = new ColumnConstraints();
+        kpiColumn.setPercentWidth(50);
+        ColumnConstraints kpiColumnRight = new ColumnConstraints();
+        kpiColumnRight.setPercentWidth(50);
+        kpiGrid.getColumnConstraints().addAll(kpiColumn, kpiColumnRight);
+        GridPane.setConstraints(statActiveMembers, 0, 0);
+        GridPane.setConstraints(statDailyRevenue, 1, 0);
+        GridPane.setConstraints(statTodaySessions, 0, 1);
+        GridPane.setConstraints(statEquipmentHealth, 1, 1);
+        vizStack = new VBox(16);
+        diagnosticsStack = new VBox(16);
+        memberSparkline = new M3Sparkline();
+        revenueSparkline = new M3Sparkline();
     }
 
     /** One zone-density row of the 3D radar card. */

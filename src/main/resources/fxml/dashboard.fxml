@@ -5,7 +5,6 @@
 <?import io.m3fx.controls.card.M3Card?>
 <?import io.m3fx.controls.chart.M3BarChart?>
 <?import io.m3fx.controls.chart.M3DonutChart?>
-<?import io.m3fx.controls.chart.M3Sparkline?>
 <?import io.m3fx.controls.chart.M3SplineChart?>
 <?import io.m3fx.controls.chip.M3Chip?>
 <?import io.m3fx.controls.data.M3DataTable?>
@@ -13,8 +12,10 @@
 <?import io.m3fx.controls.data.M3StatCard?>
 <?import io.m3fx.controls.effect.M3PulseBeacon?>
 <?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.overlay.M3Overlay?>
 <?import io.m3fx.controls.progress.M3LinearProgress?>
 <?import io.m3fx.controls.scene3d.M3TiltCard3D?>
+<?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
@@ -22,190 +23,354 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane fx:id="dashboardRoot"
-           styleClass="dashboard-root"
-           xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.gym.controller.DashboardController">
-
-    <!-- Sparkline Definitions for KPI Telemetry Cards -->
-    <fx:define>
-        <M3Sparkline fx:id="memberSparkline" />
-        <M3Sparkline fx:id="revenueSparkline" />
-    </fx:define>
-
-    <!-- Main Bento Grid Container -->
-    <VBox spacing="20.0">
-        <padding>
-            <Insets bottom="112.0" left="24.0" right="24.0" top="20.0" />
-        </padding>
-
-        <!-- TOP: Hero Header Banner -->
-        <M3Card fx:id="heroBannerCard" variant="ELEVATED" prefHeight="84.0" styleClass="hero-banner">
-            <padding>
-                <Insets bottom="16.0" left="24.0" right="24.0" top="16.0" />
-            </padding>
-            <content>
-                <HBox alignment="CENTER_LEFT" spacing="16.0">
-                    <VBox spacing="4.0">
-                        <Label fx:id="welcomeGreetingLabel" text="Good Morning, Administrator" styleClass="greeting-title" />
-                        <HBox alignment="CENTER_LEFT" spacing="12.0">
-                            <M3PulseBeacon fx:id="occupancyBeacon" status="ONLINE"
-                                           accessibleText="Live floor status beacon: online" />
-                            <Label fx:id="capacityStatusLabel" text="Floor Occupancy: 82% [Optimal Dynamic Range]"
-                                   styleClass="telemetry-subtitle" />
-                            <Label text="|" styleClass="divider-pipe" />
-                            <Label fx:id="liveTimeLabel" text="10:42 AM" styleClass="telemetry-subtitle" />
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.DashboardController"
+    fx:id="dashboardRoot">
+    <styleClass>
+        <String fx:value="dashboard-root"/>
+    </styleClass>
+    <children>
+        <StackPane fx:id="contentHost">
+            <children>
+                <VBox fx:id="bentoGrid" spacing="20">
+                    <padding>
+                        <Insets top="20" right="24" bottom="112" left="24"/>
+                    </padding>
+                    <children>
+                        <M3Card fx:id="heroBannerCard" prefHeight="96">
+                            <content>
+                                <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="16">
+                                    <children>
+                                        <VBox fx:id="greetingBlock" spacing="4">
+                                            <children>
+                                                <Label fx:id="welcomeGreetingLabel">
+                                                    <styleClass>
+                                                        <String fx:value="greeting-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <HBox
+                                                    fx:id="statusRow"
+                                                    alignment="CENTER_LEFT"
+                                                    prefHeight="40"
+                                                    spacing="12">
+                                                    <children>
+                                                        <M3PulseBeacon fx:id="occupancyBeacon" accessibleText="%dashboard.hero.beaconAccessible"/>
+                                                        <Label fx:id="capacityStatusLabel" text="%dashboard.hero.occupancy.placeholder" wrapText="true">
+                                                            <styleClass>
+                                                                <String fx:value="telemetry-subtitle"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label minWidth="-Infinity" text="|">
+                                                            <styleClass>
+                                                                <String fx:value="divider-pipe"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label fx:id="liveTimeLabel" minWidth="-Infinity">
+                                                            <styleClass>
+                                                                <String fx:value="telemetry-subtitle"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
+                                        <Region fx:id="heroSpacer" HBox.hgrow="ALWAYS"/>
+                                        <HBox fx:id="actionsBar" alignment="CENTER_RIGHT" spacing="12">
+                                            <children>
+                                                <M3Button fx:id="refreshButton" text="%dashboard.action.refresh" variant="TONAL">
+                                                    <graphic>
+                                                        <M3Icon fx:id="refreshIcon" accessibleText="refresh" symbolName="refresh"/>
+                                                    </graphic>
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-tonal"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                                <M3SplitButton fx:id="quickActionSplitBtn" text="%dashboard.action.quickCheckIn"/>
+                                                <M3Button fx:id="logoutButton" text="%dashboard.action.endShift" variant="OUTLINED">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                                    </graphic>
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-outlined"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </HBox>
+                            </content>
+                            <padding>
+                                <Insets top="16" right="24" bottom="16" left="24"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="hero-banner"/>
+                            </styleClass>
+                        </M3Card>
+                        <HBox fx:id="kpiRow" spacing="16">
+                            <children>
+                                <M3StatCard
+                                    fx:id="statActiveMembers"
+                                    deltaText="of the loaded roster"
+                                    title="%dashboard.kpi.activeMembers.title"
+                                    value="-"
+                                    HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="stat-card-teal"/>
+                                    </styleClass>
+                                </M3StatCard>
+                                <M3StatCard
+                                    fx:id="statDailyRevenue"
+                                    deltaText="%dashboard.kpi.revenue.delta"
+                                    title="%dashboard.kpi.revenue.title"
+                                    value="-"
+                                    HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="stat-card-azure"/>
+                                    </styleClass>
+                                </M3StatCard>
+                                <M3StatCard
+                                    fx:id="statTodaySessions"
+                                    deltaText="%dashboard.kpi.sessions.delta"
+                                    title="%dashboard.kpi.sessions.title"
+                                    value="-"
+                                    HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="stat-card-purple"/>
+                                    </styleClass>
+                                </M3StatCard>
+                                <M3StatCard
+                                    fx:id="statEquipmentHealth"
+                                    deltaText="%dashboard.kpi.equipment.delta"
+                                    title="%dashboard.kpi.equipment.title"
+                                    value="-"
+                                    HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="stat-card-coral"/>
+                                    </styleClass>
+                                </M3StatCard>
+                            </children>
                         </HBox>
-                    </VBox>
-
-                    <Region HBox.hgrow="ALWAYS" />
-
-                    <!-- Action Controls Bar -->
-                    <HBox alignment="CENTER_RIGHT" spacing="12.0">
-                        <M3Button fx:id="refreshButton" variant="TONAL" onAction="#refreshData"
-                                  text="REFRESH TELEMETRY">
-                            <graphic>
-                                <M3Icon fx:id="refreshIcon" symbolName="refresh" />
-                            </graphic>
-                        </M3Button>
-                        <M3SplitButton fx:id="quickActionSplitBtn" variant="FILLED" text="QUICK CHECK-IN" />
-                        <M3Button fx:id="logoutButton" variant="OUTLINED" onAction="#onLogout" text="END SHIFT">
-                            <graphic>
-                                <M3Icon symbolName="close" />
-                            </graphic>
-                        </M3Button>
-                    </HBox>
-                </HBox>
-            </content>
-        </M3Card>
-
-        <!-- BENTO ROW 1: 4 Key Metric Stat Cards -->
-        <HBox spacing="16.0">
-            <M3StatCard fx:id="statActiveMembers" title="ACTIVE MEMBERS" value="1,428"
-                        deltaText="+4.2% vs last month" HBox.hgrow="ALWAYS" styleClass="stat-card-teal" />
-            <M3StatCard fx:id="statDailyRevenue" title="TODAY'S REVENUE" value="\$3,840.00"
-                        deltaText="Target: \$4,500.00 (85%)" HBox.hgrow="ALWAYS" styleClass="stat-card-azure" />
-            <M3StatCard fx:id="statTodaySessions" title="TODAY'S SESSIONS" value="38 / 46"
-                        deltaText="8 Pending Confirmation" HBox.hgrow="ALWAYS" styleClass="stat-card-purple" />
-            <M3StatCard fx:id="statEquipmentHealth" title="EQUIPMENT OPERATIONAL" value="94.2%"
-                        deltaText="2 Units in Maintenance" HBox.hgrow="ALWAYS" styleClass="stat-card-coral" />
-        </HBox>
-
-        <!-- BENTO ROW 2: Core Visualizations (Spline Chart & Agenda Table) -->
-        <HBox spacing="16.0" VBox.vgrow="ALWAYS">
-            <!-- Col 1: Live Hourly Traffic Spline -->
-            <M3Card variant="ELEVATED" prefWidth="640.0" minWidth="320.0" HBox.hgrow="ALWAYS" styleClass="chart-bento-card">
-                <padding>
-                    <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
-                </padding>
-                <content>
-                    <VBox spacing="16.0">
-                        <HBox alignment="CENTER_LEFT">
-                            <VBox spacing="4.0">
-                                <Label text="Hourly Attendance &amp; Floor Traffic" styleClass="card-section-title" />
-                                <Label text="Real-time check-in density plotted against 14-day rolling average"
-                                       styleClass="card-section-subtitle" />
-                            </VBox>
-                            <Region HBox.hgrow="ALWAYS" />
-                            <M3Chip text="LIVE VELOCITY: +8/MIN" variant="ASSIST" />
+                        <HBox fx:id="vizRow" spacing="16" VBox.vgrow="ALWAYS">
+                            <children>
+                                <M3Card
+                                    fx:id="trafficCard"
+                                    minWidth="320"
+                                    prefWidth="640"
+                                    HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox spacing="16">
+                                            <children>
+                                                <HBox alignment="CENTER_LEFT">
+                                                    <children>
+                                                        <VBox spacing="4">
+                                                            <children>
+                                                                <Label text="%dashboard.chart.traffic.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="card-section-title"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%dashboard.chart.traffic.subtitle" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="card-section-subtitle"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                        <M3Chip accessibleText="%dashboard.chart.traffic.chip" text="%dashboard.chart.traffic.chip"/>
+                                                    </children>
+                                                </HBox>
+                                                <M3SplineChart fx:id="trafficSplineChart" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <padding>
+                                        <Insets top="20" right="24" bottom="20" left="24"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="chart-bento-card"/>
+                                    </styleClass>
+                                </M3Card>
+                                <M3Card
+                                    fx:id="agendaCard"
+                                    minWidth="320"
+                                    prefWidth="600"
+                                    HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox spacing="16">
+                                            <children>
+                                                <HBox alignment="CENTER_LEFT">
+                                                    <children>
+                                                        <VBox spacing="4">
+                                                            <children>
+                                                                <Label text="%dashboard.chart.agenda.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="card-section-title"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%dashboard.chart.agenda.subtitle" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="card-section-subtitle"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                    </children>
+                                                </HBox>
+                                                <M3DataTable fx:id="agendaTable" prefHeight="260" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <padding>
+                                        <Insets top="20" right="24" bottom="20" left="24"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="table-bento-card"/>
+                                    </styleClass>
+                                </M3Card>
+                            </children>
                         </HBox>
-                        <M3SplineChart fx:id="trafficSplineChart" prefHeight="260.0" VBox.vgrow="ALWAYS" />
-                    </VBox>
-                </content>
-            </M3Card>
-
-            <!-- Col 2: Today's Scheduled Sessions Table -->
-            <M3Card variant="ELEVATED" prefWidth="600.0" minWidth="320.0" HBox.hgrow="ALWAYS" styleClass="table-bento-card">
-                <padding>
-                    <Insets bottom="20.0" left="24.0" right="24.0" top="20.0" />
-                </padding>
-                <content>
-                    <VBox spacing="16.0">
-                        <HBox alignment="CENTER_LEFT">
-                            <VBox spacing="4.0">
-                                <Label text="Today's Session Schedule" styleClass="card-section-title" />
-                                <Label text="Click a pending row to confirm it; headers sort the agenda"
-                                       styleClass="card-section-subtitle" />
-                            </VBox>
-                            <Region HBox.hgrow="ALWAYS" />
+                        <HBox fx:id="diagnosticsRow" spacing="16">
+                            <children>
+                                <M3Card
+                                    fx:id="donutCard"
+                                    minWidth="240"
+                                    prefWidth="400"
+                                    HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox spacing="12">
+                                            <children>
+                                                <Label text="%dashboard.chart.donut.title">
+                                                    <styleClass>
+                                                        <String fx:value="card-section-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3DonutChart fx:id="equipmentDonutChart" prefHeight="140"/>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <padding>
+                                        <Insets top="16" right="20" bottom="16" left="20"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="mini-bento-card"/>
+                                    </styleClass>
+                                </M3Card>
+                                <M3Card
+                                    fx:id="barCard"
+                                    minWidth="240"
+                                    prefWidth="400"
+                                    HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox spacing="12">
+                                            <children>
+                                                <Label text="%dashboard.chart.plans.title">
+                                                    <styleClass>
+                                                        <String fx:value="card-section-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3BarChart fx:id="planBarChart" prefHeight="140"/>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <padding>
+                                        <Insets top="16" right="20" bottom="16" left="20"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="mini-bento-card"/>
+                                    </styleClass>
+                                </M3Card>
+                                <M3TiltCard3D
+                                    fx:id="facilityRadarCard"
+                                    minWidth="240"
+                                    prefWidth="400"
+                                    HBox.hgrow="ALWAYS">
+                                    <content>
+                                        <VBox spacing="8">
+                                            <children>
+                                                <Label text="%dashboard.chart.radar.title">
+                                                    <styleClass>
+                                                        <String fx:value="card-section-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label text="%dashboard.chart.radar.subtitle" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="card-section-subtitle"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Region VBox.vgrow="ALWAYS"/>
+                                                <HBox alignment="CENTER_LEFT" spacing="10">
+                                                    <children>
+                                                        <Label minWidth="82" text="Cardio"/>
+                                                        <Label minWidth="36" text="90%">
+                                                            <styleClass>
+                                                                <String fx:value="m3-list-supporting"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3LinearProgress progress="0.9" HBox.hgrow="ALWAYS"/>
+                                                    </children>
+                                                </HBox>
+                                                <HBox alignment="CENTER_LEFT" spacing="10">
+                                                    <children>
+                                                        <Label minWidth="82" text="Free Weights"/>
+                                                        <Label minWidth="36" text="75%">
+                                                            <styleClass>
+                                                                <String fx:value="m3-list-supporting"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3LinearProgress progress="0.75" HBox.hgrow="ALWAYS"/>
+                                                    </children>
+                                                </HBox>
+                                                <HBox alignment="CENTER_LEFT" spacing="10">
+                                                    <children>
+                                                        <Label minWidth="82" text="%dashboard.zone.studio"/>
+                                                        <Label minWidth="36" text="40%">
+                                                            <styleClass>
+                                                                <String fx:value="m3-list-supporting"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3LinearProgress progress="0.4" HBox.hgrow="ALWAYS"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <padding>
+                                        <Insets top="16" right="20" bottom="16" left="20"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="mini-bento-card"/>
+                                    </styleClass>
+                                </M3TiltCard3D>
+                            </children>
                         </HBox>
-                        <M3DataTable fx:id="agendaTable" prefHeight="260.0" VBox.vgrow="ALWAYS" />
-                    </VBox>
-                </content>
-            </M3Card>
-        </HBox>
-
-        <!-- BENTO ROW 3: Secondary Facility Diagnostics -->
-        <HBox spacing="16.0">
-            <!-- Equipment Condition Donut -->
-            <M3Card variant="ELEVATED" prefWidth="400.0" minWidth="240.0" HBox.hgrow="ALWAYS" styleClass="mini-bento-card">
-                <padding>
-                    <Insets bottom="16.0" left="20.0" right="20.0" top="16.0" />
-                </padding>
-                <content>
-                    <VBox spacing="12.0">
-                        <Label text="Equipment Health Distribution" styleClass="card-section-title" />
-                        <M3DonutChart fx:id="equipmentDonutChart" prefHeight="140.0" />
-                    </VBox>
-                </content>
-            </M3Card>
-
-            <!-- Membership Plan Split Bar Chart -->
-            <M3Card variant="ELEVATED" prefWidth="400.0" minWidth="240.0" HBox.hgrow="ALWAYS" styleClass="mini-bento-card">
-                <padding>
-                    <Insets bottom="16.0" left="20.0" right="20.0" top="16.0" />
-                </padding>
-                <content>
-                    <VBox spacing="12.0">
-                        <Label text="Active Membership Plans" styleClass="card-section-title" />
-                        <M3BarChart fx:id="planBarChart" prefHeight="140.0" />
-                    </VBox>
-                </content>
-            </M3Card>
-
-            <!-- 3D Kinetic Facility Radar Card -->
-            <M3TiltCard3D fx:id="facilityRadarCard" prefWidth="400.0" prefHeight="180.0" minWidth="240.0" HBox.hgrow="ALWAYS" styleClass="mini-bento-card">
-                <padding>
-                    <Insets bottom="16.0" left="20.0" right="20.0" top="16.0" />
-                </padding>
-                <content>
-                    <VBox spacing="8.0">
-                        <Label text="Floor Density Radar" styleClass="card-section-title" />
-                        <Label text="Live zone utilisation right now" styleClass="card-section-subtitle" />
-                        <Region VBox.vgrow="ALWAYS" />
-                        <HBox alignment="CENTER_LEFT" spacing="10.0">
-                            <Label text="Cardio" minWidth="82.0" />
-                            <Label text="90%" minWidth="36.0" styleClass="m3-list-supporting" />
-                            <M3LinearProgress progress="0.90" HBox.hgrow="ALWAYS" />
-                        </HBox>
-                        <HBox alignment="CENTER_LEFT" spacing="10.0">
-                            <Label text="Free Weights" minWidth="82.0" />
-                            <Label text="75%" minWidth="36.0" styleClass="m3-list-supporting" />
-                            <M3LinearProgress progress="0.75" HBox.hgrow="ALWAYS" />
-                        </HBox>
-                        <HBox alignment="CENTER_LEFT" spacing="10.0">
-                            <Label text="Studio" minWidth="82.0" />
-                            <Label text="40%" minWidth="36.0" styleClass="m3-list-supporting" />
-                            <M3LinearProgress progress="0.40" HBox.hgrow="ALWAYS" />
-                        </HBox>
-                    </VBox>
-                </content>
-            </M3TiltCard3D>
-        </HBox>
-    </VBox>
-
-    <!-- FLOATING ACTIONS & TOASTS -->
-    <M3SpeedDial fx:id="quickActionSpeedDial" StackPane.alignment="BOTTOM_RIGHT"
-                 maxWidth="56.0" maxHeight="56.0" pickOnBounds="false">
-        <StackPane.margin>
-            <Insets bottom="32.0" right="32.0" />
-        </StackPane.margin>
-    </M3SpeedDial>
-
-    <StackPane fx:id="dashboardSnackbar" StackPane.alignment="BOTTOM_CENTER"
-               pickOnBounds="false" mouseTransparent="true" maxWidth="480.0" maxHeight="48.0">
-        <StackPane.margin>
-            <Insets bottom="24.0" />
-        </StackPane.margin>
-    </StackPane>
+                    </children>
+                </VBox>
+                <M3SpeedDial
+                    fx:id="quickActionSpeedDial"
+                    maxHeight="56"
+                    maxWidth="56"
+                    StackPane.alignment="BOTTOM_RIGHT">
+                    <StackPane.margin>
+                        <Insets top="0" right="32" bottom="32" left="0"/>
+                    </StackPane.margin>
+                </M3SpeedDial>
+            </children>
+        </StackPane>
+        <StackPane
+            fx:id="dashboardSnackbar"
+            maxHeight="48"
+            maxWidth="480"
+            mouseTransparent="true"
+            pickOnBounds="false"
+            StackPane.alignment="BOTTOM_CENTER">
+            <StackPane.margin>
+                <Insets top="0" right="0" bottom="24" left="0"/>
+            </StackPane.margin>
+        </StackPane>
+        <M3Overlay fx:id="overlay"/>
+    </children>
 </StackPane>
