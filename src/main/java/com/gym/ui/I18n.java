@@ -96,6 +96,32 @@ public final class I18n {
         pushLibraryDefaults();
     }
 
+    /** Font family for the active language: the bundled Arabic face for RTL, Roboto otherwise. */
+    public static String fontFamily() {
+        return isRtl()
+                ? io.m3fx.controls.internal.M3Fonts.ARABIC_FAMILY
+                : io.m3fx.core.token.TypeScale.DEFAULT_FAMILY;
+    }
+
+    /**
+     * Applies {@link #fontFamily()} to a scene root. JavaFX font properties are inherited, so the
+     * whole tree switches face; call it once the scene exists and again on every language toggle.
+     *
+     * <p>Arabic used to be drawn by whatever Arabic face the machine had, because Roboto has no
+     * Arabic glyphs. That fallback's advance widths differ from the measured width, which pushed
+     * Arabic labels over their neighbours (a section heading under its filter field, carousel
+     * labels past the card edge).
+     */
+    public static void applyFontFamily(javafx.scene.Parent root) {
+        if (root == null) {
+            return;
+        }
+        String existing = root.getStyle() == null ? "" : root.getStyle();
+        String cleaned = existing.replaceAll("-fx-font-family:\\s*\"[^\"]*\";", "").trim();
+        String font = "-fx-font-family: \"" + fontFamily() + "\";";
+        root.setStyle(cleaned.isEmpty() ? font : cleaned + " " + font);
+    }
+
     /** Pushes the table library's locale-aware defaults (search prompt, pagination summary). */
     private static void pushLibraryDefaults() {
         io.m3fx.controls.data.M3DataTable.setSearchPromptDefault(tr("table.search.prompt"));

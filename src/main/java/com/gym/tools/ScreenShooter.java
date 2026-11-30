@@ -166,8 +166,10 @@ public final class ScreenShooter extends Application {
             Parent root = buildRoot(capture);
             Scene scene = new Scene(root, capture.width(), heightFor(capture.width()));
             M3Stylesheets.applyTo(scene, theme);
-            // Mirror the scene for right-to-left locales (Arabic captures).
+            // Mirror the scene for right-to-left locales (Arabic captures) and use the bundled
+            // Arabic face, exactly like the production shell does.
             root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
+            com.gym.ui.I18n.applyFontFamily(root);
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));

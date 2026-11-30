@@ -1035,6 +1035,7 @@ public class AppShellController implements ScreenController {
         com.gym.ui.I18n.setLocale(toArabic
                 ? java.util.Locale.forLanguageTag("ar") : java.util.Locale.ENGLISH);
         rootShellPane.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
+        com.gym.ui.I18n.applyFontFamily(rootShellPane);
         langChip.setText(com.gym.ui.I18n.isRtl() ? "EN" : "عربي");
         if (currentScreen != null) {
             loadScreen(currentScreen);

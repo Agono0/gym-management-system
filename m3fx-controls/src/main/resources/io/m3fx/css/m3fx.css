@@ -7,7 +7,8 @@
 
 /* ============ base ============ */
 .root {
-  -fx-font-family: "Roboto", "System";
+  /* One family only: JavaFX CSS does not accept a comma-separated font stack. */
+  -fx-font-family: "Roboto";
   -fx-background-color: -md-sys-color-surface;
   -fx-base: -md-sys-color-surface;
   -fx-background: -md-sys-color-surface;
