@@ -19,18 +19,14 @@ import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.common.M3Badge;
-import io.m3fx.controls.common.M3Divider;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.list.M3ListItem;
 import io.m3fx.controls.layout.WindowSizeClass;
@@ -39,19 +35,13 @@ import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3TiltCard3D;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
-import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
-import javafx.geometry.HPos;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -77,8 +67,8 @@ import java.util.Locale;
  * a two-step confirm, and the roster handoff ({@code showMember}) reloads the dossier for the
  * selected member. Standalone previews without a handoff show the designed empty state.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former customer-profile.fxml: identity/biometrics zone, performance zone, lifecycle/dossier
+ * <p>The node tree is loaded from {@code customer-profile.fxml} (Scene Builder compatible) and
+ * wired in {@link #wireView()}: identity/biometrics zone, performance zone, lifecycle/dossier
  * zone.
  */
 public class CustomerProfileController implements ScreenController {
@@ -92,50 +82,50 @@ public class CustomerProfileController implements ScreenController {
                                    MedicalProfile medicalProfile) {
     }
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane rootPane;
-    private BorderPane mainLayout;
-    private M3TopAppBar topAppBar;
-    private M3IconButton btnBack;
-    private M3Button btnSaveProfile;
-    private M3TiltCard3D holographicPass;
-    private M3StatCard statWeight;
-    private M3StatCard statBodyFat;
-    private M3StatCard statTarget;
-    private M3StatCard statVbt;
-    private M3Button btnLogBiometric;
-    private M3Card cardMedicalAlert;
-    private Label lblMedicalSummary;
-    private M3Button btnOpenMedical;
-    private M3RadarChart radarAthleteCapacity;
-    private M3Badge badgeProgramVersion;
-    private Label lblProgramName;
-    private Label lblProgramDetails;
-    private M3Button btnViewProgram;
-    private M3Button btnAssignProgram;
-    private M3Badge badgeMembershipStatus;
-    private Label lblPlanType;
-    private Label lblPlanDates;
-    private M3Button btnFreezePlan;
-    private M3Button btnUnfreezePlan;
-    private M3Button btnRenewPlan;
-    private Label lblTrainerName;
-    private Label lblTrainerSpecialization;
-    private M3Button btnChangeTrainer;
-    private M3TextField txtFullName;
-    private M3TextField txtPhone;
-    private M3TextField txtEmail;
-    private M3TextField txtAddress;
-    private M3TextField txtDateOfBirth;
-    private M3TextField txtEmergencyName;
-    private M3TextField txtEmergencyPhone;
+    // ---- View fields (injected from the screen FXML) ----
+    @FXML private StackPane rootPane;
+    @FXML private BorderPane mainLayout;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3IconButton btnBack;
+    @FXML private M3Button btnSaveProfile;
+    @FXML private M3TiltCard3D holographicPass;
+    @FXML private M3StatCard statWeight;
+    @FXML private M3StatCard statBodyFat;
+    @FXML private M3StatCard statTarget;
+    @FXML private M3StatCard statVbt;
+    @FXML private M3Button btnLogBiometric;
+    @FXML private M3Card cardMedicalAlert;
+    @FXML private Label lblMedicalSummary;
+    @FXML private M3Button btnOpenMedical;
+    @FXML private M3RadarChart radarAthleteCapacity;
+    @FXML private M3Badge badgeProgramVersion;
+    @FXML private Label lblProgramName;
+    @FXML private Label lblProgramDetails;
+    @FXML private M3Button btnViewProgram;
+    @FXML private M3Button btnAssignProgram;
+    @FXML private M3Badge badgeMembershipStatus;
+    @FXML private Label lblPlanType;
+    @FXML private Label lblPlanDates;
+    @FXML private M3Button btnFreezePlan;
+    @FXML private M3Button btnUnfreezePlan;
+    @FXML private M3Button btnRenewPlan;
+    @FXML private Label lblTrainerName;
+    @FXML private Label lblTrainerSpecialization;
+    @FXML private M3Button btnChangeTrainer;
+    @FXML private M3TextField txtFullName;
+    @FXML private M3TextField txtPhone;
+    @FXML private M3TextField txtEmail;
+    @FXML private M3TextField txtAddress;
+    @FXML private M3TextField txtDateOfBirth;
+    @FXML private M3TextField txtEmergencyName;
+    @FXML private M3TextField txtEmergencyPhone;
 
     /** Content host around the dossier: swaps loading/error states around DAO loads. */
-    private BorderPane contentHost;
+    @FXML private BorderPane contentHost;
     /** The scrollable dossier node, restored after loading/error states. */
-    private javafx.scene.Node cockpitDossier;
+    @FXML private javafx.scene.Node cockpitDossier;
     /** Desktop cockpit grid: the three zones in 28/44/28 percent columns. */
-    private GridPane cockpitGrid;
+    @FXML private GridPane cockpitGrid;
     /** Compact counterpart of the cockpit: the SAME zones stacked full-width. Starts EMPTY. */
     private VBox cockpitStack;
     /** Current window width class driving the cockpit swap. */
@@ -153,269 +143,19 @@ public class CustomerProfileController implements ScreenController {
     private String currentMemberId = "M-\u2014";
 
     /**
-     * Builds the complete Athlete 360 VIP Dossier and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
+     * Loads the Athlete 360 VIP Dossier from {@code customer-profile.fxml} and wires its behavior.
      */
     public CustomerProfileController() {
-        // Primary screen layout surface.
-        mainLayout = new BorderPane();
+        rootPane = FxmlSupport.load(this, "customer-profile");
+        wireView();
+    }
 
-        // Top app bar.
-        topAppBar = new M3TopAppBar(I18n.tr("profile.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
-        HBox.setHgrow(topAppBar, Priority.ALWAYS);
-        btnBack = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
-        btnBack.setOnAction(e -> onNavigateBack());
-        btnBack.setAccessibleText(I18n.tr("profile.back.accessible"));
-        topAppBar.setNavigationIcon(btnBack);
-
-        HBox appActions = new HBox(8);
-        appActions.setAlignment(Pos.CENTER_RIGHT);
-        appActions.setPadding(new Insets(0, 16, 0, 0));
-        btnSaveProfile = new M3Button(I18n.tr("profile.action.save"), ButtonVariant.FILLED);
-        btnSaveProfile.setGraphic(M3Icon.symbol("check"));
-        btnSaveProfile.setOnAction(e -> onSave());
-        appActions.getChildren().add(btnSaveProfile);
-
-        HBox appBarRow = new HBox();
-        appBarRow.setAlignment(Pos.CENTER_LEFT);
-        appBarRow.getStyleClass().add("app-bar-container");
-        appBarRow.getChildren().addAll(topAppBar, appActions);
-        mainLayout.setTop(appBarRow);
-
-        // Center scrollable cockpit. The three zones share ONE GridPane at desktop widths
-        // (28/44/28 percent columns) and stack full-width at compact widths — shared nodes
-        // swapped by the width-class listener at the bottom of the constructor. Percent
-        // columns (not fixed widths) make the columns share the viewport honestly, so no
-        // card can paint over its neighbour the way the former 360/480/440 fixed zones did.
-        cockpitGrid = new GridPane(20, 0);
-        cockpitGrid.setPadding(new Insets(20, 24, 64, 24));
-        ColumnConstraints identityCol = new ColumnConstraints();
-        identityCol.setPercentWidth(28);
-        ColumnConstraints performanceCol = new ColumnConstraints();
-        performanceCol.setPercentWidth(44);
-        ColumnConstraints lifecycleCol = new ColumnConstraints();
-        lifecycleCol.setPercentWidth(28);
-        cockpitGrid.getColumnConstraints().addAll(identityCol, performanceCol, lifecycleCol);
-
-        // Zone A: identity & biometrics.
-        VBox identityZone = new VBox(16);
-        identityZone.setMaxWidth(Double.MAX_VALUE);
-
-        // 3D holographic membership pass.
-        holographicPass = new M3TiltCard3D();
-
-        // Biometric telemetry card.
-        M3Card biometricsCard = new M3Card(CardVariant.OUTLINED);
-        VBox biometricsContent = new VBox(12);
-        biometricsContent.setPadding(new Insets(16));
-        biometricsContent.getChildren().add(styledLabel(I18n.tr("profile.biometrics.header"), "title-small"));
-        GridPane biometricsGrid = new GridPane(12, 12);
-        statWeight = new M3StatCard(I18n.tr("profile.stat.weight"), "-- kg", "");
-        statBodyFat = new M3StatCard(I18n.tr("profile.stat.bodyFat"), "-- %", "");
-        statTarget = new M3StatCard(I18n.tr("profile.stat.target"), "-- kg", "");
-        statVbt = new M3StatCard(I18n.tr("profile.stat.vbt"), "-- kg", "");
-        statWeight.setMaxWidth(Double.MAX_VALUE);
-        statBodyFat.setMaxWidth(Double.MAX_VALUE);
-        statTarget.setMaxWidth(Double.MAX_VALUE);
-        statVbt.setMaxWidth(Double.MAX_VALUE);
-        ColumnConstraints halfColumn = new ColumnConstraints();
-        halfColumn.setPercentWidth(50);
-        biometricsGrid.getColumnConstraints().addAll(halfColumn, halfColumn);
-        biometricsGrid.add(statWeight, 0, 0);
-        biometricsGrid.add(statBodyFat, 1, 0);
-        biometricsGrid.add(statTarget, 0, 1);
-        biometricsGrid.add(statVbt, 1, 1);
-        btnLogBiometric = new M3Button(I18n.tr("profile.action.logBiometric"), ButtonVariant.TONAL);
-        btnLogBiometric.setMaxWidth(Double.MAX_VALUE);
-        btnLogBiometric.setOnAction(e -> onLogBiometric());
-        biometricsContent.getChildren().addAll(biometricsGrid, btnLogBiometric);
-        biometricsCard.setContent(biometricsContent);
-
-        // Medical & safety alert callout.
-        cardMedicalAlert = new M3Card(CardVariant.ELEVATED);
-        VBox medicalContent = new VBox(8);
-        medicalContent.setPadding(new Insets(14));
-        HBox medicalHeader = new HBox(8);
-        medicalHeader.setAlignment(Pos.CENTER_LEFT);
-        medicalHeader.getChildren().addAll(
-                M3Icon.symbol("favorite"),
-                styledLabel(I18n.tr("profile.medical.header"), "title-small"));
-        lblMedicalSummary = new Label("No active contraindications recorded.");
-        lblMedicalSummary.setWrapText(true);
-        lblMedicalSummary.getStyleClass().add("body-small");
-        btnOpenMedical = new M3Button(I18n.tr("profile.action.openMedical"), ButtonVariant.TEXT);
-        btnOpenMedical.setOnAction(e -> onOpenMedicalProfile());
-        medicalContent.getChildren().addAll(medicalHeader, lblMedicalSummary, btnOpenMedical);
-        cardMedicalAlert.setContent(medicalContent);
-
-        identityZone.getChildren().addAll(holographicPass, biometricsCard, cardMedicalAlert);
-
-        // Zone B: performance & program.
-        VBox performanceZone = new VBox(16);
-        performanceZone.setMaxWidth(Double.MAX_VALUE);
-
-        // Athlete capacity polygon.
-        M3Card radarCard = new M3Card(CardVariant.ELEVATED);
-        radarCard.setMaxWidth(Double.MAX_VALUE);
-        VBox radarContent = new VBox(12);
-        radarContent.setAlignment(Pos.CENTER);
-        radarContent.setPadding(new Insets(16));
-        HBox radarHeader = new HBox();
-        radarHeader.setAlignment(Pos.CENTER_LEFT);
-        Region radarSpacer = new Region();
-        HBox.setHgrow(radarSpacer, Priority.ALWAYS);
-        M3Badge axisBadge = new M3Badge();
-        axisBadge.setText(I18n.tr("profile.radar.badge"));
-        radarHeader.getChildren().addAll(
-                styledLabel(I18n.tr("profile.radar.title"), "title-small"),
-                radarSpacer,
-                axisBadge);
-        radarAthleteCapacity = new M3RadarChart();
-        radarAthleteCapacity.setPrefSize(420, 300);
-        radarAthleteCapacity.setMaxWidth(Double.MAX_VALUE); // scales with the column width
-        radarContent.getChildren().addAll(radarHeader, radarAthleteCapacity);
-        radarCard.setContent(radarContent);
-
-        // Active workout program.
-        M3Card programCard = new M3Card(CardVariant.OUTLINED);
-        programCard.setMaxWidth(Double.MAX_VALUE);
-        VBox programContent = new VBox(12);
-        programContent.setPadding(new Insets(16));
-        HBox programHeader = new HBox();
-        programHeader.setAlignment(Pos.CENTER_LEFT);
-        Region programSpacer = new Region();
-        HBox.setHgrow(programSpacer, Priority.ALWAYS);
-        badgeProgramVersion = new M3Badge();
-        badgeProgramVersion.setText("v1");
-        programHeader.getChildren().addAll(
-                styledLabel(I18n.tr("profile.program.header"), "title-small"),
-                programSpacer,
-                badgeProgramVersion);
-        lblProgramName = new Label(I18n.tr("profile.program.none"));
-        lblProgramName.getStyleClass().add("title-medium");
-        lblProgramDetails = new Label(I18n.tr("profile.program.noneHint"));
-        lblProgramDetails.getStyleClass().add("body-small");
-        HBox programActions = new HBox(8);
-        btnViewProgram = new M3Button(I18n.tr("profile.action.viewProgram"), ButtonVariant.TONAL);
-        btnViewProgram.setOnAction(e -> onViewProgram());
-        btnAssignProgram = new M3Button(I18n.tr("profile.action.assignProgram"), ButtonVariant.TEXT);
-        btnAssignProgram.setOnAction(e -> onAssignProgram());
-        programActions.getChildren().addAll(btnViewProgram, btnAssignProgram);
-        programContent.getChildren().addAll(programHeader, lblProgramName, lblProgramDetails, programActions);
-        programCard.setContent(programContent);
-
-        performanceZone.getChildren().addAll(radarCard, programCard);
-
-        // Zone C: lifecycle, coach & demographics.
-        VBox lifecycleZone = new VBox(16);
-        lifecycleZone.setMaxWidth(Double.MAX_VALUE);
-
-        // Membership plan lifecycle card.
-        M3Card planCard = new M3Card(CardVariant.ELEVATED);
-        planCard.setMaxWidth(Double.MAX_VALUE);
-        VBox planContent = new VBox(12);
-        planContent.setPadding(new Insets(16));
-        HBox planHeader = new HBox();
-        planHeader.setAlignment(Pos.CENTER_LEFT);
-        Region planSpacer = new Region();
-        HBox.setHgrow(planSpacer, Priority.ALWAYS);
-        badgeMembershipStatus = new M3Badge();
-        badgeMembershipStatus.setText("ACTIVE");
-        planHeader.getChildren().addAll(
-                styledLabel(I18n.tr("profile.plan.header"), "title-small"),
-                planSpacer,
-                badgeMembershipStatus);
-        lblPlanType = new Label(I18n.tr("profile.plan.type", "Monthly Standard"));
-        lblPlanType.getStyleClass().add("headline-small");
-        lblPlanDates = new Label(I18n.tr("profile.plan.dates", "2026-01-01", "2026-12-31"));
-        lblPlanDates.getStyleClass().add("body-medium");
-        HBox planActions = new HBox(8);
-        btnFreezePlan = new M3Button(I18n.tr("profile.action.freeze"), ButtonVariant.TONAL);
-        btnFreezePlan.setOnAction(e -> onFreezeMembership());
-        btnUnfreezePlan = new M3Button(I18n.tr("profile.action.unfreeze"), ButtonVariant.TONAL);
-        btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
-        btnRenewPlan = new M3Button(I18n.tr("profile.action.renew"), ButtonVariant.TONAL);
-        btnRenewPlan.setOnAction(e -> onRenewMembership());
-        planActions.getChildren().addAll(btnFreezePlan, btnUnfreezePlan, btnRenewPlan);
-        planContent.getChildren().addAll(planHeader, lblPlanType, lblPlanDates, planActions);
-        planCard.setContent(planContent);
-
-        // Assigned coach card.
-        M3Card coachCard = new M3Card(CardVariant.OUTLINED);
-        coachCard.setMaxWidth(Double.MAX_VALUE);
-        VBox coachContent = new VBox(10);
-        coachContent.setPadding(new Insets(14));
-        coachContent.getChildren().add(styledLabel(I18n.tr("profile.coach.header"), "title-small"));
-        HBox coachRow = new HBox(12);
-        coachRow.setAlignment(Pos.CENTER_LEFT);
-        VBox coachIdentity = new VBox();
-        lblTrainerName = new Label(I18n.tr("profile.coach.unassigned"));
-        lblTrainerName.getStyleClass().add("body-large");
-        lblTrainerSpecialization = new Label("Strength & Conditioning");
-        lblTrainerSpecialization.getStyleClass().add("body-small");
-        coachIdentity.getChildren().addAll(lblTrainerName, lblTrainerSpecialization);
-        btnChangeTrainer = new M3Button(I18n.tr("profile.action.changeCoach"), ButtonVariant.TEXT);
-        btnChangeTrainer.setOnAction(e -> onChangeTrainer());
-        Region coachSpacer = new Region();
-        HBox.setHgrow(coachSpacer, Priority.ALWAYS);
-        coachRow.getChildren().addAll(M3Icon.symbol("person"), coachIdentity, coachSpacer, btnChangeTrainer);
-        coachContent.getChildren().add(coachRow);
-        coachCard.setContent(coachContent);
-
-        // Biographical & emergency form card.
-        M3Card dossierCard = new M3Card(CardVariant.OUTLINED);
-        dossierCard.setMaxWidth(Double.MAX_VALUE);
-        VBox dossierContent = new VBox(12);
-        dossierContent.setPadding(new Insets(16));
-        dossierContent.getChildren().add(styledLabel(I18n.tr("profile.form.header"), "title-small"));
-        txtFullName = outlinedField(I18n.tr("profile.field.fullName"), I18n.tr("profile.field.fullNameHelper"));
-        txtPhone = outlinedField(I18n.tr("profile.field.phone"), I18n.tr("profile.field.phoneHelper"));
-        txtEmail = outlinedField(I18n.tr("profile.field.email"), I18n.tr("profile.field.emailHelper"));
-        txtAddress = outlinedField(I18n.tr("profile.field.address"), I18n.tr("profile.field.addressHelper"));
-        txtDateOfBirth = outlinedField(I18n.tr("profile.field.dob"), "YYYY-MM-DD");
-        txtEmergencyName = outlinedField(I18n.tr("profile.field.emergencyName"), null);
-        txtEmergencyPhone = outlinedField(I18n.tr("profile.field.emergencyPhone"),
-                I18n.tr("profile.field.emergencyPhoneHelper"));
-        dossierContent.getChildren().addAll(
-                txtFullName, txtPhone, txtEmail, txtAddress, txtDateOfBirth,
-                new M3Divider(),
-                styledLabel(I18n.tr("profile.form.emergencyHeader"), "label-large"),
-                txtEmergencyName, txtEmergencyPhone);
-        dossierCard.setContent(dossierContent);
-
-        lifecycleZone.getChildren().addAll(planCard, coachCard, dossierCard);
-        GridPane.setConstraints(identityZone, 0, 0);
-        GridPane.setConstraints(performanceZone, 1, 0);
-        GridPane.setConstraints(lifecycleZone, 2, 0);
-        cockpitGrid.getChildren().addAll(identityZone, performanceZone, lifecycleZone);
-
-        // Compact counterpart of the cockpit: the SAME three zones stacked full-width
-        // (a 28% column cannot fit a 600dp window). Starts EMPTY — filling it here would
-        // steal the zones out of the desktop grid; applyCockpitLayout moves the nodes on
-        // the first class swap.
-        cockpitStack = new VBox(16);
-
-        ScrollPane cockpitScroll = new ScrollPane(cockpitGrid);
-        cockpitScroll.setFitToWidth(true);
-        cockpitScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        cockpitScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        // Content host so the real-data load can swap the dossier for loading/error states.
-        cockpitDossier = cockpitScroll;
-        contentHost = new BorderPane();
-        contentHost.setCenter(cockpitDossier);
-        mainLayout.setCenter(contentHost);
-
-        rootPane = new StackPane();
-        rootPane.getStyleClass().add("customer-profile-root");
-        rootPane.getChildren().addAll(mainLayout, overlay);
-
-        resetToEmptyState();
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
+    /**
+     * Wires behavior onto the nodes loaded from {@code customer-profile.fxml}: node ids,
+     * handlers, the capacity radar axes, the empty-state values and the width-class swap
+     * between the desktop cockpit grid and the compact stack.
+     */
+    private void wireView() {
         rootPane.setId("rootPane");
         mainLayout.setId("mainLayout");
         topAppBar.setId("topAppBar");
@@ -452,6 +192,25 @@ public class CustomerProfileController implements ScreenController {
         txtDateOfBirth.setId("txtDateOfBirth");
         txtEmergencyName.setId("txtEmergencyName");
         txtEmergencyPhone.setId("txtEmergencyPhone");
+        btnBack.setOnAction(e -> onNavigateBack());
+        btnSaveProfile.setOnAction(e -> onSave());
+        btnLogBiometric.setOnAction(e -> onLogBiometric());
+        btnOpenMedical.setOnAction(e -> onOpenMedicalProfile());
+        btnViewProgram.setOnAction(e -> onViewProgram());
+        btnAssignProgram.setOnAction(e -> onAssignProgram());
+        btnFreezePlan.setOnAction(e -> onFreezeMembership());
+        btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
+        btnRenewPlan.setOnAction(e -> onRenewMembership());
+        btnChangeTrainer.setOnAction(e -> onChangeTrainer());
+        rootPane.getChildren().add(overlay);
+
+        // Compact counterpart of the cockpit: the SAME three zones stacked full-width
+        // (a 28% column cannot fit a 600dp window). Starts EMPTY, filling it here would
+        // steal the zones out of the desktop grid; applyCockpitLayout moves the nodes on
+        // the first class swap.
+        cockpitStack = new VBox(16);
+
+        resetToEmptyState();
         populateCapacityRadar();
         renderIdentityPass();
         // The plan starts ACTIVE, so Unfreeze has nothing to do yet (Hick's law: only the
@@ -504,22 +263,6 @@ public class CustomerProfileController implements ScreenController {
                 scroll.setContent(cockpitGrid);
             }
         }
-    }
-
-    /** One M3TextField with an outlined variant, label and optional supporting text. */
-    private static M3TextField outlinedField(String labelText, String supportingText) {
-        M3TextField field = new M3TextField(labelText, TextFieldVariant.OUTLINED);
-        if (supportingText != null) {
-            field.setSupportingText(supportingText);
-        }
-        return field;
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 
     @Override
