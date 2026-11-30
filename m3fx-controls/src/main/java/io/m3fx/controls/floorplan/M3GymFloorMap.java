@@ -386,7 +386,9 @@ public class M3GymFloorMap extends StackPane {
             gc.setFont(ZONE_TITLE_FONT);
             gc.setTextAlign(TextAlignment.LEFT);
             gc.setTextBaseline(VPos.TOP);
-            gc.fillText(z.name, zx + 12, zy + 10);
+            gc.fillText(io.m3fx.controls.chart.M3ChartText.text(
+                    "floorMap.zone." + z.name.toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", ""),
+                    z.name), zx + 12, zy + 10);
         }
 
         // 3. Equipment Pins

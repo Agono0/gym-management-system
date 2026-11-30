@@ -1,5 +1,7 @@
 package io.m3fx.controls.chart;
 
+import java.text.MessageFormat;
+import java.util.Locale;
 import java.util.function.BiFunction;
 
 /**
@@ -12,7 +14,34 @@ public final class M3ChartText {
 
     private static volatile BiFunction<String, Object[], String> translator;
 
+    private static volatile Locale locale = Locale.ENGLISH;
+
     private M3ChartText() {
+    }
+
+    /** Locale used for month and weekday names drawn by the charts (default English). */
+    public static void setLocale(Locale value) {
+        locale = value == null ? Locale.ENGLISH : value;
+    }
+
+    /** The locale charts use for month and weekday names. */
+    public static Locale locale() {
+        return locale;
+    }
+
+    /**
+     * Localized caption for {@code key}; {@code fallback} (a MessageFormat pattern) when no
+     * translator is installed or it has no entry. Arguments must be preformatted strings.
+     */
+    public static String text(String key, String fallback, Object... args) {
+        BiFunction<String, Object[], String> t = translator;
+        if (t != null) {
+            String translated = t.apply(key, args);
+            if (translated != null) {
+                return translated;
+            }
+        }
+        return args.length == 0 ? fallback : MessageFormat.format(fallback, args);
     }
 
     /** Installs (or, with null, removes) the translator. Existing charts refresh on their next data change. */

@@ -105,6 +105,7 @@ public final class I18n {
             String pattern = tr(key);
             return pattern.equals(key) ? null : MessageFormat.format(pattern, args);
         });
+        io.m3fx.controls.chart.M3ChartText.setLocale(locale.get());
         io.m3fx.controls.chart.M3ChartText.setTranslator((key, args) -> {
             String pattern = tr(key);
             return pattern.equals(key) ? null : MessageFormat.format(pattern, args);
