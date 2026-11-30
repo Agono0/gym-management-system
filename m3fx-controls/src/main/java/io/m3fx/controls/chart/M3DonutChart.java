@@ -203,7 +203,7 @@ public class M3DonutChart extends StackPane {
         // Reserve a center hub so the rings never encroach on the hole the headline lives in,
         // then fit all the ring bands into the radial space between hub and outer edge
         // (thickness + 0.35 spacing per ring, last band ending exactly at the hub).
-        double hubRadius = Math.max(24.0, maxOuterRadius * 0.42);
+        double hubRadius = Math.max(24.0, maxOuterRadius * 0.5);
         double radialSpan = maxOuterRadius - hubRadius;
         double ringThickness = Math.max(6.0, Math.min(18.0,
                 radialSpan / (count + (count - 1) * 0.35)));
@@ -278,7 +278,7 @@ public class M3DonutChart extends StackPane {
         }
         // Text width scales ~linearly with font size, so the fitted size is independent of
         // which size the measurement ran at, and re-runs of render() are stable (no drift).
-        double fitted = Math.max(10.0, currentSize * available / measuredWidth);
+        double fitted = Math.max(8.0, currentSize * available / measuredWidth);
         label.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;", fitted));
     }
 }

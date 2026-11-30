@@ -4,12 +4,17 @@ plugins {
     id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
+// Supported toolchain is Java 21 (the code targets release 21). Override with -PjavaVersion=NN.
+// JDK 21 rejects --sun-misc-unsafe-memory-access; JavaFX needs it only on JDK 23+.
+def toolchainVersion = providers.gradleProperty('javaVersion').map { it as int }.orElse(21).get()
+def unsafeFlag = toolchainVersion >= 23 ? ['--sun-misc-unsafe-memory-access=allow'] : []
+
 group = 'com.gym'
 version = '1.0.0'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(27)
+        languageVersion = JavaLanguageVersion.of(providers.gradleProperty('javaVersion').map { it as int }.orElse(21).get())
     }
 }
 
@@ -38,7 +43,7 @@ test {
         '-Xms256m',
         '-Xmx1024m',
         '--enable-native-access=ALL-UNNAMED',
-        '--sun-misc-unsafe-memory-access=allow'
+        *unsafeFlag
     ]
     systemProperties System.properties
 }
@@ -67,7 +72,7 @@ tasks.register('runSamples', JavaExec) {
         '-Xms256m',
         '-Xmx1024m',
         '--enable-native-access=ALL-UNNAMED',
-        '--sun-misc-unsafe-memory-access=allow'
+        *unsafeFlag
     ]
 }
 
@@ -81,7 +86,7 @@ tasks.register('runGym', JavaExec) {
         '-Xms512m',
         '-Xmx2048m',
         '--enable-native-access=ALL-UNNAMED',
-        '--sun-misc-unsafe-memory-access=allow'
+        *unsafeFlag
     ]
 }
 
@@ -96,7 +101,7 @@ tasks.register('screenshots', JavaExec) {
         '-Xms512m',
         '-Xmx2048m',
         '--enable-native-access=ALL-UNNAMED',
-        '--sun-misc-unsafe-memory-access=allow'
+        *unsafeFlag
     ]
 }
 
@@ -112,6 +117,6 @@ tasks.register('runCli', JavaExec) {
         '-Xmx512m',
         '-Dfile.encoding=UTF-8',
         '--enable-native-access=ALL-UNNAMED',
-        '--sun-misc-unsafe-memory-access=allow'
+        *unsafeFlag
     ]
 }
