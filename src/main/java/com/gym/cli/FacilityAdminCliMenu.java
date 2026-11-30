@@ -288,7 +288,8 @@ public class FacilityAdminCliMenu {
                     StaffRole role = readStaffRole();
                     String defaultEmail = user.isEmpty() ? "" : user + "@gymos.local";
                     String email = input.readOptionalString("Email", defaultEmail);
-                    Administrator saved = adminDao.insert(new Administrator(0, name, user, pass,
+                    Administrator saved = adminDao.insert(new Administrator(0, name, user,
+                            com.gym.util.Passwords.hash(pass.toCharArray()),
                             role, "01000000000", email, true, LocalDate.now().toString()));
                     CliTheme.printSuccess("Created Staff Account #" + saved.getId() + " (" + saved.getUsername() + ")");
                     input.pause();
