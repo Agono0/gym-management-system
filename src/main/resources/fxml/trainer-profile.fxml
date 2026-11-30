@@ -67,16 +67,19 @@
                                                         <StackPane
                                                             fx:id="avatarPane"
                                                             managed="false"
+                                                            maxHeight="100"
+                                                            maxWidth="100"
                                                             minHeight="100"
                                                             minWidth="100"
                                                             prefHeight="100"
                                                             prefWidth="100"
+                                                            style="-fx-background-color: -md-sys-color-primary-container; -fx-background-radius: 50;"
                                                             visible="false">
                                                             <styleClass>
                                                                 <String fx:value="avatar-container"/>
                                                             </styleClass>
                                                             <children>
-                                                                <Label fx:id="lblAvatarInitials">
+                                                                <Label fx:id="lblAvatarInitials" style="-fx-text-fill: -md-sys-color-on-primary-container; -fx-font-size: 32px; -fx-font-weight: bold;">
                                                                     <styleClass>
                                                                         <String fx:value="avatar-initials"/>
                                                                     </styleClass>
