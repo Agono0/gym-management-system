@@ -56,21 +56,51 @@ class AttendanceProfileFxmlReflowTest {
         return f.get(owner);
     }
 
-    private static Stage show(ScreenController controller, double width) throws Exception {
-        Stage[] stage = new Stage[1];
+    /** The screen is sized by a host pane, so the width class never depends on the window manager. */
+    private static final class Sized extends javafx.scene.layout.Pane {
+        private final javafx.scene.Node content;
+        private double width;
+
+        Sized(javafx.scene.Node content, double width) {
+            this.content = content;
+            this.width = width;
+            getChildren().add(content);
+        }
+
+        void setWidthTo(double w) {
+            width = w;
+            requestLayout();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            content.resizeRelocate(0, 0, width, 900);
+        }
+    }
+
+    private static Sized show(ScreenController controller, double width) throws Exception {
+        Sized[] host = new Sized[1];
         fx(() -> {
-            stage[0] = new Stage();
-            stage[0].setScene(new Scene(controller.getRoot(), width, 900));
-            stage[0].show();
+            host[0] = new Sized(controller.getRoot(), width);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(host[0], 1000, 900));
+            stage.show();
             return null;
         });
         Thread.sleep(600);
-        return stage[0];
+        return host[0];
     }
 
-    private static void resize(Stage stage, double width) throws Exception {
+    private static void resize(Sized host, double width) throws Exception {
         fx(() -> {
-            stage.setWidth(width);
+            host.setWidthTo(width);
+            return null;
+        });
+    }
+
+    private static void close(Sized host) throws Exception {
+        fx(() -> {
+            host.getScene().getWindow().hide();
             return null;
         });
     }
@@ -79,7 +109,7 @@ class AttendanceProfileFxmlReflowTest {
     void attendanceSwapsBentoGridAndCompactStack() throws Exception {
         AttendanceController[] c = new AttendanceController[1];
         fx(() -> c[0] = new AttendanceController());
-        Stage stage = show(c[0], 1500);
+        Sized stage = show(c[0], 1500);
         javafx.scene.layout.StackPane host = (javafx.scene.layout.StackPane) field(c[0], "contentHost");
         javafx.scene.Node streamCard = (javafx.scene.Node) field(c[0], "streamCard");
         await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.GridPane,
@@ -91,17 +121,14 @@ class AttendanceProfileFxmlReflowTest {
         resize(stage, 1500);
         await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.GridPane,
                 "expanded returns to the bento grid");
-        fx(() -> {
-            stage.hide();
-            return null;
-        });
+        close(stage);
     }
 
     @Test
     void customerProfileSwapsCockpitGridAndCompactStack() throws Exception {
         CustomerProfileController[] c = new CustomerProfileController[1];
         fx(() -> c[0] = new CustomerProfileController());
-        Stage stage = show(c[0], 1500);
+        Sized stage = show(c[0], 1500);
         javafx.scene.control.ScrollPane scroll = (javafx.scene.control.ScrollPane) field(c[0], "cockpitDossier");
         assertNotNull(scroll);
         assertEquals("GridPane", fx(() -> scroll.getContent().getClass().getSimpleName()));
@@ -111,9 +138,6 @@ class AttendanceProfileFxmlReflowTest {
         resize(stage, 1500);
         await(() -> scroll.getContent() instanceof javafx.scene.layout.GridPane,
                 "wide returns to the percent-column grid");
-        fx(() -> {
-            stage.hide();
-            return null;
-        });
+        close(stage);
     }
 }
