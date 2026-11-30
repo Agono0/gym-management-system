@@ -207,81 +207,89 @@
                 </ScrollPane>
                 <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="bottomCommandBar">
                     <content>
-                        <FlowPane alignment="CENTER_LEFT" hgap="20" vgap="8">
-                            <padding>
-                                <Insets top="16" right="24" bottom="16" left="24"/>
-                            </padding>
-                            <children>
-                                <VBox spacing="4">
-                                    <children>
-                                        <Label fx:id="lblSelectedSlotTitle">
-                                            <styleClass>
-                                                <String fx:value="title-small"/>
-                                            </styleClass>
-                                        </Label>
-                                        <Label fx:id="lblSlotOccupancy">
-                                            <styleClass>
-                                                <String fx:value="body-small"/>
-                                            </styleClass>
-                                        </Label>
-                                    </children>
-                                </VBox>
-                                <Separator orientation="VERTICAL"/>
-                                <HBox alignment="CENTER_LEFT" spacing="12">
-                                    <children>
-                                        <Label text="%availability.label.slotStatus">
-                                            <styleClass>
-                                                <String fx:value="label-medium"/>
-                                            </styleClass>
-                                        </Label>
-                                        <M3Switch fx:id="switchSlotOpen" selected="true"/>
-                                    </children>
-                                </HBox>
-                                <Separator orientation="VERTICAL"/>
-                                <HBox alignment="CENTER_LEFT" spacing="12">
-                                    <children>
-                                        <Label text="%availability.label.perSlotCap">
-                                            <styleClass>
-                                                <String fx:value="label-medium"/>
-                                            </styleClass>
-                                        </Label>
-                                        <M3Slider
-                                            fx:id="sliderSlotCap"
-                                            discrete="true"
-                                            majorTickUnit="1"
-                                            max="10"
-                                            min="1"
-                                            minorTickCount="0"
-                                            prefWidth="260"
-                                            showTickLabels="true"
-                                            snapToTicks="true"
-                                            value="4"/>
-                                        <Label fx:id="lblSlotCapValue">
-                                            <styleClass>
-                                                <String fx:value="title-small"/>
-                                            </styleClass>
-                                        </Label>
-                                        <M3Button fx:id="btnSaveSlotCap" text="%availability.action.saveCap"/>
-                                    </children>
-                                </HBox>
-                                <Separator orientation="VERTICAL"/>
-                                <HBox alignment="CENTER_LEFT" spacing="12">
-                                    <children>
-                                        <M3Button fx:id="slotPickerBtn" text="%availability.action.pickSlot" variant="TONAL">
-                                            <styleClass>
-                                                <String fx:value="m3-button-tonal"/>
-                                            </styleClass>
-                                        </M3Button>
-                                        <M3Button fx:id="deleteSlotBtn" text="%availability.action.deleteSlot" variant="TEXT">
-                                            <styleClass>
-                                                <String fx:value="m3-button-text"/>
-                                                <String fx:value="m3-button-text-danger"/>
-                                            </styleClass>
-                                        </M3Button>
-                                    </children>
-                                </HBox>
-                            </children>
-                        </FlowPane>
+                            <VBox spacing="12">
+                                <padding>
+                                    <Insets top="16" right="24" bottom="16" left="24"/>
+                                </padding>
+                                <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="20">
+                                        <children>
+                                            <VBox spacing="4">
+                                                <children>
+                                                    <Label fx:id="lblSelectedSlotTitle">
+                                                        <styleClass>
+                                                            <String fx:value="title-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <Label fx:id="lblSlotOccupancy">
+                                                        <styleClass>
+                                                            <String fx:value="body-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                </children>
+                                            </VBox>
+                                            <Separator orientation="VERTICAL"/>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <Label text="%availability.label.slotStatus">
+                                                        <styleClass>
+                                                            <String fx:value="label-medium"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Switch fx:id="switchSlotOpen" selected="true"/>
+                                                </children>
+                                            </HBox>
+                                            <Region HBox.hgrow="ALWAYS"/>
+                                        </children>
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="20">
+                                        <children>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <Label text="%availability.label.perSlotCap">
+                                                        <styleClass>
+                                                            <String fx:value="label-medium"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Slider
+                                                        fx:id="sliderSlotCap"
+                                                        discrete="true"
+                                                        majorTickUnit="1"
+                                                        max="10"
+                                                        min="1"
+                                                        minorTickCount="0"
+                                                        prefWidth="260"
+                                                        showTickLabels="true"
+                                                        snapToTicks="true"
+                                                        value="4"/>
+                                                    <Label fx:id="lblSlotCapValue">
+                                                        <styleClass>
+                                                            <String fx:value="title-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Button fx:id="btnSaveSlotCap" text="%availability.action.saveCap"/>
+                                                </children>
+                                            </HBox>
+                                            <Region HBox.hgrow="ALWAYS"/>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <M3Button fx:id="slotPickerBtn" text="%availability.action.pickSlot" variant="TONAL">
+                                                        <styleClass>
+                                                            <String fx:value="m3-button-tonal"/>
+                                                        </styleClass>
+                                                    </M3Button>
+                                                    <M3Button fx:id="deleteSlotBtn" text="%availability.action.deleteSlot" variant="TEXT">
+                                                        <styleClass>
+                                                            <String fx:value="m3-button-text"/>
+                                                            <String fx:value="m3-button-text-danger"/>
+                                                        </styleClass>
+                                                    </M3Button>
+                                                </children>
+                                            </HBox>
+                                        </children>
+                                    </HBox>
+                                </children>
+                            </VBox>
                     </content>
                     <styleClass>
                         <String fx:value="bottom-command-bar"/>
