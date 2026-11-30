@@ -190,7 +190,7 @@
                                                         <String fx:value="hud-card-header"/>
                                                     </styleClass>
                                                 </Label>
-                                                <HBox alignment="CENTER">
+                                                <HBox alignment="CENTER" spacing="6">
                                                     <children>
                                                         <Label fx:id="currentBpmLabel" text="184">
                                                             <styleClass>
@@ -276,11 +276,25 @@
                                                         </M3IconButton>
                                                     </children>
                                                 </HBox>
-                                                <Label fx:id="cadenceDisplayLabel" text="%hud.cadence.caption">
-                                                    <styleClass>
-                                                        <String fx:value="hud-cadence-caption"/>
-                                                    </styleClass>
-                                                </Label>
+                                                <HBox fx:id="cadenceDisplayLabel" alignment="CENTER" spacing="10">
+                                                    <children>
+                                                        <Label text="%hud.cadence.tempo">
+                                                            <styleClass>
+                                                                <String fx:value="hud-cadence-caption"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label text="%hud.cadence.eccentric">
+                                                            <styleClass>
+                                                                <String fx:value="hud-cadence-caption"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label text="%hud.cadence.concentric">
+                                                            <styleClass>
+                                                                <String fx:value="hud-cadence-caption"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
                                                 <M3SplineChart fx:id="cadenceSplineChart" minWidth="0" prefHeight="100">
                                                     <styleClass>
                                                         <String fx:value="hud-cadence-chart"/>
