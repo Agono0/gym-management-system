@@ -148,7 +148,7 @@ public class DashboardController implements ScreenController {
      * everything below {@value #HERO_MIN_WIDTH}px stacks — the M3 class breakpoints alone
      * left 840-999px windows with a squeezed, truncating hero row.
      */
-    private static final double HERO_MIN_WIDTH = 1000;
+    private static final double HERO_MIN_WIDTH = 1100;
 
     /** True when the stacked hero/bento layouts must run for the current width. */
     private boolean isCompactWidth() {
@@ -737,7 +737,7 @@ public class DashboardController implements ScreenController {
             heroBannerCard.setContent(heroColumn);
             heroBannerCard.setPrefHeight(124);
         } else {
-            statusRow.setPrefHeight(40); // side-by-side hero: reserve the wrapped line
+            statusRow.setPrefHeight(-1); // side-by-side hero: computed height so a wrapped line is never clipped
             heroRow.getChildren().setAll(greetingBlock, heroSpacer, actionsBar);
             heroBannerCard.setContent(heroRow);
             heroBannerCard.setPrefHeight(96);

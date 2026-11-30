@@ -62,6 +62,8 @@ public final class ScreenShooter extends Application {
     private int trainerId = -1;
     private int trainerTab;
     private int medicalId;
+    /** Seeded-member capture for the member profile (--customer=1 loads M-0001). */
+    private int customerId;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -97,6 +99,8 @@ public final class ScreenShooter extends Application {
                 fixedHeight = Integer.parseInt(arg.substring("--height=".length()));
             } else if (arg.startsWith("--trainer=")) {
                 trainerId = Integer.parseInt(arg.substring("--trainer=".length()));
+            } else if (arg.startsWith("--customer=")) {
+                customerId = Integer.parseInt(arg.substring("--customer=".length()));
             } else if (arg.startsWith("--medical=")) {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--tab=")) {
@@ -215,6 +219,9 @@ public final class ScreenShooter extends Application {
             if (medicalId > 0) {
                 profile.showMedicalProfile(medicalId);
             }
+        }
+        if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
+            member.showMember("", String.format("M-%04d", customerId));
         }
         return controller.getRoot();
     }

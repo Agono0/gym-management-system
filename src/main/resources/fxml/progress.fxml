@@ -239,7 +239,7 @@
                                         </M3IconButton>
                                     </navigationIcon>
                                 </M3TopAppBar>
-                                <HBox fx:id="appActions" alignment="CENTER_RIGHT" spacing="12">
+                                <HBox fillHeight="false" fx:id="appActions" alignment="CENTER_RIGHT" spacing="12">
                                     <padding>
                                         <Insets top="0" right="16" bottom="0" left="0"/>
                                     </padding>

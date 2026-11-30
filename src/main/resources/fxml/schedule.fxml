@@ -212,7 +212,7 @@
                                 <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
                             </navigationIcon>
                         </M3TopAppBar>
-                        <HBox fx:id="timeNavRow" alignment="CENTER_LEFT" spacing="8">
+                        <HBox fillHeight="false" fx:id="timeNavRow" alignment="CENTER_LEFT" spacing="8">
                             <padding>
                                 <Insets top="4" right="16" bottom="12" left="24"/>
                             </padding>

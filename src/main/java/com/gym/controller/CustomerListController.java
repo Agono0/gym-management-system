@@ -103,7 +103,7 @@ public class CustomerListController implements ScreenController {
     @FXML private BorderPane mainLayout;
     @FXML private M3TopAppBar topAppBar;
     @FXML private M3IconButton btnNavMenu;
-    @FXML private M3IconButton btnExport;
+    @FXML private M3Button btnExport;
     @FXML private M3IconButton btnHelp;
     @FXML private M3LinearProgress loadingBar;
     @FXML private M3StatCard cardTotalActive;

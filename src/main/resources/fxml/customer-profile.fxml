@@ -456,7 +456,7 @@
                                 <String fx:value="m3-top-app-bar-center-aligned"/>
                             </styleClass>
                         </M3TopAppBar>
-                        <HBox alignment="CENTER_RIGHT" spacing="8">
+                        <HBox alignment="CENTER_RIGHT" fillHeight="false" spacing="8">
                             <padding>
                                 <Insets top="0" right="16" bottom="0" left="0"/>
                             </padding>
