@@ -197,7 +197,7 @@
                                                                 <String fx:value="hud-bpm-large"/>
                                                             </styleClass>
                                                         </Label>
-                                                        <Label text=" BPM">
+                                                        <Label text="%hud.cardiac.bpmUnit">
                                                             <styleClass>
                                                                 <String fx:value="hud-bpm-unit"/>
                                                             </styleClass>

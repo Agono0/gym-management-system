@@ -169,7 +169,7 @@
                                 <VBox alignment="CENTER" spacing="16">
                                     <children>
                                         <M3CircularProgress/>
-                                        <Label text="Loading...">
+                                        <Label text="%ui.state.loading">
                                             <styleClass>
                                                 <String fx:value="m3-list-supporting"/>
                                             </styleClass>
