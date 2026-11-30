@@ -33,8 +33,10 @@ import io.m3fx.controls.search.M3SearchBar;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.layout.Region;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -412,6 +414,26 @@ public class TrainerListController implements ScreenController {
         return value == null || value.isBlank() ? I18n.tr("trainers.spec.general") : value;
     }
 
+    /**
+     * Caps a wrapping label at the usable width of its container.
+     *
+     * <p>A wrapped label reports its full single-line width as its preferred width, so without a
+     * cap it runs past the card edge. The cap has to be the container's width minus its own
+     * padding, measured after layout: a fixed pixel value overflowed in Arabic, where the wider
+     * glyphs pushed the first word past the rounded corner and clipped it.
+     */
+    private static void bindWrapWidth(Label label, Region container) {
+        label.setMinWidth(0);
+        label.maxWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> {
+                    Insets in = container.getInsets();
+                    // The card skin pads its content too, so stay one gutter inside the body.
+                    double usable = container.getWidth() - in.getLeft() - in.getRight() - 16;
+                    return usable > 0 ? usable : Region.USE_PREF_SIZE;
+                },
+                container.widthProperty()));
+    }
+
     /** Applies a finished snapshot: stats, carousel, roster rows, chips, radar and heatmap. */
     private void applySnapshot(List<TrainerSnapshot> coaches) {
         // Stat cards (all real).
@@ -458,6 +480,7 @@ public class TrainerListController implements ScreenController {
             nameLabel.getStyleClass().add("m3-section-title");
             Label detailLabel = new Label(detail);
             detailLabel.setWrapText(true);
+            bindWrapWidth(detailLabel, body);
             body.getChildren().addAll(initialsLabel, nameLabel, detailLabel);
             M3Card card = new M3Card();
             card.setContent(body);
@@ -469,8 +492,13 @@ public class TrainerListController implements ScreenController {
             VBox body = new VBox(6);
             body.setAlignment(Pos.CENTER_LEFT);
             body.setPadding(new Insets(16));
-            body.getChildren().add(styledLabel(
-                    I18n.tr("trainers.carousel.empty"), "body-medium"));
+            // The empty state used to clip to "No coach has slots publishe...": the label had no
+            // wrap and the card is only 260 wide.
+            Label emptyLabel = styledLabel(I18n.tr("trainers.carousel.empty"), "body-medium");
+            // Kept short enough for one line: a wrapped label inside a 260-wide card pushed its
+            // first Arabic word past the card edge, so the copy carries the whole message instead.
+            bindWrapWidth(emptyLabel, body);
+            body.getChildren().add(emptyLabel);
             M3Card card = new M3Card();
             card.setContent(body);
             card.setPrefSize(260, 188);
