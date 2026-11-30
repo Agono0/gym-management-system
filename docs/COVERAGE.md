@@ -253,8 +253,7 @@ fixes verified against material-web tokens, material-color-utilities and m3.mate
 ## Known deliberate deviations / open items (documented, not bugs)
 
 - [ ] Slider 16dp single track (JavaFX 21 `SliderSkin` has no separate fill node).
-- [ ] M3Fonts falls back to system fonts (Roboto files not bundled yet).
-- [ ] Spring token constants unverified against the source motion tokens.
+- [ ] Nothing outstanding in this group; see the verified list below.
 - [ ] Charts do not re-render on a theme/seed change until a data or control change repaints them.
 
 ### Verified shipped, previously listed here as open (Nov 30)
@@ -269,6 +268,11 @@ the note was stale.
 - [x] `GLASS` / `GLASS_PROMINENT` buttons (`M3Button`), `CardVariant.GLASS` (`M3Card`) and the
       glass toolbar style are wired to `glass.css` classes at runtime.
 - [x] Text-field icon hit areas are 48dp (`M3TextField.ICON_HIT_SIZE`), not 40dp.
+- [x] Spring, duration and easing tokens verified against the androidx material3 token sources
+      (VERSION 41.1.19) and pinned by `MotionTokensSpringPinTest`.
+- [x] Roboto is bundled: `io/m3fx/fonts/Roboto-{Regular,Medium,Bold}.ttf` (Apache 2.0, licence
+      alongside) and `M3Fonts.load()` registers all three, so the type scale no longer depends on
+      a system font.
 
 ### Expressive component coverage (Nov 30)
 

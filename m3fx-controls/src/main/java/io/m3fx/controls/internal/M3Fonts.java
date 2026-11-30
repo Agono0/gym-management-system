@@ -28,6 +28,7 @@ public final class M3Fonts {
         String[] candidates = {
             "/io/m3fx/fonts/Roboto-Regular.ttf",
             "/io/m3fx/fonts/Roboto-Medium.ttf",
+            "/io/m3fx/fonts/Roboto-Bold.ttf",
         };
         for (String path : candidates) {
             try (var stream = M3Fonts.class.getResourceAsStream(path)) {

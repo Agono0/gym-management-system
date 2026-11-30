@@ -1,0 +1,7 @@
+Roboto is Copyright 2015 Google Inc. and is licensed under the Apache License, Version 2.0.
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Roboto-Regular.ttf, Roboto-Medium.ttf and Roboto-Bold.ttf are the hinted static faces from
+the upstream Roboto release (https://github.com/googlefonts/roboto), bundled so the M3 type
+scale renders the same on every platform instead of depending on a system font.
