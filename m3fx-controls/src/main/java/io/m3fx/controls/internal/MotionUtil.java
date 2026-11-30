@@ -116,8 +116,13 @@ public final class MotionUtil {
             node.removeEventHandler(MouseEvent.MOUSE_PRESSED, pressed);
             node.removeEventHandler(MouseEvent.MOUSE_RELEASED, released);
         }
-        SpringAnimation.stop(node.scaleXProperty());
-        SpringAnimation.stop(node.scaleYProperty());
+        // Nothing registered means no press spring can be running. This keeps first-time install
+        // (every control constructor) legal off the FX thread, which design tools such as Scene
+        // Builder use when they probe a library for instantiable controls.
+        if (handlers != null || Platform.isFxApplicationThread()) {
+            SpringAnimation.stop(node.scaleXProperty());
+            SpringAnimation.stop(node.scaleYProperty());
+        }
         node.setScaleX(1.0);
         node.setScaleY(1.0);
     }
