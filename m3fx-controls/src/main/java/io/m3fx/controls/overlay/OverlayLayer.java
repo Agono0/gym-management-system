@@ -50,14 +50,8 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
     private final List<Observable> anchoredNodeWatchers = new ArrayList<>();
     /** Window-level watchers (window position/size) for the anchored panel's window. */
     private final List<Observable> anchoredWindowWatchers = new ArrayList<>();
-    /** Full-recompute invalidations (layout/resize); window moves use the cheaper delta. */
+    /** Full-recompute invalidations (layout/resize/window size). */
     private final InvalidationListener anchoredRepositionListener = obs -> repositionAnchoredPanel();
-    private final InvalidationListener anchoredWindowMoveListener = obs -> applyWindowMoveDelta();
-    /** Panel translation captured at the last recompute, plus the window origin then. */
-    private double anchoredBaseTranslateX;
-    private double anchoredBaseTranslateY;
-    private double anchoredWindowX;
-    private double anchoredWindowY;
 
     /** Creates an empty, mouse-transparent-when-idle overlay layer. */
     public OverlayLayer() {
@@ -235,8 +229,7 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
     }
 
     /**
-     * Recomputes the anchored panel translation from its anchor's current screen bounds and
-     * rebases the window-move delta on the freshly computed position.
+     * Recomputes the anchored panel translation from its anchor's current screen bounds.
      */
     private void positionAnchoredPanel(Node anchor, Node panel) {
         Bounds bounds = anchor.localToScreen(anchor.getBoundsInLocal());
@@ -252,34 +245,6 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
         if (panel instanceof Region region) {
             region.setMinWidth(bounds.getWidth());
             region.setMaxWidth(bounds.getWidth());
-        }
-        anchoredBaseTranslateX = panel.getTranslateX();
-        anchoredBaseTranslateY = panel.getTranslateY();
-        Scene scene = anchor.getScene();
-        if (scene != null && scene.getWindow() != null) {
-            anchoredWindowX = scene.getWindow().getX();
-            anchoredWindowY = scene.getWindow().getY();
-        }
-    }
-
-    /**
-     * Applies a window move exactly: the panel translation shifts by the window delta. Reading
-     * the anchor through {@code localToScreen} mid-pulse can observe stale peer coordinates, but
-     * the window x/y properties are always current, so a pure delta never lags.
-     */
-    private void applyWindowMoveDelta() {
-        if (anchoredPanel == null || anchoredAnchor == null) {
-            return;
-        }
-        Scene scene = anchoredAnchor.getScene();
-        if (scene == null || scene.getWindow() == null) {
-            return;
-        }
-        double dx = scene.getWindow().getX() - anchoredWindowX;
-        double dy = scene.getWindow().getY() - anchoredWindowY;
-        if (dx != 0 || dy != 0) {
-            anchoredPanel.setTranslateX(anchoredBaseTranslateX + dx);
-            anchoredPanel.setTranslateY(anchoredBaseTranslateY + dy);
         }
     }
 
@@ -301,7 +266,6 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
         }
         for (Observable observable : anchoredWindowWatchers) {
             observable.removeListener(anchoredRepositionListener);
-            observable.removeListener(anchoredWindowMoveListener);
         }
         anchoredNodeWatchers.clear();
         anchoredWindowWatchers.clear();
@@ -318,7 +282,7 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
 
     /**
      * Re-attaches the window-level watchers when the anchor's scene (or its window) changes:
-     * window position/size drive the panel translation. {@code null} scenes or windows simply
+     * window size drives the panel translation. {@code null} scenes or windows simply
      * leave no window watchers until they exist.
      */
     private void anchoredSceneChanged(Observable observable, Scene oldScene, Scene newScene) {
@@ -333,8 +297,9 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
         }
         watch(scene.windowProperty(), anchoredWindowWatchers, anchoredRepositionListener);
         if (scene.getWindow() instanceof Window window) {
-            watch(window.xProperty(), anchoredWindowWatchers, anchoredWindowMoveListener);
-            watch(window.yProperty(), anchoredWindowWatchers, anchoredWindowMoveListener);
+            // Window x/y are deliberately not watched: the panel lives in this scene, so a window
+            // move carries it along with its anchor. Translating it by the move delta as well
+            // displaced the panel from its anchor by exactly the distance the window moved.
             watch(window.widthProperty(), anchoredWindowWatchers, anchoredRepositionListener);
             watch(window.heightProperty(), anchoredWindowWatchers, anchoredRepositionListener);
         }
