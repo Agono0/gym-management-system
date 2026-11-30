@@ -63,8 +63,13 @@ import java.util.Map;
  */
 public class AvailabilityController implements ScreenController {
 
-    private static final DateTimeFormatter RANGE_START_FMT = DateTimeFormatter.ofPattern("MMM dd");
-    private static final DateTimeFormatter RANGE_END_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
+    private static DateTimeFormatter rangeStartFmt() {
+        return DateTimeFormatter.ofPattern("MMM dd", I18n.locale());
+    }
+
+    private static DateTimeFormatter rangeEndFmt() {
+        return DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale());
+    }
     /** Short weekday labels for the heatmap rows and the peak readout (re-read per locale). */
     private List<String> dayLabels() {
         return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
@@ -378,8 +383,8 @@ public class AvailabilityController implements ScreenController {
      *  slot has no cap or no session). */
     private void refreshWeekView() {
         int weekNumber = weekStart.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
-        lblDateRange.setText(I18n.tr("availability.week.range", RANGE_START_FMT.format(weekStart),
-                RANGE_END_FMT.format(weekStart.plusDays(6)), weekNumber));
+        lblDateRange.setText(I18n.tr("availability.week.range", rangeStartFmt().format(weekStart),
+                rangeEndFmt().format(weekStart.plusDays(6)), weekNumber));
         heatmapDensity.setDimensions(7, 16);
         heatmapDensity.setRowLabels(dayLabels());
         int confirmed = 0;
@@ -751,7 +756,7 @@ public class AvailabilityController implements ScreenController {
 
     /** Short week label used by the daily-cap snackbar. */
     private String weekButtonText() {
-        return I18n.tr("availability.week.of", RANGE_START_FMT.format(weekStart));
+        return I18n.tr("availability.week.of", rangeStartFmt().format(weekStart));
     }
 
     /**

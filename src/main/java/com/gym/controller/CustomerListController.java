@@ -199,6 +199,9 @@ public class CustomerListController implements ScreenController {
         cardSuspended.setId("cardSuspended");
         cardNewThisMonth.setId("cardNewThisMonth");
         searchBar.setId("searchBar");
+        if (searchBar.lookup(".m3-search-input") instanceof javafx.scene.control.TextField searchInput) {
+            searchInput.setPromptText(I18n.tr("roster.search.prompt"));
+        }
         btnAddMember.setId("btnAddMember");
         chipFilterAll.setId("chipFilterAll");
         chipFilterActive.setId("chipFilterActive");

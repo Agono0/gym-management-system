@@ -268,7 +268,11 @@ public class StaffController implements ScreenController {
     }
 
     private static String roleName(Administrator admin) {
-        return admin.getRole() == null ? "—" : admin.getRole().name();
+        return admin.getRole() == null ? "—" : roleLabel(admin.getRole());
+    }
+
+    private static String roleLabel(StaffRole role) {
+        return I18n.tr("staff.role." + role.name());
     }
 
     /** Wires the labeled search field to filter the visible roster live. */

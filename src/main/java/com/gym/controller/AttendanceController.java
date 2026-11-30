@@ -330,7 +330,7 @@ public class AttendanceController implements ScreenController {
     }
 
     private static String membershipStatusName(Membership membership) {
-        return membership.getStatus() == null ? "—" : membership.getStatus().name();
+        return membership.getStatus() == null ? "—" : I18n.tr("membership.status.name." + membership.getStatus().name());
     }
 
     /** The immutable snapshot applied on the FX thread. */
