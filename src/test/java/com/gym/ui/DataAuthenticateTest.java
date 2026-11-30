@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,6 +48,38 @@ class DataAuthenticateTest {
         assertEquals("Alex Carter", result.fullName());
         assertEquals(StaffRole.ADMIN, result.role());
         assertNull(result.error());
+    }
+
+    @Test
+    void legacyPlaintextRowUpgradesOnSignIn() throws Exception {
+        // A row written before password hashing: raw password stored. A successful sign-in
+        // must verify it once and transparently re-store it as a PBKDF2 record.
+        com.gym.dao.AdministratorDao dao = new com.gym.dao.AdministratorDao();
+        com.gym.model.Administrator legacy = dao.findByUsername("staff");
+        legacy.setPasswordHash("staff123");
+        dao.update(legacy);
+        assertFalse(com.gym.util.Passwords.isHashed(
+                dao.findByUsername("staff").getPasswordHash()));
+
+        Data.AuthResult result = Data.authenticate("staff", "staff123");
+        assertEquals(Data.AuthResult.Status.OK, result.kind());
+
+        String upgraded = dao.findByUsername("staff").getPasswordHash();
+        assertTrue(com.gym.util.Passwords.isHashed(upgraded));
+        // The upgraded row authenticates through the PBKDF2 path on the next sign-in.
+        assertEquals(Data.AuthResult.Status.OK, Data.authenticate("staff", "staff123").kind());
+        assertEquals(Data.AuthResult.Status.INVALID_CREDENTIALS,
+                Data.authenticate("staff", "wrongpass").kind());
+    }
+
+    @Test
+    void seededDemoCredentialsUseHashedStorage() throws Exception {
+        // The seeder stores PBKDF2 records from the start; the documented demo logins
+        // (admin/admin123 etc.) keep working unchanged through the verify path.
+        String stored = new com.gym.dao.AdministratorDao().findByUsername("manager").getPasswordHash();
+        assertTrue(com.gym.util.Passwords.isHashed(stored));
+        assertFalse(stored.contains("mgr123"));
+        assertEquals(Data.AuthResult.Status.OK, Data.authenticate("manager", "mgr123").kind());
     }
 
     @Test

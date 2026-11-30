@@ -176,10 +176,25 @@ public final class Data {
                     "Enter your username and password to continue.");
         }
         Administrator admin = new AdministratorDao().findByUsername(trimmed);
-        if (admin == null || admin.getPasswordHash() == null
-                || !admin.getPasswordHash().equals(password)) {
+        if (admin == null || admin.getPasswordHash() == null) {
             return new AuthResult(AuthResult.Status.INVALID_CREDENTIALS, null, null,
                     "Wrong username or password.");
+        }
+        String stored = admin.getPasswordHash();
+        if (com.gym.util.Passwords.isHashed(stored)) {
+            if (!com.gym.util.Passwords.verify(password.toCharArray(), stored)) {
+                return new AuthResult(AuthResult.Status.INVALID_CREDENTIALS, null, null,
+                        "Wrong username or password.");
+            }
+        } else {
+            // Legacy row written before password hashing: verify the raw value once, then
+            // upgrade it to a PBKDF2 record so the plaintext no longer sits in the database.
+            if (!stored.equals(password)) {
+                return new AuthResult(AuthResult.Status.INVALID_CREDENTIALS, null, null,
+                        "Wrong username or password.");
+            }
+            admin.setPasswordHash(com.gym.util.Passwords.hash(password.toCharArray()));
+            new AdministratorDao().update(admin);
         }
         if (!admin.isActive()) {
             return new AuthResult(AuthResult.Status.INACTIVE, null, admin.getRole(),

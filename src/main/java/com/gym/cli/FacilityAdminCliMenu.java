@@ -314,7 +314,10 @@ public class FacilityAdminCliMenu {
                         if (target == null) {
                             CliTheme.printValidationError("Staff not found: #" + aid);
                         } else {
-                            target.setPasswordHash(input.readOptionalString("New Password", target.getPasswordHash()));
+                            String newPassword = input.readOptionalString("New Password (blank keeps current)", "");
+                            if (!newPassword.isBlank()) {
+                                target.setPasswordHash(com.gym.util.Passwords.hash(newPassword.toCharArray()));
+                            }
                             target.setRole(readStaffRole());
                             adminDao.update(target);
                             CliTheme.printSuccess("Updated Staff #" + target.getId());

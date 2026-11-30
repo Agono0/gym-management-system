@@ -89,13 +89,13 @@ public class SampleDataSeeder {
 
         // 1. Staff and administrators (includes active + inactive accounts for Rule 16)
         AdministratorDao adminDao = new AdministratorDao();
-        adminDao.insert(new Administrator(0, "Alex Carter", "admin", "admin123",
+        adminDao.insert(new Administrator(0, "Alex Carter", "admin", com.gym.util.Passwords.hash("admin123".toCharArray()),
                 StaffRole.ADMIN, "01012345678", "admin@gymos.local", true, monthAgo));
-        adminDao.insert(new Administrator(0, "Mona El-Sayed", "manager", "mgr123",
+        adminDao.insert(new Administrator(0, "Mona El-Sayed", "manager", com.gym.util.Passwords.hash("mgr123".toCharArray()),
                 StaffRole.MANAGER, "01023456789", "manager@gymos.local", true, monthAgo));
-        adminDao.insert(new Administrator(0, "Youssef Ali", "staff", "staff123",
+        adminDao.insert(new Administrator(0, "Youssef Ali", "staff", com.gym.util.Passwords.hash("staff123".toCharArray()),
                 StaffRole.STAFF, "01034567890", "staff@gymos.local", true, monthAgo));
-        adminDao.insert(new Administrator(0, "Inactive Ex-Staff", "oldstaff", "old123",
+        adminDao.insert(new Administrator(0, "Inactive Ex-Staff", "oldstaff", com.gym.util.Passwords.hash("old123".toCharArray()),
                 StaffRole.STAFF, "01045678901", "old@gymos.local", false, monthAgo));
 
         // 2. Trainers
