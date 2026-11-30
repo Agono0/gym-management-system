@@ -9,9 +9,10 @@ first successful sign-in and are then unreadable by older app versions.
 
 ## Persisted write-site inventory
 
-Every site that writes password material to persistent storage. All of them
-hash before writing; verification lives in `PasswordsTest`,
-`DataAuthenticateTest`, `GymRulesHelperAuthTest`, and `CliStaffAddFlowTest`.
+Seven sites write password material to persistent storage (the table lists
+each one). All of them hash before writing; verification lives in
+`PasswordsTest`, `DataAuthenticateTest`, `GymRulesHelperAuthTest`, and
+`CliStaffAddFlowTest`.
 
 | Site | Path | What persists |
 |---|---|---|

@@ -265,9 +265,9 @@ public class M3FunnelChart extends Region {
             // Stage subtext: 10px mapped to M3 label-small (11sp), the nearest type role.
             gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
             gc.setFill(textVariant);
-            String subtext = String.format("%.0f units", stage.getCount());
+            String subtext = ChartA11y.t("chart.funnel.units", "{0} units", ChartA11y.num(stage.getCount()));
             if (stage.getValue() > 0) {
-                subtext += String.format(" • $%,.0f", stage.getValue());
+                subtext += ChartA11y.t("chart.funnel.valueSuffix", " • ${0}", ChartA11y.num(stage.getValue()));
             }
             gc.fillText(subtext, padLeft, y + tierH * 0.85);
 
@@ -340,7 +340,8 @@ public class M3FunnelChart extends Region {
                     gc.setFill(Color.color(errorColor.getRed(), errorColor.getGreen(), errorColor.getBlue(), 0.70));
                     // Drop-off indicator: 8.5px mapped to M3 label-small (11sp), the nearest type role.
                     gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-                    String dropStr = String.format("▼ -%.1f%% (-%.0f)", dropPct, dropCount);
+                    String dropStr = ChartA11y.t("chart.funnel.dropOff", "▼ -{0}% (-{1})",
+                            ChartA11y.num(dropPct), ChartA11y.num(dropCount));
                     gc.fillText(dropStr, padLeft + leftColW + centerW + 16.0, dropY + 3.0);
                 }
             }
@@ -389,9 +390,12 @@ public class M3FunnelChart extends Region {
         // Tooltip body: 9.5px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
         gc.setFill(textVariant);
-        gc.fillText(String.format("Volume: %.0f (%.1f%% of Total)", stage.getCount(), overallConv), tipX + 8, tipY + 32);
-        gc.fillText(String.format("Step Conversion: %.1f%%", stepConv), tipX + 8, tipY + 46);
-        gc.fillText(String.format("Step Drop-off: %.1f%%", dropPct), tipX + 8, tipY + 60);
+        gc.fillText(ChartA11y.t("chart.funnel.tooltip.volume", "Volume: {0} ({1}% of Total)",
+                ChartA11y.num(stage.getCount()), ChartA11y.num(overallConv)), tipX + 8, tipY + 32);
+        gc.fillText(ChartA11y.t("chart.funnel.tooltip.stepConversion", "Step Conversion: {0}%",
+                ChartA11y.num(stepConv)), tipX + 8, tipY + 46);
+        gc.fillText(ChartA11y.t("chart.funnel.tooltip.stepDropoff", "Step Drop-off: {0}%",
+                ChartA11y.num(dropPct)), tipX + 8, tipY + 60);
     }
 }
 
