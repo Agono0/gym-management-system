@@ -121,7 +121,7 @@
 }
 .m3-button:disabled .m3-button-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-button:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-button:focused .m3-button-bg {
+.m3-button:focus-visible .m3-button-bg {
   -fx-border-color: -md-sys-color-primary;
   -fx-border-width: 2px;
 }
@@ -158,7 +158,7 @@
 }
 .m3-icon-button:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
 .m3-icon-button-standard:disabled .m3-icon-button-bg { -fx-background-color: transparent; }
-.m3-icon-button:focused .m3-icon-button-bg {
+.m3-icon-button:focus-visible .m3-icon-button-bg {
   -fx-border-color: -md-sys-color-primary;
   -fx-border-width: 2px;
 }
@@ -192,7 +192,7 @@
   -fx-cursor: default;
 }
 .m3-fab:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-fab:focused { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-fab:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
 /* Keyboard activation: stock Button arms on Space/Enter; mirror the pressed layer. */
 .m3-fab:armed {
   -fx-background-color: -md-sys-color-on-primary-container-a10, -md-sys-color-primary-container;
@@ -245,7 +245,7 @@
   -fx-background-insets: 0, 0;
   -fx-background-radius: 12, 12;
 }
-.m3-card:clickable:focused { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-card:clickable:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
 .m3-card-ripple { -fx-background-color: transparent; }
 .m3-card-content { -fx-spacing: 8px; }
 
@@ -357,10 +357,10 @@
 .m3-checkbox, .m3-radio { -fx-text-fill: -md-sys-color-on-surface; -fx-font-size: 14px; }
 .m3-checkbox:hover .box { -fx-border-color: -md-sys-color-primary; }
 .m3-checkbox:pressed .box { -fx-border-color: -md-sys-color-primary; }
-.m3-checkbox:focused .box { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-checkbox:focus-visible .box { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
 .m3-radio:hover .radio { -fx-border-color: -md-sys-color-primary; }
 .m3-radio:pressed .radio { -fx-border-color: -md-sys-color-primary; }
-.m3-radio:focused .radio { -fx-border-color: -md-sys-color-primary; }
+.m3-radio:focus-visible .radio { -fx-border-color: -md-sys-color-primary; }
 /* Disabled (md.comp.checkbox/radio disabled tokens: on-surface at 38%). */
 .m3-checkbox:disabled, .m3-radio:disabled { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-checkbox:disabled .box, .m3-radio:disabled .radio {
@@ -399,7 +399,7 @@
 .m3-switch:disabled { -fx-cursor: default; }
 .m3-switch-track { -fx-fill: -md-sys-color-surface-container-highest; -fx-stroke: -md-sys-color-outline; -fx-stroke-width: 2; }
 .m3-switch:hover .m3-switch-track { -fx-stroke: -md-sys-color-on-surface; }
-.m3-switch:focused .m3-switch-track { -fx-stroke: -md-sys-color-primary; }
+.m3-switch:focus-visible .m3-switch-track { -fx-stroke: -md-sys-color-primary; }
 .m3-switch:selected .m3-switch-track { -fx-fill: -md-sys-color-primary; -fx-stroke: -md-sys-color-primary; }
 .m3-switch-thumb { -fx-fill: -md-sys-color-outline; }
 .m3-switch:selected .m3-switch-thumb { -fx-fill: -md-sys-color-on-primary; }
@@ -481,8 +481,8 @@
 }
 .m3-chip:disabled .m3-chip-text { -fx-opacity: 1; }
 .m3-chip:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-chip:focused { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
-.m3-chip:selected:focused { -fx-border-color: -md-sys-color-primary; }
+.m3-chip:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-chip:selected:focus-visible { -fx-border-color: -md-sys-color-primary; }
 .m3-chip-content { -fx-alignment: CENTER; }
 .m3-chip-text { -fx-text-fill: inherit; -fx-font-size: 14px; -fx-text-overrun: clip; }
 .m3-chip-close { -fx-cursor: hand; -fx-padding: 0 0 0 2px; }
@@ -548,7 +548,7 @@
 }
 .m3-slider:disabled { -fx-opacity: 0.38; }
 /* Keyboard focus indicator on the handle (mirrors the pressed layer). */
-.m3-slider:focused .thumb {
+.m3-slider:focus-visible .thumb {
   -fx-background-color: -md-sys-color-on-primary-a10, -md-sys-color-primary;
   -fx-background-insets: 0, 0;
 }
@@ -571,7 +571,7 @@
 }
 .m3-navigation-item { -fx-background-color: transparent; -fx-background-radius: 16px; -fx-cursor: hand; }
 .m3-navigation-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-navigation-item:focused { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-navigation-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-navigation-icon { -fx-background-radius: 16px; }
 .m3-navigation-item:selected .m3-navigation-icon { -fx-background-color: -md-sys-color-secondary-container; }
 .m3-navigation-label { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
@@ -620,7 +620,7 @@
 }
 .m3-drawer-item { -fx-background-color: transparent; -fx-background-radius: 28px; -fx-padding: 0 24px 0 16px; -fx-min-height: 56px; -fx-text-fill: -md-sys-color-on-surface-variant; -fx-font-size: 14px; }
 .m3-drawer-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-drawer-item:focused { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-drawer-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-drawer-item:selected { -fx-background-color: -md-sys-color-secondary-container; -fx-text-fill: -md-sys-color-on-secondary-container; }
 .m3-drawer-item:disabled { -fx-text-fill: -md-sys-color-on-surface-a38; -fx-cursor: default; }
 .m3-drawer-item:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
@@ -649,7 +649,7 @@
 .m3-tabs .tab:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:selected { -fx-border-color: transparent transparent -md-sys-color-primary transparent; -fx-border-width: 0 0 3px 0; }
 .m3-tabs .tab:selected .tab-label { -fx-text-fill: -md-sys-color-primary; -fx-font-weight: bold; }
-.m3-tabs .tab:focused { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-tabs .tab:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:disabled .tab-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-tabs > .tab-content-area {
   -fx-background-color: -md-sys-color-surface;
@@ -693,7 +693,7 @@
 }
 .m3-snackbar-close:hover { -fx-background-color: -md-sys-color-inverse-on-surface-a08; }
 .m3-snackbar-close:pressed { -fx-background-color: -md-sys-color-inverse-on-surface-a10; }
-.m3-snackbar-action:focused, .m3-snackbar-close:focused {
+.m3-snackbar-action:focus-visible, .m3-snackbar-close:focus-visible {
   -fx-border-color: -md-sys-color-inverse-primary;
   -fx-border-width: 2px;
   -fx-background-radius: 4px;
@@ -754,7 +754,7 @@
 .m3-list-item:three-lines { -fx-min-height: 88px; }
 .m3-list-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
 .m3-list-item:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
-.m3-list-item:focused { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-list-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-list-item:disabled .m3-list-headline,
 .m3-list-item:disabled .m3-list-supporting,
 .m3-list-item:disabled .m3-list-overline { -fx-text-fill: -md-sys-color-on-surface-a38; }
@@ -962,7 +962,7 @@
 .m3-segmented-last:selected { -fx-background-radius: 0 19 19 0; }
 .m3-segmented-segment:selected .m3-icon-svg { -fx-fill: -md-sys-color-on-secondary-container; }
 .m3-segmented-segment:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-segmented-segment:focused { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-segmented-segment:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-segmented-segment:selected:hover {
   -fx-background-color: -md-sys-color-on-secondary-container-a08, -md-sys-color-secondary-container;
   -fx-background-insets: 0, 0;
