@@ -42,6 +42,22 @@ final class ChartA11y {
         node.setAccessibleText(derived);
     }
 
+    /**
+     * Translates a description fragment. Without an installed translator the English pattern is
+     * used; arguments are preformatted strings, so number formatting never varies by JVM locale.
+     */
+    static String t(String key, String englishPattern, Object... args) {
+        java.util.function.BiFunction<String, Object[], String> tr = M3ChartText.translator();
+        if (tr != null) {
+            String out = tr.apply(key, args);
+            if (out != null) {
+                return out;
+            }
+        }
+        return new java.text.MessageFormat(englishPattern.replace("'", "''"), java.util.Locale.ROOT)
+                .format(args);
+    }
+
     static String num(double v) {
         return v == Math.rint(v) ? String.format("%.0f", v) : String.format("%.1f", v);
     }
@@ -51,16 +67,18 @@ final class ChartA11y {
     }
 
     /** One sentence per series: name, point count, low, high and latest value. */
-    static String describeSeries(String kind, java.util.List<M3DataSeries> series) {
+    static String describeSeries(String kindKey, String kindEnglish, java.util.List<M3DataSeries> series) {
+        String kind = t(kindKey, kindEnglish);
         if (series.isEmpty()) {
-            return kind + ", no data";
+            return t("chart.a11y.series.empty", "{0}, no data", kind);
         }
-        StringBuilder sb = new StringBuilder(kind).append(", ").append(series.size())
-                .append(series.size() == 1 ? " series" : " series");
+        StringBuilder sb = new StringBuilder(t("chart.a11y.series.header", "{0}, {1} series", kind,
+                String.valueOf(series.size())));
         for (M3DataSeries s : series) {
-            sb.append(". ").append(clean(s.getName(), "Series")).append(": ");
+            String name = clean(s.getName(), t("chart.a11y.series.defaultName", "Series"));
+            sb.append(". ");
             if (s.getData().isEmpty()) {
-                sb.append("no points");
+                sb.append(t("chart.a11y.series.noPoints", "{0}: no points", name));
                 continue;
             }
             double lo = Double.POSITIVE_INFINITY;
@@ -70,8 +88,8 @@ final class ChartA11y {
                 hi = Math.max(hi, pt.getValue());
             }
             M3DataPoint last = s.getData().get(s.getData().size() - 1);
-            sb.append(s.getData().size()).append(" points, low ").append(num(lo)).append(", high ")
-                    .append(num(hi)).append(", latest ").append(num(last.getValue()));
+            sb.append(t("chart.a11y.series.points", "{0}: {1} points, low {2}, high {3}, latest {4}",
+                    name, String.valueOf(s.getData().size()), num(lo), num(hi), num(last.getValue())));
         }
         return sb.toString();
     }

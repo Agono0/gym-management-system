@@ -86,9 +86,10 @@ public class M3GaugeChart extends Region {
 
         ChartThemeSupport.attach(this, this::redraw);
 
-        ChartA11y.install(this, () -> getTitle() + ": " + ChartA11y.num(getValue())
-                + (getUnit() == null || getUnit().isEmpty() ? "" : " " + getUnit())
-                + ", range " + ChartA11y.num(getMinValue()) + " to " + ChartA11y.num(getMaxValue()),
+        ChartA11y.install(this, () -> ChartA11y.t("chart.a11y.gauge", "{0}: {1}, range {2} to {3}",
+                getTitle(), ChartA11y.num(getValue())
+                        + (getUnit() == null || getUnit().isEmpty() ? "" : " " + getUnit()),
+                ChartA11y.num(getMinValue()), ChartA11y.num(getMaxValue())),
                 value, this.title, this.unit, minValue, maxValue);
 
         setPrefSize(240, 240);
