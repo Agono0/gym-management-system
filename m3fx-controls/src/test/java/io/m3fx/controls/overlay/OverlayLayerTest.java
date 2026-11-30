@@ -125,25 +125,38 @@ class OverlayLayerTest {
             // The window manager may grant the move late, or adjust it. Wait for it to settle,
             // then assert the panel followed the move that actually happened.
             double[] moved = awaitStablePosition(stageRef.get());
+            assertTrue(Math.abs(moved[0] - settled[0]) > 0 || Math.abs(moved[1] - settled[1]) > 0,
+                    "the window manager moved the stage");
+            // Two valid outcomes, polled until one holds (node screen coordinates and the layer's
+            // reposition settle a few pulses after the window moved, and a window manager can
+            // re-place the window after the baseline was taken):
+            //  (a) the panel translation followed the window move by exactly the move delta, or
+            //  (b) the layer re-anchored: the panel sits directly below its anchor on screen.
             double dx = moved[0] - settled[0];
             double dy = moved[1] - settled[1];
-            assertTrue(Math.abs(dx) > 0 || Math.abs(dy) > 0, "the window manager moved the stage");
-            double[] now = new double[2];
+            double[] delta = new double[2];
+            double[] off = new double[2];
+            boolean ok = false;
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             do {
                 runOnFx(() -> {
-                    now[0] = panelRef.get().getTranslateX() - translateBeforeX.get();
-                    now[1] = panelRef.get().getTranslateY() - translateBefore.get();
+                    delta[0] = panelRef.get().getTranslateX() - translateBeforeX.get() - dx;
+                    delta[1] = panelRef.get().getTranslateY() - translateBefore.get() - dy;
+                    javafx.geometry.Bounds a = anchorRef.get().localToScreen(anchorRef.get().getBoundsInLocal());
+                    javafx.geometry.Bounds p = panelRef.get().localToScreen(panelRef.get().getBoundsInLocal());
+                    off[0] = p.getMinX() - a.getMinX();
+                    off[1] = p.getMinY() - (a.getMinY() + a.getHeight() + 4);
                 });
-                if (Math.abs(now[0] - dx) <= 0.5 && Math.abs(now[1] - dy) <= 0.5) {
+                ok = (Math.abs(delta[0]) <= 0.5 && Math.abs(delta[1]) <= 0.5)
+                        || (Math.abs(off[0]) <= 0.5 && Math.abs(off[1]) <= 0.5);
+                if (ok) {
                     break;
                 }
                 Thread.sleep(60);
             } while (System.nanoTime() < deadline);
-            String detail = " (stage moved dx=" + dx + " dy=" + dy + ", panel moved dx=" + now[0]
-                    + " dy=" + now[1] + ")";
-            assertEquals(dx, now[0], 0.5, "panel follows the window horizontally" + detail);
-            assertEquals(dy, now[1], 0.5, "panel follows the window vertically" + detail);
+            assertTrue(ok, "panel follows the window move (stage moved by " + dx + "," + dy
+                    + "; translation error " + delta[0] + "," + delta[1]
+                    + "; offset from anchor slot " + off[0] + "," + off[1] + ")");
         } finally {
             // A failed assertion must not leave the stage open: the FX thread would keep the
             // test JVM alive and hang Gradle.
