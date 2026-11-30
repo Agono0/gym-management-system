@@ -132,7 +132,7 @@
                                             <content>
                                                 <VBox spacing="12">
                                                     <children>
-                                                        <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="6">
+                                                        <HBox alignment="CENTER_LEFT" spacing="16">
                                                             <children>
                                                                 <Label fx:id="lblDensityStats" text="%availability.banner.placeholder">
                                                                     <styleClass>
@@ -145,7 +145,7 @@
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>
-                                                        </FlowPane>
+                                                        </HBox>
                                                         <M3Heatmap fx:id="heatmapDensity" prefHeight="120"/>
                                                     </children>
                                                 </VBox>
