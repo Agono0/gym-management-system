@@ -108,7 +108,7 @@
                                                                         <String fx:value="body-large"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="4">
+                                                                <HBox alignment="CENTER_LEFT" spacing="16">
                                                                     <children>
                                                                         <Label fx:id="lblEmail">
                                                                             <styleClass>
@@ -126,7 +126,7 @@
                                                                             </styleClass>
                                                                         </Label>
                                                                     </children>
-                                                                </FlowPane>
+                                                                </HBox>
                                                             </children>
                                                         </VBox>
                                                         <VBox fx:id="heroSide" alignment="CENTER_RIGHT" minWidth="160" spacing="8">
@@ -274,7 +274,7 @@
                                         </M3Tabs>
                                         <M3GlassPane glassShape="RECT" cornerRadius="24">
                                             <content>
-                                                <FlowPane alignment="CENTER_RIGHT" hgap="16" vgap="8">
+                                                <HBox alignment="CENTER_RIGHT" spacing="16">
                                                     <padding>
                                                         <Insets topRightBottomLeft="16"/>
                                                     </padding>
@@ -287,7 +287,7 @@
                                                         <M3Button fx:id="btnCancel" text="%coach.action.cancel" variant="OUTLINED"/>
                                                         <M3Button fx:id="btnSave" text="%coach.action.save"/>
                                                     </children>
-                                                </FlowPane>
+                                                </HBox>
                                             </content>
                                             <styleClass>
                                                 <String fx:value="footer-command-bar"/>

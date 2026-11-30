@@ -107,7 +107,7 @@
                                         <String fx:value="model-3d-glass-container"/>
                                     </styleClass>
                                     <children>
-                                        <FlowPane alignment="CENTER_LEFT" hgap="10" vgap="6">
+                                        <HBox alignment="CENTER_LEFT" spacing="10">
                                             <styleClass>
                                                 <String fx:value="viewport-toolbar"/>
                                             </styleClass>
@@ -129,7 +129,7 @@
                                                     </styleClass>
                                                 </M3Button>
                                             </children>
-                                        </FlowPane>
+                                        </HBox>
                                         <M3ModelViewer3D
                                             fx:id="modelViewer3D"
                                             prefHeight="360"
@@ -244,7 +244,7 @@
                                                         </M3Chip>
                                                     </children>
                                                 </FlowPane>
-                                                <FlowPane alignment="CENTER_LEFT" hgap="12" vgap="8">
+                                                <HBox alignment="CENTER_LEFT" spacing="12">
                                                     <children>
                                                         <M3Button
                                                             fx:id="logMaintenanceBtn"
@@ -271,7 +271,7 @@
                                                             </styleClass>
                                                         </M3Button>
                                                     </children>
-                                                </FlowPane>
+                                                </HBox>
                                             </children>
                                         </VBox>
                                     </content>
