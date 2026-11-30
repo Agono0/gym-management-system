@@ -118,6 +118,8 @@ public class ScheduleController implements ScreenController {
     @FXML private M3Chip chipFilterRequested;
     @FXML private M3Chip chipFilterCancelled;
     @FXML private VBox inspectorContainer;
+    /** The split hosting the inspector (fx:id in schedule.fxml). */
+    @FXML private SplitPane inspectorSplit;
     @FXML private M3IconButton btnCloseInspector;
     @FXML private M3Button btnRunLive;
 
@@ -410,8 +412,10 @@ public class ScheduleController implements ScreenController {
     private void collapseInspector() {
         inspectorContainer.setVisible(false);
         inspectorContainer.setManaged(false);
-        if (inspectorContainer.getParent() instanceof SplitPane split) {
-            split.setDividerPositions(0.28);
+        // An unmanaged SplitPane item still owns a (blank) pane, so take it out of the split.
+        if (inspectorSplit != null) {
+            inspectorSplit.getItems().remove(inspectorContainer);
+            inspectorSplit.setDividerPositions(0.28);
         }
     }
 
@@ -419,8 +423,11 @@ public class ScheduleController implements ScreenController {
     private void expandInspector() {
         inspectorContainer.setVisible(true);
         inspectorContainer.setManaged(true);
-        if (inspectorContainer.getParent() instanceof SplitPane split) {
-            split.setDividerPositions(0.25, 0.72);
+        if (inspectorSplit != null) {
+            if (!inspectorSplit.getItems().contains(inspectorContainer)) {
+                inspectorSplit.getItems().add(inspectorContainer);
+            }
+            inspectorSplit.setDividerPositions(0.25, 0.72);
         }
     }
 
@@ -557,7 +564,7 @@ public class ScheduleController implements ScreenController {
         // below its measured width and re-truncated every chip; 116 leaves ~70px of text after
         // the chrome — room for every chip line. Columns overrun the viewport below expanded+
         // (the Q4 horizontal-scroll decision).
-        ColumnConstraints dayCol = new ColumnConstraints(116);
+        ColumnConstraints dayCol = new ColumnConstraints(136);
         dayCol.setHgrow(Priority.ALWAYS);
         List<ColumnConstraints> columns = new ArrayList<>();
         columns.add(timeCol);
@@ -573,7 +580,13 @@ public class ScheduleController implements ScreenController {
         rows.add(new RowConstraints(32));
         for (int h = FIRST_HOUR; h <= LAST_HOUR; h++) {
             RowConstraints hourRow = new RowConstraints(56);
-            hourRow.setMinHeight(Region.USE_PREF_SIZE);
+            final int hourOfRow = h;
+            // A session card measures about 98px (three labels plus chrome): a 56px hour row
+            // let neighbouring cards overlap and cut their status line, so rows holding a
+            // session reserve the card height. Empty hours keep the compact rhythm.
+            if (weekSessions.stream().anyMatch(sr -> sessionHour(sr) == hourOfRow)) {
+                hourRow.setMinHeight(SESSION_ROW_MIN_HEIGHT);
+            }
             rows.add(hourRow);
         }
         agendaGrid.getRowConstraints().setAll(rows);
@@ -608,6 +621,17 @@ public class ScheduleController implements ScreenController {
                     hour - FIRST_HOUR + 1);
         }
         applyAgendaFilter();
+    }
+
+    /** Minimum height of an hour row that holds a session card (measured card height, rendered). */
+    private static final double SESSION_ROW_MIN_HEIGHT = 100;
+
+    private static int sessionHour(SessionRecord session) {
+        try {
+            return Integer.parseInt(session.start().substring(0, 2));
+        } catch (RuntimeException e) {
+            return -1;
+        }
     }
 
     /** Builds one agenda card: tagged, clickable, keyboard operable. */

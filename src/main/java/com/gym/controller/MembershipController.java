@@ -159,6 +159,7 @@ public class MembershipController implements ScreenController {
         // steal the panes out of the desktop split).
         topStack = new VBox(12);
         controlsRow = new HBox(16);
+        topStack.setPadding(new javafx.geometry.Insets(16, 24, 16, 24));
         splitStack = new VBox(16);
         workspaceView = workspace;
         wireView();
