@@ -433,7 +433,7 @@ public class ScheduleController implements ScreenController {
             if (!inspectorSplit.getItems().contains(inspectorContainer)) {
                 inspectorSplit.getItems().add(inspectorContainer);
             }
-            inspectorSplit.setDividerPositions(0.25, 0.72);
+            inspectorSplit.setDividerPositions(0.17, 0.78);
         }
     }
 
@@ -570,7 +570,7 @@ public class ScheduleController implements ScreenController {
         // below its measured width and re-truncated every chip; 116 leaves ~70px of text after
         // the chrome — room for every chip line. Columns overrun the viewport below expanded+
         // (the Q4 horizontal-scroll decision).
-        ColumnConstraints dayCol = new ColumnConstraints(136);
+        ColumnConstraints dayCol = new ColumnConstraints(112);
         dayCol.setHgrow(Priority.ALWAYS);
         List<ColumnConstraints> columns = new ArrayList<>();
         columns.add(timeCol);

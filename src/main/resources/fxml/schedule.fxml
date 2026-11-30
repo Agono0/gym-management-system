@@ -36,7 +36,7 @@
     <children>
         <BorderPane>
             <center>
-                <SplitPane fx:id="inspectorSplit" dividerPositions="0.25,0.72">
+                <SplitPane fx:id="inspectorSplit" dividerPositions="0.17,0.78">
                     <items>
                         <VBox minWidth="210" spacing="16">
                             <padding>
