@@ -54,6 +54,28 @@ class OverlayLayerTest {
         }
     }
 
+    /** Polls the stage position until it stops changing for several consecutive reads. */
+    private static double[] awaitStablePosition(Stage stage) throws Throwable {
+        double[] last = {Double.NaN, Double.NaN};
+        int stable = 0;
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (stable < 5 && System.nanoTime() < deadline) {
+            double[] now = new double[2];
+            runOnFx(() -> {
+                now[0] = stage.getX();
+                now[1] = stage.getY();
+            });
+            if (now[0] == last[0] && now[1] == last[1]) {
+                stable++;
+            } else {
+                stable = 0;
+                last = now;
+            }
+            Thread.sleep(60);
+        }
+        return last;
+    }
+
     @Test
     void anchoredPanelFollowsWindowMovement() throws Throwable {
         AtomicReference<Stage> stageRef = new AtomicReference<>();
@@ -84,22 +106,33 @@ class OverlayLayerTest {
                 anchorRef.set(anchor);
                 panelRef.set(panel);
                 layerRef.set(layer);
-                translateBefore.set(panel.getTranslateY());
-                translateBeforeX.set(panel.getTranslateX());
+            });
+            // A real window manager (openbox on CI) may place or re-place the window after
+            // show(); wait for the position to settle, then take the baseline.
+            double[] settled = awaitStablePosition(stageRef.get());
+            runOnFx(() -> {
+                translateBefore.set(panelRef.get().getTranslateY());
+                translateBeforeX.set(panelRef.get().getTranslateX());
             });
             runOnFx(() -> {
-                // Moving the window must move the anchored panel with it (synchronous delta
-                // from the window x/y listeners).
                 Stage stage = stageRef.get();
-                stage.setX(stage.getX() + 120);
-                stage.setY(stage.getY() + 60);
+                stage.setX(settled[0] + 120);
+                stage.setY(settled[1] + 60);
+            });
+            // The window manager may grant the move late, or adjust it. Wait for it to settle,
+            // then assert the panel followed the move that actually happened.
+            double[] moved = awaitStablePosition(stageRef.get());
+            double dx = moved[0] - settled[0];
+            double dy = moved[1] - settled[1];
+            assertTrue(Math.abs(dx) > 0 || Math.abs(dy) > 0, "the window manager moved the stage");
+            runOnFx(() -> {
                 Region panel = panelRef.get();
                 // The window-move delta is exact (window x/y are always current; localToScreen
                 // can lag one pulse behind the peer), so assert the pure delta.
-                assertEquals(translateBefore.get() + 60, panel.getTranslateY(), 0.5,
-                        "moving the window down 60px moves the panel down 60px");
-                assertEquals(translateBeforeX.get() + 120, panel.getTranslateX(), 0.5,
-                        "moving the window right 120px moves the panel right 120px");
+                assertEquals(translateBefore.get() + dy, panel.getTranslateY(), 0.5,
+                        "moving the window by dy moves the panel by dy");
+                assertEquals(translateBeforeX.get() + dx, panel.getTranslateX(), 0.5,
+                        "moving the window by dx moves the panel by dx");
             });
         } finally {
             // A failed assertion must not leave the stage open: the FX thread would keep the
