@@ -385,7 +385,14 @@ public final class FxmlExporter {
                 up = false;
             }
         }
-        // gridpane-row-index style keys map to rowIndex etc.
+        // JavaFX stores gridpane-column/-row, but FXML's static setters are columnIndex/rowIndex.
+        if (owner.equals("GridPane")) {
+            if (camel.toString().equals("column")) {
+                camel = new StringBuilder("columnIndex");
+            } else if (camel.toString().equals("row")) {
+                camel = new StringBuilder("rowIndex");
+            }
+        }
         imports.add("javafx.scene.layout." + owner);
         return owner + "." + camel;
     }
