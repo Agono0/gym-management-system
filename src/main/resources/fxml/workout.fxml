@@ -7,6 +7,7 @@
 <?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.scene3d.M3AnatomyViewer3D?>
 <?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -20,140 +21,328 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.gym.controller.WorkoutController"
-           styleClass="workout-builder-root">
-
-    <BorderPane>
-        <!-- Top App Bar & Program Metadata Header -->
-        <top>
-            <VBox styleClass="top-bar-container">
-                <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="app-header-box">
-                    <padding><Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/></padding>
-                    <Label text="Workout Routine Builder" styleClass="header-title-text"/>
-                    <M3Chip fx:id="versionBadgeChip" text="v1 Active" styleClass="version-chip"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Customer:" styleClass="meta-label"/>
-                    <ComboBox fx:id="customerSelectorComboBox" prefWidth="220.0" promptText="Select Athlete..."/>
-                    <Label text="Creator:" styleClass="meta-label"/>
-                    <Label fx:id="trainerSignatureLabel" text="Coach Sarah (#12)" styleClass="meta-value-bold"/>
-                </HBox>
-                <HBox spacing="12.0" alignment="CENTER_LEFT" styleClass="routine-name-bar">
-                    <padding><Insets top="8.0" right="20.0" bottom="12.0" left="20.0"/></padding>
-                    <M3TextField fx:id="programNameField" labelText="Program Title (e.g., Meso 1 - Hypertrophy Pull)"
-                                 HBox.hgrow="ALWAYS" styleClass="program-title-field"/>
-                    <M3Button text="History &amp; Versions" onAction="#onNewVersion" styleClass="tonal-button"/>
-                </HBox>
-            </VBox>
-        </top>
-
-        <!-- Main Workspace: Bento 3-Column Arena -->
-        <center>
-            <SplitPane dividerPositions="0.25, 0.73" styleClass="bento-split-pane">
-                <!-- Column 1: Exercise Catalog & Templates Deck -->
-                <VBox spacing="12.0" styleClass="catalog-rail">
-                    <padding><Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/></padding>
-                    <Label text="Exercise Library" styleClass="section-header-title"/>
-                    <M3TextField fx:id="exerciseSearchField" labelText="Search exercises, lifts, drills..."
-                                 styleClass="search-field"/>
-
-                    <!-- Category Filter Chips -->
-                    <FlowPane hgap="6.0" vgap="6.0" styleClass="filter-chip-deck">
-                        <M3Chip text="All" selected="true"/>
-                        <M3Chip text="Chest"/>
-                        <M3Chip text="Back"/>
-                        <M3Chip text="Legs"/>
-                        <M3Chip text="Shoulders"/>
-                        <M3Chip text="Arms"/>
-                        <M3Chip text="Core"/>
-                    </FlowPane>
-
-                    <!-- Scrollable Catalog List -->
-                    <ListView fx:id="exerciseCatalogListView" VBox.vgrow="ALWAYS" styleClass="catalog-list-view"/>
-
-                    <!-- Quick Templates Section -->
-                    <VBox spacing="6.0" styleClass="template-preset-box">
-                        <Label text="Pre-Engineered Mesocycles" styleClass="sub-header-title"/>
-                        <M3Button text="Push / Pull / Legs (6-Day Split)" maxWidth="Infinity" styleClass="text-button-compact"/>
-                        <M3Button text="Upper / Lower Heavy (4-Day)" maxWidth="Infinity" styleClass="text-button-compact"/>
-                    </VBox>
-                </VBox>
-
-                <!-- Column 2: Kinetic Staging Arena Pipeline (Center) -->
-                <VBox spacing="16.0" styleClass="staging-arena">
-                    <padding><Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/></padding>
-                    <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="staging-header-row">
-                        <Label text="Routine Execution Pipeline" styleClass="section-header-title"/>
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.WorkoutController"
+    fx:id="viewRoot"
+    minHeight="-Infinity">
+    <styleClass>
+        <String fx:value="workout-builder-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <bottom>
+                <HBox alignment="CENTER_RIGHT" spacing="16">
+                    <padding>
+                        <Insets top="14" right="20" bottom="14" left="20"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="contextual-action-dock"/>
+                    </styleClass>
+                    <children>
+                        <M3Button fx:id="btnDelete" text="%workout.action.delete">
+                            <styleClass>
+                                <String fx:value="danger-text-button"/>
+                            </styleClass>
+                        </M3Button>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <M3Button text="+ Add Superset Group" onAction="#onBuild" styleClass="outlined-button-compact"/>
-                    </HBox>
-
-                    <!-- Dynamic Exercise Pipeline Stack -->
-                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="pipeline-scroll-pane">
-                        <VBox fx:id="pipelineContainer" spacing="12.0" styleClass="pipeline-card-stack">
-                            <!-- Procedural M3Cards inserted here -->
-                        </VBox>
-                    </ScrollPane>
+                        <M3Button fx:id="btnDuplicate" text="%workout.action.duplicate">
+                            <styleClass>
+                                <String fx:value="outlined-button"/>
+                            </styleClass>
+                        </M3Button>
+                        <M3SplitButton fx:id="saveSplitButton" text="%workout.action.save">
+                            <styleClass>
+                                <String fx:value="filled-primary-split-button"/>
+                            </styleClass>
+                        </M3SplitButton>
+                    </children>
+                </HBox>
+            </bottom>
+            <center>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <SplitPane fx:id="arenaSplit" dividerPositions="0.25,0.73">
+                            <styleClass>
+                                <String fx:value="bento-split-pane"/>
+                            </styleClass>
+                            <items>
+                                <VBox fx:id="catalogRail" spacing="12">
+                                    <padding>
+                                        <Insets topRightBottomLeft="16"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="catalog-rail"/>
+                                    </styleClass>
+                                    <children>
+                                        <Label text="%workout.library.title">
+                                            <styleClass>
+                                                <String fx:value="section-header-title"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3TextField fx:id="exerciseSearchField" labelText="%workout.library.searchPrompt">
+                                            <styleClass>
+                                                <String fx:value="search-field"/>
+                                            </styleClass>
+                                        </M3TextField>
+                                        <FlowPane hgap="6" vgap="6">
+                                            <styleClass>
+                                                <String fx:value="filter-chip-deck"/>
+                                            </styleClass>
+                                            <children>
+                                                <M3Chip fx:id="chipAll" accessibleText="%workout.filter.all" selected="true" text="%workout.filter.all"/>
+                                                <M3Chip fx:id="chipSquat" accessibleText="%workout.filter.squat" text="%workout.filter.squat"/>
+                                                <M3Chip fx:id="chipPress" accessibleText="%workout.filter.press" text="%workout.filter.press"/>
+                                                <M3Chip fx:id="chipPull" accessibleText="%workout.filter.pull" text="%workout.filter.pull"/>
+                                                <M3Chip fx:id="chipCurl" accessibleText="%workout.filter.curl" text="%workout.filter.curl"/>
+                                            </children>
+                                        </FlowPane>
+                                        <ListView fx:id="exerciseCatalogListView" minHeight="140" VBox.vgrow="ALWAYS">
+                                            <styleClass>
+                                                <String fx:value="catalog-list-view"/>
+                                            </styleClass>
+                                        </ListView>
+                                        <VBox minHeight="-Infinity" spacing="6">
+                                            <styleClass>
+                                                <String fx:value="template-preset-box"/>
+                                            </styleClass>
+                                            <children>
+                                                <Label prefHeight="40" text="%workout.template.caption" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="sub-header-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3Button fx:id="btnPresetPpl" maxWidth="1.7976931348623157E308" text="%workout.preset.ppl">
+                                                    <styleClass>
+                                                        <String fx:value="text-button-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                                <M3Button fx:id="btnPresetUl" maxWidth="1.7976931348623157E308" text="%workout.preset.ul">
+                                                    <styleClass>
+                                                        <String fx:value="text-button-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                                <VBox fx:id="stagingArena" spacing="16">
+                                    <padding>
+                                        <Insets topRightBottomLeft="16"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="staging-arena"/>
+                                    </styleClass>
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT" spacing="12">
+                                            <children>
+                                                <Label text="%workout.pipeline.title">
+                                                    <styleClass>
+                                                        <String fx:value="section-header-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <M3Button fx:id="btnClear" text="%workout.action.clear" variant="OUTLINED">
+                                                    <styleClass>
+                                                        <String fx:value="outlined-button-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                        <ScrollPane fitToWidth="true" minHeight="-Infinity" VBox.vgrow="ALWAYS">
+                                            <content>
+                                                <VBox fx:id="pipelineContainer" spacing="12">
+                                                    <styleClass>
+                                                        <String fx:value="pipeline-card-stack"/>
+                                                    </styleClass>
+                                                </VBox>
+                                            </content>
+                                            <styleClass>
+                                                <String fx:value="pipeline-scroll-pane"/>
+                                            </styleClass>
+                                        </ScrollPane>
+                                    </children>
+                                </VBox>
+                                <VBox fx:id="telemetryRail" spacing="16">
+                                    <padding>
+                                        <Insets topRightBottomLeft="16"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="telemetry-rail"/>
+                                    </styleClass>
+                                    <children>
+                                        <Label text="%workout.anatomy.title">
+                                            <styleClass>
+                                                <String fx:value="section-header-title"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3GlassPane prefHeight="320">
+                                            <content>
+                                                <M3AnatomyViewer3D fx:id="anatomyViewer3D" prefHeight="300" prefWidth="300"/>
+                                            </content>
+                                            <styleClass>
+                                                <String fx:value="anatomy-glass-viewport"/>
+                                            </styleClass>
+                                        </M3GlassPane>
+                                        <M3Card>
+                                            <content>
+                                                <VBox spacing="8">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="14"/>
+                                                    </padding>
+                                                    <styleClass>
+                                                        <String fx:value="telemetry-metrics-box"/>
+                                                    </styleClass>
+                                                    <children>
+                                                        <Label text="%workout.telemetry.title">
+                                                            <styleClass>
+                                                                <String fx:value="card-subhead"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <HBox alignment="CENTER_LEFT">
+                                                            <children>
+                                                                <Label text="%workout.telemetry.staged">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-label"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <Label fx:id="totalSetsLabel" text="0">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-value"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                        <HBox alignment="CENTER_LEFT">
+                                                            <children>
+                                                                <Label text="%workout.telemetry.tonnage">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-label"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <Label fx:id="totalTonnageLabel" text="%workout.telemetry.noLoads">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-value-accent"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                        <HBox alignment="CENTER_LEFT">
+                                                            <children>
+                                                                <Label text="%workout.telemetry.intensity">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-label"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <Label fx:id="averageRpeLabel" text="%workout.telemetry.noRpe">
+                                                                    <styleClass>
+                                                                        <String fx:value="metric-value-warning"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                            <styleClass>
+                                                <String fx:value="telemetry-card"/>
+                                            </styleClass>
+                                        </M3Card>
+                                        <Region VBox.vgrow="ALWAYS"/>
+                                        <VBox spacing="8">
+                                            <styleClass>
+                                                <String fx:value="reassignment-box"/>
+                                            </styleClass>
+                                            <children>
+                                                <Label text="%workout.transfer.title">
+                                                    <styleClass>
+                                                        <String fx:value="card-subhead"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <ComboBox fx:id="reassignCustomerComboBox" maxWidth="1.7976931348623157E308" promptText="%workout.transfer.prompt"/>
+                                                <M3Button fx:id="btnReassign" maxWidth="1.7976931348623157E308" text="%workout.action.reassign">
+                                                    <styleClass>
+                                                        <String fx:value="tonal-button"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox>
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8">
+                            <padding>
+                                <Insets top="12" right="20" bottom="12" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="app-header-box"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%workout.title">
+                                    <styleClass>
+                                        <String fx:value="header-title-text"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Chip fx:id="versionBadgeChip" accessibleText="%workout.badge.draft" text="%workout.badge.draft">
+                                    <styleClass>
+                                        <String fx:value="version-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <Label text="%workout.meta.customer">
+                                    <styleClass>
+                                        <String fx:value="meta-label"/>
+                                    </styleClass>
+                                </Label>
+                                <ComboBox fx:id="customerSelectorComboBox" prefWidth="220" promptText="%workout.selector.athletePrompt"/>
+                                <Label text="%workout.meta.creator">
+                                    <styleClass>
+                                        <String fx:value="meta-label"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="trainerSignatureLabel" text="%workout.creator.placeholder">
+                                    <styleClass>
+                                        <String fx:value="meta-value-bold"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </FlowPane>
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <padding>
+                                <Insets top="8" right="20" bottom="12" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="routine-name-bar"/>
+                            </styleClass>
+                            <children>
+                                <M3TextField fx:id="programNameField" labelText="%workout.name.prompt" HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="program-title-field"/>
+                                    </styleClass>
+                                </M3TextField>
+                                <M3Button fx:id="btnHistory" text="%workout.action.history">
+                                    <styleClass>
+                                        <String fx:value="tonal-button"/>
+                                    </styleClass>
+                                </M3Button>
+                            </children>
+                        </HBox>
+                    </children>
                 </VBox>
-
-                <!-- Column 3: 3D Biomechanics & Volume Telemetry (Right) -->
-                <VBox spacing="16.0" styleClass="telemetry-rail">
-                    <padding><Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/></padding>
-                    <Label text="Musculoskeletal Impact" styleClass="section-header-title"/>
-
-                    <!-- 3D Anatomy Viewport Container -->
-                    <M3GlassPane prefHeight="320.0" styleClass="anatomy-glass-viewport">
-                        <M3AnatomyViewer3D fx:id="anatomyViewer3D" prefWidth="300.0" prefHeight="300.0"/>
-                    </M3GlassPane>
-
-                    <!-- Load & Volume Metrics Bento Card -->
-                    <M3Card styleClass="telemetry-card" variant="ELEVATED">
-                        <content>
-                            <VBox spacing="8.0" styleClass="telemetry-metrics-box">
-                                <padding><Insets top="14.0" right="14.0" bottom="14.0" left="14.0"/></padding>
-                                <Label text="Session Volume Telemetry" styleClass="card-subhead"/>
-                                <HBox alignment="CENTER_LEFT">
-                                    <Label text="Total Planned Tonnage:" styleClass="metric-label"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="totalTonnageLabel" text="14,250 kg" styleClass="metric-value-accent"/>
-                                </HBox>
-                                <HBox alignment="CENTER_LEFT">
-                                    <Label text="Total Working Sets:" styleClass="metric-label"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="totalSetsLabel" text="18 Sets" styleClass="metric-value"/>
-                                </HBox>
-                                <HBox alignment="CENTER_LEFT">
-                                    <Label text="Average Intensity:" styleClass="metric-label"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="averageRpeLabel" text="RPE 8.2" styleClass="metric-value-warning"/>
-                                </HBox>
-                            </VBox>
-                        </content>
-                    </M3Card>
-
-                    <Region VBox.vgrow="ALWAYS"/>
-
-                    <!-- Client Reassignment Quick Flyout -->
-                    <VBox spacing="8.0" styleClass="reassignment-box">
-                        <Label text="Transfer Routine" styleClass="card-subhead"/>
-                        <ComboBox fx:id="reassignCustomerComboBox" maxWidth="Infinity" promptText="Select Target Client..."/>
-                        <M3Button text="Reassign Routine" onAction="#onReassign" maxWidth="Infinity" styleClass="tonal-button"/>
-                    </VBox>
-                </VBox>
-            </SplitPane>
-        </center>
-
-        <!-- Contextual Action Dock (Bottom Bar) -->
-        <bottom>
-            <HBox alignment="CENTER_RIGHT" spacing="16.0" styleClass="contextual-action-dock">
-                <padding><Insets top="14.0" right="20.0" bottom="14.0" left="20.0"/></padding>
-                <M3Button text="Delete Routine" onAction="#onDelete" styleClass="danger-text-button"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <M3Button text="Duplicate as Draft" onAction="#onNewVersion" styleClass="outlined-button"/>
-                <M3SplitButton fx:id="saveSplitButton" text="Save Routine (v1)" onAction="#onBuild" styleClass="filled-primary-split-button"/>
-            </HBox>
-        </bottom>
-    </BorderPane>
-
+            </top>
+        </BorderPane>
+    </children>
 </StackPane>

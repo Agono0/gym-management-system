@@ -6,13 +6,14 @@
 <?import io.m3fx.controls.chip.M3Chip?>
 <?import io.m3fx.controls.data.M3DataTable?>
 <?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.glass.M3GlassPane?>
 <?import io.m3fx.controls.sheet.M3BottomSheet?>
 <?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.SplitPane?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -20,138 +21,245 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21" 
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.gym.controller.PaymentController"
-           styleClass="billing-root">
-
-    <fx:define>
-        <ToggleGroup fx:id="itemGroup"/>
-    </fx:define>
-
-    <!-- Primary Base Layout -->
-    <BorderPane styleClass="billing-base-pane">
-        <!-- Top App Bar -->
-        <top>
-            <VBox spacing="8.0" styleClass="top-bar-container">
-                <HBox alignment="CENTER_LEFT" spacing="16.0">
-                    <padding>
-                        <Insets top="16.0" right="24.0" bottom="16.0" left="24.0"/>
-                    </padding>
-                    <Label text="CASHLESS POS REGISTER &amp; BILLING" styleClass="title-large"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <TextField fx:id="txtSearchReceipt" promptText="Search Receipt # (e.g. R-8801)" prefWidth="250.0"/>
-                    <M3Button text="Lookup Receipt" onAction="#onReceiptLookupClick" variant="TONAL" styleClass="m3-button-tonal"/>
-                </HBox>
-            </VBox>
-        </top>
-
-        <!-- Main Workspace Split -->
-        <center>
-            <SplitPane dividerPositions="0.44">
-                <!-- Left Half: Cash Register & Tender Engine -->
-                <VBox spacing="16.0" styleClass="register-pane">
-                    <padding>
-                        <Insets top="16.0" right="16.0" bottom="64.0" left="16.0"/>
-                    </padding>
-
-                    <!-- Member Lookup & Balance Card -->
-                    <M3Card variant="OUTLINED" styleClass="customer-balance-card">
-                        <padding>
-                            <Insets top="12.0" right="12.0" bottom="12.0" left="12.0"/>
-                        </padding>
-                        <content>
-                            <VBox spacing="8.0">
-                                <Label text="CUSTOMER LOOKUP" styleClass="label-small"/>
-                                <HBox spacing="8.0">
-                                    <M3TextField fx:id="txtCustomerLookup" labelText="Enter Customer ID or Phone" HBox.hgrow="ALWAYS"/>
-                                    <M3Button text="Check Balance" onAction="#onCheckBalanceClick" variant="OUTLINED" styleClass="m3-button-outlined"/>
-                                </HBox>
-                                <HBox alignment="CENTER_LEFT">
-                                    <Label fx:id="lblCustomerName" text="Athlete: Not Selected" styleClass="title-medium"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="lblCustomerBalance" text="Unpaid Balance: $0.00" styleClass="headline-small"/>
-                                </HBox>
-                            </VBox>
-                        </content>
-                    </M3Card>
-
-                    <!-- Single Item Link Selector (Rule 12) -->
-                    <VBox spacing="8.0">
-                        <Label text="SELECT ITEM TO SETTLE (EXACTLY ONE)" styleClass="label-small"/>
-                        <RadioButton fx:id="rbMembership" text="Membership Agreement Due" toggleGroup="$itemGroup" selected="true"/>
-                        <RadioButton fx:id="rbSubscription" text="Trainer Subscription Due" toggleGroup="$itemGroup"/>
-                        <RadioButton fx:id="rbSession" text="Single Ad-hoc Session Fee" toggleGroup="$itemGroup"/>
-                    </VBox>
-
-                    <!-- Payment Method Selector -->
-                    <VBox spacing="8.0">
-                        <Label text="PAYMENT METHOD" styleClass="label-small"/>
-                        <HBox spacing="8.0">
-                            <M3Chip fx:id="chipMethodCard" text="Card / NFC" selected="true"/>
-                            <M3Chip fx:id="chipMethodCash" text="Cash" selected="false"/>
-                            <M3Chip fx:id="chipMethodTransfer" text="Wire Transfer" selected="false"/>
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.PaymentController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="billing-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <center>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <SplitPane fx:id="workspaceView" dividerPositions="0.44">
+                            <items>
+                                <VBox fx:id="registerPane" spacing="16">
+                                    <padding>
+                                        <Insets top="16" right="16" bottom="64" left="16"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="register-pane"/>
+                                    </styleClass>
+                                    <children>
+                                        <M3Card variant="OUTLINED">
+                                            <content>
+                                                <VBox spacing="8">
+                                                    <children>
+                                                        <Label text="%payment.lookup.header">
+                                                            <styleClass>
+                                                                <String fx:value="label-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <HBox spacing="8">
+                                                            <children>
+                                                                <M3TextField fx:id="txtCustomerLookup" labelText="%payment.lookup.prompt" HBox.hgrow="ALWAYS"/>
+                                                                <M3Button fx:id="balanceBtn" text="%payment.action.checkBalance" variant="OUTLINED"/>
+                                                            </children>
+                                                        </HBox>
+                                                        <HBox fx:id="balanceRow" alignment="CENTER_LEFT">
+                                                            <children>
+                                                                <Label fx:id="lblCustomerName" text="%payment.customer.notSelected">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region fx:id="balanceSpacer" HBox.hgrow="ALWAYS"/>
+                                                                <Label fx:id="lblCustomerBalance" text="%payment.balance.zero">
+                                                                    <styleClass>
+                                                                        <String fx:value="headline-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                            <padding>
+                                                <Insets topRightBottomLeft="12"/>
+                                            </padding>
+                                            <styleClass>
+                                                <String fx:value="customer-balance-card"/>
+                                            </styleClass>
+                                        </M3Card>
+                                        <VBox spacing="8">
+                                            <fx:define>
+                                                <ToggleGroup fx:id="itemGroup"/>
+                                            </fx:define>
+                                            <children>
+                                                <Label text="%payment.item.header">
+                                                    <styleClass>
+                                                        <String fx:value="label-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <RadioButton fx:id="rbMembership" toggleGroup="$itemGroup" selected="true" text="%payment.item.membership"/>
+                                                <RadioButton fx:id="rbSubscription" toggleGroup="$itemGroup" text="%payment.item.subscription"/>
+                                                <RadioButton fx:id="rbSession" toggleGroup="$itemGroup" text="%payment.item.session"/>
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="8">
+                                            <children>
+                                                <Label text="%payment.method.header">
+                                                    <styleClass>
+                                                        <String fx:value="label-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <HBox spacing="8">
+                                                    <children>
+                                                        <M3Chip
+                                                            fx:id="chipMethodCard"
+                                                            accessibleText="%payment.method.card"
+                                                            selected="true"
+                                                            text="%payment.method.card"/>
+                                                        <M3Chip fx:id="chipMethodCash" accessibleText="%payment.method.cash" text="%payment.method.cash"/>
+                                                        <M3Chip fx:id="chipMethodTransfer" accessibleText="%payment.method.transfer" text="%payment.method.transfer"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="10">
+                                            <children>
+                                                <Label text="%payment.amount.header">
+                                                    <styleClass>
+                                                        <String fx:value="label-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3TextField fx:id="txtPaymentAmount">
+                                                    <styleClass>
+                                                        <String fx:value="currency-hero-field"/>
+                                                    </styleClass>
+                                                </M3TextField>
+                                                <HBox spacing="8">
+                                                    <children>
+                                                        <M3Button fx:id="tender20" text="\$20" variant="TONAL"/>
+                                                        <M3Button fx:id="tender50" text="\$50" variant="TONAL"/>
+                                                        <M3Button fx:id="tender100" text="\$100" variant="TONAL"/>
+                                                        <M3Button fx:id="tenderExact" text="%payment.tender.exact" variant="OUTLINED"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
+                                        <Region VBox.vgrow="ALWAYS"/>
+                                        <M3SplitButton fx:id="actionSplitButton" maxWidth="1.7976931348623157E308" text="%payment.action.record"/>
+                                    </children>
+                                </VBox>
+                                <VBox fx:id="ledgerPane" spacing="16">
+                                    <padding>
+                                        <Insets top="16" right="16" bottom="64" left="16"/>
+                                    </padding>
+                                    <children>
+                                        <HBox fx:id="telemetryRow" spacing="16">
+                                            <children>
+                                                <M3StatCard
+                                                    fx:id="statRevenueCard"
+                                                    deltaText="%payment.kpi.revenue.delta"
+                                                    title="%payment.kpi.revenue.title"
+                                                    value="-"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="statUnpaidCard"
+                                                    deltaText="%payment.kpi.receivable.delta"
+                                                    title="%payment.kpi.receivable.title"
+                                                    value="-"
+                                                    HBox.hgrow="ALWAYS"/>
+                                            </children>
+                                        </HBox>
+                                        <M3DataTable fx:id="paymentDataTable" VBox.vgrow="ALWAYS"/>
+                                        <HBox alignment="CENTER_RIGHT" spacing="12">
+                                            <children>
+                                                <M3Button fx:id="btnShowReceipt" text="%payment.action.receipt" variant="TONAL"/>
+                                                <M3Button fx:id="btnVoidPayment" text="%payment.action.voidPayment" variant="TEXT">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-text-danger"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </items>
+                        </SplitPane>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox fx:id="topBarBox" spacing="8">
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="16">
+                            <padding>
+                                <Insets top="16" right="24" bottom="16" left="24"/>
+                            </padding>
+                            <children>
+                                <Label fx:id="topTitle" text="%payment.title" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="title-large"/>
+                                    </styleClass>
+                                </Label>
+                                <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>
+                                <M3TextField
+                                    fx:id="txtSearchReceipt"
+                                    labelText="%payment.search.prompt"
+                                    maxWidth="1.7976931348623157E308"
+                                    minWidth="240"
+                                    prefWidth="280"/>
+                                <M3Button fx:id="lookupReceiptBtn" text="%payment.action.lookup" variant="TONAL"/>
+                            </children>
                         </HBox>
-                    </VBox>
-
-                    <!-- Amount Field & Tender Pads -->
-                    <VBox spacing="10.0">
-                        <Label text="CHARGE AMOUNT (BIGDECIMAL)" styleClass="label-small"/>
-                        <M3TextField fx:id="txtPaymentAmount" text="499.00" styleClass="currency-hero-field"/>
-                        <HBox spacing="8.0">
-                            <M3Button text="\$20" onAction="#onTender20" variant="TONAL" styleClass="m3-button-tonal"/>
-                            <M3Button text="\$50" onAction="#onTender50" variant="TONAL" styleClass="m3-button-tonal"/>
-                            <M3Button text="\$100" onAction="#onTender100" variant="TONAL" styleClass="m3-button-tonal"/>
-                            <M3Button text="Exact Amount" onAction="#onTenderExact" variant="OUTLINED" styleClass="m3-button-outlined"/>
-                        </HBox>
-                    </VBox>
-
-                    <Region VBox.vgrow="ALWAYS"/>
-
-                    <!-- Primary Record SplitButton -->
-                    <M3SplitButton fx:id="actionSplitButton" text="RECORD PAYMENT (ENTER)" onAction="#onRecord" 
-                                   styleClass="m3-split-button-filled" maxWidth="Infinity"/>
+                    </children>
                 </VBox>
-
-                <!-- Right Half: Financial Ledger Table -->
-                <VBox spacing="16.0">
-                    <padding>
-                        <Insets top="16.0" right="16.0" bottom="64.0" left="16.0"/>
-                    </padding>
-                    <!-- Telemetry Row -->
-                    <HBox spacing="16.0">
-                        <M3StatCard fx:id="statRevenueCard" title="Today's Revenue" value="\$4,850.00" deltaText="Voided excluded" HBox.hgrow="ALWAYS"/>
-                        <M3StatCard fx:id="statUnpaidCard" title="Accounts Receivable" value="\$320.00" deltaText="Pending settlement" HBox.hgrow="ALWAYS"/>
-                    </HBox>
-
-                    <!-- Ledger Data Table -->
-                    <M3DataTable fx:id="paymentDataTable" VBox.vgrow="ALWAYS"/>
-
-                    <!-- Action Toolbar -->
-                    <HBox spacing="12.0" alignment="CENTER_RIGHT">
-                        <M3Button fx:id="btnShowReceipt" text="View / Print Receipt" onAction="#onShowReceiptClick" variant="TONAL" styleClass="m3-button-tonal"/>
-                        <M3Button fx:id="btnVoidPayment" text="Void Payment" onAction="#onVoidClick" variant="TEXT" styleClass="m3-button-text-danger"/>
-                    </HBox>
-                </VBox>
-            </SplitPane>
-        </center>
-    </BorderPane>
-
-    <!-- Bottom Digital Receipt Drawer (M3BottomSheet) -->
-    <M3BottomSheet fx:id="receiptBottomSheet" visible="false" StackPane.alignment="BOTTOM_CENTER">
-        <content>
-            <VBox spacing="12.0" styleClass="receipt-paper-surface">
-                <padding>
-                    <Insets top="20.0" right="24.0" bottom="20.0" left="24.0"/>
-                </padding>
-                <Label text="DIGITAL FISCAL RECEIPT" styleClass="title-large"/>
-                <Label fx:id="lblReceiptDetails" text="Receipt Details..." styleClass="body-medium"/>
-                <HBox spacing="12.0" alignment="CENTER_RIGHT">
-                    <M3Button text="Print Thermal Copy" variant="FILLED" styleClass="m3-button-filled"/>
-                    <M3Button text="Close" onAction="#onCloseReceiptClick" variant="OUTLINED" styleClass="m3-button-outlined"/>
-                </HBox>
-            </VBox>
-        </content>
-    </M3BottomSheet>
-
+            </top>
+            <styleClass>
+                <String fx:value="billing-base-pane"/>
+            </styleClass>
+        </BorderPane>
+        <M3GlassPane
+            fx:id="receiptGlass"
+            cornerRadius="28"
+            glassShape="RECT"
+            interactive="true"
+            maxHeight="-Infinity"
+            StackPane.alignment="BOTTOM_CENTER">
+            <content>
+                <M3BottomSheet
+                    fx:id="receiptBottomSheet"
+                    style="-fx-background-color: transparent;"
+                    visible="false"
+                    StackPane.alignment="BOTTOM_CENTER">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="20" right="24" bottom="20" left="24"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="receipt-paper-surface"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%payment.receipt.header">
+                                    <styleClass>
+                                        <String fx:value="title-large"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <HBox alignment="CENTER_RIGHT" spacing="12">
+                                    <children>
+                                        <M3Button fx:id="previewBtn" text="%payment.action.preview"/>
+                                        <M3Button fx:id="closeBtn" text="%payment.dialog.close" variant="OUTLINED"/>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </content>
+                </M3BottomSheet>
+            </content>
+        </M3GlassPane>
+    </children>
 </StackPane>
