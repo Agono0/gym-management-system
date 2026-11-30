@@ -96,7 +96,7 @@
                                         <M3Carousel fx:id="carouselCoaches" prefHeight="220"/>
                                     </children>
                                 </VBox>
-                                <M3GlassPane fx:id="filterGlassPane">
+                                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="filterGlassPane">
                                     <content>
                                         <VBox spacing="12">
                                             <padding>

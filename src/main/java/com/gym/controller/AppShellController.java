@@ -117,6 +117,8 @@ public class AppShellController implements ScreenController {
     private WindowSizeClass widthClass = WindowSizeClass.EXPANDED;
     /** True inside EXPANDED once the window is >= 1200 (wider workspace padding). */
     private boolean largeWindow;
+    /** True from 1500px: the long title and the DB pill only fit whole this wide. */
+    private boolean xlWindow;
     /** User override of the rail state; null = follow the current width class default. */
     private Boolean railOverride;
     /** The compact bar's primary destinations (rail keys, bar order). */
@@ -307,9 +309,11 @@ public class AppShellController implements ScreenController {
             }
             WindowSizeClass next = WindowSizeClass.forWidth(w);
             boolean nextLarge = next == WindowSizeClass.EXPANDED && w >= 1200;
-            if (next == widthClass && nextLarge == largeWindow) {
+            boolean nextXl = next == WindowSizeClass.EXPANDED && w >= 1500;
+            if (next == widthClass && nextLarge == largeWindow && nextXl == xlWindow) {
                 return;
             }
+            xlWindow = nextXl;
             boolean classChanged = next != widthClass;
             widthClass = next;
             largeWindow = nextLarge;
@@ -343,8 +347,11 @@ public class AppShellController implements ScreenController {
         boolean expanded = !compact && !medium;
         searchTriggerBar.setVisible(expanded);
         searchTriggerBar.setManaged(expanded);
-        telemetryPill.setVisible(expanded);
-        telemetryPill.setManaged(expanded);
+        // The DB pill truncated to "DB: ..." between 1024 and the large class; it only shows
+        // where it fits whole (below that the sync state is still visible on the dashboard).
+        boolean pillFits = expanded && xlWindow;
+        telemetryPill.setVisible(pillFits);
+        telemetryPill.setManaged(pillFits);
         // Q4: the motion switches widened the system cluster — the Ctrl+K badge only fits
         // at large widths; below it the placeholder alone carries the affordance.
         boolean large = widthClass == WindowSizeClass.EXPANDED && largeWindow;
@@ -354,13 +361,15 @@ public class AppShellController implements ScreenController {
         // expanded; below it the compact title ('GYM-OS', ~174px with the menu button)
         // needs 200px so the system cluster (two switches wider since Q1) never overlaps
         // it at 600-840 widths.
-        topRow.setPadding(expanded ? new Insets(0, 16, 0, 380)
-                : new Insets(0, 16, 0, 200));
+        // Fonts differ per machine (Roboto is not bundled, the fallback is wider), so the long
+        // title gets 440px and only appears from 1500px; the short title keeps 200px.
+        boolean longTitle = expanded && xlWindow;
+        topRow.setPadding(new Insets(0, 16, 0, longTitle ? 440 : 200));
         // The full product title runs under the system cluster at narrow widths; short forms
         // keep the app bar readable instead of overlapping it.
         // Q4: the medium top bar is too tight for the long title once the motion
         // switches share the system cluster — the short form reads better there too.
-        topAppBar.setTitle(compact || medium ? I18n.tr("shell.title.short") : I18n.tr("shell.title.long"));
+        topAppBar.setTitle(!longTitle ? I18n.tr("shell.title.short") : I18n.tr("shell.title.long"));
         contentArea.setPadding(largeWindow && !compact ? new Insets(0, 12, 0, 12) : Insets.EMPTY);
     }
 
