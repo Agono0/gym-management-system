@@ -91,7 +91,7 @@
                                                             <children>
                                                                 <VBox alignment="CENTER_LEFT" minWidth="0" spacing="4">
                                                                     <children>
-                                                                        <Label fx:id="lblCoachName" minWidth="0" text="%coach.empty" wrapText="true">
+                                                                        <Label fx:id="lblCoachName" maxWidth="Infinity" minWidth="0" text="%coach.empty" wrapText="true">
                                                                             <styleClass>
                                                                                 <String fx:value="headline-medium"/>
                                                                             </styleClass>
@@ -182,7 +182,7 @@
                                                                 <Insets top="16"/>
                                                             </padding>
                                                             <children>
-                                                                <HBox spacing="20">
+                                                                <VBox fx:id="overviewHost" spacing="20"><children><HBox fx:id="overviewRow" spacing="20">
                                                                     <children>
                                                                         <M3Card fx:id="cardRadar" HBox.hgrow="ALWAYS">
                                                                             <content>
@@ -213,7 +213,7 @@
                                                                             </content>
                                                                         </M3Card>
                                                                     </children>
-                                                                </HBox>
+                                                                </HBox></children></VBox>
                                                             </children>
                                                         </VBox>
                                                     </content>

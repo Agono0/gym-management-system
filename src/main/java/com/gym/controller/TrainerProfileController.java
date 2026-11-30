@@ -84,6 +84,8 @@ public class TrainerProfileController implements ScreenController {
     @FXML private M3GlassPane heroGlassPane;
     @FXML private VBox heroStack;
     @FXML private HBox heroRow;
+    @FXML private VBox overviewHost;
+    @FXML private HBox overviewRow;
     @FXML private VBox heroSide;
     @FXML private StackPane avatarPane;
     @FXML private Label lblAvatarInitials;
@@ -178,11 +180,29 @@ public class TrainerProfileController implements ScreenController {
 
     /** Below this hero width the rate and capacity column drops under the name block. */
     private static final double HERO_STACK_BREAKPOINT = 760;
+    private static final double OVERVIEW_STACK_BREAKPOINT = 760;
 
     /** Moves the rate and capacity column under the name block when the hero is too narrow. */
     private void wireResponsiveHero() {
+        lblCoachName.textProperty().addListener((o, a, t) -> updateNameWrap());
+        heroStack.widthProperty().addListener((o, a, w) -> {
+            boolean narrow = w.doubleValue() < OVERVIEW_STACK_BREAKPOINT;
+            boolean stacked = overviewHost.getChildren().contains(cardRadar);
+            if (narrow && !stacked) {
+                overviewRow.getChildren().clear();
+                overviewHost.getChildren().setAll(cardRadar, cardScheduleDensity);
+            } else if (!narrow && stacked) {
+                overviewHost.getChildren().clear();
+                overviewRow.getChildren().setAll(cardRadar, cardScheduleDensity);
+                overviewHost.getChildren().add(overviewRow);
+            }
+        });
         heroStack.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < HERO_STACK_BREAKPOINT;
+            heroGlassPane.setGlassShape(narrow ? io.m3fx.controls.glass.GlassShape.RECT
+                    : io.m3fx.controls.glass.GlassShape.CAPSULE);
+            heroGlassPane.setCornerRadius(28);
+            updateNameWrap();
             boolean stacked = heroSide.getParent() == heroStack;
             if (narrow && !stacked) {
                 heroRow.getChildren().remove(heroSide);
@@ -194,6 +214,30 @@ public class TrainerProfileController implements ScreenController {
                 heroRow.getChildren().add(heroSide);
             }
         });
+    }
+
+    /**
+     * A wrapping label inside an HBox computes its height unwrapped, so while the hero is narrow
+     * the name gets an explicit wrap width and the height that width needs.
+     */
+    private void updateNameWrap() {
+        double w = heroStack.getWidth();
+        javafx.scene.layout.Region r = lblCoachName;
+        if (w <= 0 || w >= HERO_STACK_BREAKPOINT) {
+            r.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setMinHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setMaxWidth(Double.MAX_VALUE);
+            r.setMinWidth(0);
+            return;
+        }
+        double width = Math.max(120, w - 190);
+        r.setPrefWidth(width);
+        r.setMaxWidth(width);
+        r.setMinWidth(width);
+        r.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        r.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+        r.setPrefHeight(r.prefHeight(width));
     }
 
     /** One cohort table column definition (header text + preferred width). */
