@@ -6,6 +6,7 @@ import io.m3fx.core.token.TypeScale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.canvas.Canvas;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -225,6 +226,13 @@ public class M3Heatmap extends Region {
         double cellH = plotH / rows;
         double gap = 3.0;
 
+        // RTL scenes mirror the matrix: the row-label gutter moves to the right and column
+        // zero (the earliest hour) is the rightmost cell, so a day/hour glance reads in the
+        // scene's direction. Hover hit-testing below uses each cell's drawn rectangle, so it
+        // stays correct under mirroring.
+        boolean rtl = getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        double plotX = rtl ? padRight : padLeft;
+
         // Zero cells use OUTLINE_VARIANT: SURFACE_CONTAINER_HIGH was only 1.16:1 against the
         // surface in light (1.29:1 in dark), so empty cells and the grid they form vanished.
         Color baseLow = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
@@ -235,13 +243,16 @@ public class M3Heatmap extends Region {
         gc.setFill(textColor);
         // Axis tick labels: 10px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(rowLabelFont);
+        gc.setTextAlign(rtl ? TextAlignment.RIGHT : TextAlignment.LEFT);
+        double rowLabelX = rtl ? w - 6 : 6;
         for (int r = 0; r < rows; r++) {
             if (r < rowLabels.size()) {
                 String lbl = rowLabels.get(r);
                 double y = padTop + r * cellH + cellH / 2.0 + 3.0;
-                gc.fillText(lbl, 6, y);
+                gc.fillText(lbl, rowLabelX, y);
             }
         }
+        gc.setTextAlign(TextAlignment.LEFT);
 
         hoveredRow = -1;
         hoveredCol = -1;
@@ -249,7 +260,8 @@ public class M3Heatmap extends Region {
         // Draw Cells
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
-                double x = padLeft + c * cellW + gap / 2.0;
+                int dc = rtl ? (cols - 1 - c) : c;
+                double x = plotX + dc * cellW + gap / 2.0;
                 double y = padTop + r * cellH + gap / 2.0;
                 double rw = cellW - gap;
                 double rh = cellH - gap;
@@ -290,7 +302,8 @@ public class M3Heatmap extends Region {
         for (int c = 0; c < cols; c += step) {
             if (c < colLabels.size()) {
                 String lbl = colLabels.get(c);
-                double x = padLeft + c * cellW + cellW / 2.0;
+                int dc = rtl ? (cols - 1 - c) : c;
+                double x = plotX + dc * cellW + cellW / 2.0;
                 gc.fillText(lbl, x, padTop + plotH + 18);
             }
         }
@@ -298,8 +311,10 @@ public class M3Heatmap extends Region {
 
         // Draw Hover Tooltip
         if (hoveredRow >= 0 && hoveredCol >= 0) {
-            String rowName = hoveredRow < rowLabels.size() ? rowLabels.get(hoveredRow) : "Row " + hoveredRow;
-            String colName = hoveredCol < colLabels.size() ? colLabels.get(hoveredCol) : "Col " + hoveredCol;
+            String rowName = hoveredRow < rowLabels.size() ? rowLabels.get(hoveredRow)
+                    : ChartA11y.t("chart.heatmap.rowFallback", "Row {0}", String.valueOf(hoveredRow + 1));
+            String colName = hoveredCol < colLabels.size() ? colLabels.get(hoveredCol)
+                    : ChartA11y.t("chart.heatmap.colFallback", "Column {0}", String.valueOf(hoveredCol + 1));
             double val = values[hoveredRow][hoveredCol];
             drawTooltip(gc, hoverMouseX, hoverMouseY, rowName, colName, val);
         }
@@ -326,8 +341,11 @@ public class M3Heatmap extends Region {
         gc.fillText(rowName + " " + colName, tipX + 8, tipY + 16);
 
         gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-        String desc = val > 0.8 ? "Peak Occupancy" : (val > 0.5 ? "Moderate" : "Light / Idle");
-        gc.fillText(String.format("Intensity: %.0f%% (%s)", val * 100, desc), tipX + 8, tipY + 32);
+        String desc = val > 0.8 ? ChartA11y.t("chart.heatmap.level.peak", "Peak occupancy")
+                : (val > 0.5 ? ChartA11y.t("chart.heatmap.level.moderate", "Moderate")
+                        : ChartA11y.t("chart.heatmap.level.light", "Light / idle"));
+        gc.fillText(ChartA11y.t("chart.heatmap.tooltip.intensity", "Intensity: {0}% ({1})",
+                String.format(java.util.Locale.ROOT, "%.0f", val * 100), desc), tipX + 8, tipY + 32);
     }
 
     private static Color interpolateColor(Color c1, Color c2, double t) {
