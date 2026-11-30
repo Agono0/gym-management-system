@@ -386,17 +386,17 @@ public class CustomerProfileController implements ScreenController {
         // body fat are required, target weight is optional on a record).
         List<ProgressRecord> progress = snapshot.progress();
         if (progress.isEmpty()) {
-            statWeight.setValue("-- kg");
+            statWeight.setValue(I18n.tr("unit.kg.empty"));
             statBodyFat.setValue("-- %");
-            statTarget.setValue("-- kg");
+            statTarget.setValue(I18n.tr("unit.kg.empty"));
         } else {
             ProgressRecord latest = progress.get(progress.size() - 1);
-            statWeight.setValue(String.format("%.1f kg", latest.getWeightKg()));
+            statWeight.setValue(I18n.tr("unit.kg", String.format("%.1f", latest.getWeightKg())));
             statBodyFat.setValue(String.format("%.1f %%", latest.getBodyFatPct()));
             statTarget.setValue(latest.getTargetWeightKg() == null
-                    ? "-- kg" : String.format("%.1f kg", latest.getTargetWeightKg()));
+                    ? I18n.tr("unit.kg.empty") : I18n.tr("unit.kg", String.format("%.1f", latest.getTargetWeightKg())));
         }
-        statVbt.setValue("-- kg"); // no VBT data source yet — honest dash until one exists
+        statVbt.setValue(I18n.tr("unit.kg.empty")); // no VBT data source yet — honest dash until one exists
 
         applyMembership(snapshot.membership());
 
@@ -443,7 +443,7 @@ public class CustomerProfileController implements ScreenController {
         }
         MembershipStatus status = membership.getStatus() == null
                 ? MembershipStatus.ACTIVE : membership.getStatus();
-        badgeMembershipStatus.setText(status.name());
+        badgeMembershipStatus.setText(I18n.tr("membership.status.name." + status.name()));
         lblPlanType.setText(I18n.tr("profile.plan.type", planLabel(membership.getPlan())
                 + (status == MembershipStatus.FROZEN ? I18n.tr("profile.plan.frozenSuffix") : "")));
         lblPlanDates.setText(I18n.tr("profile.plan.dates", orEmpty(membership.getStartDate()),
@@ -481,10 +481,10 @@ public class CustomerProfileController implements ScreenController {
         txtDateOfBirth.setText("");
         txtEmergencyName.setText("");
         txtEmergencyPhone.setText("");
-        statWeight.setValue("-- kg");
+        statWeight.setValue(I18n.tr("unit.kg.empty"));
         statBodyFat.setValue("-- %");
-        statTarget.setValue("-- kg");
-        statVbt.setValue("-- kg");
+        statTarget.setValue(I18n.tr("unit.kg.empty"));
+        statVbt.setValue(I18n.tr("unit.kg.empty"));
         badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
         lblPlanType.setText(I18n.tr("profile.plan.none"));
         lblPlanDates.setText(I18n.tr("profile.plan.emptyHint"));
@@ -922,8 +922,12 @@ public class CustomerProfileController implements ScreenController {
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
         VBox passBody = new VBox(6, nameLabel, meta);
-        passBody.setPadding(new javafx.geometry.Insets(20, 24, 20, 24));
-        passBody.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        // Hug the text: the card's default 280x180 preferred size left a band of empty space
+        // above the name, so the height follows the content instead.
+        passBody.setPadding(new javafx.geometry.Insets(14, 24, 16, 24));
+        passBody.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        holographicPass.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        holographicPass.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
         holographicPass.setContent(passBody);
     }
 
