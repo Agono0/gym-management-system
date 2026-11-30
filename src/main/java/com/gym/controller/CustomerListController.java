@@ -560,7 +560,7 @@ public class CustomerListController implements ScreenController {
         cardSuspended.setValue(String.valueOf(suspended));
         cardNewThisMonth.setValue(String.valueOf(newThisMonth));
         cardNewThisMonth.setDeltaText(I18n.tr("roster.kpi.new.deltaFull",
-                today.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH)));
+                today.getMonth().getDisplayName(TextStyle.SHORT, I18n.locale())));
     }
 
     /**

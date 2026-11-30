@@ -157,6 +157,9 @@ public class AttendanceController implements ScreenController {
         cardInsideCount.setId("cardInsideCount");
         occupancyGauge.setId("occupancyGauge");
         peakHoursHeatmap.setId("peakHoursHeatmap");
+        peakHoursHeatmap.setRowLabels(java.util.List.of(I18n.tr("trainers.day.mon"),
+                I18n.tr("trainers.day.tue"), I18n.tr("trainers.day.wed"), I18n.tr("trainers.day.thu"),
+                I18n.tr("trainers.day.fri"), I18n.tr("trainers.day.sat"), I18n.tr("trainers.day.sun")));
         memberDossierCard.setId("memberDossierCard");
         lblScanResult.setId("lblScanResult");
         lblScanTimestamp.setId("lblScanTimestamp");
