@@ -119,6 +119,46 @@ class SpringAnimationTest {
     }
 
     @Test
+    void everyMotionTokenSettlesStablyAtAnyFrameTime() {
+        // Pinned to androidx.compose.material3 Expressive/Standard MotionTokens (commit 66ea9cc4).
+        double[][] tokens = {
+            {380, 0.8}, {800, 0.6}, {200, 0.8}, {700, 0.9}, {1400, 0.9}, {300, 0.9},
+            {1600, 1.0}, {3800, 1.0}, {800, 1.0}
+        };
+        double[] frames = {1 / 144.0, 1 / 60.0, 1 / 30.0};
+        for (double[] t : tokens) {
+            for (double dt : frames) {
+                double x = 0;
+                double v = 0;
+                double max = 0;
+                for (int i = 0; i < 600; i++) {
+                    double[] s = SpringAnimation.advance(x, v, 100, t[0], t[1], dt);
+                    x = s[0];
+                    v = s[1];
+                    assertTrue(Double.isFinite(x) && Double.isFinite(v));
+                    max = Math.max(max, x);
+                }
+                assertEquals(100, x, 1e-3, "k=" + t[0] + " z=" + t[1] + " dt=" + dt);
+                if (t[1] >= 1.0) {
+                    assertTrue(max <= 100.5, "critically damped must not overshoot");
+                }
+            }
+        }
+    }
+
+    @Test
+    void plainStepDivergesAtFullFrameForStiffestTokenWhichAdvanceFixes() {
+        double x = 0;
+        double v = 0;
+        for (int i = 0; i < 200; i++) {
+            double[] s = SpringAnimation.step(x, v, 100, 3800, 1.0, 1 / 30.0);
+            x = s[0];
+            v = s[1];
+        }
+        assertTrue(Math.abs(x - 100) > 1e3 || !Double.isFinite(x), "raw Euler at 1/30 s is unstable");
+    }
+
+    @Test
     void reducedMotionSnapsWithoutStartingATimer() throws Exception {
         onFx(() -> {
             MotionTokens.setReducedMotion(true);

@@ -197,28 +197,28 @@ public final class MotionTokens {
         }
     }
 
-    /** Spatial Expressive Default: mild natural overshoot (stiffness 380, damping 0.65). */
-    public static final SpringToken SPATIAL_EXPRESSIVE_DEFAULT = new SpringToken(380, 0.65);
+    /** Spatial Expressive Default: mild natural overshoot (stiffness 380, damping 0.8). */
+    public static final SpringToken SPATIAL_EXPRESSIVE_DEFAULT = new SpringToken(380, 0.8);
     /** Spatial Expressive Bouncy: energetic playful overshoot (stiffness 500, damping 0.45). */
     public static final SpringToken SPATIAL_EXPRESSIVE_BOUNCY = new SpringToken(500, 0.45);
-    /** Spatial Expressive Fast: quick micro-interaction (stiffness 800, damping 0.70). */
-    public static final SpringToken SPATIAL_EXPRESSIVE_FAST = new SpringToken(800, 0.70);
-    /** Spatial Expressive Slow: expansive hero motion (stiffness 200, damping 0.60). */
-    public static final SpringToken SPATIAL_EXPRESSIVE_SLOW = new SpringToken(200, 0.60);
+    /** Spatial Expressive Fast: quick micro-interaction (stiffness 800, damping 0.6). */
+    public static final SpringToken SPATIAL_EXPRESSIVE_FAST = new SpringToken(800, 0.6);
+    /** Spatial Expressive Slow: expansive hero motion (stiffness 200, damping 0.8). */
+    public static final SpringToken SPATIAL_EXPRESSIVE_SLOW = new SpringToken(200, 0.8);
 
-    /** Spatial Standard Default: smooth settling without bounce (stiffness 350, damping 0.90). */
-    public static final SpringToken SPATIAL_STANDARD_DEFAULT = new SpringToken(350, 0.90);
-    /** Spatial Standard Fast: quick utilitarian settling (stiffness 700, damping 0.95). */
-    public static final SpringToken SPATIAL_STANDARD_FAST = new SpringToken(700, 0.95);
-    /** Spatial Standard Slow: large standard motion (stiffness 200, damping 0.90). */
-    public static final SpringToken SPATIAL_STANDARD_SLOW = new SpringToken(200, 0.90);
+    /** Spatial Standard Default: smooth settling without bounce (stiffness 700, damping 0.9). */
+    public static final SpringToken SPATIAL_STANDARD_DEFAULT = new SpringToken(700, 0.9);
+    /** Spatial Standard Fast: quick utilitarian settling (stiffness 1400, damping 0.9). */
+    public static final SpringToken SPATIAL_STANDARD_FAST = new SpringToken(1400, 0.9);
+    /** Spatial Standard Slow: large standard motion (stiffness 300, damping 0.9). */
+    public static final SpringToken SPATIAL_STANDARD_SLOW = new SpringToken(300, 0.9);
 
-    /** Effects Default: critically damped for opacity/fades (stiffness 300, damping 1.00). */
-    public static final SpringToken EFFECTS_DEFAULT = new SpringToken(300, 1.00);
-    /** Effects Fast: fast fade/color transition (stiffness 600, damping 1.00). */
-    public static final SpringToken EFFECTS_FAST = new SpringToken(600, 1.00);
-    /** Effects Slow: gradual fade transition (stiffness 150, damping 1.00). */
-    public static final SpringToken EFFECTS_SLOW = new SpringToken(150, 1.00);
+    /** Effects Default: critically damped for opacity/fades (stiffness 1600, damping 1.00). */
+    public static final SpringToken EFFECTS_DEFAULT = new SpringToken(1600, 1.00);
+    /** Effects Fast: fast fade/color transition (stiffness 3800, damping 1.00). */
+    public static final SpringToken EFFECTS_FAST = new SpringToken(3800, 1.00);
+    /** Effects Slow: gradual fade transition (stiffness 800, damping 1.00). */
+    public static final SpringToken EFFECTS_SLOW = new SpringToken(800, 1.00);
 
     // ------------------------------------------------------------------
     // Apple-flavored fluid-motion tokens.
