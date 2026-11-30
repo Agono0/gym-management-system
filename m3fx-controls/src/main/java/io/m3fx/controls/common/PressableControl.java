@@ -43,6 +43,7 @@ public abstract class PressableControl extends Control implements Toggle {
             new SimpleObjectProperty<>(this, "onAction");
 
     private boolean pressArmed;
+    private boolean syncingToggleGroup;
 
     /** Creates a focusable button-role control. */
     protected PressableControl() {
@@ -79,12 +80,20 @@ public abstract class PressableControl extends Control implements Toggle {
     @Override
     public void setSelected(boolean selected) {
         this.selected.set(selected);
-        if (getToggleGroup() != null) {
-            if (selected && getToggleGroup().getSelectedToggle() != this) {
-                getToggleGroup().selectToggle(this);
-            } else if (!selected && getToggleGroup().getSelectedToggle() == this) {
-                // Keep the group's selectedToggle in sync with a programmatic deselect.
-                getToggleGroup().selectToggle(null);
+        // The toggle group calls back into setSelected while it applies the change, so the
+        // sync below has to be re-entrancy safe: without the guard a programmatic deselect
+        // recurses between this control and ToggleGroup until the stack overflows.
+        if (getToggleGroup() != null && !syncingToggleGroup) {
+            syncingToggleGroup = true;
+            try {
+                if (selected && getToggleGroup().getSelectedToggle() != this) {
+                    getToggleGroup().selectToggle(this);
+                } else if (!selected && getToggleGroup().getSelectedToggle() == this) {
+                    // Keep the group's selectedToggle in sync with a programmatic deselect.
+                    getToggleGroup().selectToggle(null);
+                }
+            } finally {
+                syncingToggleGroup = false;
             }
         }
     }

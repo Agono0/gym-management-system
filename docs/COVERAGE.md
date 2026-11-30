@@ -252,17 +252,31 @@ fixes verified against material-web tokens, material-color-utilities and m3.mate
 
 ## Known deliberate deviations / open items (documented, not bugs)
 
-- [ ] Drawer width 280/320 vs token 360 (app shell calls for 220).
 - [ ] Slider 16dp single track (JavaFX 21 `SliderSkin` has no separate fill node).
 - [ ] M3Fonts falls back to system fonts (Roboto files not bundled yet).
-- [ ] Spring token constants unverified against v34 motion tokens.
+- [ ] Spring token constants unverified against the source motion tokens.
 - [ ] Charts do not re-render on a theme/seed change until a data or control change repaints them.
-- [ ] `.headline-small/medium/large` style classes are referenced by app FXMLs but not defined in
-      `m3fx.css` (only `.title-*`/`.body-*`/`.label-*` exist) — those nodes fall back to default
-      label styling.
-- [ ] `module-info.java` does not yet export `io.m3fx.controls.glass` (the package compiled after
-      the export wave of `DECISIONS.md` 73; classpath consumers like the gym app are unaffected,
-      modular consumers need the export line added).
-- [ ] Liquid-glass core shipped (see the Liquid Glass section above); the `GLASS`/`GLASS_PROMINENT`
-      button + card variant styling and `ToolbarStyle.GLASS` (`glass.css`) remain the open tail of
-      the `DECISIONS.md` 72 follow-up.
+
+### Verified shipped, previously listed here as open (Nov 30)
+
+Each item below was re-checked in the code before being closed; they had shipped earlier and
+the note was stale.
+
+- [x] Drawer width: `M3NavigationDrawer` now sets min and pref width from the 360dp token
+      (`DRAWER_WIDTH`). The app shell uses `M3NavigationRail` at 220dp, a different component.
+- [x] `.headline-small/medium/large` are defined in `m3fx.css` next to the `.title-*` roles.
+- [x] `module-info.java` exports `io.m3fx.controls.glass`.
+- [x] `GLASS` / `GLASS_PROMINENT` buttons (`M3Button`), `CardVariant.GLASS` (`M3Card`) and the
+      glass toolbar style are wired to `glass.css` classes at runtime.
+- [x] Text-field icon hit areas are 48dp (`M3TextField.ICON_HIT_SIZE`), not 40dp.
+
+### Expressive component coverage (Nov 30)
+
+- [x] `M3LoadingIndicator` — morphing-shape indeterminate loader (`docs/SPEC_NOTES/loading-indicator.md`).
+- [x] `M3ButtonGroup` — connected and standard button groups with owned selection
+      (`docs/SPEC_NOTES/button-group.md`); `PressableControl` toggle-group sync is now
+      re-entrancy safe.
+- [x] `M3ActivityCalendar` — localized weekday labels with a measured gutter and a stats footer
+      that wraps instead of truncating; RTL grid mirroring (Nov 30).
+- [x] `M3FunnelChart` — conversion and step-conversion chips clamp to 0-100% on non-monotonic
+      stage data.

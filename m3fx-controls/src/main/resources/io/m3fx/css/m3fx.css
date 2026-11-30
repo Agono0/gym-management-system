@@ -46,6 +46,21 @@
 .m3-button-content { -fx-alignment: center; -fx-spacing: 8px; -fx-padding: 0 24px 0 24px; }
 .m3-button-label { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-overrun: clip; }
 
+/* ============ button groups (M3 Expressive) ============
+ * M3ButtonGroup lays its buttons out with a 2dp gap when connected and only rounds the
+ * outer corners, so the set reads as one control. Standard (non-connected) groups keep the
+ * full 20px pill per button. Per-corner radii are not mirrored for RTL (JavaFX CSS cannot
+ * flip them); RTL screens use the standard layout. */
+.m3-button-group.connected .m3-button-group-item .m3-button-bg,
+.m3-button-group.connected .m3-button-group-item .m3-button-state { -fx-background-radius: 0; }
+.m3-button-group.connected .m3-button-group-item.first .m3-button-bg,
+.m3-button-group.connected .m3-button-group-item.first .m3-button-state { -fx-background-radius: 20 0 0 20; }
+.m3-button-group.connected .m3-button-group-item.last .m3-button-bg,
+.m3-button-group.connected .m3-button-group-item.last .m3-button-state { -fx-background-radius: 0 20 20 0; }
+.m3-button-group.connected .m3-button-group-item:selected .m3-button-bg {
+  -fx-background-color: -md-sys-color-secondary-container;
+}
+
 /* Compact button variants used in toolbar / cards / floor-map / workout */
 .filled-btn-compact, .tonal-btn-compact, .outlined-btn-compact, .text-btn-compact,
 .filled-button-compact, .tonal-button-compact, .outlined-button-compact, .text-button-compact {

@@ -43,6 +43,12 @@ public class M3ActivityCalendar extends Region {
     private static final double FOOTER_SEGMENT_GAP = 8.0;
     /** Bottom padding when the footer segments stack (stats line + legend line). */
     private static final double FOOTER_STACKED_BOTTOM = 42.0;
+    /** Baseline-to-baseline distance between wrapped footer stat lines. */
+    private static final double FOOTER_LINE_HEIGHT = 14.0;
+    /** English weekday labels drawn beside the grid (Monday, Wednesday, Friday rows). */
+    private static final String FALLBACK_MON = "Mon";
+    private static final String FALLBACK_WED = "Wed";
+    private static final String FALLBACK_FRI = "Fri";
 
     private final Map<LocalDate, Integer> activityMap = new HashMap<>();
 
@@ -333,15 +339,44 @@ public class M3ActivityCalendar extends Region {
     boolean footerStacked;
 
     /**
+     * Localized weekday label drawn beside the grid. English keeps the caller's three-letter
+     * form; every other locale uses the CLDR short name, because NARROW collapses Arabic
+     * weekdays to one ambiguous letter (ن/ث/ر) that a reader cannot tell apart.
+     *
+     * @param day weekday to name
+     * @param fallback English label used when the locale has no display name
+     * @return the label to draw
+     */
+    private static String dayName(java.time.DayOfWeek day, String fallback) {
+        java.util.Locale locale = M3ChartText.locale();
+        if ("en".equals(locale.getLanguage())) {
+            return fallback;
+        }
+        String shortName = day.getDisplayName(TextStyle.SHORT, locale);
+        return shortName.isBlank() ? fallback : shortName;
+    }
+
+    /**
+     * Gutter reserved for the weekday labels: wide enough for the widest of the three drawn
+     * names plus breathing room, so a long localized name never runs into the grid.
+     *
+     * @param font font the labels are drawn with
+     * @return gutter width in pixels
+     */
+    private static double dayLabelGutter(Font font) {
+        double widest = Math.max(
+                textWidth(font, dayName(java.time.DayOfWeek.MONDAY, FALLBACK_MON)),
+                Math.max(textWidth(font, dayName(java.time.DayOfWeek.WEDNESDAY, FALLBACK_WED)),
+                        textWidth(font, dayName(java.time.DayOfWeek.FRIDAY, FALLBACK_FRI))));
+        return Math.max(32.0, widest + 12.0);
+    }
+
+    /**
      * Width of {@code text} under {@code font} via an off-scene {@link javafx.scene.text.Text}.
      * Falls back to a character-count estimate when the FX toolkit is not running (headless
      * unit tests call render through the public setters); the estimate only shifts the
      * ~600px stack crossover, it never widens the drawn line.
      */
-    private static String dayName(java.time.DayOfWeek day, String fallback) {
-        return M3ChartText.locale().getLanguage().equals("en")
-                ? fallback : day.getDisplayName(TextStyle.NARROW, M3ChartText.locale());
-    }
 
     static double textWidth(Font font, String text) {
         try {
@@ -365,6 +400,43 @@ public class M3ActivityCalendar extends Region {
         return t.stripTrailing() + "…";
     }
 
+    /**
+     * Splits the stats sentence at its bullet separators and packs the segments into as many
+     * lines as {@code maxWidth} needs, so a narrow card shows every stat instead of cutting the
+     * last one off. A single segment wider than {@code maxWidth} is still ellipsized.
+     *
+     * @param font font the footer is drawn with
+     * @param stats the full localized stats sentence
+     * @param maxWidth width available to the footer copy
+     * @return one or more lines, each fitting {@code maxWidth}
+     */
+    static java.util.List<String> footerLines(Font font, String stats, double maxWidth) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        if (maxWidth <= 0) {
+            lines.add("");
+            return lines;
+        }
+        if (textWidth(font, stats) <= maxWidth) {
+            lines.add(stats);
+            return lines;
+        }
+        StringBuilder line = new StringBuilder();
+        for (String segment : stats.split("\\s*•\\s*")) {
+            String candidate = line.length() == 0 ? segment : line + "  •  " + segment;
+            if (line.length() > 0 && textWidth(font, candidate) > maxWidth) {
+                lines.add(line.toString());
+                line = new StringBuilder(segment);
+            } else {
+                line = new StringBuilder(candidate);
+            }
+        }
+        if (line.length() > 0) {
+            lines.add(line.toString());
+        }
+        lines.replaceAll(text -> ellipsize(font, text, maxWidth));
+        return lines;
+    }
+
     private void render() {
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
@@ -374,7 +446,10 @@ public class M3ActivityCalendar extends Region {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
 
-        double padLeft = isShowDayLabels() ? 32.0 : 12.0;
+        // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
+        Font dayLabelFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL,
+                TypeScale.LABEL_SMALL.size());
+        double padLeft = isShowDayLabels() ? dayLabelGutter(dayLabelFont) : 12.0;
         double padTop = isShowMonthLabels() ? 22.0 : 10.0;
         double padRight = 12.0;
 
@@ -391,8 +466,16 @@ public class M3ActivityCalendar extends Region {
         double gridW = w - padLeft - padRight;
         footerStacked = isShowStatsFooter()
                 && statsWidth > gridW - FOOTER_LEGEND_SPAN - FOOTER_SEGMENT_GAP;
-        double padBottom = isShowStatsFooter()
-                ? (footerStacked ? FOOTER_STACKED_BOTTOM : 26.0) : 10.0;
+        // The stats copy wraps at its bullet separators rather than ellipsizing: a narrow card
+        // used to cut "Longest streak: N days" off the end of the single footer line.
+        java.util.List<String> statsLines = isShowStatsFooter()
+                ? footerLines(footerFont, statsStr, footerStacked
+                        ? gridW : gridW - FOOTER_LEGEND_SPAN - FOOTER_SEGMENT_GAP)
+                : java.util.List.of();
+        double padBottom = !isShowStatsFooter() ? 10.0
+                : footerStacked
+                        ? FOOTER_STACKED_BOTTOM + FOOTER_LINE_HEIGHT * Math.max(0, statsLines.size() - 1)
+                        : 26.0;
 
         double gridH = h - padTop - padBottom;
         if (gridW <= 0 || gridH <= 0) return;
@@ -409,11 +492,17 @@ public class M3ActivityCalendar extends Region {
         // Day Labels (Mon, Wed, Fri)
         if (isShowDayLabels()) {
             gc.setFill(textColor);
-            // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-            gc.fillText(dayName(java.time.DayOfWeek.MONDAY, "Mon"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.MONDAY, "Mon")) : 6, padTop + 0 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText(dayName(java.time.DayOfWeek.WEDNESDAY, "Wed"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.WEDNESDAY, "Wed")) : 6, padTop + 2 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText(dayName(java.time.DayOfWeek.FRIDAY, "Fri"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.FRIDAY, "Fri")) : 6, padTop + 4 * (cellSize + gap) + cellSize * 0.8);
+            gc.setFont(dayLabelFont);
+            String monday = dayName(java.time.DayOfWeek.MONDAY, FALLBACK_MON);
+            String wednesday = dayName(java.time.DayOfWeek.WEDNESDAY, FALLBACK_WED);
+            String friday = dayName(java.time.DayOfWeek.FRIDAY, FALLBACK_FRI);
+            double labelRight = rtl ? w - 6 : padLeft - 6;
+            gc.fillText(monday, rtl ? labelRight - textWidth(dayLabelFont, monday) : 6,
+                    padTop + 0 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(wednesday, rtl ? labelRight - textWidth(dayLabelFont, wednesday) : 6,
+                    padTop + 2 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(friday, rtl ? labelRight - textWidth(dayLabelFont, friday) : 6,
+                    padTop + 4 * (cellSize + gap) + cellSize * 0.8);
         }
 
         // Calendar Date Setup
@@ -508,11 +597,15 @@ public class M3ActivityCalendar extends Region {
             gc.setFill(textColor);
             gc.setFont(footerFont);
             setAccessibleText(statsStr);
-            String footerText = footerStacked ? ellipsize(footerFont, statsStr, gridW) : statsStr;
-            gc.fillText(footerText, rtl ? w - padLeft - textWidth(footerFont, footerText) : padLeft, footerY);
+            double statsLineY = footerY;
+            for (String statsLine : statsLines) {
+                gc.fillText(statsLine,
+                        rtl ? w - padLeft - textWidth(footerFont, statsLine) : padLeft, statsLineY);
+                statsLineY += FOOTER_LINE_HEIGHT;
+            }
 
             // Legend on right (Less -> More); on its own row when stacked
-            double legendY = footerY + (footerStacked ? 16.0 : 0.0);
+            double legendY = footerY + (footerStacked ? FOOTER_LINE_HEIGHT * statsLines.size() : 0.0);
             double legendX = rtl ? padRight + 28.0 : w - padRight - FOOTER_LEGEND_SPAN;
             gc.fillText(M3ChartText.text("activity.less", "Less"), legendX - 26, legendY);
             for (int lvl = 0; lvl <= 3; lvl++) {

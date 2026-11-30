@@ -304,7 +304,7 @@
                                                 <Region VBox.vgrow="ALWAYS"/>
                                                 <HBox alignment="CENTER_LEFT" spacing="10">
                                                     <children>
-                                                        <Label minWidth="82" text="Cardio"/>
+                                                        <Label minWidth="82" text="%dashboard.zone.cardio"/>
                                                         <Label minWidth="36" text="90%">
                                                             <styleClass>
                                                                 <String fx:value="m3-list-supporting"/>
@@ -315,7 +315,7 @@
                                                 </HBox>
                                                 <HBox alignment="CENTER_LEFT" spacing="10">
                                                     <children>
-                                                        <Label minWidth="82" text="Free Weights"/>
+                                                        <Label minWidth="82" text="%dashboard.zone.freeWeights"/>
                                                         <Label minWidth="36" text="75%">
                                                             <styleClass>
                                                                 <String fx:value="m3-list-supporting"/>

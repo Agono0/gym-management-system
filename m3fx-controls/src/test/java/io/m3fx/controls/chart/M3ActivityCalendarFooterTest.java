@@ -66,7 +66,7 @@ class M3ActivityCalendarFooterTest {
     }
 
     @Test
-    void footerStacksAt420CardWidthAndEllipsizes() throws Throwable {
+    void footerWrapsAt420CardWidthWithoutClipping() throws Throwable {
         runOnFx(() -> {
             M3ActivityCalendar cal = seededCalendar();
             cal.resize(420, 300);
@@ -77,11 +77,29 @@ class M3ActivityCalendarFooterTest {
             assertNotNull(accessible, "accessibleText must be populated");
             assertTrue(accessible.contains("total workouts") && accessible.contains("streak"),
                     "accessibleText must carry the full stats string");
-            // The drawn (ellipsized) stats copy fits the measured grid width.
+            // The drawn copy wraps onto several lines, each fitting the measured grid width,
+            // and no stat is truncated away (the narrow-card "Longest streak" clipping).
             double gridWidth = 420 - 32 - 12;
-            String drawn = M3ActivityCalendar.ellipsize(footerFont(), accessible, gridWidth);
-            assertTrue(M3ActivityCalendar.textWidth(footerFont(), drawn) <= gridWidth,
-                    "ellipsized stats copy must fit the measured grid width");
+            java.util.List<String> lines = M3ActivityCalendar.footerLines(footerFont(), accessible, gridWidth);
+            assertTrue(lines.size() > 1, "the stats copy must wrap instead of staying on one cut line");
+            for (String line : lines) {
+                assertTrue(M3ActivityCalendar.textWidth(footerFont(), line) <= gridWidth,
+                        "wrapped stats line must fit the measured grid width: " + line);
+            }
+            String joined = String.join("  •  ", lines);
+            assertFalse(joined.contains("…"), "wrapping must keep every stat, not truncate one");
+            assertTrue(joined.contains("Longest streak"), "the last stat must survive the wrap");
+        });
+    }
+
+    @Test
+    void footerLinesKeepShortCopyOnOneLine() throws Throwable {
+        runOnFx(() -> {
+            String stats = "Year 2026: 3 total workouts  •  Current streak: 1 days  •  Longest streak: 2 days";
+            Font font = footerFont();
+            java.util.List<String> lines = M3ActivityCalendar.footerLines(font, stats,
+                    M3ActivityCalendar.textWidth(font, stats) + 4);
+            assertEquals(java.util.List.of(stats), lines, "copy that fits must not be wrapped");
         });
     }
 
