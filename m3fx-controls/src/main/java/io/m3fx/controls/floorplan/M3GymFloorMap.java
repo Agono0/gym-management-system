@@ -381,14 +381,20 @@ public class M3GymFloorMap extends StackPane {
             gc.setLineWidth(1.5);
             gc.strokeRoundRect(zx, zy, zw, zh, 14, 14);
 
-            // Zone Title
+            // Zone Title: follows the control's reading direction and is trimmed to the zone box.
+            // Left-aligned in an RTL scene, an Arabic zone name started at the zone's left edge and
+            // ran out of the box, where the canvas cut it mid-word.
             gc.setFill(z.color);
             gc.setFont(ZONE_TITLE_FONT);
-            gc.setTextAlign(TextAlignment.LEFT);
             gc.setTextBaseline(VPos.TOP);
-            gc.fillText(io.m3fx.controls.chart.M3ChartText.text(
+            boolean rtlTitle =
+                    getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
+            String zoneTitle = io.m3fx.controls.chart.M3ChartText.text(
                     "floorMap.zone." + z.name.toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", ""),
-                    z.name), zx + 12, zy + 10);
+                    z.name);
+            zoneTitle = fitToWidth(zoneTitle, ZONE_TITLE_FONT, Math.max(24.0, zw - 24.0));
+            gc.setTextAlign(rtlTitle ? TextAlignment.RIGHT : TextAlignment.LEFT);
+            gc.fillText(zoneTitle, rtlTitle ? zx + zw - 12 : zx + 12, zy + 10);
         }
 
         // 3. Equipment Pins
@@ -423,6 +429,26 @@ public class M3GymFloorMap extends StackPane {
             gc.setTextBaseline(VPos.TOP);
             gc.fillText(eq.id, px, py + r + 4);
         }
+    }
+
+    /** Trims {@code text} with an ellipsis so it fits {@code maxWidth} in {@code font}. */
+    private static String fitToWidth(String text, Font font, double maxWidth) {
+        if (text == null || text.isEmpty() || textWidth(text, font) <= maxWidth) {
+            return text;
+        }
+        String ellipsis = "\u2026";
+        int end = text.length();
+        while (end > 0 && textWidth(text.substring(0, end) + ellipsis, font) > maxWidth) {
+            end--;
+        }
+        return end <= 0 ? ellipsis : text.substring(0, end).trim() + ellipsis;
+    }
+
+    /** Measured width of a string in the given font. */
+    private static double textWidth(String text, Font font) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(font);
+        return probe.getLayoutBounds().getWidth();
     }
 
     private static String toHex(Color c) {
