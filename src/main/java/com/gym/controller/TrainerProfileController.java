@@ -1,7 +1,6 @@
 package com.gym.controller;
 
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3GaugeChart;
@@ -12,8 +11,6 @@ import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3Timeline;
 import io.m3fx.controls.effect.M3GlassPane;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3AnatomyViewer3D;
@@ -21,16 +18,14 @@ import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.tabs.M3Tabs;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
-import javafx.geometry.HPos;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import com.gym.dao.CustomerDao;
 import com.gym.dao.MedicalProfileDao;
-import com.gym.dao.MembershipDao;
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
@@ -38,7 +33,6 @@ import com.gym.dao.TrainerSubscriptionDao;
 import com.gym.dao.WorkoutProgramDao;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
-import com.gym.model.MembershipStatus;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
@@ -48,11 +42,9 @@ import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextArea;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -62,9 +54,7 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Controller for the Trainer Profile screen.
@@ -78,8 +68,7 @@ import java.util.Map;
  * {@code TrainerDao.update}. The capacity gauge is COMPUTED — never a hardcoded percent.
  * Opened directly (no handoff) the screen shows the honest empty state.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former trainer-profile.fxml: glass hero banner, three navigation tabs, command footer,
+ * <p>The node tree is declared in {@code trainer-profile.fxml} and loaded by {@link FxmlSupport}: glass hero banner, three navigation tabs, command footer,
  * clinical side sheet.
  */
 public class TrainerProfileController implements ScreenController {
@@ -93,22 +82,22 @@ public class TrainerProfileController implements ScreenController {
                                   double hourlyRate, int assignedAthletes, int saturationPercent, String email) {
     }
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3TopAppBar topAppBar;
-    private M3GlassPane heroGlassPane;
-    private StackPane avatarPane;
-    private Label lblAvatarInitials;
-    private VBox gaugeEmptyHint;
-    private Label lblCoachName;
-    private Label lblSpecialization;
-    private Label lblEmail;
-    private Label lblPhone;
-    private Label lblExperience;
-    private M3TextField txtHourlyRate;
-    private M3GaugeChart gaugeCapacity;
-    private Label lblCapacityText;
-    private M3Tabs profileTabs;
+    // ---- View fields (injected from trainer-profile.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3GlassPane heroGlassPane;
+    @FXML private StackPane avatarPane;
+    @FXML private Label lblAvatarInitials;
+    @FXML private VBox gaugeEmptyHint;
+    @FXML private Label lblCoachName;
+    @FXML private Label lblSpecialization;
+    @FXML private Label lblEmail;
+    @FXML private Label lblPhone;
+    @FXML private Label lblExperience;
+    @FXML private M3TextField txtHourlyRate;
+    @FXML private M3GaugeChart gaugeCapacity;
+    @FXML private Label lblCapacityText;
+    @FXML private M3Tabs profileTabs;
     private Tab tabOverview;
     private M3Card cardRadar;
     private M3RadarChart chartCompetency;
@@ -125,26 +114,26 @@ public class TrainerProfileController implements ScreenController {
     private Tab tabCertifications;
     private M3Card cardTimeline;
     private M3Timeline timelineCertifications;
-    private Label lblValidationStatus;
-    private M3Button btnCancel;
-    private M3Button btnSave;
-    private M3SideSheet sideSheetMedicalProfile;
-    private M3IconButton btnCloseMedicalFlyout;
-    private Label lblMedAthleteName;
-    private Label lblMedBloodType;
-    private Label lblMedDoctor;
-    private M3AnatomyViewer3D anatomyViewer;
-    private TextArea txtConditions;
-    private TextArea txtAllergies;
-    private M3Button btnPrintMedical;
+    @FXML private Label lblValidationStatus;
+    @FXML private M3Button btnCancel;
+    @FXML private M3Button btnSave;
+    @FXML private M3SideSheet sideSheetMedicalProfile;
+    @FXML private M3IconButton btnCloseMedicalFlyout;
+    @FXML private Label lblMedAthleteName;
+    @FXML private Label lblMedBloodType;
+    @FXML private Label lblMedDoctor;
+    @FXML private M3AnatomyViewer3D anatomyViewer;
+    @FXML private TextArea txtConditions;
+    @FXML private TextArea txtAllergies;
+    @FXML private M3Button btnPrintMedical;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** The workspace node, restored after loading/error states. */
-    private Node workspaceView;
+    @FXML private Node workspaceView;
     /** The coach currently loaded from the database, or null before the first handoff. */
     private Trainer loadedTrainer;
     /** Trainer id of the currently rendered coach (-1 before the first handoff). */
@@ -167,7 +156,8 @@ public class TrainerProfileController implements ScreenController {
         colAthleteProgram = column(I18n.tr("coach.col.program"), 200, true);
         colAthleteMedicalAction = column(I18n.tr("coach.col.clinical"), 160, false);
 
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "trainer-profile");
+        wireView();
 
         installFeedbackLayer(topAppBar);
         wireCohortColumns();
@@ -176,17 +166,8 @@ public class TrainerProfileController implements ScreenController {
     // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
     // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
     // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        topAppBar.setId("topAppBar");
-        heroGlassPane.setId("heroGlassPane");
-        lblCoachName.setId("lblCoachName");
-        lblSpecialization.setId("lblSpecialization");
-        lblEmail.setId("lblEmail");
-        lblPhone.setId("lblPhone");
-        lblExperience.setId("lblExperience");
-        txtHourlyRate.setId("txtHourlyRate");
-        gaugeCapacity.setId("gaugeCapacity");
-        lblCapacityText.setId("lblCapacityText");
-        profileTabs.setId("profileTabs");
+        // Tabs, cards, charts, the cohort table and its columns are built in code (the tab
+        // content is runtime-composed), so they carry their ids from here.
         tabOverview.setId("tabOverview");
         cardRadar.setId("cardRadar");
         chartCompetency.setId("chartCompetency");
@@ -203,18 +184,6 @@ public class TrainerProfileController implements ScreenController {
         tabCertifications.setId("tabCertifications");
         cardTimeline.setId("cardTimeline");
         timelineCertifications.setId("timelineCertifications");
-        lblValidationStatus.setId("lblValidationStatus");
-        btnCancel.setId("btnCancel");
-        btnSave.setId("btnSave");
-        sideSheetMedicalProfile.setId("sideSheetMedicalProfile");
-        btnCloseMedicalFlyout.setId("btnCloseMedicalFlyout");
-        lblMedAthleteName.setId("lblMedAthleteName");
-        lblMedBloodType.setId("lblMedBloodType");
-        lblMedDoctor.setId("lblMedDoctor");
-        anatomyViewer.setId("anatomyViewer");
-        txtConditions.setId("txtConditions");
-        txtAllergies.setId("txtAllergies");
-        btnPrintMedical.setId("btnPrintMedical");
     }
 
     /** One cohort table column definition (header text + preferred width). */
@@ -226,104 +195,30 @@ public class TrainerProfileController implements ScreenController {
     }
 
     /**
-     * Constructs the whole node tree (the programmatic replacement for trainer-profile.fxml)
-     * and wires every handler.
+     * Wires behavior onto the nodes loaded from {@code trainer-profile.fxml}: handlers,
+     * runtime placeholder text and the three code-built profile tabs.
      */
-    private StackPane buildView() {
-        // Primary layout container.
-        VBox shell = new VBox();
-        shell.setSpacing(0);
+    private void wireView() {
+        btnCancel.setOnAction(e -> onCancel());
+        btnSave.setOnAction(e -> onSave());
+        btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
+        btnPrintMedical.setOnAction(e -> onPrintMedical());
 
-        // Top app bar with back navigation.
-        topAppBar = new M3TopAppBar(I18n.tr("coach.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
-        topAppBar.setNavigationIcon(M3Icon.symbol("arrow_back"));
+        lblSpecialization.setText(I18n.tr("coach.specialization", "-"));
+        lblEmail.setText(I18n.tr("coach.email", "-"));
+        lblPhone.setText(I18n.tr("coach.phone", "-"));
+        lblExperience.setText(I18n.tr("coach.experience", "-"));
+        lblMedAthleteName.setText(I18n.tr("coach.clinical.athlete", "Maya Lin", 312));
+        lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType", "O+"));
+        lblMedDoctor.setText(I18n.tr("coach.clinical.physician", "Dr. Robert Chen", "555-0199"));
 
-        VBox workspace = new VBox(20);
-        workspace.setPadding(new Insets(24, 24, 64, 24));
-
-        // Hero identity bento banner (glass pane) — name, contact and metric zones reflow
-        // at ~804px content width instead of clipping.
-        heroGlassPane = new M3GlassPane();
-        heroGlassPane.getStyleClass().add("hero-dossier-card");
-        HBox heroContent = new HBox(24);
-        heroContent.setAlignment(Pos.CENTER_LEFT);
-        heroContent.setPadding(new Insets(20));
-
-        // The avatar stays hidden until a coach is loaded — orphan initials floating in the
-        // empty hero ("ER" in the trainer-profile shots) read as a phantom coach.
-        avatarPane = new StackPane();
-        avatarPane.getStyleClass().add("avatar-container");
-        avatarPane.setPrefSize(100, 100);
-        avatarPane.setMinSize(100, 100);
-        lblAvatarInitials = styledLabel("", "avatar-initials");
-        avatarPane.getChildren().add(lblAvatarInitials);
-        avatarPane.setVisible(false);
-        avatarPane.setManaged(false);
-
-        VBox identityBlock = new VBox(6);
-        HBox.setHgrow(identityBlock, Priority.ALWAYS);
-        FlowPane nameFlow = new FlowPane(12, 4);
-        nameFlow.setAlignment(Pos.CENTER_LEFT);
-        lblCoachName = new Label(I18n.tr("coach.empty"));
-        lblCoachName.getStyleClass().add("headline-medium");
-        lblCoachName.setWrapText(true);
-        nameFlow.getChildren().addAll(lblCoachName,
-                styledLabel(I18n.tr("coach.badge"), "status-badge-active"));
-        lblSpecialization = new Label(I18n.tr("coach.specialization", "-"));
-        lblSpecialization.getStyleClass().add("body-large");
-        lblSpecialization.setWrapText(true);
-        FlowPane contactFlow = new FlowPane(16, 4);
-        contactFlow.setAlignment(Pos.CENTER_LEFT);
-        lblEmail = new Label(I18n.tr("coach.email", "-"));
-        lblEmail.getStyleClass().add("body-medium");
-        lblPhone = new Label(I18n.tr("coach.phone", "-"));
-        lblPhone.getStyleClass().add("body-medium");
-        lblExperience = new Label(I18n.tr("coach.experience", "-"));
-        lblExperience.getStyleClass().add("body-medium");
-        contactFlow.getChildren().addAll(lblEmail, lblPhone, lblExperience);
-        identityBlock.getChildren().addAll(nameFlow, lblSpecialization, contactFlow);
-
-        VBox metricsBlock = new VBox(8);
-        metricsBlock.setAlignment(Pos.CENTER_RIGHT);
-        // Keep the rate field, gauge and captions intact when the hero row squeezes at
-        // compact widths: the identity labels wrap instead of starving the metrics column
-        // (the "USD per session h…" and roster-helper truncations in the 600px shots).
-        metricsBlock.setMinWidth(160);
-        txtHourlyRate = new M3TextField(I18n.tr("coach.rateLabel"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
-        txtHourlyRate.setPrefWidth(160);
         // The supporting text rides the field's width and used to truncate at compact widths
         // ("USD per session h…"): wrap it under the field instead.
         if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
             rateSupport.setWrapText(true);
         }
-        // Capacity gauge with an honest empty state: no coach loaded shows a dash and a
-        // caption instead of the control's "0 % METRIC" default.
-        gaugeCapacity = new M3GaugeChart();
-        gaugeCapacity.setTitle(I18n.tr("coach.gaugeTitle"));
-        gaugeCapacity.setPrefSize(160, 160);
-        gaugeEmptyHint = new VBox(4);
-        gaugeEmptyHint.setAlignment(Pos.CENTER_RIGHT);
-        gaugeEmptyHint.getChildren().addAll(
-                styledLabel("—", "headline-medium"),
-                styledLabel(I18n.tr("coach.empty"), "label-small"));
-        gaugeEmptyHint.setVisible(false);
-        gaugeEmptyHint.setManaged(false);
-        // Short helper so it survives the metrics block's compact squeeze in one line (the
-        // dash and "No coach loaded" caption above carry the state); wrap stays on as a guard.
-        lblCapacityText = new Label(I18n.tr("coach.capacityHint"));
-        lblCapacityText.getStyleClass().add("label-small");
-        lblCapacityText.setWrapText(true);
-        metricsBlock.getChildren().addAll(txtHourlyRate, gaugeCapacity, gaugeEmptyHint,
-                lblCapacityText);
         showGaugeEmptyState(true);
 
-        heroContent.getChildren().addAll(avatarPane, identityBlock, metricsBlock);
-        heroGlassPane.setContent(heroContent);
-
-        // Navigation tabs.
         tabOverview = new Tab(I18n.tr("coach.tab.overview"));
         tabOverview.setClosable(false);
         tabOverview.setContent(overviewTabContent());
@@ -333,103 +228,7 @@ public class TrainerProfileController implements ScreenController {
         tabCertifications = new Tab(I18n.tr("coach.tab.certifications"));
         tabCertifications.setClosable(false);
         tabCertifications.setContent(certificationsTabContent());
-        profileTabs = new M3Tabs();
         profileTabs.getTabs().addAll(tabOverview, tabAthletes, tabCertifications);
-
-        // Command footer bar (wraps instead of clipping on narrow windows).
-        M3GlassPane footerBar = new M3GlassPane();
-        footerBar.getStyleClass().add("footer-command-bar");
-        FlowPane footerFlow = new FlowPane(16, 8);
-        footerFlow.setAlignment(Pos.CENTER_RIGHT);
-        footerFlow.setPadding(new Insets(16));
-        lblValidationStatus = new Label(I18n.tr("coach.status.verified"));
-        lblValidationStatus.getStyleClass().add("body-small");
-        btnCancel = new M3Button(I18n.tr("coach.action.cancel"), ButtonVariant.OUTLINED);
-        btnCancel.setOnAction(e -> onCancel());
-        btnSave = new M3Button(I18n.tr("coach.action.save"), ButtonVariant.FILLED);
-        btnSave.setOnAction(e -> onSave());
-        footerFlow.getChildren().addAll(lblValidationStatus, btnCancel, btnSave);
-        footerBar.setContent(footerFlow);
-
-        workspace.getChildren().addAll(heroGlassPane, profileTabs, footerBar);
-        ScrollPane workspaceScroll = new ScrollPane(workspace);
-        workspaceScroll.setFitToWidth(true);
-        workspaceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        workspaceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        VBox.setVgrow(workspaceScroll, Priority.ALWAYS);
-
-        // Content host so the real-data load can swap the dossier for loading/error states.
-        workspaceView = workspaceScroll;
-        contentHost = new StackPane(workspaceScroll);
-        shell.getChildren().addAll(topAppBar, contentHost);
-
-        // Modal side sheet for the medical profile (Rule 3 & 15 compliance).
-        sideSheetMedicalProfile = new M3SideSheet();
-        sideSheetMedicalProfile.setVisible(false);
-        StackPane.setAlignment(sideSheetMedicalProfile, Pos.CENTER_RIGHT);
-        VBox medicalContent = new VBox(16);
-        medicalContent.setPrefWidth(420);
-        medicalContent.getStyleClass().add("medical-drawer-content");
-        medicalContent.setPadding(new Insets(24, 24, 64, 24));
-
-        HBox medicalHeader = new HBox();
-        medicalHeader.setAlignment(Pos.CENTER_LEFT);
-        btnCloseMedicalFlyout = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        btnCloseMedicalFlyout.setAccessibleText(I18n.tr("coach.a11y.closeClinical"));
-        btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
-        Region medicalSpacer = new Region();
-        HBox.setHgrow(medicalSpacer, Priority.ALWAYS);
-        medicalHeader.getChildren().addAll(
-                styledLabel(I18n.tr("coach.clinical.title"), "headline-small"),
-                medicalSpacer,
-                btnCloseMedicalFlyout);
-
-        VBox athleteIdentity = new VBox(8);
-        lblMedAthleteName = new Label(I18n.tr("coach.clinical.athlete", "Maya Lin", 312));
-        lblMedAthleteName.getStyleClass().add("title-medium");
-        lblMedBloodType = new Label(I18n.tr("coach.clinical.bloodType", "O+"));
-        lblMedBloodType.getStyleClass().add("body-medium");
-        lblMedDoctor = new Label(I18n.tr("coach.clinical.physician", "Dr. Robert Chen", "555-0199"));
-        lblMedDoctor.getStyleClass().add("body-medium");
-        athleteIdentity.getChildren().addAll(lblMedAthleteName, lblMedBloodType, lblMedDoctor);
-
-        M3Card anatomyCard = new M3Card();
-        anatomyCard.setPrefHeight(220);
-        VBox anatomyContent = new VBox(8);
-        anatomyContent.getChildren().addAll(
-                styledLabel(I18n.tr("coach.clinical.anatomyTitle"), "title-medium"),
-                anatomyViewer());
-        anatomyCard.setContent(anatomyContent);
-
-        VBox conditionsBlock = new VBox(6);
-        conditionsBlock.getChildren().addAll(
-                styledLabel(I18n.tr("coach.clinical.conditionsLabel"), "label-medium"),
-                conditionsArea(80));
-        VBox allergiesBlock = new VBox(6);
-        allergiesBlock.getChildren().addAll(
-                styledLabel(I18n.tr("coach.clinical.allergiesLabel"), "label-medium"),
-                allergiesArea(60));
-
-        btnPrintMedical = new M3Button(I18n.tr("coach.clinical.print"), ButtonVariant.TONAL);
-        btnPrintMedical.setOnAction(e -> onPrintMedical());
-        Region medicalBodySpacer = new Region();
-        VBox.setVgrow(medicalBodySpacer, Priority.ALWAYS);
-
-        medicalContent.getChildren().addAll(
-                medicalHeader,
-                new Separator(),
-                athleteIdentity,
-                anatomyCard,
-                conditionsBlock,
-                allergiesBlock,
-                medicalBodySpacer,
-                btnPrintMedical);
-        sideSheetMedicalProfile.setContent(medicalContent);
-
-        StackPane root = new StackPane();
-        root.getStyleClass().add("trainer-profile-root");
-        root.getChildren().addAll(shell, sideSheetMedicalProfile);
-        return root;
     }
 
     /** The Overview & Biometrics tab content. */
@@ -484,11 +283,6 @@ public class TrainerProfileController implements ScreenController {
         return content;
     }
 
-    /** The clinical side sheet's 3D injury viewer (filled by showMedicalProfile). */
-    private M3AnatomyViewer3D anatomyViewer() {
-        anatomyViewer = new M3AnatomyViewer3D();
-        return anatomyViewer;
-    }
 
     /** The Certifications & Career tab content. */
     private VBox certificationsTabContent() {
@@ -506,23 +300,6 @@ public class TrainerProfileController implements ScreenController {
         return content;
     }
 
-    /** The read-only conditions text area of the clinical side sheet. */
-    private TextArea conditionsArea(double prefHeight) {
-        txtConditions = new TextArea();
-        txtConditions.setEditable(false);
-        txtConditions.setWrapText(true);
-        txtConditions.setPrefHeight(prefHeight);
-        return txtConditions;
-    }
-
-    /** The read-only allergies text area of the clinical side sheet. */
-    private TextArea allergiesArea(double prefHeight) {
-        txtAllergies = new TextArea();
-        txtAllergies.setEditable(false);
-        txtAllergies.setWrapText(true);
-        txtAllergies.setPrefHeight(prefHeight);
-        return txtAllergies;
-    }
 
     /** Swaps the capacity gauge for the honest no-coach placeholder (and back). */
     private void showGaugeEmptyState(boolean empty) {
