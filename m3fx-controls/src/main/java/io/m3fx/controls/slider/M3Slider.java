@@ -50,6 +50,10 @@ public class M3Slider extends Slider {
     public M3Slider(double min, double max, double value) {
         super(min, max, value);
         getStyleClass().add("m3-slider");
+        // Keep the value axis left-to-right in RTL scenes: the inherited RTL orientation flips
+        // the tick labels' text alignment without moving the thumb or track, so an RTL slider
+        // showed descending labels (10..1) with the thumb still positioned by value.
+        setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
         setFocusTraversable(true);
         setMinHeight(TOUCH_TARGET);
         discreteProperty().addListener((obs, oldV, isDiscrete) -> {
