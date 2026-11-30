@@ -252,9 +252,8 @@ fixes verified against material-web tokens, material-color-utilities and m3.mate
 
 ## Known deliberate deviations / open items (documented, not bugs)
 
-- [ ] Slider 16dp single track (JavaFX 21 `SliderSkin` has no separate fill node).
-- [ ] Nothing outstanding in this group; see the verified list below.
-- [ ] Charts do not re-render on a theme/seed change until a data or control change repaints them.
+- [ ] Slider 16dp single track (JavaFX 21 `SliderSkin` has no separate fill node). This is the
+      only open item left in this group.
 
 ### Verified shipped, previously listed here as open (Nov 30)
 
@@ -270,6 +269,12 @@ the note was stale.
 - [x] Text-field icon hit areas are 48dp (`M3TextField.ICON_HIT_SIZE`), not 40dp.
 - [x] Spring, duration and easing tokens verified against the androidx material3 token sources
       (VERSION 41.1.19) and pinned by `MotionTokensSpringPinTest`.
+- [x] Charts repaint on a theme/seed change: all ten canvas charts attach `ChartThemeSupport`,
+      which listens for the scene's `m3fx.theme` property and repaints (the B6 hook).
+- [x] Placeholder sweep: no `TODO` / `FIXME` / "not implemented" stubs in `src/`, `m3fx-core` or
+      `m3fx-controls`, and no empty `catch` blocks in the app sources. The only
+      `UnsupportedOperationException` throws are the private constructors of the ported
+      material-color-utilities classes, which is upstream parity, not a gap.
 - [x] Roboto is bundled: `io/m3fx/fonts/Roboto-{Regular,Medium,Bold}.ttf` (Apache 2.0, licence
       alongside) and `M3Fonts.load()` registers all three, so the type scale no longer depends on
       a system font.
