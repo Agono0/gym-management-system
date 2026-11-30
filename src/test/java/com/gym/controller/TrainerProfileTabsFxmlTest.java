@@ -80,4 +80,37 @@ class TrainerProfileTabsFxmlTest {
         });
         assertEquals("ok", result.get(30, TimeUnit.SECONDS));
     }
+
+    @Test
+    void certificationTimelineShowsTheCoachsRealCertifications() throws Exception {
+        CompletableFuture<ScreenController> ctl = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                ctl.complete(Screen.byKey("trainer-profile").create());
+            } catch (Throwable t) {
+                ctl.completeExceptionally(t);
+            }
+        });
+        ScreenController c = ctl.get(60, TimeUnit.SECONDS);
+        CompletableFuture<String> out = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                java.lang.reflect.Method m = TrainerProfileController.class
+                        .getDeclaredMethod("showCertifications", com.gym.model.Trainer.class);
+                m.setAccessible(true);
+                java.lang.reflect.Field f = TrainerProfileController.class
+                        .getDeclaredField("timelineCertifications");
+                f.setAccessible(true);
+                io.m3fx.controls.data.M3Timeline tl = (io.m3fx.controls.data.M3Timeline) f.get(c);
+                m.invoke(c, new com.gym.model.Trainer(1, "A", "", "", "", 1, "NSCA-CSCS, CPR , ", "", null));
+                StringBuilder titles = new StringBuilder();
+                tl.getItems().forEach(it -> titles.append(it.getTitle()).append('|'));
+                m.invoke(c, new com.gym.model.Trainer(2, "B", "", "", "", 1, "", "", null));
+                out.complete(titles + "#" + tl.getItems().size() + ":" + tl.getItems().get(0).getTitle());
+            } catch (Throwable t) {
+                out.completeExceptionally(t);
+            }
+        });
+        assertEquals("NSCA-CSCS|CPR|#1:" + com.gym.ui.I18n.tr("coach.cert.none"), out.get(30, TimeUnit.SECONDS));
+    }
 }

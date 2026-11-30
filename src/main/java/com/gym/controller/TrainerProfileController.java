@@ -366,6 +366,7 @@ public class TrainerProfileController implements ScreenController {
             return;
         }
         loadedTrainer = trainer;
+        showCertifications(trainer);
         showAvatar(trainer.getFullName());
         showGaugeEmptyState(false);
         txtHourlyRate.setText(trainer.getHourlyRate() == null ? "-"
@@ -447,6 +448,7 @@ public class TrainerProfileController implements ScreenController {
     /** The honest standalone state: no coach handoff has happened yet. */
     private void resetToEmptyState() {
         loadedTrainer = null;
+        showCertifications(null);
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
@@ -466,13 +468,27 @@ public class TrainerProfileController implements ScreenController {
         return value == null ? "" : value;
     }
 
-    /** Fills the certification timeline with verified credentials. */
-    private void populateCertificationTimeline() {
-        timelineCertifications.addItem("2026-03", "USAW Level 2 Advanced", "USA Weightlifting, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2024-11", "CSCS Renewal", "NSCA, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2023-06", "FMS Level 1", "Functional Movement Systems, verified", M3Timeline.Status.COMPLETED);
-        timelineCertifications.addItem("2027-01", "FMS Level 2", "Scheduled assessment", M3Timeline.Status.ACTIVE);
-        timelineCertifications.addItem("2027-08", "Precision Nutrition L1", "Planned continuing education", M3Timeline.Status.PENDING);
+    /**
+     * Fills the certification timeline from the loaded coach's real certification list (the
+     * comma-separated {@code certifications} column). The earlier hard-coded demo rows were
+     * never shown (the method had no caller); an empty list shows one honest placeholder.
+     */
+    private void showCertifications(Trainer trainer) {
+        timelineCertifications.getItems().clear();
+        String raw = trainer == null ? "" : orEmpty(trainer.getCertifications());
+        boolean any = false;
+        for (String cert : raw.split(",")) {
+            String name = cert.trim();
+            if (!name.isEmpty()) {
+                timelineCertifications.addItem("", name, I18n.tr("coach.cert.onFile"),
+                        M3Timeline.Status.COMPLETED);
+                any = true;
+            }
+        }
+        if (!any && trainer != null) {
+            timelineCertifications.addItem("", I18n.tr("coach.cert.none"), "",
+                    M3Timeline.Status.PENDING);
+        }
     }
 
     /** Returns the requested pipe field of a demo row, or an empty string when missing. */

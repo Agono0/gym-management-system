@@ -59,6 +59,9 @@ public final class ScreenShooter extends Application {
         return fixedHeight > 0 ? fixedHeight : Math.round(width * 0.625f);
     }
 
+    private int trainerId = -1;
+    private int trainerTab;
+
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
 
@@ -91,6 +94,10 @@ public final class ScreenShooter extends Application {
                 screenFilter = List.of(arg.substring("--screens=".length()).split(","));
             } else if (arg.startsWith("--height=")) {
                 fixedHeight = Integer.parseInt(arg.substring("--height=".length()));
+            } else if (arg.startsWith("--trainer=")) {
+                trainerId = Integer.parseInt(arg.substring("--trainer=".length()));
+            } else if (arg.startsWith("--tab=")) {
+                trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
             } else if (arg.startsWith("--lang=")) {
                 com.gym.ui.I18n.setLocale(java.util.Locale.forLanguageTag(
                         arg.substring("--lang=".length())));
@@ -193,7 +200,17 @@ public final class ScreenShooter extends Application {
         if (screen == null) {
             throw new IllegalArgumentException("unknown screen key: " + capture.key());
         }
-        return screen.create().getRoot();
+        var controller = screen.create();
+        if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
+            // Seeded-coach capture: the roster handoff, then the requested tab (reflection keeps the
+            // production controller free of a test-only tab setter).
+            profile.showTrainer(new com.gym.controller.TrainerProfileController.TrainerSnapshot(
+                    trainerId, "", "", 0, 0, 0, 0, ""));
+            var tabsField = com.gym.controller.TrainerProfileController.class.getDeclaredField("profileTabs");
+            tabsField.setAccessible(true);
+            ((javafx.scene.control.TabPane) tabsField.get(profile)).getSelectionModel().select(trainerTab);
+        }
+        return controller.getRoot();
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
