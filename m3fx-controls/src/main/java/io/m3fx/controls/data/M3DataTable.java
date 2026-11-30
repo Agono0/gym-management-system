@@ -195,6 +195,7 @@ public class M3DataTable<T> extends VBox {
         nextBtn.setAccessibleText("Next page");
         paginationBar.setPadding(new Insets(8, 12, 8, 12));
         pageInfoLabel.getStyleClass().add("m3-data-table-page-info");
+        pageInfoLabel.setWrapText(true);
 
         prevBtn.setOnAction(e -> prevPage());
         nextBtn.setOnAction(e -> nextPage());
@@ -412,9 +413,12 @@ public class M3DataTable<T> extends VBox {
             Label lbl = new Label();
             lbl.getStyleClass().add("m3-data-table-header-label");
             lbl.setPrefWidth(col.getPrefWidth());
-            // Header text never collapses to an ellipsis: the label's minimum is its own text
-            // width, so a squeezed table scrolls instead of clipping the header.
-            lbl.setMinWidth(Region.USE_PREF_SIZE);
+            // Header text wraps instead of ending in an ellipsis. The minimum matches the cell
+            // minimum of the same column, so header and cells stay aligned when the table is
+            // squeezed (USE_PREF_SIZE tied the minimum to the column's preferred width, which
+            // clipped long headers even on wide tables).
+            lbl.setWrapText(true);
+            lbl.setMinWidth(col.getMinWidth());
 
             boolean sortable = col.getValueExtractor() != null;
             if (sortable) {
@@ -545,6 +549,7 @@ public class M3DataTable<T> extends VBox {
                 } else {
                     Label cellLabel = new Label(valStr == null ? "" : valStr);
                     cellLabel.getStyleClass().add("m3-data-table-cell");
+                    cellLabel.setWrapText(true);
                     cellNode = cellLabel;
                 }
                 if (cellNode instanceof Region r) {
