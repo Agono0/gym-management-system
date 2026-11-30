@@ -311,7 +311,9 @@ public class M3FunnelChart extends Region {
 
             // Right Conversion Chips
             if (isShowConversionChips()) {
-                double overallConv = (stage.getCount() / topCount) * 100.0;
+                // Clamped: a later stage that outgrows the first is a data error, not 120%
+                // conversion, and the chip must stay inside its 0-100% meaning.
+                double overallConv = Math.max(0.0, Math.min(100.0, (stage.getCount() / topCount) * 100.0));
                 double chipX = padLeft + leftColW + centerW + 16.0;
                 double chipY = y + tierH * 0.20;
                 double chipW = 56.0;
@@ -347,13 +349,15 @@ public class M3FunnelChart extends Region {
         // Draw Interactive Hover Tooltip
         if (hoveredIndex >= 0 && hoveredIndex < stages.size()) {
             M3FunnelStage stage = stages.get(hoveredIndex);
-            double overallConv = (stage.getCount() / topCount) * 100.0;
+            double overallConv = Math.max(0.0, Math.min(100.0, (stage.getCount() / topCount) * 100.0));
             double stepConv = 100.0;
             double dropPct = 0.0;
 
             if (hoveredIndex > 0) {
                 double prevCount = stages.get(hoveredIndex - 1).getCount();
-                stepConv = prevCount > 0 ? (stage.getCount() / prevCount) * 100.0 : 0;
+                stepConv = prevCount > 0
+                        ? Math.max(0.0, Math.min(100.0, (stage.getCount() / prevCount) * 100.0))
+                        : 0;
                 dropPct = 100.0 - stepConv;
             }
 

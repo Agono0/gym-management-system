@@ -36,6 +36,9 @@ import java.util.List;
 @SuppressWarnings("this-escape")
 public class M3NavigationDrawer extends VBox {
 
+    /** M3 navigation-drawer width token (dp). */
+    private static final double DRAWER_WIDTH = 360.0;
+
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", 0);
     private final BooleanProperty modal = new SimpleBooleanProperty(this, "modal", false);
     private final BooleanProperty open = new SimpleBooleanProperty(this, "open", true);
@@ -46,8 +49,9 @@ public class M3NavigationDrawer extends VBox {
     /** Creates a standard (always open) drawer. */
     public M3NavigationDrawer() {
         getStyleClass().add("m3-navigation-drawer");
-        setMinWidth(280);
-        setPrefWidth(320);
+        // M3 navigation-drawer width token: 360dp for both the standard and modal drawer.
+        setMinWidth(DRAWER_WIDTH);
+        setPrefWidth(DRAWER_WIDTH);
         setPadding(new Insets(12));
         setAlignment(Pos.TOP_LEFT);
         scrollPane.setFitToWidth(true);
