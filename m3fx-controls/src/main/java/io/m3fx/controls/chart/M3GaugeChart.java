@@ -183,23 +183,35 @@ public class M3GaugeChart extends Region {
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setTextBaseline(VPos.CENTER);
 
-        // Value
-        gc.setFill(onSurface);
-        gc.setFont(Font.font("Roboto", FontWeight.BOLD, Math.max(16.0, radius * 0.34)));
+        // Value and unit share one baseline: stacking the unit under the number left it sitting
+        // alone on its own line ("1" then "%") and, at small radii, collided with the title.
+        Font valueFont = Font.font("Roboto", FontWeight.BOLD, Math.max(16.0, radius * 0.34));
+        Font unitFont = Font.font("Roboto", FontWeight.NORMAL, Math.max(10.0, radius * 0.16));
         String valText = (Math.abs(curVal - Math.round(curVal)) < 0.05)
-                ? String.format("%.0f", curVal)
-                : String.format("%.1f", curVal);
-        gc.fillText(valText, cx, cy - 6.0);
+                ? String.format(java.util.Locale.ROOT, "%.0f", curVal)
+                : String.format(java.util.Locale.ROOT, "%.1f", curVal);
+        String unitText = getUnit() == null ? "" : getUnit().trim();
+        double gap = unitText.isEmpty() ? 0.0 : Math.max(3.0, radius * 0.07);
+        double valueWidth = measureText(valText, valueFont);
+        double unitWidth = unitText.isEmpty() ? 0.0 : measureText(unitText, unitFont);
+        double blockLeft = cx - (valueWidth + gap + unitWidth) / 2.0;
+        double valueLine = cy - radius * 0.06;
 
-        // Unit
-        gc.setFill(onSurfaceVar);
-        gc.setFont(Font.font("Roboto", FontWeight.NORMAL, Math.max(10.0, radius * 0.16)));
-        gc.fillText(getUnit(), cx, cy + (radius * 0.22));
+        gc.setTextAlign(TextAlignment.LEFT);
+        gc.setFill(onSurface);
+        gc.setFont(valueFont);
+        gc.fillText(valText, blockLeft, valueLine);
+        if (!unitText.isEmpty()) {
+            gc.setFill(onSurfaceVar);
+            gc.setFont(unitFont);
+            gc.fillText(unitText, blockLeft + valueWidth + gap, valueLine);
+        }
 
-        // Title at bottom
+        // Title under the value
+        gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(onSurfaceVar);
         gc.setFont(Font.font("Roboto", FontWeight.BOLD, Math.max(9.0, radius * 0.13)));
-        gc.fillText(getTitle().toUpperCase(), cx, cy + (radius * 0.58));
+        gc.fillText(getTitle().toUpperCase(java.util.Locale.ROOT), cx, cy + (radius * 0.46));
     }
 
     /** The raw gauge value; changes animate the arc with the M3 gentle spring. */
@@ -348,6 +360,13 @@ public class M3GaugeChart extends Region {
     /** Sets the custom progress color; {@code null} restores the dynamic threshold ramp. */
     public void setProgressColor(Color progressColor) {
         this.progressColor.set(progressColor);
+    }
+
+    /** Measured width of a string in the given font, for laying out canvas text. */
+    private static double measureText(String text, Font font) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(font);
+        return probe.getLayoutBounds().getWidth();
     }
 }
 

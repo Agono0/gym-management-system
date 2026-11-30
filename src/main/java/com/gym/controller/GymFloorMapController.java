@@ -366,7 +366,7 @@ public class GymFloorMapController implements ScreenController {
     public void onResetView() {
         mapScale.setX(1.0);
         mapScale.setY(1.0);
-        zoomPercentLabel.setText("100%");
+        zoomPercentLabel.setText(I18n.tr("ui.value.percent", 100));
     }
 
     /**
