@@ -265,10 +265,10 @@ public class M3FunnelChart extends Region {
             // Stage subtext: 10px mapped to M3 label-small (11sp), the nearest type role.
             gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
             gc.setFill(textVariant);
-            String subtext = ChartA11y.t("chart.funnel.units", "{0} units", ChartA11y.num(stage.getCount()));
-            if (stage.getValue() > 0) {
-                subtext += ChartA11y.t("chart.funnel.valueSuffix", " • ${0}", ChartA11y.num(stage.getValue()));
-            }
+            String subtext = stage.getValue() > 0
+                    ? ChartA11y.t("chart.funnel.unitsWithValue", "{0} units • ${1}",
+                            ChartA11y.num(stage.getCount()), ChartA11y.num(stage.getValue()))
+                    : ChartA11y.t("chart.funnel.units", "{0} units", ChartA11y.num(stage.getCount()));
             gc.fillText(subtext, padLeft, y + tierH * 0.85);
 
             // Center Visual Funnel Tier
@@ -368,10 +368,24 @@ public class M3FunnelChart extends Region {
 
     private void drawTooltip(GraphicsContext gc, double mouseX, double mouseY,
                             M3FunnelStage stage, double overallConv, double stepConv, double dropPct) {
-        double tipW = 165.0;
+        String title = stage.getName();
+        String line1 = ChartA11y.t("chart.funnel.tooltip.volume", "Volume: {0} ({1}% of Total)",
+                ChartA11y.num(stage.getCount()), ChartA11y.num(overallConv));
+        String line2 = ChartA11y.t("chart.funnel.tooltip.stepConversion", "Step Conversion: {0}%",
+                ChartA11y.num(stepConv));
+        String line3 = ChartA11y.t("chart.funnel.tooltip.stepDropoff", "Step Drop-off: {0}%",
+                ChartA11y.num(dropPct));
+
+        // Size the box to the measured lines: translated strings (e.g. Arabic) run wider than
+        // the English fallback, and a fixed width clipped their leading characters.
+        Font titleFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+        Font bodyFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        double tipW = Math.max(140.0, 16.0 + Math.max(measureWidth(title, titleFont),
+                Math.max(measureWidth(line1, bodyFont),
+                        Math.max(measureWidth(line2, bodyFont), measureWidth(line3, bodyFont)))));
         double tipH = 74.0;
         double tipX = mouseX + 12;
-        if (tipX + tipW > getWidth() - 10) tipX = mouseX - tipW - 12;
+        if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, mouseX - tipW - 12);
         double tipY = Math.max(10, Math.min(getHeight() - tipH - 10, mouseY - tipH / 2.0));
 
         // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
@@ -384,18 +398,22 @@ public class M3FunnelChart extends Region {
 
         gc.setFill(text);
         // Tooltip title: 10.5px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
-        gc.fillText(stage.getName(), tipX + 8, tipY + 16);
+        gc.setFont(titleFont);
+        gc.fillText(title, tipX + 8, tipY + 16);
 
         // Tooltip body: 9.5px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(bodyFont);
         gc.setFill(textVariant);
-        gc.fillText(ChartA11y.t("chart.funnel.tooltip.volume", "Volume: {0} ({1}% of Total)",
-                ChartA11y.num(stage.getCount()), ChartA11y.num(overallConv)), tipX + 8, tipY + 32);
-        gc.fillText(ChartA11y.t("chart.funnel.tooltip.stepConversion", "Step Conversion: {0}%",
-                ChartA11y.num(stepConv)), tipX + 8, tipY + 46);
-        gc.fillText(ChartA11y.t("chart.funnel.tooltip.stepDropoff", "Step Drop-off: {0}%",
-                ChartA11y.num(dropPct)), tipX + 8, tipY + 60);
+        gc.fillText(line1, tipX + 8, tipY + 32);
+        gc.fillText(line2, tipX + 8, tipY + 46);
+        gc.fillText(line3, tipX + 8, tipY + 60);
+    }
+
+    /** Measures a label's width for canvas layout (canvas text has no layout bounds). */
+    private static double measureWidth(String text, Font font) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(font);
+        return probe.getLayoutBounds().getWidth();
     }
 }
 
