@@ -43,6 +43,7 @@ import com.gym.ui.UiKit;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -81,6 +82,11 @@ public class TrainerProfileController implements ScreenController {
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
     @FXML private M3GlassPane heroGlassPane;
+    @FXML private VBox heroStack;
+    @FXML private HBox heroRow;
+    @FXML private VBox overviewHost;
+    @FXML private HBox overviewRow;
+    @FXML private VBox heroSide;
     @FXML private StackPane avatarPane;
     @FXML private Label lblAvatarInitials;
     @FXML private VBox gaugeEmptyHint;
@@ -153,6 +159,7 @@ public class TrainerProfileController implements ScreenController {
 
         viewRoot = FxmlSupport.load(this, "trainer-profile");
         wireView();
+        wireResponsiveHero();
 
         installFeedbackLayer(topAppBar);
         wireCohortColumns();
@@ -169,6 +176,91 @@ public class TrainerProfileController implements ScreenController {
         colAthleteSubscription.setId("colAthleteSubscription");
         colAthleteProgram.setId("colAthleteProgram");
         colAthleteMedicalAction.setId("colAthleteMedicalAction");
+    }
+
+    /** Below this hero width the rate and capacity column drops under the name block. */
+    private static final double HERO_STACK_BREAKPOINT = 760;
+    private static final double OVERVIEW_STACK_BREAKPOINT = 760;
+
+    /** Moves the rate and capacity column under the name block when the hero is too narrow. */
+    private void wireResponsiveHero() {
+        lblCoachName.textProperty().addListener((o, a, t) -> updateNameWrap());
+        lblSpecialization.textProperty().addListener((o, a, t) -> wrapForNarrowHero(lblSpecialization));
+        heroStack.widthProperty().addListener((o, a, w) -> {
+            boolean narrow = w.doubleValue() < OVERVIEW_STACK_BREAKPOINT;
+            boolean stacked = overviewHost.getChildren().contains(cardRadar);
+            if (narrow && !stacked) {
+                overviewRow.getChildren().clear();
+                overviewHost.getChildren().setAll(cardRadar, cardScheduleDensity);
+            } else if (!narrow && stacked) {
+                overviewHost.getChildren().clear();
+                overviewRow.getChildren().setAll(cardRadar, cardScheduleDensity);
+                overviewHost.getChildren().add(overviewRow);
+            }
+        });
+        heroStack.widthProperty().addListener((o, a, w) -> {
+            boolean narrow = w.doubleValue() < HERO_STACK_BREAKPOINT;
+            heroGlassPane.setGlassShape(narrow ? io.m3fx.controls.glass.GlassShape.RECT
+                    : io.m3fx.controls.glass.GlassShape.CAPSULE);
+            heroGlassPane.setCornerRadius(28);
+            heroStack.setPadding(narrow ? new javafx.geometry.Insets(0, 20, 20, 20) : javafx.geometry.Insets.EMPTY);
+            updateNameWrap();
+            boolean stacked = heroSide.getParent() == heroStack;
+            if (narrow && !stacked) {
+                heroRow.getChildren().remove(heroSide);
+                heroSide.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                heroStack.getChildren().add(heroSide);
+            } else if (!narrow && stacked) {
+                heroStack.getChildren().remove(heroSide);
+                heroSide.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+                heroRow.getChildren().add(heroSide);
+            }
+        });
+    }
+
+    /**
+     * A wrapping label inside an HBox computes its height unwrapped, so while the hero is narrow
+     * the name gets an explicit wrap width and the height that width needs.
+     */
+    private String heroNameFull = "";
+    private String heroNameShort = "";
+
+    /**
+     * Narrow heroes show the name alone: the certifications suffix is already on the Experience
+     * line, and JavaFX mis-wraps the mixed Latin/Arabic-comma line in RTL (it overflows the pane).
+     */
+    private void applyHeroName() {
+        boolean narrow = heroStack.getWidth() > 0 && heroStack.getWidth() < HERO_STACK_BREAKPOINT;
+        String text = narrow && heroNameShort != null && !heroNameShort.isBlank() ? heroNameShort : heroNameFull;
+        if (!text.equals(lblCoachName.getText())) {
+            lblCoachName.setText(text);
+        }
+    }
+
+    private void updateNameWrap() {
+        applyHeroName();
+        for (javafx.scene.control.Label l : new javafx.scene.control.Label[] {lblCoachName, lblSpecialization}) {
+            wrapForNarrowHero(l);
+        }
+    }
+
+    private void wrapForNarrowHero(javafx.scene.control.Label r) {
+        double w = heroStack.getWidth();
+        if (w <= 0 || w >= HERO_STACK_BREAKPOINT) {
+            r.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setMinHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            r.setMaxWidth(Double.MAX_VALUE);
+            r.setMinWidth(0);
+            return;
+        }
+        double width = Math.max(120, w - 190);
+        r.setPrefWidth(width);
+        r.setMaxWidth(width);
+        r.setMinWidth(width);
+        r.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        r.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+        r.setPrefHeight(r.prefHeight(width));
     }
 
     /** One cohort table column definition (header text + preferred width). */
@@ -254,7 +346,7 @@ public class TrainerProfileController implements ScreenController {
         javafx.collections.ObservableList<M3DataTable.Column<String>> columns = tableAssignedAthletes.getColumns();
         columns.add(new M3DataTable.Column<>(I18n.tr("coach.col.id"), r -> field(r, 0), colAthleteId.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteName.getText(), r -> field(r, 1), colAthleteName.getPrefWidth()));
-        columns.add(new M3DataTable.Column<>(colAthleteStatus.getText(), r -> field(r, 2), colAthleteStatus.getPrefWidth()));
+        columns.add(new M3DataTable.Column<>(colAthleteStatus.getText(), r -> localizedStatus(field(r, 2)), colAthleteStatus.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteSubscription.getText(), r -> field(r, 3), colAthleteSubscription.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAthleteProgram.getText(), r -> field(r, 4), colAthleteProgram.getPrefWidth()));
         columns.add(new M3DataTable.Column<String>(colAthleteMedicalAction.getText(), r -> "", colAthleteMedicalAction.getPrefWidth())
@@ -375,8 +467,10 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setError(false);
         txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
         topAppBar.setTitle(I18n.tr("coach.titleDetail", trainer.getFullName()));
-        lblCoachName.setText(I18n.tr("coach.nameWithCerts", trainer.getFullName(),
-                orEmpty(trainer.getCertifications())));
+        heroNameFull = I18n.tr("coach.nameWithCerts", trainer.getFullName(),
+                orEmpty(trainer.getCertifications()));
+        heroNameShort = trainer.getFullName();
+        applyHeroName();
         lblSpecialization.setText(I18n.tr("coach.specialization",
                 trainer.getSpecialization() == null || trainer.getSpecialization().isBlank()
                         ? I18n.tr("coach.generalCoach") : trainer.getSpecialization()));
@@ -404,7 +498,7 @@ public class TrainerProfileController implements ScreenController {
             Customer customer = athlete.customer();
             String subscription = athlete.subscription() == null
                     ? I18n.tr("coach.cohort.noSubscription")
-                    : athlete.subscription().getStatus() + " · "
+                    : localizedStatus(String.valueOf(athlete.subscription().getStatus())) + " · "
                             + orEmpty(athlete.subscription().getRatePerPeriod() == null
                                     ? "" : athlete.subscription().getRatePerPeriod()
                                             .toPlainString());
@@ -452,7 +546,9 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
-        lblCoachName.setText(I18n.tr("coach.empty"));
+        heroNameFull = I18n.tr("coach.empty");
+        heroNameShort = heroNameFull;
+        applyHeroName();
         lblSpecialization.setText(I18n.tr("coach.specialization", "-"));
         lblEmail.setText(I18n.tr("coach.email", "-"));
         lblPhone.setText(I18n.tr("coach.phone", "-"));
@@ -489,6 +585,24 @@ public class TrainerProfileController implements ScreenController {
             timelineCertifications.addItem("", I18n.tr("coach.cert.none"), "",
                     M3Timeline.Status.PENDING);
         }
+    }
+
+    /** UI-only label for a stored status code; unknown values pass through unchanged. */
+    static String localizedStatus(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String key = switch (raw.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "ACTIVE" -> "roster.status.active";
+            case "EXPIRING" -> "roster.status.expiring";
+            case "INACTIVE" -> "roster.status.inactive";
+            case "SUSPENDED" -> "roster.status.suspended";
+            case "EXPIRED" -> "membership.status.expired";
+            case "CANCELLED", "CANCELED" -> "membership.status.cancelled";
+            case "FROZEN" -> "membership.status.frozen";
+            default -> null;
+        };
+        return key == null ? raw : I18n.tr(key);
     }
 
     /** Returns the requested pipe field of a demo row, or an empty string when missing. */
