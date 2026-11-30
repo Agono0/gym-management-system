@@ -511,18 +511,6 @@ public class AvailabilityController implements ScreenController {
         }
     }
 
-    public void setCalendar(int trainerId, String date) {
-        // UI presentation stub
-    }
-
-    public void setSlots(int trainerId, String date, String startTime) {
-        // UI action stub
-    }
-
-    public void setSlotCap(int availabilityId, int maxCustomers) {
-        // UI action stub
-    }
-
     /**
      * Applies the slider cap to every slot of the selected coach on the selected slot's day
      * (a real per-day rule-8 cap batch via {@code TrainerAvailabilityDao.update}).
