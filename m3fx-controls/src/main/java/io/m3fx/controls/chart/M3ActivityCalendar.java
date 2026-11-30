@@ -338,6 +338,11 @@ public class M3ActivityCalendar extends Region {
      * unit tests call render through the public setters); the estimate only shifts the
      * ~600px stack crossover, it never widens the drawn line.
      */
+    private static String dayName(java.time.DayOfWeek day, String fallback) {
+        return M3ChartText.locale().getLanguage().equals("en")
+                ? fallback : day.getDisplayName(TextStyle.NARROW, M3ChartText.locale());
+    }
+
     static double textWidth(Font font, String text) {
         try {
             javafx.scene.text.Text t = new javafx.scene.text.Text(text);
@@ -378,8 +383,10 @@ public class M3ActivityCalendar extends Region {
         // copy ellipsizes. The full string stays on accessibleText either way.
         Font footerFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL,
                 TypeScale.LABEL_SMALL.size());
-        String statsStr = String.format("Year %d: %d total workouts  •  Current streak: %d days  •  Longest streak: %d days",
-                getYear(), getTotalWorkouts(), getCurrentStreak(), getLongestStreak());
+        String statsStr = M3ChartText.text("activity.stats",
+                "Year {0}: {1} total workouts  •  Current streak: {2} days  •  Longest streak: {3} days",
+                String.valueOf(getYear()), String.valueOf(getTotalWorkouts()),
+                String.valueOf(getCurrentStreak()), String.valueOf(getLongestStreak()));
         double statsWidth = textWidth(footerFont, statsStr);
         double gridW = w - padLeft - padRight;
         footerStacked = isShowStatsFooter()
@@ -401,9 +408,9 @@ public class M3ActivityCalendar extends Region {
             gc.setFill(textColor);
             // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
             gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-            gc.fillText("Mon", 6, padTop + 0 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText("Wed", 6, padTop + 2 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText("Fri", 6, padTop + 4 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.MONDAY, "Mon"), 6, padTop + 0 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.WEDNESDAY, "Wed"), 6, padTop + 2 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.FRIDAY, "Fri"), 6, padTop + 4 * (cellSize + gap) + cellSize * 0.8);
         }
 
         // Calendar Date Setup
@@ -416,6 +423,7 @@ public class M3ActivityCalendar extends Region {
         double hoveredCellX = 0, hoveredCellY = 0;
 
         int prevMonth = -1;
+        double lastMonthLabelEnd = 0.0;
 
         // Draw 53 Columns × 7 Rows
         for (int col = 0; col < WEEKS; col++) {
@@ -430,11 +438,17 @@ public class M3ActivityCalendar extends Region {
                     int m = date.getMonthValue();
                     if (m != prevMonth && col < WEEKS - 2) {
                         prevMonth = m;
-                        String monthName = date.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
+                        String monthName = date.getMonth().getDisplayName(TextStyle.SHORT, M3ChartText.locale());
                         gc.setFill(textColor);
                         // Month labels: 9px mapped to M3 label-small (11sp), the nearest type role.
-                        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
-                        gc.fillText(monthName, cellX, padTop - 6);
+                        Font monthFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+                        gc.setFont(monthFont);
+                        // Longer month names (for example Arabic) would run into the next label:
+                        // outside English, skip a label that does not fit after the previous one.
+                        if (M3ChartText.locale().getLanguage().equals("en") || cellX >= lastMonthLabelEnd) {
+                            gc.fillText(monthName, cellX, padTop - 6);
+                            lastMonthLabelEnd = cellX + textWidth(monthFont, monthName) + 3.0;
+                        }
                     }
                 }
 
@@ -487,13 +501,13 @@ public class M3ActivityCalendar extends Region {
             // Legend on right (Less -> More); on its own row when stacked
             double legendY = footerY + (footerStacked ? 16.0 : 0.0);
             double legendX = w - padRight - FOOTER_LEGEND_SPAN;
-            gc.fillText("Less", legendX - 26, legendY);
+            gc.fillText(M3ChartText.text("activity.less", "Less"), legendX - 26, legendY);
             for (int lvl = 0; lvl <= 3; lvl++) {
                 gc.setFill(resolveIntensityColor(lvl));
                 gc.fillRoundRect(legendX + lvl * 12.0, legendY - 8.0, 9.0, 9.0, 2, 2);
             }
             gc.setFill(textColor);
-            gc.fillText("More", legendX + 52.0, legendY);
+            gc.fillText(M3ChartText.text("activity.more", "More"), legendX + 52.0, legendY);
         }
 
         // Tooltip
