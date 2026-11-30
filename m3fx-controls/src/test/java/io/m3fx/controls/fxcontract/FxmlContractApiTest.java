@@ -101,4 +101,27 @@ class FxmlContractApiTest {
             assertSame(l, card.getContent());
         });
     }
+
+    @Test
+    void iconSizeAppliesToEveryChildKind() throws Throwable {
+        fx(() -> {
+            M3Icon svg = M3Icon.symbol("menu");
+            svg.setSize(48);
+            assertEquals(2.0, svg.getChildren().get(0).getScaleX());
+            M3Icon glyph = M3Icon.ofGlyph("A");
+            glyph.setSize(48);
+            assertEquals(2.0, glyph.getChildren().get(0).getScaleX());
+            assertEquals(2.0, glyph.getChildren().get(0).getScaleY());
+            M3Icon custom = new M3Icon();
+            custom.setSize(12);
+            Label own = new Label("x");
+            custom.getChildren().add(own); // added after the size was set
+            assertEquals(0.5, own.getScaleX());
+            custom.setSize(24);
+            assertEquals(1.0, own.getScaleX());
+            // re-rendering keeps the size
+            svg.setName("check");
+            assertEquals(2.0, svg.getChildren().get(0).getScaleX());
+        });
+    }
 }

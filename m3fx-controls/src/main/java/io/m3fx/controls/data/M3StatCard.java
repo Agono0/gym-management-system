@@ -170,6 +170,8 @@ public class M3StatCard extends M3Card {
     /** Smallest headline value size in px the fit may shrink to. */
     static final double MIN_VALUE_FONT = 14;
     private String lastFamily;
+    private String lastFitFragment = "";
+    private javafx.scene.control.Tooltip valueTooltip;
 
     /** Shrinks the headline value font until the text fits the card width (never below the minimum). */
     private void fitValue() {
@@ -191,10 +193,28 @@ public class M3StatCard extends M3Card {
             }
             size -= 1;
         }
-        valueLabel.setStyle(size >= VALUE_FONT ? null : "-fx-font-size: " + size + "px;");
+        // Only the font-size declaration this fit added is replaced; any other inline style the
+        // caller set on the label is kept.
+        String current = valueLabel.getStyle() == null ? "" : valueLabel.getStyle();
+        if (!lastFitFragment.isEmpty()) {
+            current = current.replace(lastFitFragment, "");
+        }
+        lastFitFragment = size >= VALUE_FONT ? "" : "-fx-font-size: " + size + "px;";
+        String next = current + lastFitFragment;
+        if (!next.equals(valueLabel.getStyle())) {
+            valueLabel.setStyle(next.isEmpty() ? null : next);
+        }
+        // The tooltip object is created once and reused; only its text and attachment change.
         if (size < VALUE_FONT) {
-            io.m3fx.controls.common.M3Tooltip.install(valueLabel, text);
-        } else {
+            if (valueTooltip == null) {
+                valueTooltip = io.m3fx.controls.common.M3Tooltip.plain(text);
+            } else if (!text.equals(valueTooltip.getText())) {
+                valueTooltip.setText(text);
+            }
+            if (valueLabel.getTooltip() != valueTooltip) {
+                valueLabel.setTooltip(valueTooltip);
+            }
+        } else if (valueTooltip != null && valueLabel.getTooltip() == valueTooltip) {
             valueLabel.setTooltip(null);
         }
     }

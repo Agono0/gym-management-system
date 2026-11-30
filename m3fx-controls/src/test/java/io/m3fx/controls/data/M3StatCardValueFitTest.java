@@ -26,6 +26,8 @@ class M3StatCardValueFitTest {
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS));
+        // Several tests open and close a stage: keep the toolkit alive between them.
+        Platform.setImplicitExit(false);
     }
 
     private static void fx(Runnable r) throws Throwable {
@@ -82,6 +84,50 @@ class M3StatCardValueFitTest {
             } finally {
                 fx(() -> st[0].hide());
             }
+        }
+    }
+
+    @Test
+    void fitKeepsOtherInlineStyleAndReusesOneTooltip() throws Throwable {
+        M3StatCard[] card = new M3StatCard[1];
+        Stage[] st = new Stage[1];
+        fx(() -> {
+            card[0] = new M3StatCard("Revenue", "1,234,567,890", "+4%");
+            card[0].setPrefWidth(200);
+            card[0].setMaxWidth(200);
+            st[0] = new Stage();
+            Scene sc = new Scene(new StackPane(card[0]), 240, 200);
+            io.m3fx.controls.M3Stylesheets.applyTo(sc, io.m3fx.core.theme.M3Theme.baseline(false));
+            st[0].setScene(sc);
+            st[0].show();
+            ((Label) card[0].lookup(".m3-stat-value")).setStyle("-fx-text-fill: red;");
+        });
+        try {
+            Thread.sleep(300);
+            javafx.scene.control.Tooltip[] first = new javafx.scene.control.Tooltip[1];
+            fx(() -> {
+                card[0].setValue("1,234,567,891"); // triggers a fit
+                Label v = (Label) card[0].lookup(".m3-stat-value");
+                assertTrue(v.getStyle().contains("-fx-text-fill: red;"), v.getStyle());
+                assertEquals(1, v.getStyle().split("-fx-font-size", -1).length - 1, v.getStyle());
+                assertTrue(v.getTooltip() != null);
+                first[0] = v.getTooltip();
+            });
+            fx(() -> {
+                card[0].setValue("1,234,567,892");
+                card[0].setPrefWidth(190);
+                card[0].setMaxWidth(190);
+            });
+            Thread.sleep(200);
+            fx(() -> {
+                Label v = (Label) card[0].lookup(".m3-stat-value");
+                assertTrue(v.getStyle().contains("-fx-text-fill: red;"), v.getStyle());
+                assertEquals(1, v.getStyle().split("-fx-font-size", -1).length - 1, v.getStyle());
+                assertTrue(first[0] == v.getTooltip(), "tooltip object must be reused");
+                assertEquals("1,234,567,892", v.getTooltip().getText());
+            });
+        } finally {
+            fx(() -> st[0].hide());
         }
     }
 }

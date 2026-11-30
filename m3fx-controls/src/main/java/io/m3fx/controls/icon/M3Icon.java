@@ -51,6 +51,7 @@ public final class M3Icon extends StackPane {
         setMaxSize(DEFAULT_SIZE, DEFAULT_SIZE);
         // FXML/Scene Builder friendly: <M3Icon symbolName="search"/> renders the catalog icon.
         symbolNameProperty().addListener((obs, oldV, name) -> renderSymbol(name));
+        getChildren().addListener((javafx.collections.ListChangeListener<javafx.scene.Node>) c -> applySizeScale());
         size.addListener((obs, oldV, v) -> {
             double d = v.doubleValue();
             if (d > 0 && !Double.isInfinite(d)) {
@@ -213,7 +214,7 @@ public final class M3Icon extends StackPane {
         applySizeScale();
     }
 
-    /** Scales the 24px catalog glyph to the {@code size} property so the glyph follows the box. */
+    /** Scales every child to the {@code size} property so the content follows the box. */
     private void applySizeScale() {
         double d = size.get();
         if (!(d > 0) || Double.isInfinite(d)) {
@@ -221,10 +222,9 @@ public final class M3Icon extends StackPane {
         }
         double k = d / DEFAULT_SIZE;
         for (javafx.scene.Node n : getChildren()) {
-            if (n instanceof SVGPath) {
-                n.setScaleX(k);
-                n.setScaleY(k);
-            }
+            // Every child kind (catalog/SVG path, glyph label, custom node) follows the size.
+            n.setScaleX(k);
+            n.setScaleY(k);
         }
     }
 
