@@ -41,7 +41,7 @@ import java.util.List;
  */
 public final class ScreenShooter extends Application {
 
-    private static final long SCREEN_SETTLE_MS = 900;
+    private static final long SCREEN_SETTLE_MS = Long.getLong("shooter.settleMs", 900L);
     private static final long SHELL_SETTLE_MS = 1_000; // shell-with-dashboard runs an enter animation
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";

@@ -59,7 +59,8 @@
                                     <children>
                                         <M3GlassPane fx:id="heroGlassPane">
                                             <content>
-                                                <HBox alignment="CENTER_LEFT" spacing="24">
+                                                <VBox fx:id="heroStack" spacing="12">
+                                                <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="24">
                                                     <padding>
                                                         <Insets topRightBottomLeft="20"/>
                                                     </padding>
@@ -86,11 +87,11 @@
                                                                 </Label>
                                                             </children>
                                                         </StackPane>
-                                                        <VBox spacing="6" HBox.hgrow="ALWAYS">
+                                                        <VBox minWidth="0" spacing="6" HBox.hgrow="ALWAYS">
                                                             <children>
-                                                                <FlowPane alignment="CENTER_LEFT" hgap="12" vgap="4">
+                                                                <VBox alignment="CENTER_LEFT" minWidth="0" spacing="4">
                                                                     <children>
-                                                                        <Label fx:id="lblCoachName" text="%coach.empty" wrapText="true">
+                                                                        <Label fx:id="lblCoachName" minWidth="0" text="%coach.empty" wrapText="true">
                                                                             <styleClass>
                                                                                 <String fx:value="headline-medium"/>
                                                                             </styleClass>
@@ -101,7 +102,7 @@
                                                                             </styleClass>
                                                                         </Label>
                                                                     </children>
-                                                                </FlowPane>
+                                                                </VBox>
                                                                 <Label fx:id="lblSpecialization" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="body-large"/>
@@ -128,7 +129,7 @@
                                                                 </FlowPane>
                                                             </children>
                                                         </VBox>
-                                                        <VBox alignment="CENTER_RIGHT" minWidth="160" spacing="8">
+                                                        <VBox fx:id="heroSide" alignment="CENTER_RIGHT" minWidth="160" spacing="8">
                                                             <children>
                                                                 <M3TextField
                                                                     fx:id="txtHourlyRate"
@@ -166,6 +167,7 @@
                                                         </VBox>
                                                     </children>
                                                 </HBox>
+                                                </VBox>
                                             </content>
                                             <styleClass>
                                                 <String fx:value="hero-dossier-card"/>
