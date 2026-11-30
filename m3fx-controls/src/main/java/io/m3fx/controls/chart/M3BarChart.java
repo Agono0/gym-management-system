@@ -66,6 +66,8 @@ public class M3BarChart extends Region {
 
         initInteractivity();
 
+        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("Bar chart", seriesList), seriesList);
+
         setPrefSize(480, 240);
         setMinSize(200, 140);
     }
@@ -123,7 +125,10 @@ public class M3BarChart extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void render() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();

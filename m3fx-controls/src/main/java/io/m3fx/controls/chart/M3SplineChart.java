@@ -83,6 +83,8 @@ public class M3SplineChart extends Region {
 
         initInteractivity();
 
+        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("Line chart", seriesList), seriesList);
+
         setPrefSize(500, 260);
         setMinSize(200, 140);
     }
@@ -198,7 +200,10 @@ public class M3SplineChart extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void render() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();

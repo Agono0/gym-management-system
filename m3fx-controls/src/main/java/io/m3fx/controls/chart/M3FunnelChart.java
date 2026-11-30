@@ -81,6 +81,25 @@ public class M3FunnelChart extends Region {
 
         initInteractivity();
 
+        a11yRefresh = ChartA11y.install(this, () -> {
+            if (stages.isEmpty()) {
+                return "Funnel chart, no data";
+            }
+            StringBuilder sb = new StringBuilder("Funnel chart, ").append(stages.size()).append(" stages: ");
+            double first = stages.get(0).getCount();
+            for (int i = 0; i < stages.size(); i++) {
+                M3FunnelStage st = stages.get(i);
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                sb.append(st.getName()).append(' ').append(ChartA11y.num(st.getCount()));
+                if (i > 0 && first > 0) {
+                    sb.append(" (").append(ChartA11y.num(st.getCount() * 100.0 / first)).append("% of first)");
+                }
+            }
+            return sb.toString();
+        }, stages);
+
         setPrefSize(560, 300);
         setMinSize(300, 180);
     }
@@ -173,7 +192,10 @@ public class M3FunnelChart extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void render() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();
