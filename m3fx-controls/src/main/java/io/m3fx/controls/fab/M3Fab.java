@@ -4,6 +4,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import io.m3fx.controls.icon.M3Icon;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 
@@ -64,6 +65,14 @@ public class M3Fab extends Button {
             }
             applySize(getSize(), getSize());
         });
+        accessibleTextProperty().addListener((obs, oldV, newV) -> {
+            if (!java.util.Objects.equals(newV, derivedText)) {
+                accessibleTextOverridden = true;
+            }
+        });
+        graphicProperty().addListener((obs, oldV, newV) -> deriveAccessibleText());
+        textProperty().addListener((obs, oldV, newV) -> deriveAccessibleText());
+        deriveAccessibleText();
         setFocusTraversable(true);
         io.m3fx.controls.internal.MotionUtil.addPressScale(this);
     }
@@ -80,6 +89,27 @@ public class M3Fab extends Button {
         fab.setText(text == null ? "" : text);
         fab.setExtended(true);
         return fab;
+    }
+
+    /** Last accessible text derived from the icon; a different caller value is never replaced. */
+    private String derivedText;
+    private boolean accessibleTextOverridden;
+
+    /** An icon-only FAB announces its icon name; a visible label or caller text wins. */
+    private void deriveAccessibleText() {
+        if (accessibleTextOverridden) {
+            return;
+        }
+        String derived = null;
+        String label = getText();
+        if ((label == null || label.isEmpty()) && getGraphic() instanceof M3Icon icon) {
+            String name = icon.getSymbolName() != null ? icon.getSymbolName() : icon.getAccessibleText();
+            if (name != null && !name.isEmpty() && !name.startsWith("unknown icon: ")) {
+                derived = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            }
+        }
+        derivedText = derived;
+        setAccessibleText(derived);
     }
 
     /** Returns the size property. */
