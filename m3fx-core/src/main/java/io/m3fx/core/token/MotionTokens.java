@@ -10,8 +10,11 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * M3 motion durations and easing curves.
  *
  * <p>See <a href="https://m3.material.io/styles/motion/easing-and-duration/tokens-specs">M3 motion
- * easing and duration tokens</a> and {@code material-web/tokens/_md-sys-motion.scss} (v0.192 and
- * v34.0.21).
+ * easing and duration tokens</a>. Durations, easings and every spring pair are verified against
+ * the generated Material 3 token sources
+ * {@code androidx.compose.material3.tokens.MotionTokens}, {@code StandardMotionTokens} and
+ * {@code ExpressiveMotionTokens} at VERSION 41.1.19; {@code MotionTokensSpringPinTest} pins each
+ * value so a tuning change cannot drift from the spec silently.
  *
  * <p>Reduced motion: {@link #reducedMotionProperty()} exposes the global accessibility flag
  * (WCAG 2.3.3; M3 applying-transitions guidance — see {@code docs/SPEC_NOTES/reduced-motion.md}).
@@ -199,7 +202,12 @@ public final class MotionTokens {
 
     /** Spatial Expressive Default: mild natural overshoot (stiffness 380, damping 0.8). */
     public static final SpringToken SPATIAL_EXPRESSIVE_DEFAULT = new SpringToken(380, 0.8);
-    /** Spatial Expressive Bouncy: energetic playful overshoot (stiffness 500, damping 0.45). */
+    /**
+     * Spatial Expressive Bouncy: energetic playful overshoot (stiffness 500, damping 0.45).
+     *
+     * <p>This is a library extension, not a Material token: the Expressive token file has only
+     * the default, fast and slow spatial springs. Use it for deliberate playful emphasis.
+     */
     public static final SpringToken SPATIAL_EXPRESSIVE_BOUNCY = new SpringToken(500, 0.45);
     /** Spatial Expressive Fast: quick micro-interaction (stiffness 800, damping 0.6). */
     public static final SpringToken SPATIAL_EXPRESSIVE_FAST = new SpringToken(800, 0.6);
