@@ -75,6 +75,21 @@ public class M3Sparkline extends Region {
             }
         }
 
+        ChartA11y.install(this, () -> {
+            if (data.isEmpty()) {
+                return "Trend, no data";
+            }
+            double lo = Double.POSITIVE_INFINITY;
+            double hi = Double.NEGATIVE_INFINITY;
+            for (double v : data) {
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+            return "Trend, " + data.size() + " points, from " + ChartA11y.num(data.get(0)) + " to "
+                    + ChartA11y.num(data.get(data.size() - 1)) + ", low " + ChartA11y.num(lo)
+                    + ", high " + ChartA11y.num(hi);
+        }, data);
+
         setPrefSize(100, 32);
         setMinSize(40, 20);
     }

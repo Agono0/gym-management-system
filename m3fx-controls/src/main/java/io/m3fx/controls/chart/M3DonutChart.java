@@ -117,6 +117,18 @@ public class M3DonutChart extends StackPane {
             render();
         });
 
+        ChartA11y.install(this, () -> {
+            StringBuilder sb = new StringBuilder();
+            for (Ring r : rings) {
+                if (sb.length() > 0) {
+                    sb.append(", ");
+                }
+                sb.append(r.getLabel()).append(' ').append(ChartA11y.num(r.getValue()))
+                        .append(" of ").append(ChartA11y.num(r.getMaxValue()));
+            }
+            return sb.length() == 0 ? "No data" : sb.toString();
+        }, rings);
+
         setPrefSize(220, 220);
         setMinSize(140, 140);
     }
