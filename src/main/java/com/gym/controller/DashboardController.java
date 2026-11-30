@@ -109,6 +109,9 @@ public class DashboardController implements ScreenController {
     @FXML private M3StatCard statTodaySessions;
     @FXML private M3StatCard statEquipmentHealth;
     @FXML private M3SplineChart trafficSplineChart;
+    @FXML private M3Chip trafficVelocityChip;
+    @FXML private Label trafficVelocityValue;
+    @FXML private Label trafficVelocityUnit;
     @FXML private M3DataTable<Object[]> agendaTable;
     @FXML private M3DonutChart equipmentDonutChart;
     @FXML private M3BarChart planBarChart;
@@ -227,6 +230,14 @@ public class DashboardController implements ScreenController {
         statTodaySessions.setId("statTodaySessions");
         statEquipmentHealth.setId("statEquipmentHealth");
         trafficSplineChart.setId("trafficSplineChart");
+        trafficVelocityChip.setId("trafficVelocityChip");
+        // The phrase, the number and the unit are separate nodes: in one string the bidi pass
+        // pushed the number to the wrong end of the Arabic phrase. An HBox keeps their order in
+        // both reading directions (its first child is the leading one).
+        trafficVelocityValue.setId("trafficVelocityValue");
+        trafficVelocityValue.getStyleClass().add("label-medium");
+        trafficVelocityUnit.setId("trafficVelocityUnit");
+        trafficVelocityUnit.getStyleClass().add("label-small");
         agendaTable.setId("agendaTable");
         agendaTable.setEmptyText(I18n.tr("dashboard.agenda.empty"));
         equipmentDonutChart.setId("equipmentDonutChart");
@@ -605,6 +616,15 @@ public class DashboardController implements ScreenController {
 
         mountSparkline(statActiveMembers, memberSparkline, snapshot.attendanceTrend());
         mountSparkline(statDailyRevenue, revenueSparkline, snapshot.revenueTrend());
+
+        // The chip used to carry a hardcoded "+8/MIN". Show the real figure instead: the
+        // check-ins recorded in the hour we are in (the chart's 07:00-21:00 buckets).
+        int velocityBucket = Math.max(0, Math.min(14, LocalTime.now().getHour() - 7));
+        String velocity = String.valueOf(Math.round(snapshot.todayHourlyLoad()[velocityBucket]));
+        trafficVelocityValue.setText(velocity);
+        trafficVelocityChip.setAccessibleText(
+                I18n.tr("dashboard.chart.traffic.chip") + " " + velocity + " "
+                        + I18n.tr("dashboard.chart.traffic.unit"));
 
         trafficSplineChart.getSeriesList().setAll(
                 M3DataSeries.of(I18n.tr("dashboard.series.today"), snapshot.todayHourlyLoad()),

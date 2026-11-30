@@ -179,7 +179,13 @@
                                                             </children>
                                                         </VBox>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <M3Chip accessibleText="%dashboard.chart.traffic.chip" text="%dashboard.chart.traffic.chip"/>
+                                                        <HBox fx:id="trafficVelocityBox" alignment="CENTER_LEFT" spacing="6">
+                                                            <children>
+                                                                <M3Chip fx:id="trafficVelocityChip" accessibleText="%dashboard.chart.traffic.chip" text="%dashboard.chart.traffic.chip"/>
+                                                                <Label fx:id="trafficVelocityValue"/>
+                                                                <Label fx:id="trafficVelocityUnit" text="%dashboard.chart.traffic.unit"/>
+                                                            </children>
+                                                        </HBox>
                                                     </children>
                                                 </HBox>
                                                 <M3SplineChart fx:id="trafficSplineChart" VBox.vgrow="ALWAYS"/>
