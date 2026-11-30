@@ -136,6 +136,18 @@ public class M3StatCard extends M3Card {
         layoutBox.setPadding(new javafx.geometry.Insets(14, 16, 14, 16));
         setContent(layoutBox);
 
+        // Set B: the headline value shrinks to fit the card instead of ending in an ellipsis; below
+        // MIN_VALUE_FONT it still clips, but the full value stays in a tooltip.
+        valueLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        valueProperty().addListener((obs, o, v) -> fitValue());
+        widthProperty().addListener((obs, o, w) -> fitValue());
+        valueLabel.fontProperty().addListener((obs, o, f) -> {
+            if (f != null && lastFamily != null && !lastFamily.equals(f.getFamily())) {
+                fitValue();
+            }
+        });
+        valueLabel.skinProperty().addListener((obs, o, sk) -> fitValue());
+
         setTitle(title);
         setValue(value);
         setDeltaText(delta);
@@ -151,6 +163,40 @@ public class M3StatCard extends M3Card {
         });
 
         setPrefWidth(240);
+    }
+
+    /** Base headline value size in px, matches {@code .m3-stat-value} in m3fx.css. */
+    static final double VALUE_FONT = 26;
+    /** Smallest headline value size in px the fit may shrink to. */
+    static final double MIN_VALUE_FONT = 14;
+    private String lastFamily;
+
+    /** Shrinks the headline value font until the text fits the card width (never below the minimum). */
+    private void fitValue() {
+        String text = getValue();
+        double width = getWidth();
+        if (text == null || text.isEmpty() || width <= 0) {
+            return;
+        }
+        javafx.scene.text.Font base = valueLabel.getFont();
+        lastFamily = base.getFamily();
+        double avail = width - CONTENT_HORIZONTAL_INSETS
+                - (sparkline != null ? 90 + valueRow.getSpacing() : 0);
+        double size = VALUE_FONT;
+        while (size > MIN_VALUE_FONT) {
+            javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+            probe.setFont(javafx.scene.text.Font.font(lastFamily, javafx.scene.text.FontWeight.BOLD, size));
+            if (probe.getLayoutBounds().getWidth() <= avail) {
+                break;
+            }
+            size -= 1;
+        }
+        valueLabel.setStyle(size >= VALUE_FONT ? null : "-fx-font-size: " + size + "px;");
+        if (size < VALUE_FONT) {
+            io.m3fx.controls.common.M3Tooltip.install(valueLabel, text);
+        } else {
+            valueLabel.setTooltip(null);
+        }
     }
 
     private void updateDeltaBadgeStyle(boolean positive) {
