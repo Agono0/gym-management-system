@@ -74,11 +74,16 @@ public class M3NavigationDrawer extends VBox {
             if (count < 2 || isDisabled()) {
                 return;
             }
+            // UP/DOWN stay physical (the list is vertical); LEFT/RIGHT mirror in RTL for the
+            // same reason as the horizontal navigation bar.
+            boolean rtl = getEffectiveNodeOrientation()
+                    == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
             int target;
             switch (e.getCode()) {
-                case UP, KP_UP, LEFT, KP_LEFT -> target = Math.floorMod(anchor(buttons) - 1, count);
-                case DOWN, KP_DOWN, RIGHT, KP_RIGHT ->
-                        target = Math.floorMod(anchor(buttons) + 1, count);
+                case UP, KP_UP -> target = Math.floorMod(anchor(buttons) - 1, count);
+                case DOWN, KP_DOWN -> target = Math.floorMod(anchor(buttons) + 1, count);
+                case LEFT, KP_LEFT -> target = Math.floorMod(anchor(buttons) + (rtl ? 1 : -1), count);
+                case RIGHT, KP_RIGHT -> target = Math.floorMod(anchor(buttons) + (rtl ? -1 : 1), count);
                 case HOME -> target = 0;
                 case END -> target = count - 1;
                 default -> {

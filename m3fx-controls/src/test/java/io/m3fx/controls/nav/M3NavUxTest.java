@@ -99,6 +99,42 @@ class M3NavUxTest {
     }
 
     @Test
+    void barHorizontalArrowsMirrorInRtl() throws Throwable {
+        runOnFx(() -> {
+            M3NavigationBar bar = new M3NavigationBar(threeDestinations());
+            StackPane holder = new StackPane(bar);
+            holder.setNodeOrientation(javafx.geometry.NodeOrientation.RIGHT_TO_LEFT);
+            new Scene(holder, 480, 120);
+            holder.applyCss();
+
+            press(bar, KeyCode.LEFT);
+            assertEquals(1, bar.getSelectedIndex(),
+                    "RTL: Left moves to the destination visually on the left (the next index)");
+            press(bar, KeyCode.RIGHT);
+            assertEquals(0, bar.getSelectedIndex(),
+                    "RTL: Right moves back to the destination visually on the right");
+        });
+    }
+
+    @Test
+    void railHorizontalArrowsMirrorInRtlVerticalKeysDoNot() throws Throwable {
+        runOnFx(() -> {
+            M3NavigationRail rail = new M3NavigationRail(threeDestinations());
+            StackPane holder = new StackPane(rail);
+            holder.setNodeOrientation(javafx.geometry.NodeOrientation.RIGHT_TO_LEFT);
+            new Scene(holder, 120, 320);
+            holder.applyCss();
+
+            press(rail, KeyCode.LEFT);
+            assertEquals(1, rail.getSelectedIndex(), "RTL: Left mirrors to the next destination");
+            press(rail, KeyCode.DOWN);
+            assertEquals(2, rail.getSelectedIndex(), "RTL: Down stays physical (vertical list)");
+            press(rail, KeyCode.RIGHT);
+            assertEquals(1, rail.getSelectedIndex(), "RTL: Right mirrors back");
+        });
+    }
+
+    @Test
     void drawerArrowsMoveSelectionAndCloseModal() throws Throwable {
         runOnFx(() -> {
             M3NavigationDrawer drawer = new M3NavigationDrawer(threeDestinations(), true);

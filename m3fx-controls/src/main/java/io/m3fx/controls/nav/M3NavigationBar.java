@@ -54,10 +54,15 @@ public class M3NavigationBar extends HBox {
             if (count < 2 || isDisabled()) {
                 return;
             }
+            // Mirror horizontal keys in RTL: the destinations flow right-to-left, so the
+            // destination visually to the LEFT of the anchor is the next index, not the
+            // previous one (an unmirrored LEFT key moved the selection rightward).
+            boolean rtl = getEffectiveNodeOrientation()
+                    == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
             int target;
             switch (e.getCode()) {
-                case LEFT, KP_LEFT -> target = Math.floorMod(anchor(buttons) - 1, count);
-                case RIGHT, KP_RIGHT -> target = Math.floorMod(anchor(buttons) + 1, count);
+                case LEFT, KP_LEFT -> target = Math.floorMod(anchor(buttons) + (rtl ? 1 : -1), count);
+                case RIGHT, KP_RIGHT -> target = Math.floorMod(anchor(buttons) + (rtl ? -1 : 1), count);
                 case HOME -> target = 0;
                 case END -> target = count - 1;
                 default -> {
