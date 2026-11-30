@@ -79,7 +79,10 @@ public class M3StatCard extends M3Card {
         titleLabel.getStyleClass().add("m3-stat-title");
         // B10: the title never slivers - it keeps at least the sane minimum width and its
         // full text stays reachable through the title tooltip ("title - delta").
-        titleLabel.setMinWidth(TITLE_MIN_WIDTH);
+        // The title keeps its full text: HBox must never shrink it below its preferred width
+        // to make room for the delta badge ("EQUIPMENT HEALTH" ellipsized to "EQUIPMEN...").
+        // When both cannot fit, the badge hides (see its visibleProperty below).
+        titleLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         titleLabel.textProperty().bind(titleProperty());
 
         valueLabel.getStyleClass().add("m3-stat-value");
@@ -109,9 +112,10 @@ public class M3StatCard extends M3Card {
                     String deltaText = deltaTextProperty().get();
                     return deltaText == null || deltaText.isEmpty() || deltaBadge.prefWidth(-1)
                             <= Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS
-                                - TITLE_MIN_WIDTH - HEADER_GAP);
+                                - titleLabel.prefWidth(-1) - HEADER_GAP);
                 },
                 deltaTextProperty(), deltaBadge.textProperty(), widthProperty(),
+                titleLabel.textProperty(), titleLabel.fontProperty(),
                 // The CSS font/padding and the label's own skin all change the badge's pref
                 // width after the first pulse; without these the fit decision goes stale on
                 // pre-CSS zero values (B10).
