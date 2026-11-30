@@ -191,7 +191,10 @@
                                         <String fx:value="table-container-card"/>
                                     </styleClass>
                                     <children>
-                                        <FlowPane alignment="CENTER_LEFT" hgap="12" vgap="8">
+                                        <!-- HBox, not FlowPane: in the RTL layout FlowPane ordered its
+                                             children right-to-left but placed them from the left, so the
+                                             filter field was drawn on top of the section heading. -->
+                                        <HBox alignment="CENTER_LEFT" spacing="12">
                                             <children>
                                                 <Label text="%attendance.stream.title">
                                                     <styleClass>
@@ -200,7 +203,7 @@
                                                 </Label>
                                                 <TextField fx:id="txtTableSearch" prefWidth="220" promptText="%attendance.stream.filterPrompt"/>
                                             </children>
-                                        </FlowPane>
+                                        </HBox>
                                         <StackPane VBox.vgrow="ALWAYS">
                                             <children>
                                                 <M3DataTable fx:id="attendanceDataTable" VBox.vgrow="ALWAYS"/>
