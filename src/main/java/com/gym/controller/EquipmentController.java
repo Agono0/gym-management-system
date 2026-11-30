@@ -7,12 +7,7 @@ import com.gym.dao.EquipmentDao;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.card.CardVariant;
-import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.chip.ChipVariant;
-import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.dialog.M3Dialog;
@@ -20,6 +15,7 @@ import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.controls.scene3d.M3ModelViewer3D.ModelType;
+import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
@@ -27,18 +23,13 @@ import io.m3fx.controls.textfield.TextFieldVariant;
 import io.m3fx.controls.layout.WindowSizeClass;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -65,51 +56,55 @@ import java.util.List;
  * announced in a snackbar. The 3D twin is presentational: it binds the selected row's name and
  * maps the category to a display model.
  *
- * <p>The node tree is built in the constructor — the programmatic replacement for the former
- * equipment.fxml. fx:id parity: every id the markup used to tag keeps its JavaFX id on the
- * replacement node (the condition/status radio ids now sit on the selection chips; the stock
- * TableView column ids are gone with the stock TableView itself).
+ * <p>The node tree lives in {@code /fxml/equipment.fxml} (standard FXML: it loads with a plain
+ * {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below, and
+ * {@link #wireView()} adds what markup cannot express — handlers, toggle groups, tooltips and
+ * the ledger columns.
  */
 public class EquipmentController implements ScreenController {
 
-    // ---- View fields (the former fx:id injections, now built by the constructor) ----
-    private StackPane viewRoot;
-    private M3DataTable<Equipment> equipmentTableView;
-    private Label selectedModelTitleLabel;
-    private M3ModelViewer3D modelViewer3D;
-    private M3Switch wireframeToggleSwitch;
-    private M3Chip conditionNewChip;
-    private M3Chip conditionGoodChip;
-    private M3Chip conditionFairChip;
-    private M3Chip conditionPoorChip;
-    private M3Chip statusAvailChip;
-    private M3Chip statusMaintChip;
-    private M3Chip statusRetireChip;
-    private Label assetCountLabel;
-    private M3Button logMaintenanceBtn;
-    private M3Button deleteBtn;
-    private M3SideSheet maintenanceSideSheet;
-    private M3DataTable<String> maintenanceHistoryTable;
-    /** Overlay host for snackbars and dialogs, installed on the screen root (no fx:id). */
-    private M3Overlay overlay;
+    // ---- View fields (injected from equipment.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private BorderPane layout;
+    @FXML private SplitPane workspaceSplit;
+    @FXML private VBox ledgerPane;
+    @FXML private VBox inspectorPane;
+    @FXML private StackPane ledgerStateHost;
+    @FXML private StackPane stateOverlay;
+    @FXML private M3DataTable<Equipment> equipmentTableView;
+    @FXML private Label assetCountLabel;
+    @FXML private Label selectedModelTitleLabel;
+    @FXML private M3ModelViewer3D modelViewer3D;
+    @FXML private M3Switch wireframeToggleSwitch;
+    @FXML private M3Chip conditionNewChip;
+    @FXML private M3Chip conditionGoodChip;
+    @FXML private M3Chip conditionFairChip;
+    @FXML private M3Chip conditionPoorChip;
+    @FXML private M3Chip statusAvailChip;
+    @FXML private M3Chip statusMaintChip;
+    @FXML private M3Chip statusRetireChip;
+    @FXML private M3Chip allAssetsChip;
+    @FXML private M3Chip cardioChip;
+    @FXML private M3Chip strengthChip;
+    @FXML private M3Chip freeWeightsChip;
+    @FXML private M3Chip recoveryChip;
+    @FXML private M3Button addBtn;
+    @FXML private M3Button resetCamBtn;
+    @FXML private M3Button exportBtn;
+    @FXML private M3Button refreshBtn;
+    @FXML private M3Button logMaintenanceBtn;
+    @FXML private M3Button deleteBtn;
+    @FXML private M3SideSheet maintenanceSideSheet;
+    @FXML private M3DataTable<String> maintenanceHistoryTable;
+    @FXML private M3Overlay overlay;
 
-    // ---- Responsive layout (width-class reflow, shared nodes — see applyEquipmentLayout) ----
-    /** Screen content pane (top bar + workspace + action dock). */
-    private BorderPane layout;
-    /** Desktop workspace split: ledger left (56%), 3D inspector right. */
-    private SplitPane workspaceSplit;
-    /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
+    /** Compact counterpart of the workspace: the SAME panes stacked full-width. Starts EMPTY;
+     * created in code because it holds no nodes until the first compact swap. */
     private VBox compactWorkspace;
-    private VBox ledgerPane;
-    private VBox inspectorPane;
     /** Current window width class driving the workspace swap. */
     private WindowSizeClass equipmentWidthClass = WindowSizeClass.EXPANDED;
 
     private final ObjectProperty<Equipment> selected = new SimpleObjectProperty<>(this, "selected");
-    /** Load/empty/error host for the ledger; the table stays mounted inside it. */
-    private StackPane ledgerStateHost;
-    /** Empty and error states for the ledger, shown instead of the (empty) table. */
-    private StackPane stateOverlay;
     /** Guards chip-group writes while a selection apply is in flight. */
     private boolean applyingSelection;
     private List<Equipment> loaded = List.of();
@@ -119,250 +114,13 @@ public class EquipmentController implements ScreenController {
     /** Real seeded categories: the filter chips and the zone mapping both key on these. */
     static final String[] EQUIPMENT_CATEGORIES = {"CARDIO", "STRENGTH", "FREE WEIGHTS", "RECOVERY"};
 
-    /** Creates the screen, builds the tree and starts the first real data load. */
+    /** Creates the screen: loads the FXML tree, wires behavior and starts the first real load. */
     public EquipmentController() {
-        layout = new BorderPane();
-        layout.getStyleClass().add("equipment-layout");
-
-        // Top app bar: title + add action (search lives in the ledger table itself, B2/B6).
-        VBox topBarBox = new VBox(10);
-        topBarBox.getStyleClass().add("top-bar-box");
-        topBarBox.setPadding(new Insets(16, 24, 12, 24));
-
-        HBox headerBox = new HBox(16);
-        headerBox.setAlignment(Pos.CENTER_LEFT);
-        headerBox.getStyleClass().add("app-header-box");
-        M3Button addBtn = new M3Button(I18n.tr("equipment.action.add"), ButtonVariant.FILLED);
-        addBtn.getStyleClass().add("filled-primary-btn");
-        addBtn.setOnAction(e -> onAdd());
-        Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        headerBox.getChildren().addAll(
-                styledLabel(I18n.tr("equipment.title"), "header-title-text"),
-                headerSpacer,
-                addBtn);
-
-        // Category filter chips (one real category each; "All Assets" clears the filter).
-        HBox filterStrip = new HBox(8);
-        filterStrip.setAlignment(Pos.CENTER_LEFT);
-        filterStrip.getStyleClass().add("category-filter-strip");
-        M3Chip allAssetsChip = categoryChip(I18n.tr("equipment.filter.all"), "filterAllAssetsChip", null);
-        allAssetsChip.setSelected(true);
-        M3Chip cardioChip = categoryChip(I18n.tr("equipment.filter.cardio"), null, "CARDIO");
-        M3Chip strengthChip = categoryChip(I18n.tr("equipment.filter.strength"), null, "STRENGTH");
-        M3Chip freeWeightsChip = categoryChip(I18n.tr("equipment.filter.freeWeights"), null, "FREE WEIGHTS");
-        M3Chip recoveryChip = categoryChip(I18n.tr("equipment.filter.recovery"), null, "RECOVERY");
-        ToggleGroup categoryGroup = new ToggleGroup();
-        categoryGroup.getToggles().addAll(
-                allAssetsChip, cardioChip, strengthChip, freeWeightsChip, recoveryChip);
-        filterStrip.getChildren().addAll(
-                allAssetsChip, cardioChip, strengthChip, freeWeightsChip, recoveryChip);
-
-        topBarBox.getChildren().addAll(headerBox, filterStrip);
-        layout.setTop(topBarBox);
-
-        // Center: master split pane (ledger left, 3D twin right).
-        VBox ledgerPane = new VBox(10);
-        this.ledgerPane = ledgerPane;
-        ledgerPane.getStyleClass().add("table-container-box");
-
-        equipmentTableView = new M3DataTable<>();
-        equipmentTableView.getStyleClass().add("m3-data-table");
-        equipmentTableView.setId("equipmentTableView");
-        equipmentTableView.getColumns().setAll(
-                new M3DataTable.Column<>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 50),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 190),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> nvl(e.getCategory()), 110),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 95),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 115),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 100));
-        equipmentTableView.setPageSize(12);
-        equipmentTableView.setOnRowAction(this::selectEquipment);
-        VBox.setVgrow(equipmentTableView, Priority.ALWAYS);
-
-        // Table footer: honest counts from the loaded rows (the fake "84" is gone).
-        HBox tableFooter = new HBox(12);
-        tableFooter.setAlignment(Pos.CENTER_LEFT);
-        tableFooter.getStyleClass().add("table-footer-box");
-        assetCountLabel = new Label(I18n.tr("equipment.footer.loading"));
-        assetCountLabel.getStyleClass().add("footer-label");
-        tableFooter.getChildren().add(assetCountLabel);
-
-        // The table stays mounted through every load (loadAsync swaps inside this host);
-        // empty/error states show in a sibling overlay so the restore snapshot stays intact.
-        ledgerStateHost = new StackPane(new VBox(10, equipmentTableView, tableFooter));
-        VBox.setVgrow(ledgerStateHost, Priority.ALWAYS);
-        stateOverlay = new StackPane();
-        stateOverlay.setVisible(false);
-        VBox.setVgrow(stateOverlay, Priority.ALWAYS);
-        ledgerPane.getChildren().addAll(ledgerStateHost, stateOverlay);
-
-        VBox inspectorPane = new VBox(14);
-        this.inspectorPane = inspectorPane;
-        inspectorPane.getStyleClass().add("inspector-container-box");
-
-        // 3D model viewport box.
-        VBox viewportBox = new VBox(8);
-        viewportBox.getStyleClass().add("model-3d-glass-container");
-        VBox.setVgrow(viewportBox, Priority.ALWAYS);
-        viewportBox.setPadding(new Insets(10, 14, 10, 14));
-        // FlowPane, not HBox: an HBox row's min width is the sum of its controls, which
-        // held the inspector pane open at ~480px and squeezed the ledger to a ~150px
-        // sliver at compact widths (the ledger search clipped to "Search tabl"). Wrapping
-        // rows let the inspector shrink so the split stays honest.
-        FlowPane viewportToolbar = new FlowPane(10, 6);
-        viewportToolbar.setAlignment(Pos.CENTER_LEFT);
-        viewportToolbar.getStyleClass().add("viewport-toolbar");
-        selectedModelTitleLabel = new Label(I18n.tr("equipment.inspector.none"));
-        selectedModelTitleLabel.getStyleClass().add("model-title");
-        selectedModelTitleLabel.setWrapText(true);
-        wireframeToggleSwitch = new M3Switch();
-        M3Button resetCamBtn = new M3Button(I18n.tr("equipment.action.resetCam"), ButtonVariant.OUTLINED);
-        resetCamBtn.getStyleClass().add("text-btn-compact");
-        resetCamBtn.setOnAction(e -> onResetCamera());
-        viewportToolbar.getChildren().addAll(
-                selectedModelTitleLabel,
-                styledLabel(I18n.tr("equipment.inspector.wireframe"), "switch-label"),
-                wireframeToggleSwitch,
-                resetCamBtn);
-        modelViewer3D = new M3ModelViewer3D();
-        modelViewer3D.setPrefSize(520, 360);
-        VBox.setVgrow(modelViewer3D, Priority.ALWAYS);
-        modelViewer3D.getStyleClass().add("viewport-3d-canvas");
-        viewportBox.getChildren().addAll(viewportToolbar, modelViewer3D);
-
-        // Detailed lifecycle & condition dock (selection-driven, DAO-backed).
-        M3Card inspectorCard = new M3Card(CardVariant.ELEVATED);
-        inspectorCard.getStyleClass().add("inspector-details-card");
-        VBox detailsInner = new VBox(12);
-        detailsInner.getStyleClass().add("details-card-inner");
-        detailsInner.setPadding(new Insets(14, 16, 14, 16));
-        detailsInner.getChildren().add(
-                styledLabel(I18n.tr("equipment.dock.header"), "card-section-title"));
-
-        ToggleGroup conditionGroup = new ToggleGroup();
-        ToggleGroup statusGroup = new ToggleGroup();
-
-        FlowPane conditionRow = new FlowPane(16, 8);
-        conditionRow.setAlignment(Pos.CENTER_LEFT);
-        conditionNewChip = selectionChip(I18n.tr("equipment.condition.new"), EquipmentCondition.NEW.name(),
-                "conditionNewRadio", conditionGroup, () -> applyCondition(EquipmentCondition.NEW));
-        conditionGoodChip = selectionChip(I18n.tr("equipment.condition.good"), EquipmentCondition.GOOD.name(),
-                "conditionGoodRadio", conditionGroup, () -> applyCondition(EquipmentCondition.GOOD));
-        conditionFairChip = selectionChip(I18n.tr("equipment.condition.fair"), EquipmentCondition.FAIR.name(),
-                "conditionFairRadio", conditionGroup, () -> applyCondition(EquipmentCondition.FAIR));
-        conditionPoorChip = selectionChip(I18n.tr("equipment.condition.poor"), EquipmentCondition.POOR.name(),
-                "conditionPoorRadio", conditionGroup, () -> applyCondition(EquipmentCondition.POOR));
-        conditionRow.getChildren().addAll(
-                styledLabel(I18n.tr("equipment.dock.conditionLabel"), "dock-label"),
-                conditionNewChip, conditionGoodChip, conditionFairChip, conditionPoorChip);
-
-        FlowPane statusRow = new FlowPane(16, 8);
-        statusRow.setAlignment(Pos.CENTER_LEFT);
-        statusAvailChip = selectionChip(I18n.tr("equipment.status.available"), EquipmentStatus.AVAILABLE.name(),
-                "statusAvailRadio", statusGroup, () -> applyStatus(EquipmentStatus.AVAILABLE));
-        statusMaintChip = selectionChip(I18n.tr("equipment.status.maintenance"), EquipmentStatus.IN_MAINTENANCE.name(),
-                "statusMaintRadio", statusGroup, () -> applyStatus(EquipmentStatus.IN_MAINTENANCE));
-        statusRetireChip = selectionChip(I18n.tr("equipment.status.retired"), EquipmentStatus.RETIRED.name(),
-                "statusRetireRadio", statusGroup, () -> applyStatus(EquipmentStatus.RETIRED));
-        statusRow.getChildren().addAll(
-                styledLabel(I18n.tr("equipment.dock.statusLabel"), "dock-label"),
-                statusAvailChip, statusMaintChip, statusRetireChip);
-
-        // Honest disabled state: every inspector control acts on the selected ledger row, so
-        // without a selection they start disabled (library disabled styling + a tooltip
-        // explaining why) instead of promising a write they cannot route.
-        for (M3Chip inspectorChip : List.of(conditionNewChip, conditionGoodChip,
-                conditionFairChip, conditionPoorChip, statusAvailChip, statusMaintChip,
-                statusRetireChip)) {
-            inspectorChip.setDisable(true);
-            Tooltip.install(inspectorChip, M3Tooltip.plain(
-                    I18n.tr("equipment.tooltip.selectFirst")));
-        }
-
-        // Quick maintenance logger CTA. Both dock actions (and the condition/status chips
-        // above) act on the SELECTED ledger row, so they start disabled and carry a tooltip
-        // explaining why — the enabled styling with nothing selected read as broken.
-        FlowPane dockActions = new FlowPane(12, 8);
-        dockActions.setAlignment(Pos.CENTER_LEFT);
-        M3Button logMaintenanceBtn = new M3Button(I18n.tr("equipment.action.logMaintenance"), ButtonVariant.TONAL);
-        logMaintenanceBtn.setGraphic(M3Icon.symbol("edit"));
-        logMaintenanceBtn.getStyleClass().add("tonal-button");
-        logMaintenanceBtn.setDisable(true);
-        logMaintenanceBtn.setOnAction(e -> handleLogMaintenanceToday());
-        M3Button deleteBtn = new M3Button(I18n.tr("equipment.action.delete"), ButtonVariant.TEXT);
-        deleteBtn.setGraphic(M3Icon.symbol("delete"));
-        deleteBtn.getStyleClass().add("danger-text-btn");
-        deleteBtn.setDisable(true);
-        deleteBtn.setOnAction(e -> handleDeleteSelected());
-        dockActions.getChildren().addAll(logMaintenanceBtn, deleteBtn);
-        Tooltip.install(logMaintenanceBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
-        Tooltip.install(deleteBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
-
-        detailsInner.getChildren().addAll(conditionRow, statusRow, dockActions);
-        this.logMaintenanceBtn = logMaintenanceBtn;
-        this.deleteBtn = deleteBtn;
-        inspectorCard.setContent(detailsInner);
-        inspectorPane.getChildren().addAll(viewportBox, inspectorCard);
-
-        // Desktop workspace: ledger left, 3D twin right. Compact counterpart: the SAME
-        // panes stacked full-width — at 600dp the split starved the ledger (the inspector
-        // card's dock buttons hold a ~313px min width, so the ledger slivered to its own
-        // minimum and the asset names clipped mid-word). Starts EMPTY; applyEquipmentLayout
-        // moves the panes on the first class swap.
-        workspaceSplit = new SplitPane(ledgerPane, inspectorPane);
-        workspaceSplit.setDividerPositions(0.56);
-        workspaceSplit.getStyleClass().add("bento-split-pane");
-        workspaceSplit.setPadding(new Insets(8, 24, 48, 24));
+        // The node tree lives in /fxml/equipment.fxml; loading it injects every @FXML field.
+        viewRoot = FxmlSupport.load(this, "equipment");
         compactWorkspace = new VBox(16);
-        layout.setCenter(workspaceSplit);
-
-        // Bottom: contextual action dock.
-        HBox actionDock = new HBox(16);
-        actionDock.setAlignment(Pos.CENTER_RIGHT);
-        actionDock.getStyleClass().add("contextual-action-dock");
-        actionDock.setPadding(new Insets(12, 24, 16, 24));
-        M3Button exportBtn = new M3Button(I18n.tr("equipment.action.export"), ButtonVariant.OUTLINED);
-        exportBtn.getStyleClass().add("outlined-btn");
-        exportBtn.setOnAction(e -> onExportCsv());
-        M3Button refreshBtn = new M3Button(I18n.tr("equipment.action.refresh"), ButtonVariant.TEXT);
-        refreshBtn.getStyleClass().add("text-btn");
-        refreshBtn.setOnAction(e -> onRefresh());
-        Region bottomDockSpacer = new Region();
-        HBox.setHgrow(bottomDockSpacer, Priority.ALWAYS);
-        actionDock.getChildren().addAll(exportBtn, bottomDockSpacer, refreshBtn);
-        layout.setBottom(actionDock);
-
-        // SideSheet overlay for detailed asset history & maintenance ledger (kept as built; no
-        // opener exists in the facility spec's skeleton, so it stays out of C5's data scope).
-        maintenanceSideSheet = new M3SideSheet();
-        maintenanceSideSheet.setVisible(false);
-        maintenanceSideSheet.setManaged(false);
-        StackPane.setAlignment(maintenanceSideSheet, Pos.CENTER_RIGHT);
-        maintenanceSideSheet.getStyleClass().add("maintenance-side-sheet");
-        VBox sheetContent = new VBox(12);
-        maintenanceHistoryTable = new M3DataTable<>();
-        VBox.setVgrow(maintenanceHistoryTable, Priority.ALWAYS);
-        sheetContent.getChildren().addAll(
-                styledLabel(I18n.tr("equipment.history.title"), "title-medium"),
-                maintenanceHistoryTable);
-        maintenanceSideSheet.setContent(sheetContent);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("equipment-root");
-
-        // fx:id parity: every node the markup used to tag keeps its JavaFX id on the
-        // replacement node (selection chips inherit the radio ids; the stock TableView column
-        // ids are gone with the stock TableView — the ledger is an M3DataTable now).
-        maintenanceSideSheet.setId("maintenanceSideSheet");
-        maintenanceHistoryTable.setId("maintenanceHistoryTable");
-        assetCountLabel.setId("assetCountLabel");
-        selectedModelTitleLabel.setId("selectedModelTitleLabel");
-        modelViewer3D.setId("modelViewer3D");
-        wireframeToggleSwitch.setId("wireframeToggleSwitch");
-        viewRoot.getChildren().addAll(layout, maintenanceSideSheet);
-        overlay = UiKit.installFeedback(viewRoot);
-
+        populateEquipmentColumns();
+        wireView();
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout): swaps the split workspace for the stacked counterpart.
         // Deferred with Platform.runLater so the children lists are never mutated
@@ -381,6 +139,99 @@ public class EquipmentController implements ScreenController {
         });
 
         loadEquipment();
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code equipment.fxml}: handlers, the
+     * category/condition/status toggle groups, and the honest disabled-state tooltips (markup
+     * cannot express any of them).
+     */
+    private void wireView() {
+        addBtn.setOnAction(e -> onAdd());
+        exportBtn.setOnAction(e -> onExportCsv());
+        refreshBtn.setOnAction(e -> onRefresh());
+        resetCamBtn.setOnAction(e -> onResetCamera());
+        logMaintenanceBtn.setOnAction(e -> handleLogMaintenanceToday());
+        deleteBtn.setOnAction(e -> handleDeleteSelected());
+        equipmentTableView.setOnRowAction(this::selectEquipment);
+
+        // Category filter chips: one ToggleGroup for the radio semantics (the acted-on chip
+        // always stays selected, so the category change applies on every activation).
+        ToggleGroup categoryGroup = new ToggleGroup();
+        categoryGroup.getToggles().addAll(
+                allAssetsChip, cardioChip, strengthChip, freeWeightsChip, recoveryChip);
+        wireCategoryChip(allAssetsChip, categoryGroup, null);
+        wireCategoryChip(cardioChip, categoryGroup, "CARDIO");
+        wireCategoryChip(strengthChip, categoryGroup, "STRENGTH");
+        wireCategoryChip(freeWeightsChip, categoryGroup, "FREE WEIGHTS");
+        wireCategoryChip(recoveryChip, categoryGroup, "RECOVERY");
+
+        // Inspector selection chips: the ToggleGroup provides the radio semantics; the action
+        // applies the change to the selected equipment through the DAO.
+        ToggleGroup conditionGroup = new ToggleGroup();
+        ToggleGroup statusGroup = new ToggleGroup();
+        wireSelectionChip(conditionNewChip, conditionGroup, () -> applyCondition(EquipmentCondition.NEW));
+        wireSelectionChip(conditionGoodChip, conditionGroup, () -> applyCondition(EquipmentCondition.GOOD));
+        wireSelectionChip(conditionFairChip, conditionGroup, () -> applyCondition(EquipmentCondition.FAIR));
+        wireSelectionChip(conditionPoorChip, conditionGroup, () -> applyCondition(EquipmentCondition.POOR));
+        wireSelectionChip(statusAvailChip, statusGroup, () -> applyStatus(EquipmentStatus.AVAILABLE));
+        wireSelectionChip(statusMaintChip, statusGroup, () -> applyStatus(EquipmentStatus.IN_MAINTENANCE));
+        wireSelectionChip(statusRetireChip, statusGroup, () -> applyStatus(EquipmentStatus.RETIRED));
+
+        // Honest disabled state: every inspector control acts on the selected ledger row, so
+        // without a selection they start disabled (library disabled styling + a tooltip
+        // explaining why) instead of promising a write they cannot route.
+        for (M3Chip inspectorChip : List.of(conditionNewChip, conditionGoodChip,
+                conditionFairChip, conditionPoorChip, statusAvailChip, statusMaintChip,
+                statusRetireChip)) {
+            Tooltip.install(inspectorChip, M3Tooltip.plain(
+                    I18n.tr("equipment.tooltip.selectFirst")));
+        }
+        Tooltip.install(logMaintenanceBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
+        Tooltip.install(deleteBtn, M3Tooltip.plain(I18n.tr("equipment.tooltip.selectRow")));
+    }
+
+    /** Builds the ledger columns from the real equipment fields. */
+    private void populateEquipmentColumns() {
+        if (!equipmentTableView.getColumns().isEmpty()) {
+            return;
+        }
+        equipmentTableView.getColumns().setAll(
+                new M3DataTable.Column<>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 50),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 190),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> nvl(e.getCategory()), 110),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 95),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 115),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 100));
+    }
+
+    /** Wires one category filter chip; {@code category == null} is the "All Assets" chip. */
+    private void wireCategoryChip(M3Chip chip, ToggleGroup group, String category) {
+        chip.setToggleGroup(group);
+        chip.setOnAction(e -> {
+            enforceSingleSelection(chip);
+            onCategoryChanged(category);
+        });
+    }
+
+    /** Wires one inspector selection chip into its toggle group with radio semantics. */
+    private void wireSelectionChip(M3Chip chip, ToggleGroup group, Runnable apply) {
+        chip.setToggleGroup(group);
+        chip.setOnAction(e -> {
+            // Radio semantics: the acted-on chip is always the selected one (the ToggleGroup
+            // deselects the siblings; the guard covers clicking the already-selected chip).
+            if (!chip.isSelected()) {
+                chip.setSelected(true);
+            }
+            apply.run();
+        });
+    }
+
+    /** Radio semantics: the acted-on chip stays selected even after ToggleGroup toggles it. */
+    private void enforceSingleSelection(M3Chip chip) {
+        if (!chip.isSelected()) {
+            chip.setSelected(true);
+        }
     }
 
     /**
@@ -428,76 +279,6 @@ public class EquipmentController implements ScreenController {
             case IN_MAINTENANCE -> I18n.tr("equipment.status.maintenance");
             case RETIRED -> I18n.tr("equipment.status.retired");
         };
-    }
-
-    /**
-     * Builds one selection chip carrying the former radio's fx:id. The ToggleGroup provides the
-     * radio semantics; the action applies the change to the selected equipment through the DAO.
-     */
-    private static M3Chip selectionChip(String text, String id, String fxId,
-                                        ToggleGroup group, Runnable apply) {
-        M3Chip chip = new M3Chip(text, ChipVariant.FILTER);
-        chip.setId(fxId);
-        chip.setToggleGroup(group);
-        chip.getStyleClass().add("m3-selection-chip");
-        chip.setOnAction(e -> {
-            // Radio semantics: the acted-on chip is always the selected one (the ToggleGroup
-            // deselects the siblings; the guard covers clicking the already-selected chip).
-            if (!chip.isSelected()) {
-                chip.setSelected(true);
-            }
-            apply.run();
-        });
-        return chip;
-    }
-
-    /** Radio semantics for the category filter: the acted-on chip stays selected. */
-    private static void keepOneSelected(ToggleGroup group, M3Chip fallback) {
-        for (javafx.scene.control.Toggle toggle : group.getToggles()) {
-            if (toggle instanceof M3Chip chip) {
-                chip.setOnAction(e -> {
-                    if (!chip.isSelected()) {
-                        chip.setSelected(true);
-                    }
-                    for (javafx.scene.control.Toggle other : group.getToggles()) {
-                        other.setSelected(other == chip);
-                    }
-                });
-            }
-        }
-        group.selectToggle(fallback);
-    }
-
-    /**
-     * Builds one category filter chip; {@code category == null} is the "All Assets" chip.
-     * Radio semantics live in {@link #enforceSingleSelection}: the acted-on chip is always the
-     * selected one, so the category change applies on every activation.
-     */
-    private M3Chip categoryChip(String text, String fxId, String category) {
-        M3Chip chip = new M3Chip(text, ChipVariant.FILTER);
-        chip.getStyleClass().add("m3-category-chip");
-        if (fxId != null) {
-            chip.setId(fxId);
-        }
-        chip.setOnAction(e -> {
-            enforceSingleSelection(chip);
-            onCategoryChanged(category);
-        });
-        return chip;
-    }
-
-    /** Radio semantics: the acted-on chip stays selected even after ToggleGroup toggles it. */
-    private void enforceSingleSelection(M3Chip chip) {
-        if (!chip.isSelected()) {
-            chip.setSelected(true);
-        }
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 
     @Override
