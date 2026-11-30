@@ -236,51 +236,6 @@ public class M3StatCard extends M3Card {
         valueRow.getChildren().add(sparkline);
     }
 
-    /** FXML-friendly alias of {@link #titleProperty()}: the metric label. */
-    public StringProperty labelProperty() {
-        return title;
-    }
-
-    /** Returns the metric label (alias of {@link #getTitle()}). */
-    public String getLabel() {
-        return getTitle();
-    }
-
-    /** Sets the metric label (alias of {@link #setTitle(String)}). */
-    public void setLabel(String label) {
-        setTitle(label);
-    }
-
-    /** FXML-friendly alias of {@link #deltaTextProperty()}. */
-    public StringProperty deltaProperty() {
-        return deltaText;
-    }
-
-    /** Returns the delta text (alias of {@link #getDeltaText()}). */
-    public String getDelta() {
-        return getDeltaText();
-    }
-
-    /** Sets the delta text (alias of {@link #setDeltaText(String)}). */
-    public void setDelta(String delta) {
-        setDeltaText(delta);
-    }
-
-    /** FXML-friendly alias of {@link #deltaTextProperty()}: the text shown in the delta badge. */
-    public StringProperty badgeProperty() {
-        return deltaText;
-    }
-
-    /** Returns the badge text (alias of {@link #getDeltaText()}). */
-    public String getBadge() {
-        return getDeltaText();
-    }
-
-    /** Sets the badge text (alias of {@link #setDeltaText(String)}). */
-    public void setBadge(String badge) {
-        setDeltaText(badge);
-    }
-
     /** The metric title in the card header. */
     public StringProperty titleProperty() {
         return title;

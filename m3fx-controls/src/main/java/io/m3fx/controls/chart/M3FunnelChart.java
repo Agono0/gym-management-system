@@ -1,6 +1,5 @@
 package io.m3fx.controls.chart;
 
-import javafx.beans.DefaultProperty;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
@@ -28,7 +27,6 @@ import javafx.scene.text.FontWeight;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
-@DefaultProperty("stages")
 public class M3FunnelChart extends Region {
 
     /** Rendering visual styles for the funnel. */

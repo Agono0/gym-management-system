@@ -1,6 +1,5 @@
 package io.m3fx.controls.chart;
 
-import javafx.beans.DefaultProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -21,7 +20,6 @@ import java.util.Collection;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
-@DefaultProperty("data")
 public class M3DataSeries {
 
     private final StringProperty name = new SimpleStringProperty(this, "name", "");
@@ -33,11 +31,6 @@ public class M3DataSeries {
      *
      * @param name series name (shown in legends/tooltips)
      */
-    /** Creates an empty instance for FXML and Scene Builder; set the properties afterwards. */
-    public M3DataSeries() {
-        // properties keep their defaults
-    }
-
     public M3DataSeries(String name) {
         setName(name);
     }

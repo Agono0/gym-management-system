@@ -50,7 +50,9 @@ class M3DataTableWrapTest {
                         b.layout();
                     }
                     int checked = 0;
-                    for (Node n : t.lookupAll(".m3-data-table-header-label, .m3-data-table-cell")) {
+                    java.util.List<Node> labels = new java.util.ArrayList<>(t.lookupAll(".m3-data-table-header-label"));
+                    labels.addAll(t.lookupAll(".m3-data-table-cell"));
+                    for (Node n : labels) {
                         Labeled lab = (Labeled) n;
                         for (Node c : lab.lookupAll(".text")) {
                             if (c instanceof Text tx && c.getParent() == lab) {
