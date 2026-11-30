@@ -1,6 +1,7 @@
 package com.gym.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +54,8 @@ class FxmlScreensTest {
 
         String xml = new String(getClass().getResourceAsStream("/fxml/" + key + ".fxml").readAllBytes(),
                 StandardCharsets.UTF_8);
+        assertFalse(xml.contains("toggleGroup=\"$"),
+                key + ".fxml must use the nested <toggleGroup> form (Scene Builder cannot refresh the $ form)");
         assertTrue(xml.contains("fx:controller=\"" + controller.getClass().getName() + "\""),
                 key + ".fxml must name " + controller.getClass().getName() + " as fx:controller");
 
