@@ -81,9 +81,12 @@ class AttendanceProfileFxmlReflowTest {
         fx(() -> c[0] = new AttendanceController());
         Stage stage = show(c[0], 1500);
         javafx.scene.layout.StackPane host = (javafx.scene.layout.StackPane) field(c[0], "contentHost");
-        assertEquals("GridPane", fx(() -> host.getChildren().get(0).getClass().getSimpleName()));
+        javafx.scene.Node streamCard = (javafx.scene.Node) field(c[0], "streamCard");
+        await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.GridPane,
+                "expanded starts on the bento grid once the snapshot loads");
         resize(stage, 620);
-        await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.VBox,
+        await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.VBox v
+                && v.getChildren().contains(streamCard),
                 "compact stacks the four sections");
         resize(stage, 1500);
         await(() -> host.getChildren().get(0) instanceof javafx.scene.layout.GridPane,
