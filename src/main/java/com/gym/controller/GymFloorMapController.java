@@ -36,6 +36,7 @@ import javafx.scene.transform.Scale;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -330,6 +331,22 @@ public class GymFloorMapController implements ScreenController {
         return viewRoot;
     }
 
+    /**
+     * Localized status chip text for a map node (the component's enum labels are English).
+     *
+     * @param status the node status
+     * @return the display label
+     */
+    private static String statusText(M3GymFloorMap.EquipmentStatus status) {
+        String key = switch (status) {
+            case AVAILABLE -> "floor.status.available";
+            case IN_USE -> "floor.status.inUse";
+            case MAINTENANCE -> "floor.status.maintenance";
+        };
+        String text = I18n.tr(key);
+        return I18n.isRtl() ? text : text.toUpperCase(Locale.ROOT);
+    }
+
     private void showInspectionCard(M3GymFloorMap.EquipmentNode node) {
         if (node == null) {
             return;
@@ -337,7 +354,10 @@ public class GymFloorMapController implements ScreenController {
         inspectedNode = node;
         inspectEquipmentNameLabel.setText(I18n.tr("floor.inspect.title", node.name, node.id));
         if (node.status != null) {
-            inspectStatusChip.setText(node.status.label.toUpperCase());
+            inspectStatusChip.setText(statusText(node.status));
+            inspectConditionChip.setText(I18n.tr(node.status
+                    == M3GymFloorMap.EquipmentStatus.MAINTENANCE
+                    ? "floor.inspect.conditionService" : "floor.inspect.conditionGood"));
         }
         inspectLastMaintLabel.setText(I18n.tr("floor.inspect.operator",
                 node.currentUser == null || node.currentUser.isBlank() ? "—" : node.currentUser,
@@ -417,7 +437,8 @@ public class GymFloorMapController implements ScreenController {
             return;
         }
         inspectedNode.status = M3GymFloorMap.EquipmentStatus.MAINTENANCE;
-        inspectStatusChip.setText(M3GymFloorMap.EquipmentStatus.MAINTENANCE.label.toUpperCase());
+        inspectStatusChip.setText(statusText(M3GymFloorMap.EquipmentStatus.MAINTENANCE));
+        inspectConditionChip.setText(I18n.tr("floor.inspect.conditionService"));
         refreshMapCanvas();
     }
 
