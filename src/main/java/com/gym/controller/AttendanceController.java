@@ -320,7 +320,7 @@ public class AttendanceController implements ScreenController {
         }
         Membership best = null;
         for (Membership membership : memberships) {
-            if (MembershipStatus.ACTIVE.name().equals(membership.getStatus().name())) {
+            if (membership.getStatus() == MembershipStatus.ACTIVE) {
                 best = membership;
                 break;
             }
@@ -589,14 +589,18 @@ public class AttendanceController implements ScreenController {
      * @return the blocking reason, or null when the member may check in
      */
     private String rule5Reason(Customer customer) {
-        if (customer.getStatus() != CustomerStatus.ACTIVE) {
-            return I18n.tr("attendance.gate.blockedStatus", customer.getStatus().name());
+        // Null status reads as ACTIVE, matching the roster's own normalization.
+        CustomerStatus status = customer.getStatus() == null
+                ? CustomerStatus.ACTIVE : customer.getStatus();
+        if (status != CustomerStatus.ACTIVE) {
+            return I18n.tr("attendance.gate.blockedStatus",
+                    I18n.tr("customer.status.name." + status.name()));
         }
         String today = LocalDate.now().toString();
         boolean hasActive = false;
         try {
             for (Membership membership : new MembershipDao().findByCustomerId(customer.getId())) {
-                if (MembershipStatus.ACTIVE.name().equals(membership.getStatus().name())
+                if (membership.getStatus() == MembershipStatus.ACTIVE
                         && membership.getEndDate() != null
                         && membership.getEndDate().compareTo(today) >= 0) {
                     hasActive = true;
