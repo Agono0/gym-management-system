@@ -269,14 +269,14 @@ public class CustomerListController implements ScreenController {
         }
         StringBuilder csv = new StringBuilder("ID,Name,Phone,Email,Status,Trainer,8-Wk Activity,Joined\n");
         for (Object[] row : visible) {
-            csv.append(row[COL_ID]).append(',')
-                    .append(row[COL_NAME]).append(',')
-                    .append(row[COL_PHONE]).append(',')
-                    .append(row[COL_EMAIL]).append(',')
-                    .append(row[COL_STATUS]).append(',')
-                    .append(row[COL_TRAINER]).append(',')
-                    .append(row[COL_ACTIVITY]).append('%').append(',')
-                    .append(row[COL_JOINED]).append('\n');
+            csv.append(csvField(row[COL_ID])).append(',')
+                    .append(csvField(row[COL_NAME])).append(',')
+                    .append(csvField(row[COL_PHONE])).append(',')
+                    .append(csvField(row[COL_EMAIL])).append(',')
+                    .append(csvField(row[COL_STATUS])).append(',')
+                    .append(csvField(row[COL_TRAINER])).append(',')
+                    .append(csvField(row[COL_ACTIVITY] + "%")).append(',')
+                    .append(csvField(row[COL_JOINED])).append('\n');
         }
         try {
             Clipboard.getSystemClipboard()
@@ -285,6 +285,11 @@ public class CustomerListController implements ScreenController {
         } catch (RuntimeException clipboardUnavailable) {
             overlay.showSnackbar(I18n.tr("roster.snackbar.clipboardUnavailable"));
         }
+    }
+
+    /** Quotes one CSV cell (RFC 4180): a name or email with a comma used to split columns. */
+    private static String csvField(Object value) {
+        return '"' + String.valueOf(value).replace("\"", "\"\"") + '"';
     }
 
     /** Explains the roster screen in a dismissible dialog (real content, not a stub). */
