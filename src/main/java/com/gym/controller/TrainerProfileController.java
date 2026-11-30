@@ -202,6 +202,7 @@ public class TrainerProfileController implements ScreenController {
             heroGlassPane.setGlassShape(narrow ? io.m3fx.controls.glass.GlassShape.RECT
                     : io.m3fx.controls.glass.GlassShape.CAPSULE);
             heroGlassPane.setCornerRadius(28);
+            heroStack.setPadding(narrow ? new javafx.geometry.Insets(0, 20, 20, 20) : javafx.geometry.Insets.EMPTY);
             updateNameWrap();
             boolean stacked = heroSide.getParent() == heroStack;
             if (narrow && !stacked) {
@@ -220,7 +221,23 @@ public class TrainerProfileController implements ScreenController {
      * A wrapping label inside an HBox computes its height unwrapped, so while the hero is narrow
      * the name gets an explicit wrap width and the height that width needs.
      */
+    private String heroNameFull = "";
+    private String heroNameShort = "";
+
+    /**
+     * Narrow heroes show the name alone: the certifications suffix is already on the Experience
+     * line, and JavaFX mis-wraps the mixed Latin/Arabic-comma line in RTL (it overflows the pane).
+     */
+    private void applyHeroName() {
+        boolean narrow = heroStack.getWidth() > 0 && heroStack.getWidth() < HERO_STACK_BREAKPOINT;
+        String text = narrow && heroNameShort != null && !heroNameShort.isBlank() ? heroNameShort : heroNameFull;
+        if (!text.equals(lblCoachName.getText())) {
+            lblCoachName.setText(text);
+        }
+    }
+
     private void updateNameWrap() {
+        applyHeroName();
         double w = heroStack.getWidth();
         javafx.scene.layout.Region r = lblCoachName;
         if (w <= 0 || w >= HERO_STACK_BREAKPOINT) {
@@ -444,8 +461,10 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setError(false);
         txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
         topAppBar.setTitle(I18n.tr("coach.titleDetail", trainer.getFullName()));
-        lblCoachName.setText(I18n.tr("coach.nameWithCerts", trainer.getFullName(),
-                orEmpty(trainer.getCertifications())));
+        heroNameFull = I18n.tr("coach.nameWithCerts", trainer.getFullName(),
+                orEmpty(trainer.getCertifications()));
+        heroNameShort = trainer.getFullName();
+        applyHeroName();
         lblSpecialization.setText(I18n.tr("coach.specialization",
                 trainer.getSpecialization() == null || trainer.getSpecialization().isBlank()
                         ? I18n.tr("coach.generalCoach") : trainer.getSpecialization()));
@@ -521,7 +540,9 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
-        lblCoachName.setText(I18n.tr("coach.empty"));
+        heroNameFull = I18n.tr("coach.empty");
+        heroNameShort = heroNameFull;
+        applyHeroName();
         lblSpecialization.setText(I18n.tr("coach.specialization", "-"));
         lblEmail.setText(I18n.tr("coach.email", "-"));
         lblPhone.setText(I18n.tr("coach.phone", "-"));
