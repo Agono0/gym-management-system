@@ -15,9 +15,7 @@ import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3SpeedDial;
@@ -34,8 +32,7 @@ import io.m3fx.controls.search.M3SearchBar;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -45,15 +42,11 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.DataFormat;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
-import java.time.Month;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -81,8 +74,8 @@ import java.util.Set;
  * export copies a CSV to the clipboard, and every answer surfaces through an
  * {@link M3Overlay} snackbar.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former customer-list.fxml: app bar, KPI cards, search + filter chips, master table,
+ * <p>The node tree is loaded from {@code customer-list.fxml} (Scene Builder compatible) and
+ * wired in {@link #wireView()}: app bar, KPI cards, search + filter chips, master table,
  * quick-peek side sheet, floating speed dial.
  */
 public class CustomerListController implements ScreenController {
@@ -105,28 +98,28 @@ public class CustomerListController implements ScreenController {
     /** The activity column counts attendance weeks within this many past days. */
     private static final int ACTIVITY_WINDOW_DAYS = 56;
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane rootContainer;
-    private BorderPane mainLayout;
-    private M3TopAppBar topAppBar;
-    private M3IconButton btnNavMenu;
-    private M3IconButton btnExport;
-    private M3IconButton btnHelp;
-    private M3LinearProgress loadingBar;
-    private M3StatCard cardTotalActive;
-    private M3StatCard cardExpiringSoon;
-    private M3StatCard cardSuspended;
-    private M3StatCard cardNewThisMonth;
-    private M3SearchBar searchBar;
-    private M3Button btnAddMember;
-    private M3Chip chipFilterAll;
-    private M3Chip chipFilterActive;
-    private M3Chip chipFilterSuspended;
-    private M3Chip chipFilterInactive;
-    private M3Chip chipFilterExpiring;
+    // ---- View fields (injected from the screen FXML) ----
+    @FXML private StackPane rootContainer;
+    @FXML private BorderPane mainLayout;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3IconButton btnNavMenu;
+    @FXML private M3IconButton btnExport;
+    @FXML private M3IconButton btnHelp;
+    @FXML private M3LinearProgress loadingBar;
+    @FXML private M3StatCard cardTotalActive;
+    @FXML private M3StatCard cardExpiringSoon;
+    @FXML private M3StatCard cardSuspended;
+    @FXML private M3StatCard cardNewThisMonth;
+    @FXML private M3SearchBar searchBar;
+    @FXML private M3Button btnAddMember;
+    @FXML private M3Chip chipFilterAll;
+    @FXML private M3Chip chipFilterActive;
+    @FXML private M3Chip chipFilterSuspended;
+    @FXML private M3Chip chipFilterInactive;
+    @FXML private M3Chip chipFilterExpiring;
     /** Host of the master table; swaps to loading/empty/error states around DAO loads. */
-    private StackPane contentHost;
-    private M3DataTable<Object[]> customerTable;
+    @FXML private StackPane contentHost;
+    @FXML private M3DataTable<Object[]> customerTable;
     private TableColumn<Object[], ?> colId;
     private TableColumn<Object[], ?> colFullName;
     private TableColumn<Object[], ?> colPhone;
@@ -135,13 +128,13 @@ public class CustomerListController implements ScreenController {
     private TableColumn<Object[], ?> colTrainer;
     private TableColumn<Object[], ?> colAttendanceSpark;
     private TableColumn<Object[], ?> colActions;
-    private M3SideSheet sideSheetQuickPeek;
-    private M3IconButton btnCloseSideSheet;
-    private M3TiltCard3D holographicPassCard;
-    private VBox biometricHudBox;
-    private M3Button btnOpenFullProfile;
-    private M3IconButton btnDeleteCustomer;
-    private M3SpeedDial speedDial;
+    @FXML private M3SideSheet sideSheetQuickPeek;
+    @FXML private M3IconButton btnCloseSideSheet;
+    @FXML private M3TiltCard3D holographicPassCard;
+    @FXML private VBox biometricHudBox;
+    @FXML private M3Button btnOpenFullProfile;
+    @FXML private M3IconButton btnDeleteCustomer;
+    @FXML private M3SpeedDial speedDial;
 
     /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
     private M3Overlay overlay;
@@ -169,11 +162,31 @@ public class CustomerListController implements ScreenController {
         colAttendanceSpark = column(I18n.tr("roster.column.activity"), 110);
         colActions = column(I18n.tr("roster.column.actions"), 120);
 
-        buildView();
+        rootContainer = FxmlSupport.load(this, "customer-list");
+        overlay = new M3Overlay();
+        wireView();
+        rootContainer.getChildren().add(overlay);
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
+        wireRosterColumns();
+        keepFilterChipsExclusive();
+        hideTableBuiltInSearch();
+        hideSideSheet();
+        wireSpeedDial();
+        loadRoster();
+    }
+
+    /** One roster table column definition (header text + preferred width). */
+    private static TableColumn<Object[], ?> column(String text, double prefWidth) {
+        TableColumn<Object[], ?> col = new TableColumn<>(text);
+        col.setPrefWidth(prefWidth);
+        return col;
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code customer-list.fxml}: node ids, handlers
+     * and the placeholder KPI values the first roster load replaces.
+     */
+    private void wireView() {
         rootContainer.setId("rootContainer");
         mainLayout.setId("mainLayout");
         topAppBar.setId("topAppBar");
@@ -209,187 +222,21 @@ public class CustomerListController implements ScreenController {
         btnOpenFullProfile.setId("btnOpenFullProfile");
         btnDeleteCustomer.setId("btnDeleteCustomer");
         speedDial.setId("speedDial");
-        rootContainer.getChildren().add(overlay);
-
-        wireRosterColumns();
-        keepFilterChipsExclusive();
-        hideTableBuiltInSearch();
-        hideSideSheet();
-        wireSpeedDial();
-        loadRoster();
-    }
-
-    /** One roster table column definition (header text + preferred width). */
-    private static TableColumn<Object[], ?> column(String text, double prefWidth) {
-        TableColumn<Object[], ?> col = new TableColumn<>(text);
-        col.setPrefWidth(prefWidth);
-        return col;
-    }
-
-    /**
-     * Constructs the whole node tree (the programmatic replacement for customer-list.fxml) and
-     * wires every handler.
-     */
-    private StackPane buildView() {
-        mainLayout = new BorderPane();
-
-        // Top app bar.
-        topAppBar = new M3TopAppBar(I18n.tr("roster.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.CENTER_ALIGNED);
-        HBox.setHgrow(topAppBar, Priority.ALWAYS);
-
-        btnNavMenu = new M3IconButton(M3Icon.symbol("menu"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
-        btnNavMenu.setOnAction(e -> onToggleNavRail());
-        btnNavMenu.setAccessibleText(I18n.tr("roster.menu.accessible"));
-        topAppBar.setNavigationIcon(btnNavMenu);
-
-        HBox appActions = new HBox(8);
-        appActions.setAlignment(Pos.CENTER_RIGHT);
-        appActions.setPadding(new Insets(0, 16, 0, 0));
-        btnExport = new M3IconButton(M3Icon.symbol("arrow_drop_down"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
-        btnExport.setOnAction(e -> onExportData());
-        btnExport.setAccessibleText(I18n.tr("roster.export.accessible"));
-        btnHelp = new M3IconButton(M3Icon.symbol("info"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
-        btnHelp.setOnAction(e -> onShowHelp());
-        btnHelp.setAccessibleText(I18n.tr("roster.help.accessible"));
-        appActions.getChildren().addAll(btnExport, btnHelp);
-
-        HBox appBarRow = new HBox();
-        appBarRow.setAlignment(Pos.CENTER_LEFT);
-        appBarRow.getStyleClass().add("app-bar-container");
-        appBarRow.getChildren().addAll(topAppBar, appActions);
-
-        loadingBar = new M3LinearProgress();
-        loadingBar.setVisible(false);
-        loadingBar.setManaged(false);
-
-        VBox topBlock = new VBox(appBarRow, loadingBar);
-        mainLayout.setTop(topBlock);
-
-        // Main bento workspace. The bottom inset reserves the floating speed dial's full
-        // footprint (56px FAB + 32px edge margins + clearance), so the dial never covers the
-        // table's pagination or the last row's action icons.
-        VBox workspace = new VBox(16);
-        workspace.setPadding(new Insets(16, 24, 112, 24));
-
-        // Bento KPI summary cards (filled from the loaded roster in applyKpis()).
-        HBox kpiRow = new HBox(16);
-        kpiRow.setFillHeight(true);
-        cardTotalActive = new M3StatCard(I18n.tr("roster.kpi.active.title"), "-", I18n.tr("roster.kpi.active.delta"));
-        // Short delta copy: the badge rides beside the title on these narrow cards, so a
-        // wordy badge squeezed the title into mid-word slivers ("EXPIRING (< …" at 1280).
-        cardExpiringSoon = new M3StatCard(I18n.tr("roster.kpi.expiring.title"), "-", I18n.tr("roster.kpi.expiring.delta"));
-        cardSuspended = new M3StatCard(I18n.tr("roster.kpi.suspended.title"), "-", I18n.tr("roster.kpi.suspended.delta"));
-        cardNewThisMonth = new M3StatCard(I18n.tr("roster.kpi.new.title"), "-", I18n.tr("roster.kpi.new.delta"));
         for (M3StatCard card : List.of(cardTotalActive, cardExpiringSoon, cardSuspended, cardNewThisMonth)) {
-            HBox.setHgrow(card, Priority.ALWAYS);
+            card.setValue("-");
         }
-        kpiRow.getChildren().addAll(cardTotalActive, cardExpiringSoon, cardSuspended, cardNewThisMonth);
-
-        // Search and filter bar.
-        HBox searchRow = new HBox(12);
-        searchRow.setAlignment(Pos.CENTER_LEFT);
-        searchBar = new M3SearchBar();
-        HBox.setHgrow(searchBar, Priority.ALWAYS);
+        btnNavMenu.setOnAction(e -> onToggleNavRail());
+        btnExport.setOnAction(e -> onExportData());
+        btnHelp.setOnAction(e -> onShowHelp());
         searchBar.setOnKeyReleased(e -> onSearch());
-        btnAddMember = new M3Button(I18n.tr("roster.action.add"), ButtonVariant.FILLED);
-        btnAddMember.setGraphic(M3Icon.symbol("add"));
         btnAddMember.setOnAction(e -> onAdd());
-        searchRow.getChildren().addAll(searchBar, btnAddMember);
-
-        // Filter chips flow.
-        FlowPane chipFlow = new FlowPane(8, 8);
-        chipFilterAll = new M3Chip(I18n.tr("roster.filter.all"), ChipVariant.FILTER);
-        chipFilterAll.setSelected(true);
-        chipFilterActive = new M3Chip(I18n.tr("roster.filter.active"), ChipVariant.FILTER);
-        chipFilterSuspended = new M3Chip(I18n.tr("roster.filter.suspended"), ChipVariant.FILTER);
-        chipFilterInactive = new M3Chip(I18n.tr("roster.filter.inactive"), ChipVariant.FILTER);
-        chipFilterExpiring = new M3Chip(I18n.tr("roster.filter.expiring"), ChipVariant.FILTER);
         for (M3Chip chip : List.of(chipFilterAll, chipFilterActive, chipFilterSuspended,
                 chipFilterInactive, chipFilterExpiring)) {
             chip.setOnAction(e -> onFilterChanged());
         }
-        chipFlow.getChildren().addAll(chipFilterAll, chipFilterActive, chipFilterSuspended,
-                chipFilterInactive, chipFilterExpiring);
-
-        // Virtualized master data table: rows open the quick-peek sheet, headers sort. It lives
-        // in a host pane so the load/empty/error states can swap around it.
-        customerTable = new M3DataTable<>();
-        VBox.setVgrow(customerTable, Priority.ALWAYS);
-        contentHost = new StackPane(customerTable);
-
-        workspace.getChildren().addAll(kpiRow, searchRow, chipFlow, contentHost);
-        VBox.setVgrow(contentHost, Priority.ALWAYS);
-
-        // Contextual quick-peek side sheet (collapsible drawer).
-        sideSheetQuickPeek = new M3SideSheet();
-        sideSheetQuickPeek.setVisible(false);
-        StackPane.setAlignment(sideSheetQuickPeek, Pos.CENTER_RIGHT);
-
-        VBox sheetContent = new VBox(16);
-        sheetContent.setPrefWidth(380);
-        sheetContent.setPadding(new Insets(20));
-
-        HBox sheetHeader = new HBox();
-        sheetHeader.setAlignment(Pos.CENTER_LEFT);
-        Region sheetSpacer = new Region();
-        HBox.setHgrow(sheetSpacer, Priority.ALWAYS);
-        btnCloseSideSheet = new M3IconButton(M3Icon.symbol("close"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnCloseSideSheet.setOnAction(e -> onCloseSideSheet());
-        btnCloseSideSheet.setAccessibleText(I18n.tr("roster.peek.closeAccessible"));
-        sheetHeader.getChildren().addAll(
-                styledLabel(I18n.tr("roster.peek.title"), "title-medium"),
-                sheetSpacer,
-                btnCloseSideSheet);
-
-        // 3D holographic identity pass.
-        holographicPassCard = new M3TiltCard3D();
-
-        // Fast biometric HUD.
-        biometricHudBox = new VBox(8);
-        biometricHudBox.getStyleClass().add("biometric-hud-pane");
-
-        // Action triggers.
-        HBox sheetActions = new HBox(8);
-        btnOpenFullProfile = new M3Button(I18n.tr("roster.action.openProfile"), ButtonVariant.FILLED);
-        HBox.setHgrow(btnOpenFullProfile, Priority.ALWAYS);
         btnOpenFullProfile.setOnAction(e -> onOpenSelectedProfile());
-        btnDeleteCustomer = new M3IconButton(M3Icon.symbol("delete"), io.m3fx.controls.iconbutton.IconButtonVariant.STANDARD);
         btnDeleteCustomer.setOnAction(e -> onDeleteSelectedCustomer());
-        btnDeleteCustomer.setAccessibleText(I18n.tr("roster.delete.accessible"));
-        sheetActions.getChildren().addAll(btnOpenFullProfile, btnDeleteCustomer);
-
-        sheetContent.getChildren().addAll(sheetHeader, holographicPassCard, biometricHudBox, sheetActions);
-        sideSheetQuickPeek.setContent(sheetContent);
-
-        // Floating action speed dial. It pins to the workspace host's bottom edge — the host
-        // is exactly the scroll content's height, so the FAB always sits in the reserved
-        // band below the roster (a root-pinned FAB would land mid-table wherever the scene
-        // clips the root).
-        speedDial = new M3SpeedDial();
-        speedDial.setMaxSize(56, 56);
-        speedDial.setPickOnBounds(false);
-        StackPane.setAlignment(speedDial, Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(speedDial, new Insets(0, 32, 32, 0));
-
-        // The workspace rides in a host pane so the speed dial can pin to the scroll
-        // content's bottom edge (below the last row + the reserved bottom inset).
-        StackPane workspaceHost = new StackPane(workspace, speedDial);
-        mainLayout.setCenter(workspaceHost);
-
-        rootContainer = new StackPane();
-        rootContainer.getStyleClass().add("customer-list-root");
-        rootContainer.getChildren().addAll(mainLayout, sideSheetQuickPeek);
-
-        overlay = new M3Overlay();
-        return rootContainer;
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 
     @Override

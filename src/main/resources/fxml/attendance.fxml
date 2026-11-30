@@ -1,16 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.RowConstraints?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.layout.VBox?>
 <?import io.m3fx.controls.button.M3Button?>
 <?import io.m3fx.controls.card.M3Card?>
 <?import io.m3fx.controls.chart.M3GaugeChart?>
@@ -19,105 +8,272 @@
 <?import io.m3fx.controls.data.M3StatCard?>
 <?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.effect.M3Scanline?>
+<?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21"
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.gym.controller.AttendanceController"
-           styleClass="attendance-root">
-
-    <BorderPane styleClass="attendance-layout">
-        <!-- Top App Bar & Turnstile Status -->
-        <top>
-            <VBox spacing="8.0" styleClass="top-bar-container">
-                <HBox alignment="CENTER_LEFT" spacing="16.0">
-                    <padding><Insets top="14.0" right="24.0" bottom="12.0" left="24.0"/></padding>
-                    <Label text="FAST-LANE ATTENDANCE &amp; TURNSTILE GATEWAY" styleClass="title-large"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="lblCurrentDate" text="2026-10-28" styleClass="title-medium"/>
-                    <M3Button fx:id="btnDailyReportAction" text="Daily Report" onAction="#onDailyReportClick"
-                              variant="TONAL" styleClass="m3-button-tonal"/>
-                </HBox>
-            </VBox>
-        </top>
-
-        <!-- Center Bento Command Grid -->
-        <center>
-            <GridPane hgap="16.0" vgap="16.0" styleClass="bento-command-grid">
-                <padding><Insets top="8.0" right="24.0" bottom="64.0" left="24.0"/></padding>
-                <columnConstraints>
-                    <ColumnConstraints percentWidth="42.0"/>
-                    <ColumnConstraints percentWidth="58.0"/>
-                </columnConstraints>
-                <rowConstraints>
-                    <RowConstraints percentHeight="26.0"/>
-                    <RowConstraints percentHeight="74.0"/>
-                </rowConstraints>
-
-                <!-- Top Left: Occupancy Gauge HUD -->
-                <HBox spacing="16.0" GridPane.columnIndex="0" GridPane.rowIndex="0" alignment="CENTER_LEFT">
-                    <M3StatCard fx:id="cardInsideCount" title="Currently Inside" value="142" deltaText="Safety Cap: 200"
-                                HBox.hgrow="ALWAYS"/>
-                    <M3GaugeChart fx:id="occupancyGauge" prefWidth="120.0" prefHeight="120.0"/>
-                </HBox>
-
-                <!-- Top Right: Peak Hours Density Heatmap -->
-                <VBox spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="heatmap-container-card">
-                    <padding><Insets top="10.0" right="14.0" bottom="10.0" left="14.0"/></padding>
-                    <Label text="HOURLY ATTENDANCE DENSITY (PEAK HOURS)" styleClass="label-small"/>
-                    <M3Heatmap fx:id="peakHoursHeatmap" VBox.vgrow="ALWAYS"/>
-                </VBox>
-
-                <!-- Bottom Left: Fast-Lane Scanner & Member Dossier -->
-                <VBox spacing="14.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                    <!-- Laser Scanner Viewport -->
-                    <StackPane prefHeight="200.0" styleClass="scan-viewport-pane">
-                        <M3GlassPane opacity="0.8"/>
-                        <M3Scanline fx:id="turnstileScanline"/>
-                        <VBox alignment="CENTER" spacing="8.0">
-                            <Label text="PRESENT RFID BADGE / QR CODE" styleClass="label-large"/>
-                            <Label text="Align barcode within illuminated sensor zone" styleClass="body-small"/>
-                        </VBox>
-                    </StackPane>
-
-                    <!-- Last Scanned Member Dossier -->
-                    <M3Card fx:id="memberDossierCard" variant="ELEVATED" styleClass="dossier-pass-granted" VBox.vgrow="ALWAYS">
-                        <content>
-                            <VBox spacing="10.0">
-                                <padding><Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/></padding>
-                                <HBox alignment="CENTER_LEFT">
-                                    <Label fx:id="lblScanResult" text="ACCESS GRANTED" styleClass="title-medium"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="lblScanTimestamp" text="07:02 AM" styleClass="body-small"/>
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.AttendanceController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="attendance-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <center>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <GridPane fx:id="bentoGrid" hgap="16" vgap="16">
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="42"/>
+                                <ColumnConstraints percentWidth="58"/>
+                            </columnConstraints>
+                            <rowConstraints>
+                                <RowConstraints/>
+                                <RowConstraints vgrow="ALWAYS"/>
+                            </rowConstraints>
+                            <padding>
+                                <Insets top="8" right="24" bottom="64" left="24"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="bento-command-grid"/>
+                            </styleClass>
+                            <children>
+                                <HBox
+                                    fx:id="occupancyHud"
+                                    alignment="CENTER_LEFT"
+                                    spacing="16"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="0">
+                                    <children>
+                                        <M3StatCard
+                                            fx:id="cardInsideCount"
+                                            title="%attendance.kpi.inside.title"
+                                            HBox.hgrow="ALWAYS"/>
+                                        <M3GaugeChart
+                                            fx:id="occupancyGauge"
+                                            maxValue="200"
+                                            prefHeight="120"
+                                            prefWidth="120"
+                                            title="%attendance.gauge.title"/>
+                                    </children>
                                 </HBox>
-                                <Label fx:id="lblScannedMemberName" text="Sarah Connor (ID #1042)" styleClass="headline-small"/>
-                                <Label fx:id="lblScannedPlanInfo" text="Plan: Yearly VIP · Valid until 2027-04-12" styleClass="body-medium"/>
-                                <Label fx:id="lblAssignedTrainer" text="Assigned Coach: Marcus Vance" styleClass="body-small"/>
-                            </VBox>
-                        </content>
-                    </M3Card>
-
-                    <!-- Manual Fast Check-In Row -->
-                    <HBox spacing="10.0" alignment="CENTER_LEFT">
-                        <M3TextField fx:id="txtMemberLookup" labelText="Enter Member ID or Phone" HBox.hgrow="ALWAYS"/>
-                        <M3Button fx:id="btnManualCheckIn" text="Check-In" onAction="#onManualCheckInClick"
-                                  variant="FILLED" styleClass="m3-button-filled"/>
-                        <M3Button fx:id="btnManualCheckOut" text="Check-Out" onAction="#onManualCheckOutClick"
-                                  variant="OUTLINED" styleClass="m3-button-outlined"/>
-                    </HBox>
+                                <VBox
+                                    fx:id="heatmapCard"
+                                    spacing="8"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="0">
+                                    <padding>
+                                        <Insets top="10" right="14" bottom="10" left="14"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="heatmap-container-card"/>
+                                    </styleClass>
+                                    <children>
+                                        <Label text="%attendance.heatmap.title">
+                                            <styleClass>
+                                                <String fx:value="label-small"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3Heatmap fx:id="peakHoursHeatmap" VBox.vgrow="ALWAYS"/>
+                                    </children>
+                                </VBox>
+                                <VBox
+                                    fx:id="scannerColumn"
+                                    spacing="14"
+                                    GridPane.columnIndex="0"
+                                    GridPane.rowIndex="1">
+                                    <children>
+                                        <StackPane prefHeight="200">
+                                            <styleClass>
+                                                <String fx:value="scan-viewport-pane"/>
+                                            </styleClass>
+                                            <children>
+                                                <M3GlassPane opacity="0.8"/>
+                                                <M3Scanline fx:id="turnstileScanline"/>
+                                                <VBox alignment="CENTER" spacing="8">
+                                                    <children>
+                                                        <Label text="%attendance.scan.prompt">
+                                                            <styleClass>
+                                                                <String fx:value="label-large"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label text="%attendance.scan.helper">
+                                                            <styleClass>
+                                                                <String fx:value="body-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </StackPane>
+                                        <M3Card fx:id="memberDossierCard" minHeight="-Infinity" VBox.vgrow="ALWAYS">
+                                            <content>
+                                                <VBox spacing="10">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="16"/>
+                                                    </padding>
+                                                    <children>
+                                                        <HBox alignment="CENTER_LEFT">
+                                                            <children>
+                                                                <Label fx:id="lblScanResult" text="%attendance.gate.idle">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <Label fx:id="lblScanTimestamp">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                        <Label fx:id="lblScannedMemberName" text="%attendance.dossier.idle" wrapText="true">
+                                                            <styleClass>
+                                                                <String fx:value="headline-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label fx:id="lblScannedPlanInfo" text="%attendance.dossier.idlePlan" wrapText="true">
+                                                            <styleClass>
+                                                                <String fx:value="body-medium"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label fx:id="lblAssignedTrainer" text="%attendance.dossier.coachNone">
+                                                            <styleClass>
+                                                                <String fx:value="body-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                            <styleClass>
+                                                <String fx:value="dossier-pass-granted"/>
+                                            </styleClass>
+                                        </M3Card>
+                                        <HBox alignment="CENTER_LEFT" spacing="10">
+                                            <children>
+                                                <M3TextField
+                                                    fx:id="txtMemberLookup"
+                                                    labelText="%attendance.lookup.prompt"
+                                                    supportingText="%attendance.lookup.helper"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3Button fx:id="btnManualCheckIn" text="%attendance.action.checkIn"/>
+                                                <M3Button fx:id="btnManualCheckOut" text="%attendance.action.checkOut" variant="OUTLINED">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-outlined"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                                <VBox
+                                    fx:id="streamCard"
+                                    spacing="10"
+                                    GridPane.columnIndex="1"
+                                    GridPane.rowIndex="1">
+                                    <styleClass>
+                                        <String fx:value="table-container-card"/>
+                                    </styleClass>
+                                    <children>
+                                        <FlowPane alignment="CENTER_LEFT" hgap="12" vgap="8">
+                                            <children>
+                                                <Label text="%attendance.stream.title">
+                                                    <styleClass>
+                                                        <String fx:value="title-medium"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <TextField fx:id="txtTableSearch" prefWidth="220" promptText="%attendance.stream.filterPrompt"/>
+                                            </children>
+                                        </FlowPane>
+                                        <StackPane VBox.vgrow="ALWAYS">
+                                            <children>
+                                                <M3DataTable fx:id="attendanceDataTable" VBox.vgrow="ALWAYS"/>
+                                                <VBox
+                                                    fx:id="emptyStreamState"
+                                                    alignment="CENTER"
+                                                    managed="false"
+                                                    maxHeight="1.7976931348623157E308"
+                                                    maxWidth="1.7976931348623157E308"
+                                                    spacing="12"
+                                                    visible="false"
+                                                    VBox.vgrow="ALWAYS">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="24"/>
+                                                    </padding>
+                                                    <children>
+                                                        <M3Icon accessibleText="group" symbolName="group"/>
+                                                        <Label text="%attendance.empty.title" textAlignment="CENTER" wrapText="true">
+                                                            <styleClass>
+                                                                <String fx:value="m3-list-supporting"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3Button fx:id="emptyStreamAction" text="%attendance.empty.action" variant="TEXT">
+                                                            <styleClass>
+                                                                <String fx:value="m3-button-text"/>
+                                                            </styleClass>
+                                                        </M3Button>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </StackPane>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </GridPane>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox fx:id="topBarBox" spacing="8">
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="16">
+                            <padding>
+                                <Insets top="14" right="24" bottom="12" left="24"/>
+                            </padding>
+                            <children>
+                                <Label fx:id="topTitle" text="%attendance.title" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="title-large"/>
+                                    </styleClass>
+                                </Label>
+                                <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblCurrentDate">
+                                    <styleClass>
+                                        <String fx:value="title-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Button fx:id="btnDailyReportAction" text="%attendance.action.dailyReport" variant="TONAL">
+                                    <styleClass>
+                                        <String fx:value="m3-button-tonal"/>
+                                    </styleClass>
+                                </M3Button>
+                            </children>
+                        </HBox>
+                    </children>
                 </VBox>
-
-                <!-- Bottom Right: Live Check-In Stream Table -->
-                <VBox spacing="10.0" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="table-container-card">
-                    <HBox alignment="CENTER_LEFT" spacing="12.0">
-                        <Label text="TODAY'S ATTENDANCE STREAM" styleClass="title-medium"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <TextField fx:id="txtTableSearch" promptText="Filter attendees..." prefWidth="220.0"/>
-                    </HBox>
-                    <M3DataTable fx:id="attendanceDataTable" VBox.vgrow="ALWAYS"/>
-                </VBox>
-            </GridPane>
-        </center>
-    </BorderPane>
-
+            </top>
+            <styleClass>
+                <String fx:value="attendance-layout"/>
+            </styleClass>
+        </BorderPane>
+    </children>
 </StackPane>

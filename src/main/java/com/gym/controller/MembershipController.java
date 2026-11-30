@@ -12,13 +12,11 @@ import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.carousel.M3Carousel;
 import io.m3fx.controls.chart.M3BarChart;
 import io.m3fx.controls.chart.M3DataPoint;
 import io.m3fx.controls.chart.M3DataSeries;
-import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.data.M3DataTable;
@@ -26,8 +24,6 @@ import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.glass.GlassEffectParams;
 import io.m3fx.controls.glass.GlassShape;
 import io.m3fx.controls.glass.M3GlassPane;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
@@ -38,23 +34,17 @@ import io.m3fx.controls.textfield.TextFieldVariant;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Tooltip;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -79,8 +69,10 @@ import java.util.Map;
  * Payment rows — no invented conversion numbers. Every DAO {@code ValidationException}
  * surfaces verbatim in a snackbar.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former membership.fxml: tier carousel, agreement funnel, membership roster, inspector sheet.
+ * <p>The node tree lives in {@code /fxml/membership.fxml} (standard FXML: it loads with a
+ * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
+ * and {@link #wireView()} adds what markup cannot express — handlers, tooltips, smooth
+ * scrolling and the parameterized inspector placeholders.
  */
 public class MembershipController implements ScreenController {
 
@@ -91,22 +83,23 @@ public class MembershipController implements ScreenController {
      */
     private static final double SHEET_GLASS_RADIUS = 28;
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3Carousel tierCarousel;
-    private M3BarChart conversionFunnelChart;
-    private M3DataTable<String> membershipDataTable;
-    private M3TextField searchMemberField;
-    private M3Chip chipExpiringFilter;
-    private M3Button btnTopSell;
-    private M3Card cardMonthly;
-    private M3Card cardYearlyVip;
-    private M3Card cardQuarterly;
-    private M3Button btnRenewAction;
-    private M3Button btnFreezeAction;
-    private M3Button btnUnfreezeAction;
-    private M3Button btnCancelAction;
-    private M3SideSheet membershipDetailSheet;
+    // ---- View fields (injected from membership.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private M3Carousel tierCarousel;
+    @FXML private M3BarChart conversionFunnelChart;
+    @FXML private M3DataTable<String> membershipDataTable;
+    @FXML private M3TextField searchMemberField;
+    @FXML private M3Chip chipExpiringFilter;
+    @FXML private M3Button btnTopSell;
+    @FXML private M3Card cardMonthly;
+    @FXML private M3Card cardYearlyVip;
+    @FXML private M3Card cardQuarterly;
+    @FXML private M3Button btnRenewAction;
+    @FXML private M3Button btnFreezeAction;
+    @FXML private M3Button btnUnfreezeAction;
+    @FXML private M3Button btnCancelAction;
+    @FXML private M3SideSheet membershipDetailSheet;
+    @FXML private M3IconButton btnCloseInspector;
 
     private final ObservableList<String> masterLedger = FXCollections.observableArrayList();
     /** Membership id of the row activated in the roster (the lifecycle target), or null. */
@@ -115,29 +108,31 @@ public class MembershipController implements ScreenController {
     private final Map<String, Integer> rowMembershipIds = new HashMap<>();
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
+    /** The workspace's own smooth vertical ScrollPane (loading/error swap keeps it). */
+    @FXML private ScrollPane workspaceScroll;
     /** The workspace node, restored after loading/error states. */
     private Node workspaceView;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyMembershipLayout) ----
     /** Desktop split: agreement funnel and roster side by side (38/62 percent columns). */
-    private GridPane splitGrid;
+    @FXML private GridPane splitGrid;
     /** Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY. */
     private VBox splitStack;
     /** Desktop top row: title, spacer, search and the sell action share one line. */
-    private HBox topRow;
+    @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
     private VBox topStack;
     /** The search/sell controls row of the compact top stack. */
     private HBox controlsRow;
     /** The wrapping title label, shared by both top-bar layouts. */
-    private Label screenTitle;
+    @FXML private Label screenTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
-    private Region topSpacer;
+    @FXML private Region topSpacer;
     /** The top app bar container (the row/stack swap target). */
-    private VBox topBarBox;
+    @FXML private VBox topBarBox;
     /** The scrollable workspace (the split grid/stack swap target). */
-    private VBox workspace;
+    @FXML private VBox workspace;
     /** Current window width class driving the top-bar and split swaps. */
     private WindowSizeClass membershipWidthClass = WindowSizeClass.EXPANDED;
 
@@ -145,236 +140,33 @@ public class MembershipController implements ScreenController {
     private final M3Overlay feedback = new M3Overlay();
 
     /** Labels of the inspector sheet, filled from the selected agreement. */
-    private Label lblInspectorCustomer;
-    private Label lblInspectorStatus;
-    private Label lblInspectorFrozen;
-    private Label lblInspectorDates;
-    private Label lblInspectorOutstanding;
+    @FXML private Label lblInspectorCustomer;
+    @FXML private Label lblInspectorStatus;
+    @FXML private Label lblInspectorFrozen;
+    @FXML private Label lblInspectorDates;
+    @FXML private Label lblInspectorOutstanding;
 
     /**
-     * Builds the complete Membership Plans view and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
+     * Creates the screen: loads the FXML tree (which injects every field), wires behavior and
+     * starts the first real load. Same ordering semantics the FXMLLoader used to provide: the
+     * node tree exists before the former {@code initialize()} work runs.
      */
     public MembershipController() {
-        viewRoot = buildView();
-
+        // The node tree lives in /fxml/membership.fxml; loading it injects every @FXML field.
+        viewRoot = FxmlSupport.load(this, "membership");
+        // The compact-layout counterparts stay code-created: they start EMPTY and are filled
+        // by applyMembershipLayout on the first width-class swap (filling them up front would
+        // steal the panes out of the desktop split).
+        topStack = new VBox(12);
+        controlsRow = new HBox(16);
+        splitStack = new VBox(16);
+        workspaceView = workspace;
+        wireView();
         applyDetailSheetGlass();
         wireRosterColumns();
         wireFilterListeners();
         installFeedbackLayer(viewRoot);
         loadAgreements();
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        tierCarousel.setId("tierCarousel");
-        conversionFunnelChart.setId("conversionFunnelChart");
-        membershipDataTable.setId("membershipDataTable");
-        searchMemberField.setId("searchMemberField");
-        chipExpiringFilter.setId("chipExpiringFilter");
-        btnTopSell.setId("btnTopSell");
-        cardMonthly.setId("cardMonthly");
-        cardYearlyVip.setId("cardYearlyVip");
-        cardQuarterly.setId("cardQuarterly");
-        btnRenewAction.setId("btnRenewAction");
-        btnFreezeAction.setId("btnFreezeAction");
-        btnUnfreezeAction.setId("btnUnfreezeAction");
-        btnCancelAction.setId("btnCancelAction");
-        membershipDetailSheet.setId("membershipDetailSheet");
-    }
-
-    /**
-     * Constructs the whole node tree (the programmatic replacement for membership.fxml) and
-     * wires every handler.
-     */
-    private StackPane buildView() {
-        BorderPane layout = new BorderPane();
-        layout.getStyleClass().add("membership-base-pane");
-
-        // Top app bar / command strip. Two layouts share the same nodes: the side-by-side row
-        // at desktop widths and a stacked column at compact widths — swapped by the
-        // width-class listener at the bottom of buildView. The title wraps so it never clips
-        // mid-word at in-between widths (same pattern as the shell's per-class title).
-        topBarBox = new VBox(8);
-        topBarBox.getStyleClass().add("top-bar-container");
-        topRow = new HBox(16);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setPadding(new Insets(16, 24, 16, 24));
-        screenTitle = styledLabel(I18n.tr("membership.title"), "title-large");
-        screenTitle.setWrapText(true);
-        searchMemberField = new M3TextField(I18n.tr("membership.search.prompt"),
-                TextFieldVariant.FILLED);
-        searchMemberField.setPrefWidth(280);
-        searchMemberField.setMaxWidth(Double.MAX_VALUE);
-        btnTopSell = new M3Button(I18n.tr("membership.action.sell"), ButtonVariant.FILLED);
-        btnTopSell.getStyleClass().add("m3-button-filled");
-        btnTopSell.setOnAction(e -> onSell());
-        topSpacer = new Region();
-        HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        topRow.getChildren().addAll(screenTitle, topSpacer, searchMemberField, btnTopSell);
-        topStack = new VBox(12);
-        controlsRow = new HBox(16);
-        topBarBox.getChildren().add(topRow);
-        layout.setTop(topBarBox);
-
-        // Main workspace.
-        workspace = new VBox(16);
-        workspace.setPadding(new Insets(16, 20, 64, 20));
-
-        // Tier cards carousel (rebuilt from the snapshot in applyTierCards).
-        VBox tierSection = new VBox(8);
-        tierSection.getChildren().add(styledLabel(I18n.tr("membership.tiers.header"), "label-small"));
-        tierCarousel = new M3Carousel();
-        // No explicit height cap: the carousel computes its height from the tier cards, and a
-        // fixed 270 squeezed the 285px cards, which compressed the wrapped metric headline
-        // back down to a single ellipsized line.
-        tierCarousel.setPrefHeight(Region.USE_COMPUTED_SIZE);
-        tierCarousel.getItems().addAll(
-                monthlyCard(), yearlyVipCard(), quarterlyCard());
-        tierSection.getChildren().add(tierCarousel);
-
-        // Split section: agreement funnel & roster table. Row/column constraints carry no
-        // rigid minimums — the roster table's own content height (its rows paint without a
-        // viewport, so squeezing the table makes rows spill over the lifecycle bar below it)
-        // decides the row height, and the workspace ScrollPane scrolls the rest.
-        splitGrid = new GridPane(16, 16);
-        VBox.setVgrow(splitGrid, Priority.ALWAYS);
-        ColumnConstraints funnelColumn = new ColumnConstraints();
-        funnelColumn.setPercentWidth(38);
-        ColumnConstraints rosterColumn = new ColumnConstraints();
-        rosterColumn.setPercentWidth(62);
-        RowConstraints rowConstraint = new RowConstraints();
-        rowConstraint.setVgrow(Priority.ALWAYS);
-        splitGrid.getColumnConstraints().addAll(funnelColumn, rosterColumn);
-        splitGrid.getRowConstraints().add(rowConstraint);
-
-        // Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY —
-        // filling it here would steal the panes out of the desktop grid; applyMembershipLayout
-        // moves the nodes on the first class swap.
-        splitStack = new VBox(16);
-
-        // Left column: agreement funnel.
-        VBox funnelPane = new VBox(12);
-        funnelPane.getStyleClass().add("card-surface");
-        funnelPane.setPadding(new Insets(16));
-        HBox funnelHeader = new HBox(8);
-        funnelHeader.setAlignment(Pos.CENTER_LEFT);
-        Region funnelSpacer = new Region();
-        HBox.setHgrow(funnelSpacer, Priority.ALWAYS);
-        Label funnelBadge = new Label(I18n.tr("membership.funnel.badge"));
-        funnelBadge.getStyleClass().add("badge-featured");
-        funnelHeader.getChildren().addAll(
-                styledLabel(I18n.tr("membership.funnel.title"), "title-medium"),
-                funnelSpacer,
-                funnelBadge);
-        conversionFunnelChart = new M3BarChart();
-        VBox.setVgrow(conversionFunnelChart, Priority.ALWAYS);
-        conversionFunnelChart.setMinHeight(350);
-        conversionFunnelChart.setPrefHeight(390);
-        funnelPane.getChildren().addAll(funnelHeader, conversionFunnelChart);
-
-        // Right column: active memberships table & action toolbar. The lifecycle bar below
-        // the table is RESERVED layout space — it never floats over the rows — so the table
-        // is never squeezed below its content height (the workspace ScrollPane absorbs any
-        // shortfall).
-        VBox rosterPane = new VBox(12);
-        rosterPane.getStyleClass().add("card-surface");
-        rosterPane.setPadding(new Insets(16));
-        HBox rosterHeader = new HBox(12);
-        rosterHeader.setAlignment(Pos.CENTER_LEFT);
-        Region rosterSpacer = new Region();
-        HBox.setHgrow(rosterSpacer, Priority.ALWAYS);
-        chipExpiringFilter = new M3Chip(I18n.tr("membership.filter.expiring"), ChipVariant.ASSIST);
-        chipExpiringFilter.setSelected(false);
-        rosterHeader.getChildren().addAll(
-                styledLabel(I18n.tr("membership.roster.title"), "title-medium"),
-                rosterSpacer,
-                chipExpiringFilter);
-        membershipDataTable = new M3DataTable<>();
-        VBox.setVgrow(membershipDataTable, Priority.ALWAYS);
-        // The lifecycle bar wraps instead of clipping: four buttons in one HBox pinned the
-        // screen's minimum width past 600dp, and a squeezed HBox would clip the actions.
-        FlowPane lifecycleBar = new FlowPane(10, 8);
-        lifecycleBar.setAlignment(Pos.CENTER_RIGHT);
-        btnRenewAction = new M3Button(I18n.tr("membership.action.renew"), ButtonVariant.TONAL);
-        btnRenewAction.getStyleClass().add("m3-button-tonal");
-        btnRenewAction.setOnAction(e -> onRenew());
-        btnFreezeAction = new M3Button(I18n.tr("membership.action.freeze"), ButtonVariant.OUTLINED);
-        btnFreezeAction.getStyleClass().add("m3-button-outlined");
-        btnFreezeAction.setOnAction(e -> onFreeze());
-        btnUnfreezeAction = new M3Button(I18n.tr("membership.action.unfreeze"), ButtonVariant.OUTLINED);
-        btnUnfreezeAction.getStyleClass().add("m3-button-outlined");
-        btnUnfreezeAction.setOnAction(e -> onUnfreeze());
-        btnCancelAction = new M3Button(I18n.tr("membership.action.cancel"), ButtonVariant.TEXT);
-        btnCancelAction.getStyleClass().add("m3-button-text-danger");
-        btnCancelAction.setOnAction(e -> onCancel());
-        lifecycleBar.getChildren().addAll(btnRenewAction, btnFreezeAction, btnUnfreezeAction, btnCancelAction);
-        rosterPane.getChildren().addAll(rosterHeader, membershipDataTable, lifecycleBar);
-
-        splitGrid.add(funnelPane, 0, 0);
-        splitGrid.add(rosterPane, 1, 0);
-        GridPane.setHgrow(rosterPane, Priority.ALWAYS);
-
-        workspace.getChildren().addAll(tierSection, splitGrid);
-
-        // Contextual inspector side sheet.
-        membershipDetailSheet = new M3SideSheet();
-        membershipDetailSheet.setVisible(false);
-        StackPane.setAlignment(membershipDetailSheet, Pos.CENTER_RIGHT);
-        membershipDetailSheet.setPrefWidth(380);
-        VBox sheetContent = new VBox(16);
-        sheetContent.setPadding(new Insets(20));
-        HBox sheetHeader = new HBox();
-        sheetHeader.setAlignment(Pos.CENTER_LEFT);
-        Region sheetSpacer = new Region();
-        HBox.setHgrow(sheetSpacer, Priority.ALWAYS);
-        M3IconButton closeBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        closeBtn.setAccessibleText(I18n.tr("membership.inspector.closeAccessible"));
-        Tooltip.install(closeBtn, M3Tooltip.plain(I18n.tr("membership.inspector.closeTooltip")));
-        closeBtn.setOnAction(e -> onCloseDetailSheet());
-        sheetHeader.getChildren().addAll(
-                styledLabel(I18n.tr("membership.inspector.title"), "headline-small"),
-                sheetSpacer,
-                closeBtn);
-        VBox lifecycleSummary = new VBox(8);
-        VBox.setVgrow(lifecycleSummary, Priority.ALWAYS);
-        lblInspectorCustomer = styledLabel(I18n.tr("membership.inspector.customer", "-"), "body-medium");
-        lblInspectorStatus = styledLabel(I18n.tr("membership.inspector.status", "-", "-"), "body-medium");
-        lblInspectorFrozen = styledLabel(I18n.tr("membership.inspector.frozen", "-"), "body-medium");
-        lblInspectorDates = styledLabel(I18n.tr("membership.inspector.dates", "-", "-"), "body-medium");
-        lblInspectorOutstanding = styledLabel(I18n.tr("membership.inspector.outstanding", "-"), "body-medium");
-        lifecycleSummary.getChildren().addAll(
-                styledLabel(I18n.tr("membership.inspector.summaryHeader"), "label-small"),
-                lblInspectorCustomer,
-                lblInspectorStatus,
-                lblInspectorFrozen,
-                lblInspectorDates,
-                lblInspectorOutstanding);
-        sheetContent.getChildren().addAll(
-                sheetHeader,
-                styledLabel(I18n.tr("membership.inspector.subtitle"), "body-small"),
-                new Separator(),
-                lifecycleSummary);
-        membershipDetailSheet.setContent(sheetContent);
-
-        // The workspace lives in its own smooth vertical ScrollPane so the roster table is
-        // never compressed below its content height (compressed rows spill past the table's
-        // bounds and paint over the lifecycle bar) — the scroll absorbs any shortfall and the
-        // action bar keeps its reserved space below the table.
-        workspaceView = workspace;
-        ScrollPane workspaceScroll = new ScrollPane(workspace);
-        workspaceScroll.setFitToWidth(true);
-        workspaceScroll.setFitToHeight(false);
-        workspaceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        workspaceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        AppShellController.enableSmoothScrolling(workspaceScroll);
-        contentHost = new StackPane(workspaceScroll);
-        layout.setCenter(contentHost);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("membership-root");
-        viewRoot.getChildren().addAll(layout, membershipDetailSheet);
 
         // Width-class listener (library breakpoints, same pattern as the shell's
         // applyResponsiveChrome and the dashboard's applyDashboardLayout): swaps the top bar
@@ -392,8 +184,30 @@ public class MembershipController implements ScreenController {
             membershipWidthClass = next;
             Platform.runLater(this::applyMembershipLayout);
         });
-        return viewRoot;
     }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code membership.fxml}: every button handler,
+     * the inspector close tooltip, smooth scrolling on the workspace and the parameterized
+     * inspector placeholders (FXML {@code %key} resources cannot pass format arguments).
+     */
+    private void wireView() {
+        AppShellController.enableSmoothScrolling(workspaceScroll);
+        btnTopSell.setOnAction(e -> onSell());
+        btnRenewAction.setOnAction(e -> onRenew());
+        btnFreezeAction.setOnAction(e -> onFreeze());
+        btnUnfreezeAction.setOnAction(e -> onUnfreeze());
+        btnCancelAction.setOnAction(e -> onCancel());
+        Tooltip.install(btnCloseInspector,
+                M3Tooltip.plain(I18n.tr("membership.inspector.closeTooltip")));
+        btnCloseInspector.setOnAction(e -> onCloseDetailSheet());
+        lblInspectorCustomer.setText(I18n.tr("membership.inspector.customer", "-"));
+        lblInspectorStatus.setText(I18n.tr("membership.inspector.status", "-", "-"));
+        lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen", "-"));
+        lblInspectorDates.setText(I18n.tr("membership.inspector.dates", "-", "-"));
+        lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding", "-"));
+    }
+
 
     /**
      * Applies the current width class to the top bar and the funnel/roster split by swapping
@@ -432,39 +246,6 @@ public class MembershipController implements ScreenController {
                     splitStack.getChildren().get(1));
             workspace.getChildren().set(1, splitGrid);
         }
-    }
-
-    /** The Monthly tier card (values applied from the snapshot in applyTierCards). */
-    private M3Card monthlyCard() {
-        cardMonthly = new M3Card(CardVariant.OUTLINED);
-        cardMonthly.getStyleClass().add("tier-card-standard");
-        cardMonthly.setPrefSize(310, 285);
-        cardMonthly.setMaxHeight(Double.MAX_VALUE);
-        cardMonthly.setPadding(new Insets(16));
-        cardMonthly.setContent(new VBox(10));
-        return cardMonthly;
-    }
-
-    /** The featured yearly tier card (values applied from the snapshot in applyTierCards). */
-    private M3Card yearlyVipCard() {
-        cardYearlyVip = new M3Card(CardVariant.ELEVATED);
-        cardYearlyVip.getStyleClass().add("tier-card-vip");
-        cardYearlyVip.setPrefSize(350, 285);
-        cardYearlyVip.setMaxHeight(Double.MAX_VALUE);
-        cardYearlyVip.setPadding(new Insets(16));
-        cardYearlyVip.setContent(new VBox(10));
-        return cardYearlyVip;
-    }
-
-    /** The quarterly tier card (values applied from the snapshot in applyTierCards). */
-    private M3Card quarterlyCard() {
-        cardQuarterly = new M3Card(CardVariant.OUTLINED);
-        cardQuarterly.getStyleClass().add("tier-card-standard");
-        cardQuarterly.setPrefSize(310, 285);
-        cardQuarterly.setMaxHeight(Double.MAX_VALUE);
-        cardQuarterly.setPadding(new Insets(16));
-        cardQuarterly.setContent(new VBox(10));
-        return cardQuarterly;
     }
 
     /** Small label with one style class. */

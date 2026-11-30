@@ -102,6 +102,11 @@ class M3TextFieldRestingLabelTest {
         }
         org.junit.jupiter.api.Assumptions.assumeTrue(stageFocusedOnFx(stageHolder[0]),
                 "no window manager: stage cannot receive focus, focus-float path not testable here");
+        // The stage reports focus slightly before the input's focus and the label pseudo-class
+        // settle (flaky on CI under openbox); wait for the float instead of asserting at once.
+        for (int i = 0; i < 50 && !floatedOnFx(holder[0]); i++) {
+            Thread.sleep(100);
+        }
         runOnFx(() -> {
             assertTrue(floated(holder[0]), "focus floats the label");
             // Blur to the focus sink: empty + unfocused -> the label rests inside the container.
