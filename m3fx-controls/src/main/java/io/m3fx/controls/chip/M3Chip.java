@@ -40,6 +40,7 @@ public class M3Chip extends ToggleButton {
     private final ObjectProperty<ChipVariant> variant =
             new SimpleObjectProperty<>(this, "variant", ChipVariant.ASSIST);
     private final BooleanProperty closable = new SimpleBooleanProperty(this, "closable", false);
+    private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
     private final ObjectProperty<Runnable> onClose = new SimpleObjectProperty<>(this, "onClose");
 
     /** Creates an assist chip. */
@@ -59,6 +60,7 @@ public class M3Chip extends ToggleButton {
         setMinHeight(32);
         setMinWidth(Region.USE_PREF_SIZE);
         setVariant(variant);
+        wrapLabel.addListener((obs, oldV, on) -> setMinWidth(on ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE));
         variantProperty().addListener((obs, oldV, newV) -> updateStyleClass(oldV, newV));
         closableProperty().addListener((obs, oldV, nowClosable) -> {
             pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("closable"), nowClosable);
@@ -195,6 +197,35 @@ public class M3Chip extends ToggleButton {
         updateStyleClass(old, this.variant.get());
     }
 
+    /**
+     * Returns the wrapLabel property. When {@code true} the label may wrap onto several lines and
+     * the chip can shrink below its single-line width. Default {@code false} (min width equals
+     * the preferred width, label never wraps).
+     *
+     * @return the wrapLabel property
+     */
+    public BooleanProperty wrapLabelProperty() {
+        return wrapLabel;
+    }
+
+    /**
+     * Returns whether the label may wrap.
+     *
+     * @return {@code true} if wrapping is enabled
+     */
+    public boolean isWrapLabel() {
+        return wrapLabel.get();
+    }
+
+    /**
+     * Sets whether the label may wrap onto several lines (opt-in, default {@code false}).
+     *
+     * @param wrapLabel {@code true} to allow wrapping and shrinking
+     */
+    public void setWrapLabel(boolean wrapLabel) {
+        this.wrapLabel.set(wrapLabel);
+    }
+
     /** Returns the closable property (input chips show a close affordance). */
     public BooleanProperty closableProperty() {
         return closable;
@@ -257,6 +288,7 @@ public class M3Chip extends ToggleButton {
         private final javafx.beans.value.ChangeListener<Boolean> closableListener;
         private final javafx.beans.value.ChangeListener<Boolean> selectedListener;
         private final javafx.beans.value.ChangeListener<ChipVariant> variantListener;
+        private final javafx.beans.value.ChangeListener<Boolean> wrapListener;
 
         ChipSkin(M3Chip chip) {
             super(chip);
@@ -306,6 +338,9 @@ public class M3Chip extends ToggleButton {
             chip.selectedProperty().addListener(selectedListener);
             chip.variantProperty().addListener(variantListener);
 
+            wrapListener = (o, ov, nv) -> applyWrap(nv);
+            chip.wrapLabelProperty().addListener(wrapListener);
+            applyWrap(chip.isWrapLabel());
             updateSlots(chip);
             root.getChildren().addAll(leadingSlot, textLabel, closeSlot);
             getChildren().add(root);
@@ -319,11 +354,20 @@ public class M3Chip extends ToggleButton {
                 chip.closableProperty().removeListener(closableListener);
                 chip.selectedProperty().removeListener(selectedListener);
                 chip.variantProperty().removeListener(variantListener);
+                chip.wrapLabelProperty().removeListener(wrapListener);
                 textLabel.textProperty().unbind();
                 textLabel.textFillProperty().unbind();
                 textLabel.fontProperty().unbind();
             }
             super.dispose();
+        }
+
+        private void applyWrap(boolean wrap) {
+            double min = wrap ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE;
+            textLabel.setWrapText(wrap);
+            textLabel.setMinWidth(min);
+            root.setMinWidth(min);
+            getSkinnable().requestLayout();
         }
 
         private void updateSlots(M3Chip chip) {
@@ -358,6 +402,9 @@ public class M3Chip extends ToggleButton {
         @Override
         protected double computeMinWidth(
                 double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+            if (getSkinnable().isWrapLabel()) {
+                return root.minWidth(height) + leftInset + rightInset;
+            }
             return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
         }
 

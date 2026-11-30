@@ -1,7 +1,9 @@
 package io.m3fx.controls.segmented;
 
 import io.m3fx.controls.icon.M3Icon;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -35,6 +37,7 @@ import java.util.List;
 public class M3SegmentedButton extends HBox {
 
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
+    private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
     private final ToggleGroup group = new ToggleGroup();
     private final ObservableList<String> segments = FXCollections.observableArrayList();
     private final List<ToggleButton> segmentButtons = new ArrayList<>();
@@ -55,6 +58,7 @@ public class M3SegmentedButton extends HBox {
         setAlignment(Pos.CENTER);
         setMinWidth(Region.USE_PREF_SIZE);
         setSegments(segments);
+        wrapLabel.addListener((obs, oldV, on) -> applyWrap());
         selectedIndex.addListener((obs, oldV, newV) -> selectInGroup(newV.intValue()));
         // Radio-group style arrow navigation: arrows move the selection (and focus) between
         // segments, wrapping at the ends; Home/End jump to the first/last segment.
@@ -127,7 +131,8 @@ public class M3SegmentedButton extends HBox {
             }
             segment.setToggleGroup(group);
             segment.setMaxWidth(Double.MAX_VALUE);
-            segment.setMinWidth(Region.USE_PREF_SIZE);
+            segment.setMinWidth(isWrapLabel() ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE);
+            segment.setWrapText(isWrapLabel());
             HBox.setHgrow(segment, Priority.ALWAYS);
             segment.setOnAction(e -> setSelectedIndex(index));
             segmentButtons.add(segment);
@@ -137,6 +142,45 @@ public class M3SegmentedButton extends HBox {
         // Re-apply the current selection to the freshly built toggles (a rebuild clears
         // the group's selected toggle, so refreshCheckmarks alone would lose the state).
         selectInGroup(getSelectedIndex());
+    }
+
+    /**
+     * Returns the wrapLabel property. When {@code true} segment labels may wrap and the control
+     * can shrink below its single-line width. Default {@code false}.
+     *
+     * @return the wrapLabel property
+     */
+    public BooleanProperty wrapLabelProperty() {
+        return wrapLabel;
+    }
+
+    /**
+     * Returns whether segment labels may wrap.
+     *
+     * @return {@code true} if wrapping is enabled
+     */
+    public boolean isWrapLabel() {
+        return wrapLabel.get();
+    }
+
+    /**
+     * Sets whether segment labels may wrap (opt-in, default {@code false}).
+     *
+     * @param wrapLabel {@code true} to allow wrapping and shrinking
+     */
+    public void setWrapLabel(boolean wrapLabel) {
+        this.wrapLabel.set(wrapLabel);
+    }
+
+    private void applyWrap() {
+        boolean on = isWrapLabel();
+        double min = on ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE;
+        setMinWidth(min);
+        for (ToggleButton segment : segmentButtons) {
+            segment.setWrapText(on);
+            segment.setMinWidth(min);
+        }
+        requestLayout();
     }
 
     /** Returns the segment labels. */
