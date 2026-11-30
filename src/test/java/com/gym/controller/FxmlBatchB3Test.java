@@ -39,7 +39,7 @@ class FxmlBatchB3Test {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"payment", "progress", "schedule", "trainer-list", "trainer-profile"})
+    @ValueSource(strings = {"payment", "progress", "schedule", "trainer-list", "trainer-profile", "workout"})
     void fxIdsResolveAndStyleClassesAreUnique(String key) throws Exception {
         CompletableFuture<ScreenController> created = new CompletableFuture<>();
         Platform.runLater(() -> {
