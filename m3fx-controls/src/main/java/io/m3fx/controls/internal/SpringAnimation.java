@@ -118,6 +118,31 @@ public final class SpringAnimation {
     }
 
     /**
+     * Largest sub-step used by {@link #advance}. Semi-implicit Euler is only stable while
+     * {@code omega * h < 2} with {@code omega = sqrt(stiffness)}; the stiffest M3 token (3800)
+     * has omega of about 61.6, so a full 1/30 s frame (omega*h of about 2.05) would diverge.
+     * 1/240 s keeps omega*h at about 0.26 for that token.
+     */
+    static final double MAX_SUBSTEP = 1.0 / 240.0;
+
+    /**
+     * Advances a spring by {@code dt}, split into sub-steps of at most {@link #MAX_SUBSTEP} so
+     * the integration stays stable and frame-rate independent for every motion token.
+     *
+     * @return {@code {newX, newV}}
+     */
+    public static double[] advance(
+            double x, double v, double target, double stiffness, double dampingRatio, double dt) {
+        int n = Math.max(1, (int) Math.ceil(dt / MAX_SUBSTEP));
+        double h = dt / n;
+        double[] s = {x, v};
+        for (int i = 0; i < n; i++) {
+            s = step(s[0], s[1], target, stiffness, dampingRatio, h);
+        }
+        return s;
+    }
+
+    /**
      * Animates a property toward a target with spring physics, preserving current velocity
      * if interrupted mid-flight. The preset resolves through the active
      * {@link MotionScheme#STANDARD motion scheme}; with reduced motion on, the property snaps to
@@ -171,7 +196,7 @@ public final class SpringAnimation {
                         }
                         double dt = Math.min((now - last) / 1_000_000_000.0, 1 / 30.0);
                         last = now;
-                        double[] state = step(x, v, toValue, p.stiffness(), p.dampingRatio(), dt);
+                        double[] state = advance(x, v, toValue, p.stiffness(), p.dampingRatio(), dt);
                         x = state[0];
                         v = state[1];
                         VELOCITIES.put(property, v);

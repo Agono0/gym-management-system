@@ -58,23 +58,60 @@ class TypeScaleTest {
                 "lookup is case-sensitive by design, unknown names fall back");
     }
 
+    /**
+     * Every value of the 30 roles, transcribed from TypeScaleTokens.kt in the
+     * androidx.compose.material3:material3:1.5.0 sources jar (the newest stable release). The
+     * three baseline tracking values that differ from androidx-main (display-large -0.2,
+     * title-medium 0.2, body-medium 0.2) follow the release.
+     */
     @Test
-    void rolesCarryTheSpecValues() {
-        check("display-large", 57, 64, -0.25, 400, TypeScale.DISPLAY_LARGE);
-        check("display-medium", 45, 52, 0, 400, TypeScale.DISPLAY_MEDIUM);
-        check("display-small", 36, 44, 0, 400, TypeScale.DISPLAY_SMALL);
-        check("headline-large", 32, 40, 0, 400, TypeScale.HEADLINE_LARGE);
-        check("headline-medium", 28, 36, 0, 400, TypeScale.HEADLINE_MEDIUM);
-        check("headline-small", 24, 32, 0, 400, TypeScale.HEADLINE_SMALL);
-        check("title-large", 22, 28, 0, 400, TypeScale.TITLE_LARGE);
-        check("title-medium", 16, 24, 0.15, 500, TypeScale.TITLE_MEDIUM);
-        check("title-small", 14, 20, 0.1, 500, TypeScale.TITLE_SMALL);
-        check("label-large", 14, 20, 0.1, 500, TypeScale.LABEL_LARGE);
-        check("label-medium", 12, 16, 0.5, 500, TypeScale.LABEL_MEDIUM);
-        check("label-small", 11, 16, 0.5, 500, TypeScale.LABEL_SMALL);
-        check("body-large", 16, 24, 0.5, 400, TypeScale.BODY_LARGE);
-        check("body-medium", 14, 20, 0.25, 400, TypeScale.BODY_MEDIUM);
-        check("body-small", 12, 16, 0.4, 400, TypeScale.BODY_SMALL);
+    void rolesCarryTheMaterial3Release150Values() {
+        check("display-large", 57, 64, -0.2, 400, TypeScale.forName("display-large"));
+        check("display-large-emphasized", 57, 64, 0, 500, TypeScale.forName("display-large-emphasized"));
+        check("display-medium", 45, 52, 0, 400, TypeScale.forName("display-medium"));
+        check("display-medium-emphasized", 45, 52, 0, 500, TypeScale.forName("display-medium-emphasized"));
+        check("display-small", 36, 44, 0, 400, TypeScale.forName("display-small"));
+        check("display-small-emphasized", 36, 44, 0, 500, TypeScale.forName("display-small-emphasized"));
+        check("headline-large", 32, 40, 0, 400, TypeScale.forName("headline-large"));
+        check("headline-large-emphasized", 32, 40, 0, 500, TypeScale.forName("headline-large-emphasized"));
+        check("headline-medium", 28, 36, 0, 400, TypeScale.forName("headline-medium"));
+        check("headline-medium-emphasized", 28, 36, 0, 500, TypeScale.forName("headline-medium-emphasized"));
+        check("headline-small", 24, 32, 0, 400, TypeScale.forName("headline-small"));
+        check("headline-small-emphasized", 24, 32, 0, 500, TypeScale.forName("headline-small-emphasized"));
+        check("title-large", 22, 28, 0, 400, TypeScale.forName("title-large"));
+        check("title-large-emphasized", 22, 28, 0, 500, TypeScale.forName("title-large-emphasized"));
+        check("title-medium", 16, 24, 0.2, 500, TypeScale.forName("title-medium"));
+        check("title-medium-emphasized", 16, 24, 0.15, 700, TypeScale.forName("title-medium-emphasized"));
+        check("title-small", 14, 20, 0.1, 500, TypeScale.forName("title-small"));
+        check("title-small-emphasized", 14, 20, 0.1, 700, TypeScale.forName("title-small-emphasized"));
+        check("label-large", 14, 20, 0.1, 500, TypeScale.forName("label-large"));
+        check("label-large-emphasized", 14, 20, 0.1, 700, TypeScale.forName("label-large-emphasized"));
+        check("label-medium", 12, 16, 0.5, 500, TypeScale.forName("label-medium"));
+        check("label-medium-emphasized", 12, 16, 0.5, 700, TypeScale.forName("label-medium-emphasized"));
+        check("label-small", 11, 16, 0.5, 500, TypeScale.forName("label-small"));
+        check("label-small-emphasized", 11, 16, 0.5, 700, TypeScale.forName("label-small-emphasized"));
+        check("body-large", 16, 24, 0.5, 400, TypeScale.forName("body-large"));
+        check("body-large-emphasized", 16, 24, 0.15, 500, TypeScale.forName("body-large-emphasized"));
+        check("body-medium", 14, 20, 0.2, 400, TypeScale.forName("body-medium"));
+        check("body-medium-emphasized", 14, 20, 0.25, 500, TypeScale.forName("body-medium-emphasized"));
+        check("body-small", 12, 16, 0.4, 400, TypeScale.forName("body-small"));
+        check("body-small-emphasized", 12, 16, 0.4, 500, TypeScale.forName("body-small-emphasized"));
+    }
+
+    @Test
+    void allFifteenEmphasizedRolesExistInTheSameOrderAsTheBaseline() {
+        assertEquals(15, TypeScale.ALL_EMPHASIZED.length);
+        for (int i = 0; i < TypeScale.ALL.length; i++) {
+            assertEquals(TypeScale.ALL[i].name() + "-emphasized", TypeScale.ALL_EMPHASIZED[i].name());
+            assertEquals(TypeScale.ALL[i].size(), TypeScale.ALL_EMPHASIZED[i].size(), 1e-9);
+            assertEquals(TypeScale.ALL[i].lineHeight(), TypeScale.ALL_EMPHASIZED[i].lineHeight(), 1e-9);
+            assertEquals(TypeScale.ALL_EMPHASIZED[i], TypeScale.forName(TypeScale.ALL_EMPHASIZED[i].name()));
+        }
+        // Label roles and title-medium/small emphasize to Bold (700); the rest to Medium (500).
+        assertEquals(700, TypeScale.LABEL_LARGE_EMPHASIZED.weight());
+        assertEquals(700, TypeScale.TITLE_MEDIUM_EMPHASIZED.weight());
+        assertEquals(500, TypeScale.TITLE_LARGE_EMPHASIZED.weight());
+        assertEquals(500, TypeScale.BODY_LARGE_EMPHASIZED.weight());
     }
 
     @Test
@@ -87,6 +124,12 @@ class TypeScaleTest {
                     role.name() + " tracking outside the M3 ±0.5sp range");
             assertTrue(role.weight() == 400 || role.weight() == 500,
                     role.name() + " weight must be 400 or 500");
+        }
+        for (TypeRole role : TypeScale.ALL_EMPHASIZED) {
+            assertTrue(role.lineHeight() > role.size(), role.name() + " line height");
+            assertTrue(role.tracking() >= -0.5 && role.tracking() <= 0.5, role.name() + " tracking");
+            assertTrue(role.weight() == 500 || role.weight() == 700,
+                    role.name() + " weight must be 500 or 700");
         }
     }
 
