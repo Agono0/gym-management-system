@@ -156,9 +156,19 @@ public class M3Stepper extends HBox {
 
             // Describe the step state, not just the label, and only advertise the button role on
             // steps that actually activate (completed/error): a pending or active step must not
-            // offer activation that does nothing.
-            String state = isError ? ", error" : (isCompleted ? ", completed" : (isActive ? ", current" : ""));
-            nodeCircle.setAccessibleText("Step " + (i + 1) + ": " + stepTitles.get(i) + state);
+            // offer activation that does nothing. The sentence routes through M3ControlText with
+            // one key per state so translators own the full word order (English fallback keeps
+            // the original "Step N: title, state" phrasing).
+            String key = isError ? "control.stepper.step.error"
+                    : isCompleted ? "control.stepper.step.completed"
+                    : isActive ? "control.stepper.step.current"
+                    : "control.stepper.step";
+            String fallback = isError ? "Step {0}: {1}, error"
+                    : isCompleted ? "Step {0}: {1}, completed"
+                    : isActive ? "Step {0}: {1}, current"
+                    : "Step {0}: {1}";
+            nodeCircle.setAccessibleText(io.m3fx.controls.common.M3ControlText.text(
+                    key, fallback, String.valueOf(i + 1), stepTitles.get(i)));
 
             if (clickable) {
                 nodeCircle.getStyleClass().add("m3-stepper-clickable");
