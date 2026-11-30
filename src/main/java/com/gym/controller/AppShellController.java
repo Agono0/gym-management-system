@@ -30,6 +30,7 @@ import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.selection.M3Switch;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -144,47 +145,47 @@ public class AppShellController implements ScreenController {
     private M3Overlay shellFeedback;
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private BorderPane rootShellPane;
-    private M3TopAppBar topAppBar;
-    private M3IconButton railToggleBtn;
-    private HBox topRow;
-    private HBox searchTriggerBar;
-    private HBox telemetryPill;
-    private M3PulseBeacon dbSyncBeacon;
-    private M3Switch themeModeSwitch;
+    @FXML private StackPane viewRoot;
+    @FXML private BorderPane rootShellPane;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3IconButton railToggleBtn;
+    @FXML private HBox topRow;
+    @FXML private HBox searchTriggerBar;
+    @FXML private HBox telemetryPill;
+    @FXML private M3PulseBeacon dbSyncBeacon;
+    @FXML private M3Switch themeModeSwitch;
     /** Q1: drives MotionTokens.setReducedMotion live (no restart). */
-    private M3Switch reducedMotionSwitch;
+    @FXML private M3Switch reducedMotionSwitch;
     /** Q1: drives MotionTokens.setMotionScheme live (no restart). */
-    private M3Switch schemeSwitch;
+    @FXML private M3Switch schemeSwitch;
     /** I18n: English ↔ العربية toggle; re-renders the current screen on switch. */
-    private M3Chip langChip;
+    @FXML private M3Chip langChip;
     /** The last screen the shell loaded (locale switches re-load it). */
     private Screen currentScreen;
-    private M3Chip userRoleChip;
+    @FXML private M3Chip userRoleChip;
     /** The Ctrl+K badge inside the search trigger; hidden when the cluster is tight. */
-    private Label shortcutBadge;
+    @FXML private Label shortcutBadge;
     /** The signed-in identity from the login gate (null until a gate sign-in publishes it). */
     private String signedInName;
     private StaffRole signedInRole;
-    private M3IconButton logoutBtn;
+    @FXML private M3IconButton logoutBtn;
 
-    private M3NavigationRail navigationRail;
-    private M3SplitButton globalActionSplitBtn;
-    private ToggleButton navDashboard;
-    private ToggleButton navCustomers;
-    private ToggleButton navTrainers;
-    private ToggleButton navSchedule;
-    private ToggleButton navMemberships;
-    private ToggleButton navEquipment;
-    private ToggleButton navAttendance;
-    private ToggleButton navPayments;
-    private ToggleButton navStaff;
-    private ToggleButton navHelp;
+    @FXML private M3NavigationRail navigationRail;
+    @FXML private M3SplitButton globalActionSplitBtn;
+    @FXML private ToggleButton navDashboard;
+    @FXML private ToggleButton navCustomers;
+    @FXML private ToggleButton navTrainers;
+    @FXML private ToggleButton navSchedule;
+    @FXML private ToggleButton navMemberships;
+    @FXML private ToggleButton navEquipment;
+    @FXML private ToggleButton navAttendance;
+    @FXML private ToggleButton navPayments;
+    @FXML private ToggleButton navStaff;
+    @FXML private ToggleButton navHelp;
 
-    private StackPane contentArea;
-    private M3CommandPalette commandPalette;
-    private StackPane globalSnackbar;
+    @FXML private StackPane contentArea;
+    @FXML private M3CommandPalette commandPalette;
+    @FXML private StackPane globalSnackbar;
 
     /**
      * Builds the complete shell view and initializes all behavior. Same ordering semantics the
@@ -192,47 +193,27 @@ public class AppShellController implements ScreenController {
      * former {@code initialize()} work runs.
      */
     public AppShellController() {
-        rootShellPane = new BorderPane();
-        // B/Q4: allow the shell to shrink below its content's natural minimums — the top
-        // bar chain (title label, search trigger, system cluster) pins ~876px otherwise,
-        // which kept the responsive chrome from ever reaching the compact class and
-        // rendered 600/840 windows as a clipped expanded shell.
-        rootShellPane.setMinWidth(0);
+        viewRoot = FxmlSupport.load(this, "app-shell");
+        wireView();
+        initialize();
+    }
 
-        // TOP: glass canopy top app bar container.
-        StackPane appBarContainer = new StackPane();
-        appBarContainer.getStyleClass().add("glass-app-bar-container");
-
-        topAppBar = new M3TopAppBar(I18n.tr("shell.title.long"), TopAppBarVariant.SMALL);
-        topAppBar.setMinWidth(0);
-        // Q4: the title label must not pin the top-bar minimum — it ellipsizes instead.
+    /**
+     * Wires behavior onto the nodes loaded from {@code app-shell.fxml}: handlers, listeners,
+     * tooltips and the state-dependent values (motion switches, language chip) that the markup
+     * cannot hold.
+     */
+    private void wireView() {
+        topAppBar.setPrefHeight(64.0);
+        // Q4: the title label must not pin the top-bar minimum - it ellipsizes instead.
         Label shellTitle = (Label) topAppBar.lookup(".m3-top-app-bar-title");
         if (shellTitle != null) {
             shellTitle.setMinWidth(0);
         }
-        topAppBar.setPrefHeight(64.0);
-        topAppBar.getStyleClass().add("glass-app-bar");
-
-        railToggleBtn = new M3IconButton(M3Icon.symbol("menu"), IconButtonVariant.STANDARD);
         railToggleBtn.setOnAction(e -> onToggleRail());
-        topAppBar.setNavigationIcon(railToggleBtn);
-
-        // Center + Right: search trigger and system controls share ONE row so the search
-        // field can never slide underneath the telemetry/user cluster at narrow widths.
-        topRow = new HBox(16);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setPickOnBounds(false);
-        topRow.setPadding(new Insets(0, 16, 0, 300));
-
-        searchTriggerBar = new HBox(12);
-        searchTriggerBar.setAlignment(Pos.CENTER_LEFT);
-        searchTriggerBar.getStyleClass().add("global-search-trigger");
-        searchTriggerBar.setMaxWidth(380);
-        HBox.setHgrow(searchTriggerBar, Priority.ALWAYS);
         searchTriggerBar.setOnMouseClicked(e -> onOpenCommandPalette());
         // B/Q3: the search trigger is keyboard operable too (Tab to it, Enter/Space opens
-        // the palette; Ctrl+K works anywhere in the scene via the scene accelerator).
-        searchTriggerBar.setFocusTraversable(true);
+        // the palette; Ctrl+K works anywhere in the scene via the shell accelerator).
         searchTriggerBar.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == javafx.scene.input.KeyCode.ENTER
                     || e.getCode() == javafx.scene.input.KeyCode.SPACE) {
@@ -240,154 +221,39 @@ public class AppShellController implements ScreenController {
                 e.consume();
             }
         });
-        searchTriggerBar.setAccessibleText(
-                I18n.tr("shell.search.accessible"));
-        Region searchSpacer = new Region();
-        HBox.setHgrow(searchSpacer, Priority.ALWAYS);
-        searchTriggerBar.getChildren().addAll(
-                M3Icon.symbol("search"),
-                placeholderLabel(I18n.tr("shell.search.prompt"), "search-placeholder"),
-                searchSpacer,
-                shortcutBadge = placeholderLabel("Ctrl + K", "shortcut-badge"));
-
-        Region topRowSpacer = new Region();
-        HBox.setHgrow(topRowSpacer, Priority.ALWAYS);
-
-        HBox systemCluster = new HBox(16);
-        systemCluster.setAlignment(Pos.CENTER_RIGHT);
-
-        telemetryPill = new HBox(8);
-        telemetryPill.setAlignment(Pos.CENTER);
-        telemetryPill.getStyleClass().add("telemetry-pill");
-        telemetryPill.setId("telemetryPill");
-        dbSyncBeacon = new M3PulseBeacon();
         dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
-        telemetryPill.getChildren().addAll(
-                dbSyncBeacon,
-                placeholderLabel(I18n.tr("shell.telemetry.db"), "telemetry-text"));
-
-        themeModeSwitch = new M3Switch(true);
-        // B/Q3: the theme toggle fires on the selection change, so keyboard Space toggles
-        // (M3Switch's own key handling) re-theme the app exactly like mouse clicks do.
         themeModeSwitch.selectedProperty().addListener((obs, o, sel) -> onToggleThemeMode());
-
-        // B/Q1: shell motion controls (live, no restart). The library reads both flags per
-        // call, so MotionUtil/SpringAnimation degrade or re-resolve the moment they flip:
-        // reduced motion turns springs into snaps and screen/dialog transitions into <=150ms
-        // fades (MotionUtil.isReducedMotion guards), and the scheme selects the spring
-        // language (SPATIAL_STANDARD_* vs SPATIAL_EXPRESSIVE_*). Initial values come from
-        // the m3fx.reducedMotion / m3fx.motionScheme system properties via the token layer.
-        reducedMotionSwitch = new M3Switch(io.m3fx.core.token.MotionTokens.isReducedMotion());
-        reducedMotionSwitch.getStyleClass().add("motion-switch");
-        reducedMotionSwitch.setId("reducedMotionSwitch");
-        reducedMotionSwitch.setAccessibleText(I18n.tr("shell.motion.reduced.accessible"));
+        reducedMotionSwitch.setSelected(io.m3fx.core.token.MotionTokens.isReducedMotion());
         reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
                 io.m3fx.core.token.MotionTokens.setReducedMotion(on));
         io.m3fx.controls.common.M3Tooltip.install(reducedMotionSwitch,
                 I18n.tr("shell.motion.reduced.tooltip"));
-        schemeSwitch = new M3Switch(
-                io.m3fx.core.token.MotionTokens.getMotionScheme()
-                        == io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD);
-        schemeSwitch.getStyleClass().add("motion-switch");
-        schemeSwitch.setId("schemeSwitch");
-        schemeSwitch.setAccessibleText(I18n.tr("shell.motion.standard.accessible"));
+        schemeSwitch.setSelected(io.m3fx.core.token.MotionTokens.getMotionScheme()
+                == io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD);
         schemeSwitch.selectedProperty().addListener((obs, o, standard) ->
                 io.m3fx.core.token.MotionTokens.setMotionScheme(standard
                         ? io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD
                         : io.m3fx.core.token.MotionTokens.MotionScheme.EXPRESSIVE));
         io.m3fx.controls.common.M3Tooltip.install(schemeSwitch,
                 I18n.tr("shell.motion.standard.tooltip"));
-
-        userRoleChip = new M3Chip(I18n.tr("shell.user.chip.default"), ChipVariant.ASSIST);
         userRoleChip.setOnAction(e -> onOpenUserMenu());
-
-        logoutBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
         logoutBtn.setOnAction(e -> onLogout());
-
-        // Language toggle (I18n): flips English ↔ العربية, flips the scene orientation and
-        // re-renders the current screen so every tr() string re-reads in the new language.
-        langChip = new M3Chip(com.gym.ui.I18n.isRtl() ? "EN" : "عربي", ChipVariant.ASSIST);
-        langChip.setId("langChip");
-        langChip.setAccessibleText(I18n.tr("shell.lang.accessible"));
-        io.m3fx.controls.common.M3Tooltip.install(langChip,
-                I18n.tr("shell.lang.tooltip"));
+        langChip.setText(com.gym.ui.I18n.isRtl() ? "EN" : "عربي");
+        io.m3fx.controls.common.M3Tooltip.install(langChip, I18n.tr("shell.lang.tooltip"));
         langChip.setOnAction(e -> onToggleLanguage());
-
-        systemCluster.getChildren().addAll(telemetryPill, reducedMotionSwitch, schemeSwitch,
-                themeModeSwitch, langChip, userRoleChip, logoutBtn);
-        topRow.getChildren().addAll(searchTriggerBar, topRowSpacer, systemCluster);
-        appBarContainer.getChildren().addAll(topAppBar, topRow);
-        rootShellPane.setTop(appBarContainer);
-
-        // LEFT: expandable M3 navigation rail.
-        navigationRail = new M3NavigationRail();
-        navigationRail.setPrefWidth(220.0);
-        navigationRail.getStyleClass().add("side-nav-rail");
-
-        // Header fast action split button.
-        VBox railActionContainer = new VBox();
-        railActionContainer.setAlignment(Pos.CENTER);
-        railActionContainer.getStyleClass().add("rail-action-container");
-        railActionContainer.setPadding(new Insets(16.0, 8.0, 16.0, 8.0));
-        globalActionSplitBtn = new M3SplitButton(I18n.tr("shell.action.fastcheckin"), ButtonVariant.FILLED, null);
         globalActionSplitBtn.setOnAction(e -> onFastCheckIn());
-        globalActionSplitBtn.setMaxWidth(Double.MAX_VALUE);
-        railActionContainer.getChildren().add(globalActionSplitBtn);
-
-        // Navigation destination items (smooth scrollable rail).
-        ScrollPane railScroll = new ScrollPane();
-        railScroll.setFitToWidth(true);
-        railScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        railScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        railScroll.getStyleClass().add("rail-scroll-pane");
-        railScroll.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
-        VBox.setVgrow(railScroll, Priority.ALWAYS);
-
-        VBox railButtonsBox = new VBox(4);
-        railButtonsBox.setAlignment(Pos.TOP_CENTER);
-        railButtonsBox.setPadding(new Insets(0, 4.0, 64.0, 4.0));
-
-        ToggleGroup railNavGroup = new ToggleGroup();
-        navDashboard = railDestination(I18n.tr("shell.rail.dashboard"), "home", railNavGroup, true, this::onNavDashboard);
-        navCustomers = railDestination(I18n.tr("shell.rail.members"), "group", railNavGroup, false, this::onNavCustomers);
-        navTrainers = railDestination(I18n.tr("shell.rail.trainers"), "person", railNavGroup, false, this::onNavTrainers);
-        navSchedule = railDestination(I18n.tr("shell.rail.schedule"), "calendar", railNavGroup, false, this::onNavSchedule);
-        navMemberships = railDestination(I18n.tr("shell.rail.plans"), "favorite", railNavGroup, false, this::onNavMemberships);
-        navEquipment = railDestination(I18n.tr("shell.rail.equipment"), "stats", railNavGroup, false, this::onNavEquipment);
-        navAttendance = railDestination(I18n.tr("shell.rail.attendance"), "check", railNavGroup, false, this::onNavAttendance);
-        navPayments = railDestination(I18n.tr("shell.rail.finance"), "money", railNavGroup, false, this::onNavPayments);
-        navStaff = railDestination(I18n.tr("shell.rail.staff"), "settings", railNavGroup, false, this::onNavStaff);
-        navHelp = railDestination(I18n.tr("shell.rail.help"), "info", railNavGroup, false, this::onNavHelp);
-        railButtonsBox.getChildren().addAll(
-                navDashboard, navCustomers, navTrainers, navSchedule, navMemberships,
-                navEquipment, navAttendance, navPayments,
-                new Separator(),
-                navStaff, navHelp);
-        railScroll.setContent(railButtonsBox);
-        navigationRail.getChildren().addAll(railActionContainer, railScroll);
-        rootShellPane.setLeft(navigationRail);
-
-        // CENTER: main dynamic workspace viewport (dynamically injected active module views).
-        contentArea = new StackPane();
-        contentArea.getStyleClass().add("workspace-container");
-        rootShellPane.setCenter(contentArea);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("app-shell-root");
-        viewRoot.getChildren().add(rootShellPane);
-
-        // Floating overlays.
-        commandPalette = new M3CommandPalette();
+        navDashboard.setOnAction(e -> onNavDashboard());
+        navCustomers.setOnAction(e -> onNavCustomers());
+        navTrainers.setOnAction(e -> onNavTrainers());
+        navSchedule.setOnAction(e -> onNavSchedule());
+        navMemberships.setOnAction(e -> onNavMemberships());
+        navEquipment.setOnAction(e -> onNavEquipment());
+        navAttendance.setOnAction(e -> onNavAttendance());
+        navPayments.setOnAction(e -> onNavPayments());
+        navStaff.setOnAction(e -> onNavStaff());
+        navHelp.setOnAction(e -> onNavHelp());
         commandPalette.setVisible(false);
         commandPalette.setManaged(false);
-
-        globalSnackbar = new StackPane();
-        globalSnackbar.setPickOnBounds(false);
-        globalSnackbar.setMouseTransparent(true);
-        globalSnackbar.setMaxSize(480.0, 48.0);
-        StackPane.setAlignment(globalSnackbar, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(globalSnackbar, new Insets(0, 0, 24.0, 0));
-        viewRoot.getChildren().addAll(commandPalette, globalSnackbar);
         // B/Q3: Ctrl+K opens the command palette from anywhere in the shell scene (the
         // search placeholder promises it).
         viewRoot.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
@@ -397,55 +263,6 @@ public class AppShellController implements ScreenController {
                 e.consume();
             }
         });
-
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        rootShellPane.setId("rootShellPane");
-        topAppBar.setId("topAppBar");
-        railToggleBtn.setId("railToggleBtn");
-        searchTriggerBar.setId("searchTriggerBar");
-        dbSyncBeacon.setId("dbSyncBeacon");
-        themeModeSwitch.setId("themeModeSwitch");
-        userRoleChip.setId("userRoleChip");
-        logoutBtn.setId("logoutBtn");
-        navigationRail.setId("navigationRail");
-        globalActionSplitBtn.setId("globalActionSplitBtn");
-        navDashboard.setId("navDashboard");
-        navCustomers.setId("navCustomers");
-        navTrainers.setId("navTrainers");
-        navSchedule.setId("navSchedule");
-        navMemberships.setId("navMemberships");
-        navEquipment.setId("navEquipment");
-        navAttendance.setId("navAttendance");
-        navPayments.setId("navPayments");
-        navStaff.setId("navStaff");
-        navHelp.setId("navHelp");
-        contentArea.setId("contentArea");
-        commandPalette.setId("commandPalette");
-        globalSnackbar.setId("globalSnackbar");
-        initialize();
-    }
-
-    /** Small styled label used inside the search trigger and telemetry pill. */
-    private static Label placeholderLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
-    }
-
-    /** Builds one navigation rail destination toggle button. */
-    private static ToggleButton railDestination(String text, String symbolName, ToggleGroup group,
-                                                boolean selected, Runnable action) {
-        ToggleButton button = new ToggleButton(text, M3Icon.symbol(symbolName));
-        button.setToggleGroup(group);
-        button.setSelected(selected);
-        button.getStyleClass().add("m3-navigation-item");
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setAlignment(Pos.CENTER_LEFT);
-        button.setOnAction(e -> action.run());
-        return button;
     }
 
     @Override
