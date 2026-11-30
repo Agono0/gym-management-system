@@ -1,7 +1,6 @@
 package com.gym.controller;
 
 import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.M3Card;
@@ -21,8 +20,6 @@ import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
 import io.m3fx.controls.effect.M3GlassPane;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.dialog.M3Dialog;
@@ -32,19 +29,11 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.slider.M3Slider;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -52,7 +41,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,8 +57,8 @@ import java.util.Map;
  * {@code TrainerAvailabilityDao.update}, and the app-bar arrow navigates back to the schedule
  * screen through the owning shell. The activity calendar counts real CONFIRMED sessions.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former availability.fxml: control strip, density banner, activity calendar, bottom command
+ * <p>The node tree is loaded from {@code availability.fxml} (Scene Builder compatible) and
+ * wired in {@link #wireView()}: control strip, density banner, activity calendar, bottom command
  * bar, batch publisher sheet.
  */
 public class AvailabilityController implements ScreenController {
@@ -85,37 +73,37 @@ public class AvailabilityController implements ScreenController {
                 I18n.tr("availability.day.sun"));
     }
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3TopAppBar topAppBar;
-    private M3GlassPane controlStrip;
-    private M3SplitButton btnCoachSelector;
-    private M3IconButton btnPrevWeek;
-    private Label lblDateRange;
-    private M3IconButton btnNextWeek;
-    private M3Button btnToday;
-    private M3Button btnApplyDailyCap;
-    private M3Button btnBatchPublish;
-    private M3Card cardDensityBanner;
-    private Label lblDensityStats;
-    private M3Heatmap heatmapDensity;
-    private M3ActivityCalendar calendarGrid;
-    private M3GlassPane bottomCommandBar;
-    private Label lblSelectedSlotTitle;
-    private Label lblSlotOccupancy;
-    private M3Switch switchSlotOpen;
-    private M3Slider sliderSlotCap;
-    private Label lblSlotCapValue;
-    private M3Button btnSaveSlotCap;
-    private M3BottomSheet bottomSheetBatchPublish;
-    private M3IconButton btnCloseBottomSheet;
-    private M3TextField txtBatchStartDate;
-    private M3TextField txtBatchEndDate;
-    private M3TextField txtBatchStartTime;
-    private M3TextField txtBatchEndTime;
-    private Label lblBatchValidation;
-    private M3Button btnCancelBatch;
-    private M3Button btnConfirmBatchPublish;
+    // ---- View fields (injected from the screen FXML) ----
+    @FXML private StackPane viewRoot;
+    @FXML private M3TopAppBar topAppBar;
+    @FXML private M3GlassPane controlStrip;
+    @FXML private M3SplitButton btnCoachSelector;
+    @FXML private M3IconButton btnPrevWeek;
+    @FXML private Label lblDateRange;
+    @FXML private M3IconButton btnNextWeek;
+    @FXML private M3Button btnToday;
+    @FXML private M3Button btnApplyDailyCap;
+    @FXML private M3Button btnBatchPublish;
+    @FXML private M3Card cardDensityBanner;
+    @FXML private Label lblDensityStats;
+    @FXML private M3Heatmap heatmapDensity;
+    @FXML private M3ActivityCalendar calendarGrid;
+    @FXML private M3GlassPane bottomCommandBar;
+    @FXML private Label lblSelectedSlotTitle;
+    @FXML private Label lblSlotOccupancy;
+    @FXML private M3Switch switchSlotOpen;
+    @FXML private M3Slider sliderSlotCap;
+    @FXML private Label lblSlotCapValue;
+    @FXML private M3Button btnSaveSlotCap;
+    @FXML private M3BottomSheet bottomSheetBatchPublish;
+    @FXML private M3IconButton btnCloseBottomSheet;
+    @FXML private M3TextField txtBatchStartDate;
+    @FXML private M3TextField txtBatchEndDate;
+    @FXML private M3TextField txtBatchStartTime;
+    @FXML private M3TextField txtBatchEndTime;
+    @FXML private Label lblBatchValidation;
+    @FXML private M3Button btnCancelBatch;
+    @FXML private M3Button btnConfirmBatchPublish;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
@@ -134,17 +122,21 @@ public class AvailabilityController implements ScreenController {
     /** The slot currently selected in the bottom command bar, or null. */
     private TrainerAvailability selectedSlot;
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** The workspace node, restored after loading/error states. */
-    private Node workspaceView;
+    @FXML private Node workspaceView;
     /** Shown between the banner and the calendar when the week has no published slots. */
-    private VBox emptyWeekState;
+    @FXML private VBox emptyWeekState;
 
     /** Runtime replacement for the wizard {@code M3Stepper}: the daily cap picker. */
-    private M3Slider dailyCapSlider;
+    @FXML private M3Slider dailyCapSlider;
 
     /** Runtime replacement for the wizard {@code M3Stepper}: the batch cap picker. */
-    private M3Slider batchCapSlider;
+    @FXML private M3Slider batchCapSlider;
+    @FXML private M3IconButton btnNavBack;
+    @FXML private M3Button emptyWeekAction;
+    @FXML private M3Button slotPickerBtn;
+    @FXML private M3Button deleteSlotBtn;
 
     /**
      * Builds the complete Trainer Availability view and initializes all behavior. Same ordering
@@ -152,12 +144,21 @@ public class AvailabilityController implements ScreenController {
      * assigned before the former {@code initialize()} work runs.
      */
     public AvailabilityController() {
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "availability");
+        wireView();
 
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
+        installFeedbackLayer(topAppBar);
+        wireCoachSelector();
+        wireSlotControls();
+        loadSchedule();
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code availability.fxml}: node ids, handlers,
+     * the runtime caption text and the switch listener.
+     */
+    private void wireView() {
         topAppBar.setId("topAppBar");
         controlStrip.setId("controlStrip");
         btnCoachSelector.setId("btnCoachSelector");
@@ -189,270 +190,27 @@ public class AvailabilityController implements ScreenController {
         lblBatchValidation.setId("lblBatchValidation");
         btnCancelBatch.setId("btnCancelBatch");
         btnConfirmBatchPublish.setId("btnConfirmBatchPublish");
-        installFeedbackLayer(topAppBar);
-        wireCoachSelector();
-        wireSlotControls();
-        loadSchedule();
-    }
-
-    /**
-     * Constructs the whole node tree (the programmatic replacement for availability.fxml) and
-     * wires every handler.
-     */
-    private StackPane buildView() {
-        // Primary vertical shell.
-        VBox shell = new VBox();
-        shell.setSpacing(0);
-
-        // Top app bar.
-        topAppBar = new M3TopAppBar(I18n.tr("availability.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
-        M3IconButton backIcon = new M3IconButton(M3Icon.symbol("arrow_back"),
-                IconButtonVariant.STANDARD);
-        backIcon.setAccessibleText(I18n.tr("availability.back.accessible"));
-        backIcon.setOnAction(e -> onNavigateBack());
-        topAppBar.setNavigationIcon(backIcon);
-
-        // Control strip glass pane (wraps instead of clipping on narrow windows).
-        controlStrip = new M3GlassPane();
-        controlStrip.getStyleClass().add("control-strip");
-        FlowPane controlFlow = new FlowPane(16, 8);
-        controlFlow.setAlignment(Pos.CENTER_LEFT);
-        controlFlow.setPadding(new Insets(12, 24, 12, 24));
-        btnCoachSelector = new M3SplitButton(I18n.tr("availability.coach.placeholder"), ButtonVariant.FILLED, null);
-        HBox weekNavRow = new HBox(8);
-        weekNavRow.setAlignment(Pos.CENTER_LEFT);
-        btnPrevWeek = new M3IconButton(M3Icon.symbol("chevron_left"), IconButtonVariant.STANDARD);
-        btnPrevWeek.setAccessibleText(I18n.tr("availability.week.prevAccessible"));
+        btnNavBack.setOnAction(e -> onNavigateBack());
         btnPrevWeek.setOnAction(e -> onPrevWeek());
-        lblDateRange = new Label(I18n.tr("availability.week.rangePlaceholder"));
-        lblDateRange.getStyleClass().add("title-small");
-        btnNextWeek = new M3IconButton(M3Icon.symbol("chevron_right"), IconButtonVariant.STANDARD);
-        btnNextWeek.setAccessibleText(I18n.tr("availability.week.nextAccessible"));
         btnNextWeek.setOnAction(e -> onNextWeek());
-        btnToday = new M3Button(I18n.tr("availability.week.today"), ButtonVariant.OUTLINED);
         btnToday.setOnAction(e -> onToday());
-        weekNavRow.getChildren().addAll(btnPrevWeek, lblDateRange, btnNextWeek, btnToday);
-        HBox dailyCapRow = new HBox(8);
-        dailyCapRow.setAlignment(Pos.CENTER_LEFT);
-        btnApplyDailyCap = new M3Button(I18n.tr("availability.action.applyDailyCap"), ButtonVariant.TONAL);
         btnApplyDailyCap.setOnAction(e -> onApplyDailyCap());
-        dailyCapSlider = M3Slider.discrete(1, 10, 4, 1);
-        dailyCapSlider.setShowTickLabels(true);
-        dailyCapSlider.setPrefWidth(200);
-        dailyCapRow.getChildren().addAll(
-                styledLabel(I18n.tr("availability.label.dailyCap"), "label-medium"),
-                dailyCapSlider,
-                btnApplyDailyCap);
-        btnBatchPublish = new M3Button(I18n.tr("availability.action.batchPublish"), ButtonVariant.FILLED);
         btnBatchPublish.setOnAction(e -> onBatchPublish());
-        controlFlow.getChildren().addAll(
-                styledLabel(I18n.tr("availability.label.coach"), "label-medium"),
-                btnCoachSelector,
-                new Separator(Orientation.VERTICAL),
-                weekNavRow,
-                new Separator(Orientation.VERTICAL),
-                dailyCapRow,
-                btnBatchPublish);
-        controlStrip.getGlassChildren().add(controlFlow);
-
-        // Main workspace. The scroll wraps the CONTENT HOST (not the workspace itself): the
-        // load/empty/error swap in Data.loadAsync drains and refills the host's child list, so
-        // the host — not the workspace — is the node that must sit in the scene (wrapping the
-        // workspace directly left the visible pane empty while loads ran).
-        VBox workspace = new VBox(16);
-        workspace.setPadding(new Insets(20, 20, 64, 20));
-        workspaceView = workspace;
-        contentHost = new StackPane(workspace);
-
-        // Weekly density HUD banner. The header is a FlowPane: an HBox pinning the rule
-        // label to the far edge slivered BOTH lines at compact widths ("Confirmed
-        // Sessions: …" clipped to a "C…" sliver against the command bar).
-        cardDensityBanner = new M3Card();
-        VBox densityContent = new VBox(12);
-        FlowPane densityHeader = new FlowPane(16, 6);
-        densityHeader.setAlignment(Pos.CENTER_LEFT);
-        lblDensityStats = new Label(I18n.tr("availability.banner.placeholder"));
-        lblDensityStats.getStyleClass().add("body-medium");
-        Label derivedStatusesLabel = styledLabel(I18n.tr("availability.banner.derived"),
-                "label-small");
-        derivedStatusesLabel.setWrapText(true);
-        densityHeader.getChildren().addAll(lblDensityStats, derivedStatusesLabel);
-        heatmapDensity = new M3Heatmap();
-        heatmapDensity.setPrefHeight(120);
-        densityContent.getChildren().addAll(densityHeader, heatmapDensity);
-        cardDensityBanner.setContent(densityContent);
-
-        // Interactive annual booking calendar.
-        VBox calendarSection = new VBox(8);
-        VBox.setVgrow(calendarSection, Priority.ALWAYS);
-        HBox calendarHeader = new HBox(12);
-        calendarHeader.setAlignment(Pos.CENTER_LEFT);
-        calendarHeader.getChildren().addAll(
-                styledLabel(I18n.tr("availability.calendar.title"), "title-medium"),
-                styledLabel(I18n.tr("availability.calendar.caption"), "body-small"));
-        calendarGrid = new M3ActivityCalendar();
-        calendarGrid.setMinHeight(540);
-        VBox.setVgrow(calendarGrid, Priority.ALWAYS);
-        calendarSection.getChildren().addAll(calendarHeader, calendarGrid);
-
-        // Week slot empty state (shown between the banner and the calendar when the selected
-        // coach has no published slots for the rendered week; the batch publisher is the
-        // designed answer, so the action opens it prefilled).
-        emptyWeekState = UiKit.emptyState(I18n.tr("availability.empty.title"),
-                I18n.tr("availability.action.batchPublish"), this::onBatchPublish);
-        emptyWeekState.getStyleClass().add("week-empty-state");
-        emptyWeekState.setVisible(false);
-        emptyWeekState.setManaged(false);
-
-        workspace.getChildren().addAll(cardDensityBanner, emptyWeekState, calendarSection);
-        ScrollPane workspaceScroll = new ScrollPane(contentHost);
-        workspaceScroll.setFitToWidth(true);
-        workspaceScroll.setFitToHeight(false);
-        workspaceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        workspaceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        VBox.setVgrow(workspaceScroll, Priority.ALWAYS);
-
-        // Bottom action & cap modulation command bar (wraps instead of clipping).
-        bottomCommandBar = new M3GlassPane();
-        bottomCommandBar.getStyleClass().add("bottom-command-bar");
-        FlowPane commandFlow = new FlowPane(20, 8);
-        commandFlow.setAlignment(Pos.CENTER_LEFT);
-        commandFlow.setPadding(new Insets(16, 24, 16, 24));
-        VBox slotIdentity = new VBox(4);
-        lblSelectedSlotTitle = new Label(I18n.tr("availability.slot.selected",
-                I18n.tr("availability.slot.nonePicker")));
-        lblSelectedSlotTitle.getStyleClass().add("title-small");
-        lblSlotOccupancy = new Label(I18n.tr("availability.slot.occupancy", "-"));
-        lblSlotOccupancy.getStyleClass().add("body-small");
-        slotIdentity.getChildren().addAll(lblSelectedSlotTitle, lblSlotOccupancy);
-        HBox openSwitchRow = new HBox(12);
-        openSwitchRow.setAlignment(Pos.CENTER_LEFT);
-        switchSlotOpen = new M3Switch(true);
+        emptyWeekAction.setOnAction(e -> onBatchPublish());
+        slotPickerBtn.setOnAction(e -> openSlotPickerMenu());
+        deleteSlotBtn.setOnAction(e -> onDeleteSlot());
+        btnSaveSlotCap.setOnAction(e -> onSaveSlotCap());
+        btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
+        btnCancelBatch.setOnAction(e -> onCancelBatch());
+        btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
         switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) ->
                 onToggleSlotOpen(isOpen));
-        openSwitchRow.getChildren().addAll(styledLabel(I18n.tr("availability.label.slotStatus"),
-                "label-medium"), switchSlotOpen);
-        HBox capRow = new HBox(12);
-        capRow.setAlignment(Pos.CENTER_LEFT);
-        sliderSlotCap = new M3Slider(1, 10, 4);
-        sliderSlotCap.setDiscrete(true);
-        sliderSlotCap.setMajorTickUnit(1);
-        sliderSlotCap.setMinorTickCount(0);
-        sliderSlotCap.setShowTickLabels(true);
-        sliderSlotCap.setPrefWidth(260);
-        lblSlotCapValue = new Label(I18n.tr("availability.slot.capAthletes", 4));
-        lblSlotCapValue.getStyleClass().add("title-small");
-        btnSaveSlotCap = new M3Button(I18n.tr("availability.action.saveCap"), ButtonVariant.FILLED);
-        btnSaveSlotCap.setOnAction(e -> onSaveSlotCap());
-        capRow.getChildren().addAll(
-                styledLabel(I18n.tr("availability.label.perSlotCap"), "label-medium"),
-                sliderSlotCap,
-                lblSlotCapValue,
-                btnSaveSlotCap);
-        HBox editorRow = new HBox(12);
-        editorRow.setAlignment(Pos.CENTER_LEFT);
-        M3Button slotPickerBtn = new M3Button(I18n.tr("availability.action.pickSlot"), ButtonVariant.TONAL);
-        slotPickerBtn.getStyleClass().add("m3-button-tonal");
-        slotPickerBtn.setOnAction(e -> openSlotPickerMenu());
-        M3Button deleteSlotBtn = new M3Button(I18n.tr("availability.action.deleteSlot"), ButtonVariant.TEXT);
-        deleteSlotBtn.getStyleClass().add("m3-button-text-danger");
-        deleteSlotBtn.setOnAction(e -> onDeleteSlot());
-        editorRow.getChildren().addAll(slotPickerBtn, deleteSlotBtn);
-        commandFlow.getChildren().addAll(
-                slotIdentity,
-                new Separator(Orientation.VERTICAL),
-                openSwitchRow,
-                new Separator(Orientation.VERTICAL),
-                capRow,
-                new Separator(Orientation.VERTICAL),
-                editorRow);
-        bottomCommandBar.getGlassChildren().add(commandFlow);
 
-        shell.getChildren().addAll(topAppBar, controlStrip, workspaceScroll, bottomCommandBar);
-
-        // Batch slot publisher slide-up bottom sheet.
-        bottomSheetBatchPublish = new M3BottomSheet();
-        bottomSheetBatchPublish.setVisible(false);
-        StackPane.setAlignment(bottomSheetBatchPublish, Pos.BOTTOM_CENTER);
-        VBox publisherContent = new VBox(20);
-        publisherContent.setPrefWidth(640);
-        publisherContent.getStyleClass().add("batch-publisher-card");
-        publisherContent.setPadding(new Insets(24));
-        HBox publisherHeader = new HBox();
-        publisherHeader.setAlignment(Pos.CENTER_LEFT);
-        btnCloseBottomSheet = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        btnCloseBottomSheet.setAccessibleText(I18n.tr("availability.batch.closeAccessible"));
-        btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
-        Region publisherSpacer = new Region();
-        HBox.setHgrow(publisherSpacer, Priority.ALWAYS);
-        publisherHeader.getChildren().addAll(
-                styledLabel(I18n.tr("availability.batch.title"), "headline-small"),
-                publisherSpacer,
-                btnCloseBottomSheet);
-        VBox dateRangeSection = new VBox(12);
-        dateRangeSection.getChildren().add(styledLabel(
-                I18n.tr("availability.batch.step1"), "label-medium"));
-        HBox dateRow = new HBox(12);
-        txtBatchStartDate = new M3TextField(I18n.tr("availability.batch.startDate"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtBatchEndDate = new M3TextField(I18n.tr("availability.batch.endDate"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        HBox.setHgrow(txtBatchStartDate, Priority.ALWAYS);
-        HBox.setHgrow(txtBatchEndDate, Priority.ALWAYS);
-        dateRow.getChildren().addAll(txtBatchStartDate, txtBatchEndDate);
-        dateRangeSection.getChildren().add(dateRow);
-        VBox hourWindowSection = new VBox(12);
-        hourWindowSection.getChildren().add(styledLabel(
-                I18n.tr("availability.batch.step2"), "label-medium"));
-        HBox timeRow = new HBox(12);
-        txtBatchStartTime = new M3TextField(I18n.tr("availability.batch.startTime"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        txtBatchEndTime = new M3TextField(I18n.tr("availability.batch.endTime"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        HBox.setHgrow(txtBatchStartTime, Priority.ALWAYS);
-        HBox.setHgrow(txtBatchEndTime, Priority.ALWAYS);
-        timeRow.getChildren().addAll(txtBatchStartTime, txtBatchEndTime);
-        hourWindowSection.getChildren().add(timeRow);
-        HBox batchCapRow = new HBox(16);
-        batchCapRow.setAlignment(Pos.CENTER_LEFT);
-        batchCapSlider = M3Slider.discrete(1, 10, 4, 1);
-        batchCapSlider.setShowTickLabels(true);
-        batchCapSlider.setPrefWidth(200);
-        batchCapRow.getChildren().addAll(
-                styledLabel(I18n.tr("availability.batch.step3"), "label-medium"),
-                batchCapSlider,
-                styledLabel(I18n.tr("availability.batch.perSlot"), "body-small"));
-        lblBatchValidation = new Label("");
-        lblBatchValidation.getStyleClass().add("error-message-label");
-        HBox publisherActions = new HBox(16);
-        publisherActions.setAlignment(Pos.CENTER_RIGHT);
-        btnCancelBatch = new M3Button(I18n.tr("availability.batch.cancel"), ButtonVariant.OUTLINED);
-        btnCancelBatch.setOnAction(e -> onCancelBatch());
-        btnConfirmBatchPublish = new M3Button(I18n.tr("availability.batch.publish"), ButtonVariant.FILLED);
-        btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
-        publisherActions.getChildren().addAll(btnCancelBatch, btnConfirmBatchPublish);
-        publisherContent.getChildren().addAll(
-                publisherHeader,
-                new Separator(),
-                dateRangeSection,
-                hourWindowSection,
-                batchCapRow,
-                lblBatchValidation,
-                publisherActions);
-        bottomSheetBatchPublish.setContent(publisherContent);
-
-        StackPane root = new StackPane();
-        root.getStyleClass().add("trainer-availability-root");
-        root.getChildren().addAll(shell, bottomSheetBatchPublish);
-        return root;
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
+        // Runtime values the markup cannot carry (formatted copy).
+        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
+                I18n.tr("availability.slot.nonePicker")));
+        lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
+        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", 4));
     }
 
     @Override

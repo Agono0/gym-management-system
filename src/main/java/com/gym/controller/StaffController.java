@@ -19,6 +19,7 @@ import io.m3fx.controls.search.M3SearchBar;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -56,25 +57,25 @@ import java.util.Locale;
 public class StaffController implements ScreenController {
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3TextField txtSearchStaff;
-    private M3DataTable<Administrator> staffDataTable;
-    private M3Timeline auditTimeline;
-    private M3SideSheet overrideSideSheet;
-    private Label lblSideSheetTitle;
-    private VBox sideSheetFormContainer;
-    private M3Button btnTopAddStaff;
-    private M3Button btnEditStaffAction;
-    private M3Button btnResetPasswordAction;
-    private M3Button btnToggleActiveAction;
-    private M3Button btnDeleteStaffAction;
-    private M3Button btnReassignAction;
-    private M3Button btnAdjustPaymentAction;
-    private Label lblSelectedStaff;
+    @FXML private StackPane viewRoot;
+    @FXML private M3TextField txtSearchStaff;
+    @FXML private M3DataTable<Administrator> staffDataTable;
+    @FXML private M3Timeline auditTimeline;
+    @FXML private M3SideSheet overrideSideSheet;
+    @FXML private Label lblSideSheetTitle;
+    @FXML private VBox sideSheetFormContainer;
+    @FXML private M3Button btnTopAddStaff;
+    @FXML private M3Button btnEditStaffAction;
+    @FXML private M3Button btnResetPasswordAction;
+    @FXML private M3Button btnToggleActiveAction;
+    @FXML private M3Button btnDeleteStaffAction;
+    @FXML private M3Button btnReassignAction;
+    @FXML private M3Button btnAdjustPaymentAction;
+    @FXML private Label lblSelectedStaff;
     /** The viewer badge: real signed-in identity once the shell publishes it. */
-    private Label roleBadge;
+    @FXML private Label roleBadge;
     /** Content host around the roster table for the Data.loadAsync loading/error states. */
-    private StackPane rosterHost;
+    @FXML private StackPane rosterHost;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
@@ -88,6 +89,9 @@ public class StaffController implements ScreenController {
 
     /** What the open override sheet is for (add / edit / reassign / payment). */
     private String pendingOverride;
+    @FXML private M3Button closeSheetBtn;
+    @FXML private M3Button cancelSheetBtn;
+    @FXML private M3Button executeSheetBtn;
 
     /** The administrators from the last successful load (search operates on this list). */
     private final List<Administrator> admins = new ArrayList<>();
@@ -98,7 +102,8 @@ public class StaffController implements ScreenController {
      * assigned before the former {@code initialize()} work runs.
      */
     public StaffController() {
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "staff");
+        wireView();
 
         installFeedbackLayer(txtSearchStaff);
         populateStaffTable();
@@ -121,23 +126,6 @@ public class StaffController implements ScreenController {
                 }
             }
         });
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        txtSearchStaff.setId("txtSearchStaff");
-        staffDataTable.setId("staffDataTable");
-        auditTimeline.setId("auditTimeline");
-        overrideSideSheet.setId("overrideSideSheet");
-        lblSideSheetTitle.setId("lblSideSheetTitle");
-        sideSheetFormContainer.setId("sideSheetFormContainer");
-        btnTopAddStaff.setId("btnTopAddStaff");
-        btnEditStaffAction.setId("btnEditStaffAction");
-        btnResetPasswordAction.setId("btnResetPasswordAction");
-        btnToggleActiveAction.setId("btnToggleActiveAction");
-        btnDeleteStaffAction.setId("btnDeleteStaffAction");
-        btnReassignAction.setId("btnReassignAction");
-        btnAdjustPaymentAction.setId("btnAdjustPaymentAction");
-
         // B/C7: the audit timeline is an honest empty state — the current data model does not
         // record administrator actions, and none are invented here.
         auditTimeline.addItem("—", I18n.tr("staff.audit.emptyTitle"),
@@ -146,72 +134,22 @@ public class StaffController implements ScreenController {
     }
 
     /**
-     * Constructs the whole node tree (the programmatic replacement for staff.fxml) and wires
-     * every handler.
+     * Wires behavior onto the nodes loaded from {@code staff.fxml}: handlers, the roster row
+     * action and the honest disabled state of the roster toolbar.
      */
-    private StackPane buildView() {
-        // Primary base layout.
-        BorderPane basePane = new BorderPane();
-        basePane.getStyleClass().add("staff-base-pane");
-
-        // Top app bar block.
-        VBox topBarContainer = new VBox(8);
-        topBarContainer.getStyleClass().add("top-bar-container");
-
-        M3TopAppBar topAppBar = new M3TopAppBar(I18n.tr("staff.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
-        topAppBar.setNavigationIcon(M3Icon.symbol("arrow_back"));
-
-        HBox topRow = new HBox(16);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setPadding(new Insets(4, 24, 12, 24));
-        btnTopAddStaff = new M3Button(I18n.tr("staff.action.add"), io.m3fx.controls.button.ButtonVariant.FILLED);
+    private void wireView() {
         btnTopAddStaff.setOnAction(e -> onAddStaff());
-        Label topCaption = new Label(I18n.tr("staff.subtitle"));
-        topCaption.getStyleClass().add("body-medium");
-        Region topSpacer = new Region();
-        HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        roleBadge = new Label(I18n.tr("staff.badge.notSignedIn"));
-        roleBadge.getStyleClass().add("badge-admin");
-        topRow.getChildren().addAll(topCaption, topSpacer, roleBadge, btnTopAddStaff);
-        topBarContainer.getChildren().addAll(topAppBar, topRow);
-        basePane.setTop(topBarContainer);
-
-        // Main workspace split: left roster pane, right overrides & audit feed pane.
-        VBox rosterPane = new VBox(16);
-        rosterPane.setPadding(new Insets(16, 16, 64, 16));
-
-        HBox searchRow = new HBox(12);
-        searchRow.setAlignment(Pos.CENTER_LEFT);
-        txtSearchStaff = new M3TextField(I18n.tr("staff.search.prompt"), io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        HBox.setHgrow(txtSearchStaff, Priority.ALWAYS);
-        searchRow.getChildren().add(txtSearchStaff);
-
-        rosterHost = new StackPane();
-        VBox.setVgrow(rosterHost, Priority.ALWAYS);
-        staffDataTable = new M3DataTable<>();
         // B/C7: activating a roster row selects the administrator the toolbar acts on.
         staffDataTable.setOnRowAction(this::selectStaffRow);
-        rosterHost.getChildren().add(staffDataTable);
-
-        lblSelectedStaff = new Label(I18n.tr("staff.hint.none"));
-        lblSelectedStaff.getStyleClass().add("body-small");
-        lblSelectedStaff.setWrapText(true);
-
-        HBox rosterToolbar = new HBox(10);
-        rosterToolbar.setAlignment(Pos.CENTER_RIGHT);
-        btnEditStaffAction = new M3Button(I18n.tr("staff.action.edit"), ButtonVariant.TONAL);
-        btnEditStaffAction.getStyleClass().add("m3-button-tonal");
         btnEditStaffAction.setOnAction(e -> onEditStaffClick());
-        btnResetPasswordAction = new M3Button(I18n.tr("staff.action.resetPassword"), ButtonVariant.OUTLINED);
-        btnResetPasswordAction.getStyleClass().add("m3-button-outlined");
         btnResetPasswordAction.setOnAction(e -> onResetPasswordClick());
-        btnToggleActiveAction = new M3Button(I18n.tr("staff.action.disable"), ButtonVariant.OUTLINED);
-        btnToggleActiveAction.getStyleClass().add("m3-button-outlined");
         btnToggleActiveAction.setOnAction(e -> onToggleActiveClick());
-        btnDeleteStaffAction = new M3Button(I18n.tr("staff.action.delete"), ButtonVariant.TEXT);
-        btnDeleteStaffAction.getStyleClass().add("m3-button-text-danger");
         btnDeleteStaffAction.setOnAction(e -> onDeleteStaffClick());
+        btnReassignAction.setOnAction(e -> onReassign());
+        btnAdjustPaymentAction.setOnAction(e -> onAdjustPaymentClick());
+        closeSheetBtn.setOnAction(e -> onCloseSideSheetClick());
+        cancelSheetBtn.setOnAction(e -> onCloseSideSheetClick());
+        executeSheetBtn.setOnAction(e -> onExecuteOverride());
         // Honest disabled state: without a selected row the toolbar cannot act on anything,
         // so the buttons start disabled (the library's disabled styling makes the hint above
         // true) and every button carries a tooltip explaining why.
@@ -220,88 +158,6 @@ public class StaffController implements ScreenController {
             action.setDisable(true);
             Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
-        rosterToolbar.getChildren().addAll(
-                btnEditStaffAction, btnResetPasswordAction, btnToggleActiveAction, btnDeleteStaffAction);
-        rosterPane.getChildren().addAll(searchRow, rosterHost, lblSelectedStaff, rosterToolbar);
-
-        VBox feedPane = new VBox(16);
-        feedPane.setPadding(new Insets(16, 16, 64, 16));
-
-        VBox overrideCommandCard = new VBox(12);
-        overrideCommandCard.getStyleClass().add("override-command-card");
-        overrideCommandCard.getChildren().add(
-                styledLabel(I18n.tr("staff.override.header"), "title-medium"));
-        HBox overrideButtons = new HBox(10);
-        btnReassignAction = new M3Button(I18n.tr("staff.action.reassign"), ButtonVariant.TONAL);
-        btnReassignAction.getStyleClass().add("m3-button-tonal");
-        btnReassignAction.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(btnReassignAction, Priority.ALWAYS);
-        btnReassignAction.setOnAction(e -> onReassign());
-        btnAdjustPaymentAction = new M3Button(I18n.tr("staff.action.adjustPayment"), ButtonVariant.OUTLINED);
-        btnAdjustPaymentAction.getStyleClass().add("m3-button-outlined");
-        btnAdjustPaymentAction.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(btnAdjustPaymentAction, Priority.ALWAYS);
-        btnAdjustPaymentAction.setOnAction(e -> onAdjustPaymentClick());
-        overrideButtons.getChildren().addAll(btnReassignAction, btnAdjustPaymentAction);
-        overrideCommandCard.getChildren().add(overrideButtons);
-
-        VBox auditFeed = new VBox(8);
-        auditFeed.getChildren().add(
-                styledLabel(I18n.tr("staff.audit.header"), "label-small"));
-        auditTimeline = new M3Timeline();
-        VBox.setVgrow(auditTimeline, Priority.ALWAYS);
-        auditFeed.getChildren().add(auditTimeline);
-        VBox.setVgrow(auditFeed, Priority.ALWAYS);
-
-        feedPane.getChildren().addAll(overrideCommandCard, auditFeed);
-
-        SplitPane workspaceSplit = new SplitPane(rosterPane, feedPane);
-        workspaceSplit.setDividerPositions(0.55);
-        basePane.setCenter(workspaceSplit);
-
-        // Contextual override side sheet.
-        overrideSideSheet = new M3SideSheet();
-        overrideSideSheet.setVisible(false);
-        overrideSideSheet.setPrefWidth(380);
-        StackPane.setAlignment(overrideSideSheet, Pos.CENTER_RIGHT);
-
-        VBox sheetContent = new VBox(16);
-        sheetContent.setPadding(new Insets(20));
-
-        HBox sheetHeader = new HBox();
-        sheetHeader.setAlignment(Pos.CENTER_LEFT);
-        lblSideSheetTitle = new Label(I18n.tr("staff.sheet.title"));
-        lblSideSheetTitle.getStyleClass().add("headline-small");
-        Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        M3Button closeBtn = new M3Button(I18n.tr("staff.sheet.close"), ButtonVariant.TEXT);
-        closeBtn.setOnAction(e -> onCloseSideSheetClick());
-        sheetHeader.getChildren().addAll(lblSideSheetTitle, headerSpacer, closeBtn);
-
-        sideSheetFormContainer = new VBox(12);
-        VBox.setVgrow(sideSheetFormContainer, Priority.ALWAYS);
-
-        HBox sheetActions = new HBox(10);
-        sheetActions.setAlignment(Pos.CENTER_RIGHT);
-        M3Button cancelBtn = new M3Button(I18n.tr("staff.sheet.cancel"), ButtonVariant.OUTLINED);
-        cancelBtn.getStyleClass().add("m3-button-outlined");
-        cancelBtn.setOnAction(e -> onCloseSideSheetClick());
-        M3Button executeBtn = new M3Button(I18n.tr("staff.sheet.execute"), ButtonVariant.FILLED);
-        executeBtn.getStyleClass().add("m3-button-filled");
-        executeBtn.setOnAction(e -> onExecuteOverride());
-        sheetActions.getChildren().addAll(cancelBtn, executeBtn);
-
-        sheetContent.getChildren().addAll(
-                sheetHeader,
-                styledLabel(I18n.tr("staff.sheet.subtitle"), "body-small"),
-                sideSheetFormContainer,
-                sheetActions);
-        overrideSideSheet.setContent(sheetContent);
-
-        StackPane root = new StackPane();
-        root.getStyleClass().add("staff-root");
-        root.getChildren().addAll(basePane, overrideSideSheet);
-        return root;
     }
 
     /** Small label with one style class. */

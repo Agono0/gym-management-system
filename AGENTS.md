@@ -9,10 +9,15 @@ workflow for getting code from your branch into `main`.
 > - The app is the Gym Management System: `src/main/java/com/gym` with full layers
 >   (`model`, `dao`, `service`, `controller`, `exception`, `util`) and a CLI module
 >   (`com.gym.cli`), backed by SQLite (`gym.db`).
-> - **Views are Java-built, not FXML.** Every screen controller constructs its own node tree
->   via the `com.gym.controller.Screen` registry (`ScreenController` interface). The 20
->   `.fxml` files in `src/main/resources/fxml/` are **kept on disk but are never loaded** —
->   do not delete them and do not reintroduce `FXMLLoader` into the app code.
+> - **Views are migrating from Java-built to FXML (user decision, Nov 2026).** The user
+>   explicitly asked for the UI to be defined in FXML that runs in Scene Builder, which
+>   replaces the earlier "never load FXML" rule. Converted screens load
+>   `src/main/resources/fxml/<key>.fxml` through `com.gym.controller.FxmlSupport` (standard
+>   `FXMLLoader`, `@FXML` fields, a `wireView()` method for handlers) and are listed in
+>   `FxmlScreensTest`. Screens not yet converted still build their tree in Java via the
+>   `com.gym.controller.Screen` registry (`ScreenController` interface). Do not delete the
+>   `.fxml` files. Claim only "loads with FXMLLoader" until a screen is actually opened in
+>   Scene Builder.
 > - `m3fx-core` and `m3fx-controls` are the in-repo Material Design 3 library subprojects the
 >   GUI consumes; reference repos (`material-color-utilities-main/`, `material-web-2.5.0/`)
 >   sit at the repo root and are **read-only**.
@@ -27,9 +32,10 @@ workflow for getting code from your branch into `main`.
 
 ## 1. Non-negotiables (every agent, every task)
 
-1. **Do not delete the `.fxml` files.** They are intentionally retained. The app must keep
-   loading zero FXML — never add `FXMLLoader`, `javafx.fxml` imports, or `/fxml/` resource
-   loads back into `src/main/java`.
+1. **Do not delete the `.fxml` files.** FXML is the target format for screen layout. Load it
+   only through `FxmlSupport`; do not scatter `FXMLLoader` calls through controllers. A
+   converted screen needs a matching `fx:id` for every `@FXML` field (checked by
+   `FxmlScreensTest`).
 2. **Do not edit** reference repos (`material-color-utilities-main/`, `material-web-2.5.0/`),
    `m3fx-*` reference material, or anything in `backups/`, `lectures/`, `skills/`,
    `submission.rar` without an explicit instruction.

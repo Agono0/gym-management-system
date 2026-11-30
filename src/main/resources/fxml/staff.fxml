@@ -2,16 +2,14 @@
 
 <?import io.m3fx.controls.appbar.M3TopAppBar?>
 <?import io.m3fx.controls.button.M3Button?>
-<?import io.m3fx.controls.icon.M3Icon?>
-<?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.data.M3DataTable?>
 <?import io.m3fx.controls.data.M3Timeline?>
-<?import io.m3fx.controls.selection.M3Switch?>
+<?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.sheet.M3SideSheet?>
 <?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -19,103 +17,225 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane xmlns="http://javafx.com/javafx/21" 
-           xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.gym.controller.StaffController"
-           styleClass="staff-root">
-
-    <!-- Primary Base Layout -->
-    <BorderPane styleClass="staff-base-pane">
-        <!-- Top App Bar -->
-        <top>
-            <VBox spacing="8.0" styleClass="top-bar-container">
-                <M3TopAppBar title="Staff &amp; Access Governance" variant="SMALL">
-                    <navigationIcon>
-                        <M3Icon symbolName="arrow_back"/>
-                    </navigationIcon>
-                </M3TopAppBar>
-                <HBox alignment="CENTER_LEFT" spacing="16.0">
-                    <padding>
-                        <Insets top="4.0" right="24.0" bottom="12.0" left="24.0"/>
-                    </padding>
-                    <Label text="Role-based access, audit trail and administrative overrides" styleClass="body-medium"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="ROLE: ADMIN (Alex Vance)" styleClass="badge-admin"/>
-                    <M3Button fx:id="btnTopAddStaff" text="+ Add Staff Member" onAction="#onAddStaff" variant="FILLED" styleClass="m3-button-filled"/>
-                </HBox>
-            </VBox>
-        </top>
-
-        <!-- Main Workspace Split -->
-        <center>
-            <SplitPane dividerPositions="0.55">
-                <!-- Left Pane: Staff Roster & Management -->
-                <VBox spacing="16.0">
-                    <padding>
-                        <Insets top="16.0" right="16.0" bottom="64.0" left="16.0"/>
-                    </padding>
-                    <HBox spacing="12.0" alignment="CENTER_LEFT">
-                        <M3TextField fx:id="txtSearchStaff" labelText="Search staff members..." HBox.hgrow="ALWAYS"/>
-                    </HBox>
-
-                    <!-- Virtualized Staff Roster Table -->
-                    <M3DataTable fx:id="staffDataTable" VBox.vgrow="ALWAYS"/>
-
-                    <!-- Management Command Toolbar -->
-                    <HBox spacing="10.0" alignment="CENTER_RIGHT">
-                        <M3Button fx:id="btnEditStaffAction" text="Edit Profile" onAction="#onEditStaffClick" variant="TONAL" styleClass="m3-button-tonal"/>
-                        <M3Button fx:id="btnResetPasswordAction" text="Reset Password" onAction="#onResetPasswordClick" variant="OUTLINED" styleClass="m3-button-outlined"/>
-                        <M3Button fx:id="btnDeleteStaffAction" text="Delete Staff" onAction="#onDeleteStaffClick" variant="TEXT" styleClass="m3-button-text-danger"/>
-                    </HBox>
-                </VBox>
-
-                <!-- Right Pane: Overrides & Audit Feed -->
-                <VBox spacing="16.0">
-                    <padding>
-                        <Insets top="16.0" right="16.0" bottom="64.0" left="16.0"/>
-                    </padding>
-
-                    <!-- Admin Overrides Control Card -->
-                    <VBox spacing="12.0" styleClass="override-command-card">
-                        <Label text="ADMINISTRATIVE OVERRIDE COMMANDS" styleClass="title-medium"/>
-                        <HBox spacing="10.0">
-                            <M3Button fx:id="btnReassignAction" text="Reassign Athlete Coach" onAction="#onReassign" 
-                                      variant="TONAL" styleClass="m3-button-tonal" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                            <M3Button fx:id="btnAdjustPaymentAction" text="Adjust Payment Record" onAction="#onAdjustPaymentClick" 
-                                      variant="OUTLINED" styleClass="m3-button-outlined" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.StaffController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="staff-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <center>
+                <SplitPane dividerPositions="0.55">
+                    <items>
+                        <VBox spacing="16">
+                            <padding>
+                                <Insets top="16" right="16" bottom="64" left="16"/>
+                            </padding>
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="12">
+                                    <children>
+                                        <M3TextField fx:id="txtSearchStaff" labelText="%staff.search.prompt" HBox.hgrow="ALWAYS"/>
+                                    </children>
+                                </HBox>
+                                <StackPane fx:id="rosterHost" VBox.vgrow="ALWAYS">
+                                    <children>
+                                        <M3DataTable fx:id="staffDataTable"/>
+                                    </children>
+                                </StackPane>
+                                <Label fx:id="lblSelectedStaff" text="%staff.hint.none" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="body-small"/>
+                                    </styleClass>
+                                </Label>
+                                <HBox alignment="CENTER_RIGHT" spacing="10">
+                                    <children>
+                                        <M3Button
+                                            fx:id="btnEditStaffAction"
+                                            disable="true"
+                                            text="%staff.action.edit"
+                                            variant="TONAL">
+                                            <styleClass>
+                                                <String fx:value="m3-button-tonal"/>
+                                                <String fx:value="m3-button-tonal"/>
+                                            </styleClass>
+                                        </M3Button>
+                                        <M3Button
+                                            fx:id="btnResetPasswordAction"
+                                            disable="true"
+                                            text="%staff.action.resetPassword"
+                                            variant="OUTLINED">
+                                            <styleClass>
+                                                <String fx:value="m3-button-outlined"/>
+                                                <String fx:value="m3-button-outlined"/>
+                                            </styleClass>
+                                        </M3Button>
+                                        <M3Button
+                                            fx:id="btnToggleActiveAction"
+                                            disable="true"
+                                            text="%staff.action.disable"
+                                            variant="OUTLINED">
+                                            <styleClass>
+                                                <String fx:value="m3-button-outlined"/>
+                                                <String fx:value="m3-button-outlined"/>
+                                            </styleClass>
+                                        </M3Button>
+                                        <M3Button
+                                            fx:id="btnDeleteStaffAction"
+                                            disable="true"
+                                            text="%staff.action.delete"
+                                            variant="TEXT">
+                                            <styleClass>
+                                                <String fx:value="m3-button-text"/>
+                                                <String fx:value="m3-button-text-danger"/>
+                                            </styleClass>
+                                        </M3Button>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <VBox spacing="16">
+                            <padding>
+                                <Insets top="16" right="16" bottom="64" left="16"/>
+                            </padding>
+                            <children>
+                                <VBox spacing="12">
+                                    <styleClass>
+                                        <String fx:value="override-command-card"/>
+                                    </styleClass>
+                                    <children>
+                                        <Label text="%staff.override.header">
+                                            <styleClass>
+                                                <String fx:value="title-medium"/>
+                                            </styleClass>
+                                        </Label>
+                                        <HBox spacing="10">
+                                            <children>
+                                                <M3Button
+                                                    fx:id="btnReassignAction"
+                                                    maxWidth="1.7976931348623157E308"
+                                                    text="%staff.action.reassign"
+                                                    variant="TONAL"
+                                                    HBox.hgrow="ALWAYS">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-tonal"/>
+                                                        <String fx:value="m3-button-tonal"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                                <M3Button
+                                                    fx:id="btnAdjustPaymentAction"
+                                                    maxWidth="1.7976931348623157E308"
+                                                    text="%staff.action.adjustPayment"
+                                                    variant="OUTLINED"
+                                                    HBox.hgrow="ALWAYS">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-outlined"/>
+                                                        <String fx:value="m3-button-outlined"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                                <VBox spacing="8" VBox.vgrow="ALWAYS">
+                                    <children>
+                                        <Label text="%staff.audit.header">
+                                            <styleClass>
+                                                <String fx:value="label-small"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3Timeline fx:id="auditTimeline" VBox.vgrow="ALWAYS"/>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </items>
+                </SplitPane>
+            </center>
+            <top>
+                <VBox spacing="8">
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <M3TopAppBar accessibleText="Staff &amp; Access Governance toolbar, 1 navigation item" title="%staff.title">
+                            <navigationIcon>
+                                <M3Icon id="m3-appbar-nav" accessibleText="arrow_back" symbolName="arrow_back"/>
+                            </navigationIcon>
+                        </M3TopAppBar>
+                        <HBox alignment="CENTER_LEFT" spacing="16">
+                            <padding>
+                                <Insets top="4" right="24" bottom="12" left="24"/>
+                            </padding>
+                            <children>
+                                <Label text="%staff.subtitle">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="roleBadge" text="%staff.badge.notSignedIn">
+                                    <styleClass>
+                                        <String fx:value="badge-admin"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Button fx:id="btnTopAddStaff" text="%staff.action.add"/>
+                            </children>
                         </HBox>
-                    </VBox>
-
-                    <!-- Security & Audit Timeline -->
-                    <VBox spacing="8.0" VBox.vgrow="ALWAYS">
-                        <Label text="CHRONOLOGICAL AUDIT &amp; SECURITY TIMELINE" styleClass="label-small"/>
-                        <M3Timeline fx:id="auditTimeline" VBox.vgrow="ALWAYS"/>
-                    </VBox>
+                    </children>
                 </VBox>
-            </SplitPane>
-        </center>
-    </BorderPane>
-
-    <!-- Contextual Override SideSheet -->
-    <M3SideSheet fx:id="overrideSideSheet" visible="false" prefWidth="380.0" StackPane.alignment="CENTER_RIGHT">
-        <content>
-            <VBox spacing="16.0">
-                <padding>
-                    <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
-                </padding>
-                <HBox alignment="CENTER_LEFT">
-                    <Label fx:id="lblSideSheetTitle" text="Administrative Override" styleClass="headline-small"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <M3Button text="Close" variant="TEXT" onAction="#onCloseSideSheetClick"/>
-                </HBox>
-                <Label text="Configure entity parameters and review audit implications." styleClass="body-small"/>
-                <VBox fx:id="sideSheetFormContainer" spacing="12.0" VBox.vgrow="ALWAYS"/>
-                <HBox spacing="10.0" alignment="CENTER_RIGHT">
-                    <M3Button text="Cancel" onAction="#onCloseSideSheetClick" variant="OUTLINED" styleClass="m3-button-outlined"/>
-                    <M3Button text="Execute Override" onAction="#onExecuteOverride" variant="FILLED" styleClass="m3-button-filled"/>
-                </HBox>
-            </VBox>
-        </content>
-    </M3SideSheet>
-
+            </top>
+            <styleClass>
+                <String fx:value="staff-base-pane"/>
+            </styleClass>
+        </BorderPane>
+        <M3SideSheet
+            fx:id="overrideSideSheet"
+            prefWidth="380"
+            visible="false"
+            StackPane.alignment="CENTER_RIGHT">
+            <content>
+                <VBox spacing="16">
+                    <padding>
+                        <Insets topRightBottomLeft="20"/>
+                    </padding>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label fx:id="lblSideSheetTitle" text="%staff.sheet.title">
+                                    <styleClass>
+                                        <String fx:value="headline-small"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3Button fx:id="closeSheetBtn" text="%staff.sheet.close" variant="TEXT">
+                                    <styleClass>
+                                        <String fx:value="m3-button-text"/>
+                                    </styleClass>
+                                </M3Button>
+                            </children>
+                        </HBox>
+                        <Label text="%staff.sheet.subtitle">
+                            <styleClass>
+                                <String fx:value="body-small"/>
+                            </styleClass>
+                        </Label>
+                        <VBox fx:id="sideSheetFormContainer" spacing="12" VBox.vgrow="ALWAYS"/>
+                        <HBox alignment="CENTER_RIGHT" spacing="10">
+                            <children>
+                                <M3Button fx:id="cancelSheetBtn" text="%staff.sheet.cancel" variant="OUTLINED">
+                                    <styleClass>
+                                        <String fx:value="m3-button-outlined"/>
+                                    </styleClass>
+                                </M3Button>
+                                <M3Button fx:id="executeSheetBtn" text="%staff.sheet.execute" variant="FILLED"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </content>
+        </M3SideSheet>
+    </children>
 </StackPane>
