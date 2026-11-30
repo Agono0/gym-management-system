@@ -208,7 +208,11 @@ public class M3Heatmap extends Region {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
 
-        double padLeft = 40.0;
+        // The row-label gutter is measured from the widest label at its own font instead of
+        // being pinned at 40px: Arabic day names are wider than the Latin three-letter forms
+        // and were being clipped by the first column.
+        Font rowLabelFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        double padLeft = Math.max(40.0, measuredRowLabelWidth(rowLabelFont) + 12.0);
         double padTop = 16.0;
         double padBottom = 28.0;
         double padRight = 16.0;
@@ -230,7 +234,7 @@ public class M3Heatmap extends Region {
         // Draw Row Labels (left)
         gc.setFill(textColor);
         // Axis tick labels: 10px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(rowLabelFont);
         for (int r = 0; r < rows; r++) {
             if (r < rowLabels.size()) {
                 String lbl = rowLabels.get(r);
@@ -332,6 +336,19 @@ public class M3Heatmap extends Region {
         double g = c1.getGreen() + (c2.getGreen() - c1.getGreen()) * t;
         double b = c1.getBlue() + (c2.getBlue() - c1.getBlue()) * t;
         return Color.color(r, g, b);
+    }
+
+    /** Widest row label at the given font, used to size the label gutter. */
+    private double measuredRowLabelWidth(Font font) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text();
+        probe.setFont(font);
+        double widest = 0;
+        for (String lbl : rowLabels) {
+            if (lbl == null || lbl.isEmpty()) continue;
+            probe.setText(lbl);
+            widest = Math.max(widest, probe.getLayoutBounds().getWidth());
+        }
+        return widest;
     }
 }
 
