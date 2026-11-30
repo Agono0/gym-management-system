@@ -6,6 +6,7 @@ import io.m3fx.controls.slider.M3Slider;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -38,6 +39,7 @@ public class M3WorkoutHUD extends VBox {
         setPadding(new Insets(16));
 
         exerciseTitle.setFont(Font.font("Roboto", FontWeight.BOLD, 16));
+        exerciseTitle.setWrapText(true);
         exerciseTitle.setStyle("-fx-text-fill: -md-sys-color-primary;");
 
         // Upper Row: Rep Counter Card & Interval Timer Card
@@ -46,17 +48,21 @@ public class M3WorkoutHUD extends VBox {
         repBox.setAlignment(Pos.CENTER);
         repBox.setPadding(new Insets(14));
         repCard.setContent(repBox);
-        HBox.setHgrow(repCard, Priority.ALWAYS);
 
         M3Card timerCard = new M3Card(CardVariant.OUTLINED);
         VBox timerBox = new VBox(10, new Label("HIIT / Tabata Interval Work-Rest Timer"), intervalTimer);
         timerBox.setAlignment(Pos.CENTER);
         timerBox.setPadding(new Insets(14));
         timerCard.setContent(timerBox);
-        HBox.setHgrow(timerCard, Priority.ALWAYS);
 
-        HBox upperRow = new HBox(18, repCard, timerCard);
+        // FlowPane: the two cards stack on narrow hosts instead of forcing the HUD 800px wide.
+        FlowPane upperRow = new FlowPane(18, 18, repCard, timerCard);
         upperRow.setAlignment(Pos.CENTER);
+        // FlowPane reports its wrap length as its minimum; let the VBox shrink it so the cards wrap.
+        upperRow.setMinWidth(0);
+        // A card never grows past the row: on narrow hosts it takes the full width and wraps below.
+        repCard.maxWidthProperty().bind(upperRow.widthProperty());
+        timerCard.maxWidthProperty().bind(upperRow.widthProperty());
 
         // Lower Row: Cardiac Zones & Heart Rate Simulator
         M3Card hrCard = new M3Card(CardVariant.OUTLINED);

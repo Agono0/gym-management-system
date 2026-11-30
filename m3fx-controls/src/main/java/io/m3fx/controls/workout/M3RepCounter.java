@@ -11,6 +11,7 @@ import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -93,7 +94,8 @@ public class M3RepCounter extends VBox {
         M3Button resetBtn = new M3Button("Reset", ButtonVariant.OUTLINED);
         resetBtn.setOnAction(e -> reset());
 
-        HBox buttonBar = new HBox(8, repBtn, nextSetBtn, resetBtn);
+        FlowPane buttonBar = new FlowPane(8, 8, repBtn, nextSetBtn, resetBtn);
+        // Wraps to a second line on narrow hosts instead of forcing the card wide.
         buttonBar.setAlignment(Pos.CENTER);
 
         getChildren().addAll(setLabel, canvas, cadenceLabel, buttonBar);
