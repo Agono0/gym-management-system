@@ -81,9 +81,15 @@ public class ScheduleController implements ScreenController {
     private static final int DAY_COLUMNS = 7;
     private static final int FIRST_HOUR = 7;
     private static final int LAST_HOUR = 20;
-    private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("EEE dd");
-    private static final DateTimeFormatter RANGE_START_FMT = DateTimeFormatter.ofPattern("MMM dd");
-    private static final DateTimeFormatter RANGE_END_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
+    private static DateTimeFormatter dayFmt() {
+        return DateTimeFormatter.ofPattern("EEE dd", I18n.locale());
+    }
+    private static DateTimeFormatter rangeStartFmt() {
+        return DateTimeFormatter.ofPattern("MMM dd", I18n.locale());
+    }
+    private static DateTimeFormatter rangeEndFmt() {
+        return DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale());
+    }
 
     // ---- View fields (injected from schedule.fxml) ----
     @FXML private StackPane viewRoot;
@@ -386,8 +392,8 @@ public class ScheduleController implements ScreenController {
     }
 
     private void updateDateRangeLabel() {
-        lblCurrentDateRange.setText(RANGE_START_FMT.format(weekStart)
-                + " - " + RANGE_END_FMT.format(weekStart.plusDays(6)));
+        lblCurrentDateRange.setText(rangeStartFmt().format(weekStart)
+                + " - " + rangeEndFmt().format(weekStart.plusDays(6)));
     }
 
     public void onPrevWeek() {
@@ -592,7 +598,7 @@ public class ScheduleController implements ScreenController {
         agendaGrid.getRowConstraints().setAll(rows);
 
         for (int d = 0; d < DAY_COLUMNS; d++) {
-            Label header = new Label(DAY_FMT.format(weekStart.plusDays(d)));
+            Label header = new Label(dayFmt().format(weekStart.plusDays(d)));
             header.getStyleClass().add("m3-list-headline");
             header.setWrapText(true);
             GridPane.setHalignment(header, HPos.CENTER);
@@ -843,7 +849,7 @@ public class ScheduleController implements ScreenController {
             any = true;
             String trainerName = trainerName(slot.getTrainerId());
             menu.item(I18n.tr("schedule.menu.slotEntry",
-                            DAY_FMT.format(LocalDate.parse(slot.getDate())), slot.getStartTime(),
+                            dayFmt().format(LocalDate.parse(slot.getDate())), slot.getStartTime(),
                             trainerName, confirmed, slot.getMaxCustomers()),
                     () -> openCustomerMenu(slot.getTrainerId(), target, slot.getId(),
                             slot.getDate(), slot.getStartTime()));
