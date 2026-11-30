@@ -97,7 +97,7 @@ class M3FunnelI18nTest {
     }
 
     @Test
-    void valueSuffixRoutesWhenStageHasValue() throws Exception {
+    void unitsWithValueRoutesWhenStageHasValue() throws Exception {
         M3ChartText.setTranslator((key, args) -> {
             requestedKeys.add(key);
             return null;
@@ -106,8 +106,8 @@ class M3FunnelI18nTest {
             M3FunnelChart funnel = new M3FunnelChart();
             funnel.getStages().add(new M3FunnelStage("Paid", 250, 4200));
         });
-        assertTrue(requestedKeys.contains("chart.funnel.valueSuffix"),
-                "expected translator key chart.funnel.valueSuffix, got " + requestedKeys);
+        assertTrue(requestedKeys.contains("chart.funnel.unitsWithValue"),
+                "expected translator key chart.funnel.unitsWithValue, got " + requestedKeys);
     }
 
     private static Canvas canvasOf(M3FunnelChart funnel) throws Exception {

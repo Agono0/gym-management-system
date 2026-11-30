@@ -295,17 +295,6 @@ public class M3SplineChart extends Region {
             gc.setLineDashes(null);
         }
 
-        // Crosshair index: derive it from the FIRST series' geometry. The X scale is the shared
-        // point index; tracking the nearest point per series let whichever series was iterated
-        // last steal the index, so unequal-length series highlighted the wrong point.
-        int nearestIdx = -1;
-        if (isHovering && !seriesList.isEmpty()) {
-            int firstCount = seriesList.get(0).getData().size();
-            if (firstCount >= 2) {
-                nearestIdx = nearestIndex(hoverMouseX, padLeft, plotW, firstCount);
-            }
-        }
-
         for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
             M3DataSeries series = seriesList.get(sIdx);
             int n = series.getData().size();
@@ -377,45 +366,64 @@ public class M3SplineChart extends Region {
             }
         }
 
-        // Crosshair & Tooltip Hover
-        if (isShowCrosshair() && isHovering && nearestIdx >= 0 && hoverMouseX >= padLeft - 20 && hoverMouseX <= padLeft + plotW + 20) {
+        // Crosshair & Tooltip Hover. Each series resolves its OWN nearest point on its own
+        // normalized X scale: with unequal point counts a shared index would report a sample
+        // that does not live at the cursor's X (and draw its dot off the curve).
+        if (isShowCrosshair() && isHovering && hoverMouseX >= padLeft - 20 && hoverMouseX <= padLeft + plotW + 20
+                && !seriesList.isEmpty()) {
             M3DataSeries firstSeries = seriesList.get(0);
-            if (nearestIdx < firstSeries.getData().size()) {
-                double targetX = padLeft + (nearestIdx / (double) (firstSeries.getData().size() - 1)) * plotW;
+            int firstCount = firstSeries.getData().size();
+            if (firstCount >= 2) {
+                int[] indices = crosshairIndices(hoverMouseX, padLeft, plotW);
+                double targetX = padLeft + (indices[0] / (double) (firstCount - 1)) * plotW;
 
-                // Vertical Crosshair Line
+                // Vertical Crosshair Line (snapped to the first series, which owns the X labels)
                 gc.setStroke(Color.color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), 0.5));
                 gc.setLineWidth(1.0);
                 gc.setLineDashes(3.0, 3.0);
                 gc.strokeLine(targetX, padTop, targetX, padTop + plotH);
                 gc.setLineDashes(null);
 
-                // Highlight Nodes on target line
+                // Highlight each series' own nearest point at its true (x, y)
                 List<String> tooltipLines = new ArrayList<>();
-                tooltipLines.add(firstSeries.getData().get(nearestIdx).getLabel());
+                tooltipLines.add(firstSeries.getData().get(indices[0]).getLabel());
 
                 for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
                     M3DataSeries series = seriesList.get(sIdx);
-                    if (nearestIdx < series.getData().size()) {
-                        M3DataPoint pt = series.getData().get(nearestIdx);
-                        double norm = (pt.getValue() - minVal) / (maxVal - minVal);
-                        double py = padTop + (1.0 - norm) * plotH;
-                        Color sColor = resolveSeriesColor(sIdx, series);
+                    int n = series.getData().size();
+                    if (indices[sIdx] < 0 || indices[sIdx] >= n) continue;
+                    M3DataPoint pt = series.getData().get(indices[sIdx]);
+                    double px = padLeft + (indices[sIdx] / (double) (n - 1)) * plotW;
+                    double norm = (pt.getValue() - minVal) / (maxVal - minVal);
+                    double py = padTop + (1.0 - norm) * plotH;
+                    Color sColor = resolveSeriesColor(sIdx, series);
 
-                        // Highlight halo
-                        gc.setFill(Color.color(sColor.getRed(), sColor.getGreen(), sColor.getBlue(), 0.3));
-                        gc.fillOval(targetX - 7, py - 7, 14, 14);
-                        gc.setFill(sColor);
-                        gc.fillOval(targetX - 4, py - 4, 8, 8);
+                    // Highlight halo on the curve itself
+                    gc.setFill(Color.color(sColor.getRed(), sColor.getGreen(), sColor.getBlue(), 0.3));
+                    gc.fillOval(px - 7, py - 7, 14, 14);
+                    gc.setFill(sColor);
+                    gc.fillOval(px - 4, py - 4, 8, 8);
 
-                        tooltipLines.add(series.getName() + ": " + String.format("%.1f", pt.getValue()));
-                    }
+                    tooltipLines.add(series.getName() + ": " + String.format("%.1f", pt.getValue()));
                 }
 
                 // Draw Tooltip Box
                 drawTooltip(gc, targetX, hoverMouseY, tooltipLines);
             }
         }
+    }
+
+    /**
+     * Per-series index of the point nearest the cursor's X, resolved on each series' own
+     * normalized scale. -1 for series with fewer than two points (they are not rendered).
+     */
+    int[] crosshairIndices(double hoverX, double padLeft, double plotW) {
+        int[] indices = new int[seriesList.size()];
+        for (int s = 0; s < seriesList.size(); s++) {
+            int n = seriesList.get(s).getData().size();
+            indices[s] = n >= 2 ? nearestIndex(hoverX, padLeft, plotW, n) : -1;
+        }
+        return indices;
     }
 
     private void drawTooltip(GraphicsContext gc, double targetX, double targetY, List<String> lines) {
