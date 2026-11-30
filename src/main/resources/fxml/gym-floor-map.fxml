@@ -86,13 +86,13 @@
                                     <children>
                                         <HBox alignment="CENTER_LEFT">
                                             <children>
-                                                <Label fx:id="inspectEquipmentNameLabel" text="Olympic Power Cage #01">
+                                                <Label fx:id="inspectEquipmentNameLabel" text="%floor.inspect.empty">
                                                     <styleClass>
                                                         <String fx:value="popover-title"/>
                                                     </styleClass>
                                                 </Label>
                                                 <Region HBox.hgrow="ALWAYS"/>
-                                                <M3IconButton fx:id="closeInspectBtn" accessibleText="Close">
+                                                <M3IconButton fx:id="closeInspectBtn" accessibleText="%floor.inspect.closeAccessible">
                                                     <graphic>
                                                         <M3Icon accessibleText="close" symbolName="close"/>
                                                     </graphic>
@@ -104,12 +104,12 @@
                                         </HBox>
                                         <HBox spacing="8">
                                             <children>
-                                                <M3Chip fx:id="inspectStatusChip" text="AVAILABLE">
+                                                <M3Chip fx:id="inspectStatusChip" text="%floor.inspect.emptyStatus">
                                                     <styleClass>
                                                         <String fx:value="chip-status-available"/>
                                                     </styleClass>
                                                 </M3Chip>
-                                                <M3Chip fx:id="inspectConditionChip" text="%floor.inspect.condition">
+                                                <M3Chip fx:id="inspectConditionChip" text="%floor.inspect.conditionGood">
                                                     <styleClass>
                                                         <String fx:value="chip-condition-good"/>
                                                     </styleClass>
@@ -121,7 +121,7 @@
                                                 <String fx:value="popover-3d-viewport"/>
                                             </styleClass>
                                         </M3ModelViewer3D>
-                                        <Label fx:id="inspectLastMaintLabel" text="Last Maintenance: 2026-10-15">
+                                        <Label fx:id="inspectLastMaintLabel" text="%floor.inspect.emptyMaintenance">
                                             <styleClass>
                                                 <String fx:value="popover-subtext"/>
                                             </styleClass>
