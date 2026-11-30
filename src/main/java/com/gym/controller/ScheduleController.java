@@ -902,12 +902,16 @@ public class ScheduleController implements ScreenController {
                                    Integer availabilityId, String date, String startTime) {
         M3TextField dateField = new M3TextField(I18n.tr("schedule.dialog.dateLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        dateField.setSupportingText(I18n.tr("schedule.dialog.dateHint"));
+        dateField.setSupportingText(I18n.tr(availabilityId != null
+                ? "schedule.dialog.slotTimeHint" : "schedule.dialog.dateHint"));
         dateField.setText(date);
+        dateField.setDisable(availabilityId != null);
         M3TextField timeField = new M3TextField(I18n.tr("schedule.dialog.timeLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        timeField.setSupportingText(I18n.tr("schedule.dialog.timeHint"));
+        timeField.setSupportingText(I18n.tr(availabilityId != null
+                ? "schedule.dialog.slotTimeHint" : "schedule.dialog.timeHint"));
         timeField.setText(startTime);
+        timeField.setDisable(availabilityId != null);
         M3TextField notesField = new M3TextField(I18n.tr("schedule.dialog.notesLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
         notesField.setSupportingText(I18n.tr("schedule.dialog.notesHint"));
@@ -934,8 +938,38 @@ public class ScheduleController implements ScreenController {
             String notes = notesField.getText() == null ? "" : notesField.getText().trim();
             Data.submit(
                     () -> {
-                        Session session = new Session(0, customerId, trainerId, bookingDate,
-                                bookingTime, 60, target, availabilityId, null,
+                        String finalDate = bookingDate;
+                        String finalTime = bookingTime;
+                        if (availabilityId != null && target == SessionStatus.CONFIRMED) {
+                            // Rule 1 + 17, mirrored from the CLI's bookOpenSlot: re-check the
+                            // slot at write time (the picker menu was rendered earlier) and
+                            // take the slot's own date and start time.
+                            TrainerAvailability slot =
+                                    new TrainerAvailabilityDao().findById(availabilityId);
+                            if (slot == null) {
+                                throw new com.gym.exception.ValidationException(
+                                        I18n.tr("schedule.error.slotGone"));
+                            }
+                            if (slot.getStatus() == AvailabilityStatus.CLOSED) {
+                                throw new com.gym.exception.ValidationException(
+                                        I18n.tr("schedule.error.slotClosed"));
+                            }
+                            int confirmed = 0;
+                            for (Session other : new SessionDao().findAll()) {
+                                if (other.getStatus() == SessionStatus.CONFIRMED
+                                        && availabilityId.equals(other.getAvailabilityId())) {
+                                    confirmed++;
+                                }
+                            }
+                            if (confirmed >= slot.getMaxCustomers()) {
+                                throw new com.gym.exception.ValidationException(
+                                        I18n.tr("schedule.error.slotFull"));
+                            }
+                            finalDate = slot.getDate();
+                            finalTime = slot.getStartTime();
+                        }
+                        Session session = new Session(0, customerId, trainerId, finalDate,
+                                finalTime, 60, target, availabilityId, null,
                                 java.math.BigDecimal.ZERO, null,
                                 notes.isBlank() ? null : notes);
                         return new SessionDao().insert(session);
