@@ -590,7 +590,8 @@ public class AttendanceController implements ScreenController {
      */
     private String rule5Reason(Customer customer) {
         if (customer.getStatus() != CustomerStatus.ACTIVE) {
-            return I18n.tr("attendance.gate.blockedStatus", customer.getStatus().name());
+            return I18n.tr("attendance.gate.blockedStatus",
+                    I18n.tr("customer.status.name." + customer.getStatus().name()));
         }
         String today = LocalDate.now().toString();
         boolean hasActive = false;
