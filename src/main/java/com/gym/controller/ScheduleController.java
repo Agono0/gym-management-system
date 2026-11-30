@@ -7,8 +7,6 @@ import com.gym.dao.TrainerDao;
 import com.gym.model.AvailabilityStatus;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
-import com.gym.model.Membership;
-import com.gym.model.MembershipStatus;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
@@ -16,42 +14,32 @@ import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
-import io.m3fx.controls.appbar.M3TopAppBar;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3DonutChart;
-import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3Timeline;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.core.theme.ColorRole;
-import javafx.collections.FXCollections;
 import javafx.application.Platform;
+import javafx.fxml.FXML;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.SplitPane;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -66,7 +54,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -86,8 +73,7 @@ import java.util.Map;
  * cancel (>= 2h free, late cancels still CANCELLED with the reason recorded), rule 17 capacity
  * (CONFIRMED-only occupancy), rule 18 transitions.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former schedule.fxml: week navigation bar, coach rail, agenda matrix, session inspector.
+ * <p>The node tree is declared in {@code schedule.fxml} and loaded by {@link FxmlSupport}: week navigation bar, coach rail, agenda matrix, session inspector.
  */
 public class ScheduleController implements ScreenController {
 
@@ -99,41 +85,41 @@ public class ScheduleController implements ScreenController {
     private static final DateTimeFormatter RANGE_START_FMT = DateTimeFormatter.ofPattern("MMM dd");
     private static final DateTimeFormatter RANGE_END_FMT = DateTimeFormatter.ofPattern("MMM dd, yyyy");
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private GridPane agendaGrid;
-    private VBox topBarContainer;
-    private HBox timeNavRow;
+    // ---- View fields (injected from schedule.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private GridPane agendaGrid;
+    @FXML private VBox topBarContainer;
+    @FXML private HBox timeNavRow;
     private Label headerSubtitle;
     private HBox subtitleRow;
     /** Current width class of this screen; drives the header and agenda reflow. */
     private WindowSizeClass headerWidthClass = WindowSizeClass.EXPANDED;
-    private M3TextField searchTrainerField;
-    private ListView<String> trainerListView;
-    private Label lblInspectorTitle;
-    private Label lblSessionStatus;
-    private Label lblAthleteName;
-    private Label lblCoachName;
-    private Label lblSessionTime;
-    private Label lblPriceOrSub;
-    private M3DonutChart slotDonutChart;
-    private M3Timeline sessionTimeline;
-    private M3Button btnConfirmAction;
-    private M3Button btnCompleteAction;
-    private M3Button btnNoShowAction;
-    private M3Button btnCancelAction;
-    private M3SplitButton actionSplitButton;
-    private M3IconButton btnPrevWeek;
-    private Label lblCurrentDateRange;
-    private M3IconButton btnNextWeek;
-    private M3Button btnToday;
-    private M3Button btnShowAvailableTrainers;
-    private M3Chip chipFilterConfirmed;
-    private M3Chip chipFilterRequested;
-    private M3Chip chipFilterCancelled;
-    private VBox inspectorContainer;
-    private M3IconButton btnCloseInspector;
-    private M3Button btnRunLive;
+    @FXML private M3TextField searchTrainerField;
+    @FXML private ListView<String> trainerListView;
+    @FXML private Label lblInspectorTitle;
+    @FXML private Label lblSessionStatus;
+    @FXML private Label lblAthleteName;
+    @FXML private Label lblCoachName;
+    @FXML private Label lblSessionTime;
+    @FXML private Label lblPriceOrSub;
+    @FXML private M3DonutChart slotDonutChart;
+    @FXML private M3Timeline sessionTimeline;
+    @FXML private M3Button btnConfirmAction;
+    @FXML private M3Button btnCompleteAction;
+    @FXML private M3Button btnNoShowAction;
+    @FXML private M3Button btnCancelAction;
+    @FXML private M3SplitButton actionSplitButton;
+    @FXML private M3IconButton btnPrevWeek;
+    @FXML private Label lblCurrentDateRange;
+    @FXML private M3IconButton btnNextWeek;
+    @FXML private M3Button btnToday;
+    @FXML private M3Button btnShowAvailableTrainers;
+    @FXML private M3Chip chipFilterConfirmed;
+    @FXML private M3Chip chipFilterRequested;
+    @FXML private M3Chip chipFilterCancelled;
+    @FXML private VBox inspectorContainer;
+    @FXML private M3IconButton btnCloseInspector;
+    @FXML private M3Button btnRunLive;
 
     /** Start (Monday) of the week shown in the header; refreshed by the navigation buttons. */
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
@@ -179,9 +165,9 @@ public class ScheduleController implements ScreenController {
     private boolean showingAvailableOnly;
 
     /** Content host around the agenda: swaps loading/error states around DAO loads. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** The scrollable agenda node, restored after loading/error states. */
-    private javafx.scene.Node agendaView;
+    @FXML private javafx.scene.Node agendaView;
 
     /**
      * Builds the complete Schedule &amp; Timetable view and initializes all behavior. Same
@@ -189,226 +175,52 @@ public class ScheduleController implements ScreenController {
      * assigned before the former {@code initialize()} work runs.
      */
     public ScheduleController() {
-        // Top app bar & time navigation.
-        M3TopAppBar topAppBar = new M3TopAppBar(I18n.tr("schedule.title"),
-                io.m3fx.controls.appbar.TopAppBarVariant.SMALL);
-        topAppBar.setNavigationIcon(M3Icon.symbol("arrow_back"));
+        viewRoot = FxmlSupport.load(this, "schedule");
+        wireView();
 
-        timeNavRow = new HBox(8);
-        timeNavRow.setAlignment(Pos.CENTER_LEFT);
-        timeNavRow.setPadding(new Insets(4, 16, 12, 24));
-        btnPrevWeek = new M3IconButton(M3Icon.symbol("chevron_left"), IconButtonVariant.STANDARD);
-        btnPrevWeek.setAccessibleText(I18n.tr("schedule.a11y.prevWeek"));
+        installFeedbackLayer(agendaGrid);
+        updateDateRangeLabel();
+        wireStatusFilters();
+        // The inspector is contextual: it starts collapsed so the agenda (this screen's primary
+        // answer) gets the full width, and opens over the session the user clicks.
+        collapseInspector();
+        loadSchedule();
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code schedule.fxml}: handlers, the runtime
+     * inspector sample text, the subtitle row and the width-class listener.
+     */
+    private void wireView() {
         btnPrevWeek.setOnAction(e -> onPrevWeek());
-        lblCurrentDateRange = new Label("Oct 26 - Nov 01, 2026");
-        lblCurrentDateRange.getStyleClass().add("m3-list-headline");
-        // The date range never ellipsizes ("Nov 1…" in the 600px shots): its min is its full
+        btnNextWeek.setOnAction(e -> onNextWeek());
+        btnToday.setOnAction(e -> onToday());
+        actionSplitButton.setOnAction(e -> onBook());
+        btnShowAvailableTrainers.setOnAction(e -> showAvailableTrainers());
+        btnCloseInspector.setOnAction(e -> onCloseInspector());
+        btnConfirmAction.setOnAction(e -> onConfirmClick());
+        btnCompleteAction.setOnAction(e -> onCompleteClick());
+        btnNoShowAction.setOnAction(e -> onNoShowClick());
+        btnCancelAction.setOnAction(e -> onCancel());
+        btnRunLive.setOnAction(e -> onRunLive());
+
+        // The date range never ellipsizes ("Nov 1..." in the 600px shots): its min is its full
         // text, so below expanded the controls row spills instead of squeezing the label.
         lblCurrentDateRange.setMinWidth(Region.USE_PREF_SIZE);
-        btnNextWeek = new M3IconButton(M3Icon.symbol("chevron_right"), IconButtonVariant.STANDARD);
-        btnNextWeek.setAccessibleText(I18n.tr("schedule.a11y.nextWeek"));
-        btnNextWeek.setOnAction(e -> onNextWeek());
-        btnToday = new M3Button(I18n.tr("schedule.action.today"), ButtonVariant.TONAL);
-        btnToday.getStyleClass().add("m3-button-tonal");
-        btnToday.setOnAction(e -> onToday());
-        actionSplitButton = new M3SplitButton(I18n.tr("schedule.action.book"), ButtonVariant.FILLED, null);
-        actionSplitButton.getStyleClass().add("m3-split-button-filled");
-        actionSplitButton.setOnAction(e -> onBook());
-        Region navSpacer = new Region();
-        HBox.setHgrow(navSpacer, Priority.ALWAYS);
-        // Inline subtitle (expanded widths); below expanded applyHeaderLayout() moves it onto
-        // its own row so the time controls never squeeze it to "This week's ses…".
-        headerSubtitle = styledLabel(I18n.tr("schedule.subtitle"), "m3-list-supporting");
+        lblAthleteName.setText(I18n.tr("schedule.inspector.athlete", "John Doe"));
+        lblCoachName.setText(I18n.tr("schedule.inspector.coach", "Marcus Vance"));
+        lblSessionTime.setText(I18n.tr("schedule.inspector.time", "08:00", "09:00 AM", 60));
+
+        // Subtitle: starts on its own row (the row is attached by applyHeaderLayout below
+        // expanded; the time-nav row takes it back at expanded widths).
+        headerSubtitle = new Label(I18n.tr("schedule.subtitle"));
+        headerSubtitle.getStyleClass().add("m3-list-supporting");
         headerSubtitle.setWrapText(true);
-        timeNavRow.getChildren().addAll(
-                headerSubtitle,
-                navSpacer,
-                btnPrevWeek,
-                lblCurrentDateRange,
-                btnNextWeek,
-                btnToday,
-                new Separator(Orientation.VERTICAL),
-                actionSplitButton);
         subtitleRow = new HBox();
         subtitleRow.setAlignment(Pos.CENTER_LEFT);
         subtitleRow.setPadding(new Insets(4, 16, 0, 24));
         subtitleRow.getChildren().add(headerSubtitle);
 
-        topBarContainer = new VBox(8);
-        topBarContainer.getStyleClass().add("top-bar-container");
-        topBarContainer.getChildren().addAll(topAppBar, timeNavRow);
-
-        // Left filter & resource rail.
-        VBox filterRail = new VBox(16);
-        filterRail.getStyleClass().add("filter-rail");
-        filterRail.setMinWidth(210);
-        filterRail.setPadding(new Insets(16));
-        searchTrainerField = new M3TextField(I18n.tr("schedule.search.label"),
-                io.m3fx.controls.textfield.TextFieldVariant.FILLED);
-        // Compact rail copy: the previous prompt ("Search Coaches or Classes") and supporting
-        // text ("Filters the coach roster below") ran past the 210px rail's inner width and
-        // slivered with an ellipsis in the 600px shots.
-        searchTrainerField.setSupportingText(I18n.tr("schedule.search.helper"));
-        trainerListView = new ListView<>();
-        VBox.setVgrow(trainerListView, Priority.ALWAYS);
-        btnShowAvailableTrainers = new M3Button(I18n.tr("schedule.action.availableMatrix"),
-                ButtonVariant.OUTLINED);
-        btnShowAvailableTrainers.getStyleClass().add("m3-button-outlined");
-        btnShowAvailableTrainers.setMaxWidth(Double.MAX_VALUE);
-        btnShowAvailableTrainers.setOnAction(e -> showAvailableTrainers());
-        filterRail.getChildren().addAll(
-                searchTrainerField,
-                styledLabel(I18n.tr("schedule.rail.title"), "m3-list-overline"),
-                trainerListView,
-                btnShowAvailableTrainers);
-
-        // Center calendar matrix.
-        VBox calendarPane = new VBox(8);
-        calendarPane.getStyleClass().add("calendar-matrix-pane");
-        calendarPane.setPadding(new Insets(12));
-        FlowPane statusFilterStrip = new FlowPane(8, 4);
-        chipFilterConfirmed = new M3Chip(I18n.tr("schedule.filter.confirmed"), ChipVariant.ASSIST);
-        chipFilterConfirmed.setSelected(true);
-        chipFilterRequested = new M3Chip(I18n.tr("schedule.filter.requested"), ChipVariant.ASSIST);
-        chipFilterRequested.setSelected(true);
-        chipFilterCancelled = new M3Chip(I18n.tr("schedule.filter.cancelled"), ChipVariant.ASSIST);
-        chipFilterCancelled.setSelected(false);
-        statusFilterStrip.getChildren().addAll(chipFilterConfirmed, chipFilterRequested, chipFilterCancelled);
-        agendaGrid = new GridPane();
-        agendaGrid.setHgap(8);
-        agendaGrid.setVgap(8);
-        agendaGrid.getStyleClass().add("agenda-grid-container");
-        // Q4: fitToWidth(true) squeezed the seven day columns into any viewport and garbled
-        // the day headers at compact widths (600px shots); even at expanded the viewport is
-        // narrower than the columns' content width, so squeezing there re-truncated every
-        // header and chip. The agenda therefore always keeps its column widths and scrolls
-        // horizontally when they overrun the viewport, and the card labels wrap (set in
-        // createSessionCard) so whatever width a column lands on never ellipsizes.
-        ScrollPane agendaScroll = new ScrollPane(agendaGrid);
-        agendaScroll.setFitToWidth(false);
-        agendaScroll.setFitToHeight(false);
-        agendaView = agendaScroll;
-        // Content host so the real-data week load can swap the agenda for loading/error states.
-        contentHost = new StackPane(agendaScroll);
-        VBox.setVgrow(contentHost, Priority.ALWAYS);
-        calendarPane.getChildren().addAll(statusFilterStrip, contentHost);
-
-        // Right contextual inspector side sheet.
-        inspectorContainer = new VBox(16);
-        inspectorContainer.getStyleClass().add("sidesheet-surface");
-        inspectorContainer.setMinWidth(280);
-        inspectorContainer.setMaxWidth(380);
-        inspectorContainer.setPadding(new Insets(20));
-
-        HBox inspectorHeader = new HBox();
-        inspectorHeader.setAlignment(Pos.CENTER_LEFT);
-        lblInspectorTitle = new Label(I18n.tr("schedule.inspector.title"));
-        lblInspectorTitle.getStyleClass().add("m3-list-headline");
-        btnCloseInspector = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        btnCloseInspector.setAccessibleText(I18n.tr("schedule.a11y.closeInspector"));
-        btnCloseInspector.setOnAction(e -> onCloseInspector());
-        Region inspectorSpacer = new Region();
-        HBox.setHgrow(inspectorSpacer, Priority.ALWAYS);
-        inspectorHeader.getChildren().addAll(lblInspectorTitle, inspectorSpacer, btnCloseInspector);
-
-        M3Card summaryCard = new M3Card(CardVariant.OUTLINED);
-        summaryCard.getStyleClass().add("inspector-summary-card");
-        VBox summaryContent = new VBox(10);
-        summaryContent.setPadding(new Insets(14));
-        lblSessionStatus = new Label(I18n.tr("schedule.status.confirmed"));
-        lblSessionStatus.getStyleClass().add("badge-confirmed");
-        lblAthleteName = new Label(I18n.tr("schedule.inspector.athlete", "John Doe"));
-        lblAthleteName.getStyleClass().add("m3-list-headline");
-        lblCoachName = new Label(I18n.tr("schedule.inspector.coach", "Marcus Vance"));
-        lblCoachName.getStyleClass().add("m3-list-supporting");
-        lblSessionTime = new Label(I18n.tr("schedule.inspector.time", "08:00", "09:00 AM", 60));
-        lblSessionTime.getStyleClass().add("m3-list-supporting");
-        lblPriceOrSub = new Label(I18n.tr("schedule.inspector.pricePlaceholder"));
-        lblPriceOrSub.getStyleClass().add("m3-list-supporting");
-        slotDonutChart = new M3DonutChart();
-        slotDonutChart.setPrefSize(120, 120);
-        summaryContent.getChildren().addAll(lblSessionStatus, lblAthleteName, lblCoachName,
-                lblSessionTime, lblPriceOrSub, slotDonutChart);
-        summaryCard.setContent(summaryContent);
-
-        sessionTimeline = new M3Timeline();
-        VBox.setVgrow(sessionTimeline, Priority.ALWAYS);
-
-        VBox lifecycleButtons = new VBox(8);
-        btnConfirmAction = new M3Button(I18n.tr("schedule.action.confirm"), ButtonVariant.FILLED);
-        btnConfirmAction.getStyleClass().add("m3-button-filled");
-        btnConfirmAction.setMaxWidth(Double.MAX_VALUE);
-        btnConfirmAction.setOnAction(e -> onConfirmClick());
-        btnCompleteAction = new M3Button(I18n.tr("schedule.action.complete"), ButtonVariant.TONAL);
-        btnCompleteAction.getStyleClass().add("m3-button-tonal");
-        btnCompleteAction.setMaxWidth(Double.MAX_VALUE);
-        btnCompleteAction.setOnAction(e -> onCompleteClick());
-        btnNoShowAction = new M3Button(I18n.tr("schedule.action.noShow"), ButtonVariant.OUTLINED);
-        btnNoShowAction.getStyleClass().add("m3-button-outlined");
-        btnNoShowAction.setMaxWidth(Double.MAX_VALUE);
-        btnNoShowAction.setOnAction(e -> onNoShowClick());
-        btnCancelAction = new M3Button(I18n.tr("schedule.action.cancel"), ButtonVariant.TEXT);
-        btnCancelAction.getStyleClass().add("m3-button-text-danger");
-        btnCancelAction.setMaxWidth(Double.MAX_VALUE);
-        btnCancelAction.setOnAction(e -> onCancel());
-        btnRunLive = new M3Button(I18n.tr("schedule.action.runLive"), ButtonVariant.FILLED);
-        btnRunLive.getStyleClass().add("m3-button-filled");
-        btnRunLive.setMaxWidth(Double.MAX_VALUE);
-        btnRunLive.setOnAction(e -> onRunLive());
-        lifecycleButtons.getChildren().addAll(btnConfirmAction, btnCompleteAction,
-                btnNoShowAction, btnCancelAction, btnRunLive);
-
-        inspectorContainer.getChildren().addAll(
-                inspectorHeader,
-                summaryCard,
-                styledLabel(I18n.tr("schedule.inspector.auditTrail"), "m3-list-overline"),
-                sessionTimeline,
-                lifecycleButtons);
-
-        SplitPane workspaceSplit = new SplitPane(filterRail, calendarPane, inspectorContainer);
-        workspaceSplit.setDividerPositions(0.25, 0.72);
-
-        BorderPane layout = new BorderPane();
-        layout.setTop(topBarContainer);
-        layout.setCenter(workspaceSplit);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("schedule-root");
-        viewRoot.getChildren().add(layout);
-
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        agendaGrid.setId("agendaGrid");
-        searchTrainerField.setId("searchTrainerField");
-        trainerListView.setId("trainerListView");
-        lblInspectorTitle.setId("lblInspectorTitle");
-        lblSessionStatus.setId("lblSessionStatus");
-        lblAthleteName.setId("lblAthleteName");
-        lblCoachName.setId("lblCoachName");
-        lblSessionTime.setId("lblSessionTime");
-        lblPriceOrSub.setId("lblPriceOrSub");
-        slotDonutChart.setId("slotDonutChart");
-        sessionTimeline.setId("sessionTimeline");
-        btnConfirmAction.setId("btnConfirmAction");
-        btnCompleteAction.setId("btnCompleteAction");
-        btnNoShowAction.setId("btnNoShowAction");
-        btnCancelAction.setId("btnCancelAction");
-        actionSplitButton.setId("actionSplitButton");
-        btnPrevWeek.setId("btnPrevWeek");
-        lblCurrentDateRange.setId("lblCurrentDateRange");
-        btnNextWeek.setId("btnNextWeek");
-        btnToday.setId("btnToday");
-        btnShowAvailableTrainers.setId("btnShowAvailableTrainers");
-        chipFilterConfirmed.setId("chipFilterConfirmed");
-        chipFilterRequested.setId("chipFilterRequested");
-        chipFilterCancelled.setId("chipFilterCancelled");
-        inspectorContainer.setId("inspectorContainer");
-        btnCloseInspector.setId("btnCloseInspector");
-        installFeedbackLayer(agendaGrid);
-        updateDateRangeLabel();
-        wireStatusFilters();
         // Width-class listener (library breakpoints, same pattern as the shell's
         // applyResponsiveChrome and the progress header reflow). Deferred with
         // Platform.runLater so the children lists are never mutated mid-layout.
@@ -424,10 +236,6 @@ public class ScheduleController implements ScreenController {
             headerWidthClass = next;
             Platform.runLater(this::applyHeaderLayout);
         });
-        // The inspector is contextual: it starts collapsed so the agenda (this screen's primary
-        // answer) gets the full width, and opens over the session the user clicks.
-        collapseInspector();
-        loadSchedule();
     }
 
     /**
@@ -458,12 +266,6 @@ public class ScheduleController implements ScreenController {
         }
     }
 
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
-    }
 
     @Override
     public Parent getRoot() {
