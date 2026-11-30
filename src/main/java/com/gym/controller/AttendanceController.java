@@ -15,37 +15,29 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3GaugeChart;
 import io.m3fx.controls.chart.M3Heatmap;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.effect.M3GlassPane;
 import io.m3fx.controls.effect.M3Scanline;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -66,8 +58,8 @@ import java.util.Locale;
  * existing row instead of inserting a duplicate). Corrections (rule 19) rewrite a row's times
  * in place — records are never deleted.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former attendance.fxml: top bar, bento command grid (gauge HUD, peak-hours heatmap, scanner
+ * <p>The node tree is loaded from {@code attendance.fxml} (Scene Builder compatible, controller
+ * {@code @FXML} fields) and wired in {@link #wireView()}: top bar, bento command grid (gauge HUD, peak-hours heatmap, scanner
  * viewport, member dossier, live check-in stream).
  */
 public class AttendanceController implements ScreenController {
@@ -78,52 +70,53 @@ public class AttendanceController implements ScreenController {
     /** Matches the time format the stream rows use ("07:02"), so corrections stay uniform. */
     private static final String TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private Label lblCurrentDate;
-    private M3StatCard cardInsideCount;
-    private M3GaugeChart occupancyGauge;
-    private M3Heatmap peakHoursHeatmap;
-    private M3Card memberDossierCard;
-    private Label lblScanResult;
-    private Label lblScanTimestamp;
-    private Label lblScannedMemberName;
-    private Label lblScannedPlanInfo;
-    private Label lblAssignedTrainer;
-    private M3TextField txtMemberLookup;
-    private M3DataTable<AttendanceRow> attendanceDataTable;
-    private M3Button btnDailyReportAction;
-    private M3Scanline turnstileScanline;
-    private M3Button btnManualCheckIn;
-    private M3Button btnManualCheckOut;
-    private TextField txtTableSearch;
+    // ---- View fields (injected from the screen FXML) ----
+    @FXML private StackPane viewRoot;
+    @FXML private Label lblCurrentDate;
+    @FXML private M3StatCard cardInsideCount;
+    @FXML private M3GaugeChart occupancyGauge;
+    @FXML private M3Heatmap peakHoursHeatmap;
+    @FXML private M3Card memberDossierCard;
+    @FXML private Label lblScanResult;
+    @FXML private Label lblScanTimestamp;
+    @FXML private Label lblScannedMemberName;
+    @FXML private Label lblScannedPlanInfo;
+    @FXML private Label lblAssignedTrainer;
+    @FXML private M3TextField txtMemberLookup;
+    @FXML private M3DataTable<AttendanceRow> attendanceDataTable;
+    @FXML private M3Button emptyStreamAction;
+    @FXML private M3Button btnDailyReportAction;
+    @FXML private M3Scanline turnstileScanline;
+    @FXML private M3Button btnManualCheckIn;
+    @FXML private M3Button btnManualCheckOut;
+    @FXML private TextField txtTableSearch;
     /** Content host around the bento grid for the Data.loadAsync loading/error states. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyAttendanceLayout) ----
     /** Desktop top row: title, spacer, date and the report action share one line. */
-    private HBox topRow;
+    @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
     private VBox topStack;
     /** The date/report controls row of the compact top stack. */
     private HBox topInfoRow;
     /** The wrapping screen title, shared by both top-bar layouts. */
-    private Label topTitle;
+    @FXML private Label topTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
-    private Region topSpacer;
+    @FXML private Region topSpacer;
     /** The top bar container (the row/stack swap target). */
-    private VBox topBarBox;
+    @FXML private VBox topBarBox;
     /** Desktop bento grid: the four sections in the 42/58 command grid. */
-    private GridPane bentoGrid;
+    @FXML private GridPane bentoGrid;
     /** Compact counterpart of the bento grid: the SAME sections stacked full-width. */
     private VBox compactStack;
     /** The bento's shared sections, moved between the grid and the compact stack. */
-    private HBox occupancyHud;
-    private VBox heatmapCard;
-    private VBox scannerColumn;
-    private VBox streamCard;
+    @FXML private HBox occupancyHud;
+    @FXML private VBox heatmapCard;
+    @FXML private VBox scannerColumn;
+    @FXML private VBox streamCard;
     /** Shown inside the stream card when today has no check-in rows yet. */
-    private VBox emptyStreamState;
+    @FXML private VBox emptyStreamState;
     /** Current window width class driving the top-bar and bento swaps. */
     private WindowSizeClass attendanceWidthClass = WindowSizeClass.EXPANDED;
 
@@ -145,15 +138,21 @@ public class AttendanceController implements ScreenController {
      * before the former {@code initialize()} work runs.
      */
     public AttendanceController() {
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "attendance");
+        wireView();
 
         lblCurrentDate.setText(LocalDate.now().toString());
         installFeedbackLayer(attendanceDataTable);
         loadSnapshot();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
+        txtTableSearch.textProperty().addListener((obs, ov, nv) -> refreshStream());
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code attendance.fxml}: node ids, handlers,
+     * table columns and the width-class reflow that swaps the top bar and bento grid.
+     */
+    private void wireView() {
         lblCurrentDate.setId("lblCurrentDate");
         cardInsideCount.setId("cardInsideCount");
         occupancyGauge.setId("occupancyGauge");
@@ -171,170 +170,16 @@ public class AttendanceController implements ScreenController {
         btnManualCheckIn.setId("btnManualCheckIn");
         btnManualCheckOut.setId("btnManualCheckOut");
         txtTableSearch.setId("txtTableSearch");
-        txtTableSearch.textProperty().addListener((obs, ov, nv) -> refreshStream());
-    }
 
-    /**
-     * Constructs the whole node tree (the programmatic replacement for attendance.fxml) and
-     * wires every handler.
-     */
-    private StackPane buildView() {
-        BorderPane layout = new BorderPane();
-        layout.getStyleClass().add("attendance-layout");
-
-        // Top app bar & turnstile status. Two layouts share the same nodes: the side-by-side
-        // row at desktop widths and a stacked column at compact widths — swapped by the
-        // width-class listener at the bottom of buildView. The title wraps so it never clips
-        // mid-word at in-between widths.
-        topBarBox = new VBox(8);
-        topBarBox.getStyleClass().add("top-bar-container");
-        topRow = new HBox(16);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setPadding(new Insets(14, 24, 12, 24));
-        lblCurrentDate = new Label(LocalDate.now().toString());
-        lblCurrentDate.getStyleClass().add("title-medium");
-        btnDailyReportAction = new M3Button(I18n.tr("attendance.action.dailyReport"), ButtonVariant.TONAL);
-        btnDailyReportAction.getStyleClass().add("m3-button-tonal");
+        // Runtime values the markup cannot carry.
+        cardInsideCount.setDeltaText(I18n.tr("attendance.kpi.inside.delta", SAFETY_CAP));
+        cardInsideCount.setValue("—");
+        lblScanTimestamp.setText(clockText());
         btnDailyReportAction.setOnAction(e -> onDailyReportClick());
-        topSpacer = new Region();
-        HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        topTitle = styledLabel(I18n.tr("attendance.title"), "title-large");
-        topTitle.setWrapText(true);
-        topRow.getChildren().addAll(topTitle, topSpacer, lblCurrentDate, btnDailyReportAction);
-        topStack = new VBox(12);
-        topInfoRow = new HBox(16);
-        topBarBox.getChildren().add(topRow);
-        layout.setTop(topBarBox);
-
-        // Center bento command grid. Row/column constraints carry no rigid percentages —
-        // rows size to their content's preference (percent heights squeezed the scanner
-        // dossier below its wrapped-text height and slivered its headline) and the shell's
-        // vertical scroll absorbs any shortfall.
-        GridPane bentoGrid = new GridPane();
-        bentoGrid.setHgap(16);
-        bentoGrid.setVgap(16);
-        bentoGrid.getStyleClass().add("bento-command-grid");
-        bentoGrid.setPadding(new Insets(8, 24, 64, 24));
-        ColumnConstraints leftColumn = new ColumnConstraints();
-        leftColumn.setPercentWidth(42);
-        ColumnConstraints rightColumn = new ColumnConstraints();
-        rightColumn.setPercentWidth(58);
-        RowConstraints bottomRowConstraint = new RowConstraints();
-        bottomRowConstraint.setVgrow(Priority.ALWAYS);
-        bentoGrid.getColumnConstraints().addAll(leftColumn, rightColumn);
-        bentoGrid.getRowConstraints().addAll(new RowConstraints(), bottomRowConstraint);
-        this.bentoGrid = bentoGrid;
-
-        // Top left: occupancy gauge HUD.
-        occupancyHud = new HBox(16);
-        occupancyHud.setAlignment(Pos.CENTER_LEFT);
-        cardInsideCount = new M3StatCard(I18n.tr("attendance.kpi.inside.title"), "—",
-                I18n.tr("attendance.kpi.inside.delta", SAFETY_CAP));
-        HBox.setHgrow(cardInsideCount, Priority.ALWAYS);
-        occupancyGauge = new M3GaugeChart();
-        occupancyGauge.setPrefSize(120, 120);
-        occupancyGauge.setTitle(I18n.tr("attendance.gauge.title"));
-        occupancyGauge.setMaxValue(SAFETY_CAP);
-        occupancyHud.getChildren().addAll(cardInsideCount, occupancyGauge);
-        bentoGrid.add(occupancyHud, 0, 0);
-
-        // Top right: peak hours density heatmap.
-        heatmapCard = new VBox(8);
-        heatmapCard.getStyleClass().add("heatmap-container-card");
-        heatmapCard.setPadding(new Insets(10, 14, 10, 14));
-        peakHoursHeatmap = new M3Heatmap();
-        VBox.setVgrow(peakHoursHeatmap, Priority.ALWAYS);
-        heatmapCard.getChildren().addAll(
-                styledLabel(I18n.tr("attendance.heatmap.title"), "label-small"),
-                peakHoursHeatmap);
-        bentoGrid.add(heatmapCard, 1, 0);
-
-        // Bottom left: fast-lane scanner & member dossier.
-        scannerColumn = new VBox(14);
-
-        // Laser scanner viewport.
-        StackPane scanViewport = new StackPane();
-        scanViewport.setPrefHeight(200);
-        scanViewport.getStyleClass().add("scan-viewport-pane");
-        M3GlassPane scannerGlass = new M3GlassPane();
-        scannerGlass.setOpacity(0.8);
-        turnstileScanline = new M3Scanline();
-        VBox scanPrompt = new VBox(8);
-        scanPrompt.setAlignment(Pos.CENTER);
-        scanPrompt.getChildren().addAll(
-                styledLabel(I18n.tr("attendance.scan.prompt"), "label-large"),
-                styledLabel(I18n.tr("attendance.scan.helper"), "body-small"));
-        scanViewport.getChildren().addAll(scannerGlass, turnstileScanline, scanPrompt);
-
-        // Last scanned member dossier (idle until a turnstile action fills it). Its minimum
-        // height is its preference so the wrapped idle headline can never be squeezed down
-        // to a single truncated line by its siblings.
-        memberDossierCard = new M3Card(CardVariant.ELEVATED);
-        memberDossierCard.getStyleClass().add("dossier-pass-granted");
-        memberDossierCard.setMinHeight(Region.USE_PREF_SIZE);
-        VBox.setVgrow(memberDossierCard, Priority.ALWAYS);
-        VBox dossierContent = new VBox(10);
-        dossierContent.setPadding(new Insets(16));
-        HBox dossierHeader = new HBox();
-        dossierHeader.setAlignment(Pos.CENTER_LEFT);
-        lblScanResult = new Label(I18n.tr("attendance.gate.idle"));
-        lblScanResult.getStyleClass().add("title-medium");
-        Region dossierSpacer = new Region();
-        HBox.setHgrow(dossierSpacer, Priority.ALWAYS);
-        lblScanTimestamp = new Label(clockText());
-        lblScanTimestamp.getStyleClass().add("body-small");
-        dossierHeader.getChildren().addAll(lblScanResult, dossierSpacer, lblScanTimestamp);
-        // Idle headline sized for the narrowest dossier card: the card skin does not honor
-        // wrapped-content minimums, so the full-width phrasing ("...or use the manual lookup
-        // below") slivered mid-word ("…manua…") even at expanded widths.
-        lblScannedMemberName = new Label(I18n.tr("attendance.dossier.idle"));
-        lblScannedMemberName.getStyleClass().add("headline-small");
-        lblScannedMemberName.setWrapText(true);
-        lblScannedPlanInfo = new Label(I18n.tr("attendance.dossier.idlePlan"));
-        lblScannedPlanInfo.getStyleClass().add("body-medium");
-        lblScannedPlanInfo.setWrapText(true);
-        lblAssignedTrainer = new Label(I18n.tr("attendance.dossier.coachNone"));
-        lblAssignedTrainer.getStyleClass().add("body-small");
-        dossierContent.getChildren().addAll(dossierHeader,
-                lblScannedMemberName, lblScannedPlanInfo, lblAssignedTrainer);
-        memberDossierCard.setContent(dossierContent);
-
-        // Manual fast check-in row. The lookup copy is short enough for the narrowest column
-        // the row lives in — the library's supporting label does not wrap, so a wordy rule
-        // line slivered mid-word ("Rule 5: activ…") even at full width.
-        HBox manualRow = new HBox(10);
-        manualRow.setAlignment(Pos.CENTER_LEFT);
-        txtMemberLookup = new M3TextField(I18n.tr("attendance.lookup.prompt"), TextFieldVariant.FILLED);
-        // Supporting copy sized for the narrowest manual-row field width (the library's
-        // support label does not wrap and slivered mid-word at every width before); the full
-        // rule copy still answers through the gate's refusal snackbars.
-        txtMemberLookup.setSupportingText(I18n.tr("attendance.lookup.helper"));
-        HBox.setHgrow(txtMemberLookup, Priority.ALWAYS);
-        btnManualCheckIn = new M3Button(I18n.tr("attendance.action.checkIn"), ButtonVariant.FILLED);
-        btnManualCheckIn.getStyleClass().add("m3-button-filled");
         btnManualCheckIn.setOnAction(e -> onManualCheckInClick());
-        btnManualCheckOut = new M3Button(I18n.tr("attendance.action.checkOut"), ButtonVariant.OUTLINED);
-        btnManualCheckOut.getStyleClass().add("m3-button-outlined");
         btnManualCheckOut.setOnAction(e -> onManualCheckOutClick());
-        manualRow.getChildren().addAll(txtMemberLookup, btnManualCheckIn, btnManualCheckOut);
+        emptyStreamAction.setOnAction(e -> txtMemberLookup.requestFocus());
 
-        scannerColumn.getChildren().addAll(scanViewport, memberDossierCard, manualRow);
-        bentoGrid.add(scannerColumn, 0, 1);
-
-        // Bottom right: live check-in stream table (real today rows). The header wraps so
-        // the filter field never squeezes the title at narrow widths, and the table carries
-        // its columns (the former column-less table rendered blank strips for its rows).
-        streamCard = new VBox(10);
-        streamCard.getStyleClass().add("table-container-card");
-        FlowPane streamHeader = new FlowPane(12, 8);
-        streamHeader.setAlignment(Pos.CENTER_LEFT);
-        txtTableSearch = new TextField();
-        txtTableSearch.setPromptText(I18n.tr("attendance.stream.filterPrompt"));
-        txtTableSearch.setPrefWidth(220);
-        streamHeader.getChildren().addAll(
-                styledLabel(I18n.tr("attendance.stream.title"), "title-medium"),
-                txtTableSearch);
-        attendanceDataTable = new M3DataTable<>();
         // Plan carries "ACTIVE · valid until 2027-09-08" (~230px): 240 renders the whole
         // validity date at the desktop stream width instead of "valid until 2027-…".
         attendanceDataTable.getColumns().addAll(List.of(
@@ -342,38 +187,17 @@ public class AttendanceController implements ScreenController {
                 new M3DataTable.Column<>(I18n.tr("attendance.column.member"), AttendanceRow::member, 180),
                 new M3DataTable.Column<>(I18n.tr("attendance.column.plan"), AttendanceRow::plan, 240),
                 new M3DataTable.Column<>(I18n.tr("attendance.column.status"), AttendanceRow::status, 110)));
-        VBox.setVgrow(attendanceDataTable, Priority.ALWAYS);
-        // Designed empty state: the seed data starts with no check-ins today, so the stream
-        // says so instead of showing a blank strip.
-        emptyStreamState = UiKit.emptyState(I18n.tr("attendance.empty.title"),
-                I18n.tr("attendance.empty.action"), () -> txtMemberLookup.requestFocus());
-        emptyStreamState.setVisible(false);
-        emptyStreamState.setManaged(false);
-        StackPane streamHost = new StackPane(attendanceDataTable, emptyStreamState);
-        VBox.setVgrow(streamHost, Priority.ALWAYS);
-        streamCard.getChildren().addAll(streamHeader, streamHost);
-        bentoGrid.add(streamCard, 1, 1);
 
-        // Compact counterpart of the bento grid: the SAME sections stacked full-width (the
-        // 42/58 split and its columns cannot fit a 600dp window). Starts EMPTY —
-        // applyAttendanceLayout moves the nodes on the first class swap.
+        // Compact counterparts of the desktop row and grid: the SAME nodes stacked. The stack
+        // starts empty; applyAttendanceLayout moves the nodes on the first class swap.
+        topStack = new VBox(12);
+        topInfoRow = new HBox(16);
         compactStack = new VBox(16);
 
-        // Content host around the bento grid: Data.loadAsync swaps it to a loading state
-        // while the attendance snapshot is built (the dashboard's contract).
-        contentHost = new StackPane();
-        contentHost.getChildren().add(bentoGrid);
-        layout.setCenter(contentHost);
-
-        StackPane root = new StackPane();
-        root.getStyleClass().add("attendance-root");
-        root.getChildren().add(layout);
-
         // Width-class listener (library breakpoints, same pattern as the dashboard's
-        // applyDashboardLayout): swaps the top bar and the bento grid between the desktop
-        // and compact layouts. Deferred with Platform.runLater so the children lists are
+        // applyDashboardLayout). Deferred with Platform.runLater so the children lists are
         // never mutated re-entrantly mid-layout.
-        root.widthProperty().addListener((obs, oldWidth, width) -> {
+        viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
                 return;
@@ -385,7 +209,6 @@ public class AttendanceController implements ScreenController {
             attendanceWidthClass = next;
             javafx.application.Platform.runLater(this::applyAttendanceLayout);
         });
-        return root;
     }
 
     /**
@@ -419,13 +242,6 @@ public class AttendanceController implements ScreenController {
             bentoGrid.add(streamCard, 1, 1);
         }
         contentHost.getChildren().set(0, bentoGrid);
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 
     @Override

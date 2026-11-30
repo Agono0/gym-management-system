@@ -8,35 +8,26 @@ import com.gym.model.EquipmentStatus;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
-import io.m3fx.controls.button.ButtonVariant;
-import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.chip.ChipVariant;
+import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.effect.M3GlassPane;
 import io.m3fx.controls.floorplan.M3GymFloorMap;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.core.theme.ColorRole;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.scene.paint.Color;
-import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
@@ -59,6 +50,11 @@ import java.util.Map;
  * (component gap flagged for lane B). "Place Equipment Pin" is disabled for the same reason
  * the honest way: the Equipment model has no floor-location fields, so there is nothing to
  * place.
+ *
+ * <p>The node tree lives in {@code /fxml/gym-floor-map.fxml} (standard FXML: it loads with a
+ * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
+ * and {@link #wireView()} adds what markup cannot express — handlers, tooltips, the theme-role
+ * legend dot fills, the clip/zoom transform wiring and the pin-inspection callback.
  */
 public class GymFloorMapController implements ScreenController {
 
@@ -67,26 +63,38 @@ public class GymFloorMapController implements ScreenController {
     private static final double MAX_ZOOM = 3.0;
     private static final double ZOOM_STEP = 1.15;
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private StackPane canvasStackPane;
-    private M3GymFloorMap gymFloorMap;
-    private M3Chip occupancyChip;
-    private VBox zoneCardsBox;
+    // ---- View fields (injected from gym-floor-map.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private StackPane canvasStackPane;
+    @FXML private M3GymFloorMap gymFloorMap;
+    @FXML private M3Chip occupancyChip;
+    @FXML private VBox zoneCardsBox;
+    @FXML private Label zoomPercentLabel;
+    @FXML private M3Chip layerPinsChip;
+    @FXML private M3Chip layerHeatmapChip;
+    @FXML private M3Chip layerZonesChip;
+    @FXML private M3Chip layerSensorsChip;
+    @FXML private M3GlassPane inspectionGlassCard;
+    @FXML private Label inspectEquipmentNameLabel;
+    @FXML private M3Chip inspectStatusChip;
+    @FXML private M3Chip inspectConditionChip;
+    @FXML private M3ModelViewer3D inspectModelViewer3D;
+    @FXML private Label inspectLastMaintLabel;
+    @FXML private M3IconButton zoomOutBtn;
+    @FXML private M3IconButton zoomInBtn;
+    @FXML private M3Button resetViewBtn;
+    @FXML private M3IconButton closeInspectBtn;
+    @FXML private M3Button markMaintenanceBtn;
+    @FXML private M3Button fullAssetBtn;
+    @FXML private M3Button perspectiveBtn;
+    @FXML private M3Button exportBtn;
+    @FXML private M3Button placePinBtn;
+    @FXML private Circle legendAvailableDot;
+    @FXML private Circle legendOccupiedDot;
+    @FXML private Circle legendMaintenanceDot;
+
     private boolean pinsShown = true;
     private List<M3GymFloorMap.EquipmentNode> savedPins = List.of();
-
-    private Label zoomPercentLabel;
-    private M3Chip layerPinsChip;
-    private M3Chip layerHeatmapChip;
-    private M3Chip layerZonesChip;
-    private M3Chip layerSensorsChip;
-    private M3GlassPane inspectionGlassCard;
-    private Label inspectEquipmentNameLabel;
-    private M3Chip inspectStatusChip;
-    private M3Chip inspectConditionChip;
-    private M3ModelViewer3D inspectModelViewer3D;
-    private Label inspectLastMaintLabel;
     /** The pin currently shown in the inspection card (presentational; map-local state). */
     private M3GymFloorMap.EquipmentNode inspectedNode;
 
@@ -94,11 +102,12 @@ public class GymFloorMapController implements ScreenController {
     private final Scale mapScale = new Scale(1.0, 1.0);
 
     /**
-     * Builds the complete 2.5D Blueprint view. The former {@code initialize()} clipping and
-     * inspect wiring happen at the end of the constructor, after the tree exists.
+     * Creates the screen: loads the FXML tree, wires behavior and starts the first real
+     * occupancy load. The clip/zoom wiring happens here, after the tree exists.
      */
     public GymFloorMapController() {
-        viewRoot = buildView();
+        // The node tree lives in /fxml/gym-floor-map.fxml; loading it injects every @FXML field.
+        viewRoot = FxmlSupport.load(this, "gym-floor-map");
 
         // Clip the zoomed blueprint to the canvas viewport so it scales instead of spilling
         // over the telemetry rail; keep zoom pivoted at the center of the map.
@@ -109,27 +118,46 @@ public class GymFloorMapController implements ScreenController {
         mapScale.pivotXProperty().bind(gymFloorMap.widthProperty().divide(2));
         mapScale.pivotYProperty().bind(gymFloorMap.heightProperty().divide(2));
         gymFloorMap.getTransforms().add(mapScale);
-        // One-click 3D inspection: open the floating card for the tapped machine pin.
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        canvasStackPane.setId("canvasStackPane");
-        gymFloorMap.setId("gymFloorMap");
-        occupancyChip.setId("occupancyChip");
-        zoomPercentLabel.setId("zoomPercentLabel");
-        layerPinsChip.setId("layerPinsChip");
-        layerHeatmapChip.setId("layerHeatmapChip");
-        layerZonesChip.setId("layerZonesChip");
-        layerSensorsChip.setId("layerSensorsChip");
-        inspectionGlassCard.setId("inspectionGlassCard");
-        inspectEquipmentNameLabel.setId("inspectEquipmentNameLabel");
-        inspectStatusChip.setId("inspectStatusChip");
-        inspectConditionChip.setId("inspectConditionChip");
-        inspectModelViewer3D.setId("inspectModelViewer3D");
-        inspectLastMaintLabel.setId("inspectLastMaintLabel");
+        wireView();
+        // One-click 3D inspection: open the floating card for the tapped machine pin.
         gymFloorMap.setOnInspect3D(this::showInspectionCard);
         loadOccupancy();
+    }
+
+    /**
+     * Wires behavior onto the nodes loaded from {@code gym-floor-map.fxml}: the button and
+     * chip handlers, the honest-disabled tooltips, and the legend dot fills (theme roles are
+     * runtime values markup cannot express).
+     */
+    private void wireView() {
+        zoomOutBtn.setOnAction(e -> onZoomOut());
+        zoomInBtn.setOnAction(e -> onZoomIn());
+        resetViewBtn.setOnAction(e -> onResetView());
+        perspectiveBtn.setOnAction(e -> onTogglePerspective());
+        exportBtn.setOnAction(e -> onExportBlueprint());
+        closeInspectBtn.setOnAction(e -> onCloseInspection());
+        markMaintenanceBtn.setOnAction(e -> onScheduleServiceFromMap());
+        fullAssetBtn.setOnAction(e -> onOpenFullAssetDetails());
+        layerPinsChip.setOnAction(e -> onTogglePinsLayer());
+        // M3GymFloorMap exposes no heatmap/zone-boundary/sensor layer visibility (component
+        // gap, flagged for lane B) - the honest UI states that instead of fake toggles.
+        M3Tooltip.installIfAbsent(layerHeatmapChip,
+                I18n.tr("floor.tooltip.noHeatmap"));
+        M3Tooltip.installIfAbsent(layerZonesChip,
+                I18n.tr("floor.tooltip.noZones"));
+        M3Tooltip.installIfAbsent(layerSensorsChip,
+                I18n.tr("floor.tooltip.noSensors"));
+        // The Equipment model has no floor-location fields, so there is nothing to place -
+        // the honest answer is a disabled button with the reason (C5 contract).
+        M3Tooltip.installIfAbsent(placePinBtn,
+                I18n.tr("floor.tooltip.noPinPlacement"));
+        // Semantic role mapping, no hardcoded hex: available = success → the tertiary accent
+        // (green family under this seed), occupied/live = the error role, maintenance/service =
+        // the neutral secondary accent.
+        legendAvailableDot.setFill(UiKit.themeRole(ColorRole.TERTIARY));
+        legendOccupiedDot.setFill(UiKit.themeRole(ColorRole.ERROR));
+        legendMaintenanceDot.setFill(UiKit.themeRole(ColorRole.SECONDARY));
     }
 
     // ------------------------------------------------------------------
@@ -266,198 +294,6 @@ public class GymFloorMapController implements ScreenController {
         return card;
     }
 
-    /**
-     * Constructs the whole node tree (the programmatic replacement for gym-floor-map.fxml) and
-     * wires every handler.
-     */
-    private StackPane buildView() {
-        BorderPane layout = new BorderPane();
-        layout.getStyleClass().add("floor-map-layout");
-
-        // Top app bar & layer selection header.
-        VBox topBarBox = new VBox(8);
-        topBarBox.getStyleClass().add("top-bar-box");
-        topBarBox.setPadding(new Insets(16, 24, 12, 24));
-
-        HBox headerRow = new HBox(16);
-        headerRow.setAlignment(Pos.CENTER_LEFT);
-        headerRow.getStyleClass().add("header-row");
-        occupancyChip = new M3Chip(I18n.tr("floor.header.occupancyLoading"), ChipVariant.ASSIST);
-        occupancyChip.getStyleClass().add("occupancy-badge");
-        M3IconButton zoomOutBtn = new M3IconButton(M3Icon.symbol("remove"), IconButtonVariant.STANDARD);
-        zoomOutBtn.getStyleClass().add("zoom-btn");
-        zoomOutBtn.setOnAction(e -> onZoomOut());
-        zoomPercentLabel = new Label("100%");
-        zoomPercentLabel.getStyleClass().add("zoom-label");
-        // The zoom readout used to collapse to a bare ellipsis when the header row ran out of
-        // width at compact sizes (gym-floor-map 600px shots); a minimum keeps it readable.
-        zoomPercentLabel.setMinWidth(44);
-        zoomPercentLabel.setAlignment(Pos.CENTER);
-        M3IconButton zoomInBtn = new M3IconButton(M3Icon.symbol("add"), IconButtonVariant.STANDARD);
-        zoomInBtn.getStyleClass().add("zoom-btn");
-        zoomInBtn.setOnAction(e -> onZoomIn());
-        M3Button resetViewBtn = new M3Button(I18n.tr("floor.action.resetView"), ButtonVariant.TEXT);
-        resetViewBtn.getStyleClass().add("text-btn-compact");
-        resetViewBtn.setOnAction(e -> onResetView());
-        Region headerSpacer = new Region();
-        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        Label headerTitle = styledLabel(I18n.tr("floor.title"), "header-title-text");
-        headerTitle.setWrapText(true);
-        headerRow.getChildren().addAll(
-                headerTitle,
-                occupancyChip,
-                headerSpacer,
-                zoomOutBtn,
-                zoomPercentLabel,
-                zoomInBtn,
-                new Separator(Orientation.VERTICAL),
-                resetViewBtn);
-
-        // Layer toggle strip — a FlowPane so the chips reflow instead of squeezing the
-        // "Layers:" label down to a bare ellipsis at compact widths.
-        FlowPane layerStrip = new FlowPane(8, 8);
-        layerStrip.setAlignment(Pos.CENTER_LEFT);
-        layerStrip.getStyleClass().add("layer-toggle-strip");
-        layerPinsChip = new M3Chip(I18n.tr("floor.layer.pins"), ChipVariant.FILTER);
-        layerPinsChip.setSelected(true);
-        layerHeatmapChip = new M3Chip(I18n.tr("floor.layer.heatmap"), ChipVariant.FILTER);
-        layerHeatmapChip.setSelected(true);
-        layerZonesChip = new M3Chip(I18n.tr("floor.layer.zones"), ChipVariant.FILTER);
-        layerZonesChip.setSelected(true);
-        layerSensorsChip = new M3Chip(I18n.tr("floor.layer.sensors"), ChipVariant.FILTER);
-        layerSensorsChip.setSelected(false);
-        layerPinsChip.setOnAction(e -> onTogglePinsLayer());
-        // M3GymFloorMap exposes no heatmap/zone-boundary/sensor layer visibility (component
-        // gap, flagged for lane B) - the honest UI states that instead of fake toggles.
-        M3Tooltip.installIfAbsent(layerHeatmapChip,
-                I18n.tr("floor.tooltip.noHeatmap"));
-        M3Tooltip.installIfAbsent(layerZonesChip,
-                I18n.tr("floor.tooltip.noZones"));
-        M3Tooltip.installIfAbsent(layerSensorsChip,
-                I18n.tr("floor.tooltip.noSensors"));
-        layerHeatmapChip.setDisable(true);
-        layerZonesChip.setDisable(true);
-        layerSensorsChip.setDisable(true);
-        layerStrip.getChildren().addAll(
-                styledLabel(I18n.tr("floor.layers.label"), "layer-label"),
-                layerPinsChip, layerHeatmapChip, layerZonesChip, layerSensorsChip);
-
-        topBarBox.getChildren().addAll(headerRow, layerStrip);
-        layout.setTop(topBarBox);
-
-        // Center: interactive 2.5D blueprint canvas stack.
-        canvasStackPane = new StackPane();
-        canvasStackPane.getStyleClass().add("blueprint-canvas-container");
-
-        gymFloorMap = new M3GymFloorMap();
-        gymFloorMap.setPrefSize(800, 520);
-
-        // Floating 1-click 3D inspection card (initially hidden).
-        inspectionGlassCard = new M3GlassPane();
-        inspectionGlassCard.setVisible(false);
-        inspectionGlassCard.setMaxSize(380, 440);
-        StackPane.setAlignment(inspectionGlassCard, Pos.CENTER);
-        inspectionGlassCard.getStyleClass().add("pin-popover-glass");
-        VBox popoverContent = new VBox(10);
-        popoverContent.getStyleClass().add("popover-inner-box");
-        popoverContent.setPadding(new Insets(16));
-        HBox popoverHeader = new HBox();
-        popoverHeader.setAlignment(Pos.CENTER_LEFT);
-        inspectEquipmentNameLabel = new Label(I18n.tr("floor.inspect.title", "Olympic Power Cage", "01"));
-        inspectEquipmentNameLabel.getStyleClass().add("popover-title");
-        M3IconButton closeInspectBtn = new M3IconButton(M3Icon.symbol("close"), IconButtonVariant.STANDARD);
-        closeInspectBtn.getStyleClass().add("popover-close-btn");
-        closeInspectBtn.setOnAction(e -> onCloseInspection());
-        Region popoverSpacer = new Region();
-        HBox.setHgrow(popoverSpacer, Priority.ALWAYS);
-        popoverHeader.getChildren().addAll(inspectEquipmentNameLabel, popoverSpacer, closeInspectBtn);
-        HBox statusChipsRow = new HBox(8);
-        inspectStatusChip = new M3Chip("AVAILABLE", ChipVariant.ASSIST);
-        inspectStatusChip.getStyleClass().add("chip-status-available");
-        inspectConditionChip = new M3Chip(I18n.tr("floor.inspect.condition"), ChipVariant.ASSIST);
-        inspectConditionChip.getStyleClass().add("chip-condition-good");
-        statusChipsRow.getChildren().addAll(inspectStatusChip, inspectConditionChip);
-        inspectModelViewer3D = new M3ModelViewer3D();
-        inspectModelViewer3D.setPrefSize(340, 220);
-        inspectModelViewer3D.getStyleClass().add("popover-3d-viewport");
-        inspectLastMaintLabel = new Label(I18n.tr("floor.inspect.lastMaintenance", "2026-10-15"));
-        inspectLastMaintLabel.getStyleClass().add("popover-subtext");
-        HBox popoverActions = new HBox(10);
-        popoverActions.setAlignment(Pos.CENTER);
-        M3Button markMaintenanceBtn = new M3Button(I18n.tr("floor.action.markMaintenance"),
-                ButtonVariant.TONAL);
-        markMaintenanceBtn.getStyleClass().add("tonal-btn-compact");
-        markMaintenanceBtn.setOnAction(e -> onScheduleServiceFromMap());
-        M3Button fullAssetBtn = new M3Button(I18n.tr("floor.action.fullAsset"), ButtonVariant.FILLED);
-        fullAssetBtn.getStyleClass().add("filled-btn-compact");
-        fullAssetBtn.setOnAction(e -> onOpenFullAssetDetails());
-        popoverActions.getChildren().addAll(markMaintenanceBtn, fullAssetBtn);
-        popoverContent.getChildren().addAll(popoverHeader, statusChipsRow,
-                inspectModelViewer3D, inspectLastMaintLabel, popoverActions);
-        inspectionGlassCard.getGlassChildren().add(popoverContent);
-
-        canvasStackPane.getChildren().addAll(gymFloorMap, inspectionGlassCard);
-        layout.setCenter(canvasStackPane);
-
-        // Right: zone occupancy & environmental telemetry.
-        VBox telemetryRail = new VBox(14);
-        telemetryRail.setPrefWidth(300);
-        telemetryRail.getStyleClass().add("spatial-telemetry-rail");
-        telemetryRail.setPadding(new Insets(8, 24, 48, 16));
-        telemetryRail.getChildren().add(
-                styledLabel(I18n.tr("floor.telemetry.title"), "telemetry-section-title"));
-        zoneCardsBox = new VBox(14);
-        telemetryRail.getChildren().add(zoneCardsBox);
-        // Loading state until the first real load lands (app-ui-foundation contract).
-        zoneCardsBox.getChildren().add(UiKit.loadingState());
-
-        Region railSpacer = new Region();
-        VBox.setVgrow(railSpacer, Priority.ALWAYS);
-        telemetryRail.getChildren().add(railSpacer);
-
-        VBox legendBox = new VBox(8);
-        legendBox.getStyleClass().add("quick-legend-box");
-        legendBox.getChildren().add(styledLabel(I18n.tr("floor.legend.title"), "legend-header"));
-        legendBox.getChildren().addAll(
-                // Semantic role mapping, no hardcoded hex: available = success → the tertiary
-                // accent (green family under this seed), occupied/live = the error role,
-                // maintenance/service = the neutral secondary accent.
-                legendRow(UiKit.themeRole(ColorRole.TERTIARY), I18n.tr("floor.legend.available")),
-                legendRow(UiKit.themeRole(ColorRole.ERROR), I18n.tr("floor.legend.occupied")),
-                legendRow(UiKit.themeRole(ColorRole.SECONDARY), I18n.tr("floor.legend.maintenance")));
-        telemetryRail.getChildren().add(legendBox);
-        layout.setRight(telemetryRail);
-
-        // Bottom: blueprint toolbar & pin placement controls.
-        HBox bottomDock = new HBox(16);
-        bottomDock.setAlignment(Pos.CENTER_RIGHT);
-        bottomDock.getStyleClass().add("blueprint-bottom-dock");
-        bottomDock.setPadding(new Insets(12, 24, 16, 24));
-        M3Button perspectiveBtn = new M3Button(I18n.tr("floor.action.perspective"),
-                ButtonVariant.OUTLINED);
-        perspectiveBtn.getStyleClass().add("outlined-btn");
-        perspectiveBtn.setOnAction(e -> onTogglePerspective());
-        M3Button exportBtn = new M3Button(I18n.tr("floor.action.export"), ButtonVariant.TEXT);
-        exportBtn.getStyleClass().add("text-btn");
-        exportBtn.setOnAction(e -> onExportBlueprint());
-        M3Button placePinBtn = new M3Button(I18n.tr("floor.action.placePin"), ButtonVariant.FILLED);
-        placePinBtn.getStyleClass().add("filled-primary-btn");
-        // The Equipment model has no floor-location fields, so there is nothing to place -
-        // the honest answer is a disabled button with the reason (C5 contract).
-        placePinBtn.setDisable(true);
-        M3Tooltip.installIfAbsent(placePinBtn,
-                I18n.tr("floor.tooltip.noPinPlacement"));
-        Region dockSpacer = new Region();
-        HBox.setHgrow(dockSpacer, Priority.ALWAYS);
-        bottomDock.getChildren().addAll(perspectiveBtn, dockSpacer, exportBtn, placePinBtn);
-        layout.setBottom(bottomDock);
-
-        StackPane root = new StackPane();
-        root.getStyleClass().add("floor-map-root");
-        root.getChildren().add(layout);
-        return root;
-    }
-
     /** One zone congestion card (name, percentage label, linear progress). */
     private static M3Card zoneCard(String zone, String value, String valueStyle,
                                    double progress, String progressStyle) {
@@ -481,14 +317,6 @@ public class GymFloorMapController implements ScreenController {
         content.getChildren().addAll(row, bar);
         card.setContent(content);
         return card;
-    }
-
-    /** One legend row (colored dot + caption). */
-    private static HBox legendRow(Color color, String caption) {
-        Circle dot = new Circle(6, color);
-        HBox row = new HBox(8, dot, styledLabel(caption, "legend-text"));
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
     }
 
     /** Small label with one style class. */
@@ -565,15 +393,15 @@ public class GymFloorMapController implements ScreenController {
     }
 
     public void onToggleHeatmapLayer() {
-        // Disabled in buildView: the component exposes no heatmap layer.
+        // Disabled in the layer strip: the component exposes no heatmap layer.
     }
 
     public void onToggleZonesLayer() {
-        // Disabled in buildView: the component exposes no zone-boundary toggle.
+        // Disabled in the layer strip: the component exposes no zone-boundary toggle.
     }
 
     public void onToggleSensorsLayer() {
-        // Disabled in buildView: the component exposes no sensor layer.
+        // Disabled in the layer strip: the component exposes no sensor layer.
     }
 
     public void onCloseInspection() {
