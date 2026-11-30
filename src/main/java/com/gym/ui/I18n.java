@@ -100,6 +100,7 @@ public final class I18n {
     private static void pushLibraryDefaults() {
         io.m3fx.controls.data.M3DataTable.setSearchPromptDefault(tr("table.search.prompt"));
         io.m3fx.controls.data.M3DataTable.setSummaryFormatDefault(tr("table.summary.format"));
+        io.m3fx.controls.data.M3DataTable.setEmptyDefaults(tr("table.empty"), tr("table.noMatch"));
     }
 
     static {

@@ -221,6 +221,11 @@ public class ScheduleController implements ScreenController {
         subtitleRow.setPadding(new Insets(4, 16, 0, 24));
         subtitleRow.getChildren().add(headerSubtitle);
 
+        wireCoachRailSearch();
+        // The width listener ignores the initial EXPANDED class, so place the subtitle once now
+        // (it is built in code and was never attached at launch in EXPANDED).
+        applyHeaderLayout();
+
         // Width-class listener (library breakpoints, same pattern as the shell's
         // applyResponsiveChrome and the progress header reflow). Deferred with
         // Platform.runLater so the children lists are never mutated mid-layout.

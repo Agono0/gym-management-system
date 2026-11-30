@@ -217,7 +217,7 @@ public class MembershipController implements ScreenController {
      * a 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
      */
     private void applyMembershipLayout() {
-        boolean compact = membershipWidthClass == WindowSizeClass.COMPACT;
+        boolean compact = membershipWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             if (topRow.getChildren().contains(screenTitle)) {
                 topRow.getChildren().remove(screenTitle);
