@@ -93,7 +93,7 @@ public class LiveWorkoutController implements ScreenController {
     @FXML private Label currentBpmLabel;
     @FXML private Label cardiacZoneLabel;
     @FXML private M3RepCounter repCounterDisplay;
-    @FXML private Label cadenceDisplayLabel;
+    @FXML private HBox cadenceDisplayLabel;
     @FXML private M3SplineChart cadenceSplineChart;
     @FXML private M3IntervalTimer intervalCountdownTimer;
     @FXML private Label timerStateLabel;
@@ -656,7 +656,7 @@ public class LiveWorkoutController implements ScreenController {
     public Label getCurrentBpmLabel() { return currentBpmLabel; }
     public Label getCardiacZoneLabel() { return cardiacZoneLabel; }
     public M3RepCounter getRepCounterDisplay() { return repCounterDisplay; }
-    public Label getCadenceDisplayLabel() { return cadenceDisplayLabel; }
+    public HBox getCadenceDisplayLabel() { return cadenceDisplayLabel; }
     public M3SplineChart getCadenceSplineChart() { return cadenceSplineChart; }
     public M3IntervalTimer getIntervalCountdownTimer() { return intervalCountdownTimer; }
     public Label getTimerStateLabel() { return timerStateLabel; }
