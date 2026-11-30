@@ -562,12 +562,44 @@ public class TrainerListController implements ScreenController {
         return sb.toString().toUpperCase(Locale.ROOT);
     }
 
+    /** Gym-domain vocabulary used by the radar, so axis names follow the UI language. */
+    private static final Map<String, String> DOMAIN_KEYS = Map.ofEntries(
+            Map.entry("strength", "trainers.domain.strength"),
+            Map.entry("conditioning", "trainers.domain.conditioning"),
+            Map.entry("hiit", "trainers.domain.hiit"),
+            Map.entry("mobility", "trainers.domain.mobility"),
+            Map.entry("olympic", "trainers.domain.olympic"),
+            Map.entry("lifting", "trainers.domain.lifting"),
+            Map.entry("yoga", "trainers.domain.yoga"),
+            Map.entry("crossfit", "trainers.domain.crossfit"),
+            Map.entry("endurance", "trainers.domain.endurance"),
+            Map.entry("rehab", "trainers.domain.rehab"),
+            Map.entry("pre/postnatal", "trainers.domain.prenatal"));
+
+    /**
+     * Translates a specialization word for display, falling back to the stored value for
+     * domains outside the known vocabulary (specializations are free text).
+     *
+     * @param word canonical specialization word
+     * @return the display label
+     */
+    private static String domainLabel(String word) {
+        String key = DOMAIN_KEYS.get(word.toLowerCase(Locale.ROOT));
+        if (key == null) {
+            return word;
+        }
+        String translated = I18n.tr(key);
+        return translated.equals(key) ? word : translated;
+    }
+
     /** Fills the radar (real domain coverage counts) and the heatmap (real CONFIRMED sessions). */
     private void populateCharts(List<TrainerSnapshot> coaches) {
         // Domain coverage: coaches counted per real specialization keyword, normalized to 100.
         Map<String, Integer> domainCounts = new TreeMap<>();
         for (TrainerSnapshot coach : coaches) {
-            for (String word : coach.specialization().split("[ &/]+")) {
+            // Split on spaces and ampersands only: "Rehab & Pre/Postnatal" is three domains,
+            // not four, and a slash pair is one domain.
+            for (String word : coach.specialization().split("[ &]+")) {
                 String key = capitalize(word.toLowerCase(Locale.ROOT));
                 if (key.length() > 2) {
                     domainCounts.merge(key, 1, Integer::sum);
@@ -578,7 +610,7 @@ public class TrainerListController implements ScreenController {
         List<Double> normalized = new ArrayList<>();
         int max = domainCounts.values().stream().max(Integer::sum).orElse(0);
         for (Map.Entry<String, Integer> entry : domainCounts.entrySet()) {
-            axes.add(entry.getKey());
+            axes.add(domainLabel(entry.getKey()));
             normalized.add(max == 0 ? 0 : entry.getValue() * 100.0 / max);
         }
         chartSpecialization.getAxes().setAll(axes);
