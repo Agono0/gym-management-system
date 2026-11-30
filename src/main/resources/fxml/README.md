@@ -5,8 +5,16 @@
 > `FxmlSupport.load(this, "<name>")`; each controller wires behavior in `wireView()`. A screen's `fx:id`
 > nodes are injected into `@FXML` fields, and `FxmlScreensTest` checks every `@FXML` field is set.
 > Verification so far: every file loads with `FXMLLoader`, and all 19 open in the official Gluon Scene
-> Builder 27.0.0 without errors when the m3fx jars are in its user library (no resource bundle,
-> stylesheet or controller classes were supplied, so `%keys` show literally and theme colors are absent).
+> Builder 27.0.0 without errors when the m3fx jars are in its user library. The design surface starts
+> bare because the FXML references no stylesheets or bundle itself; adding `m3fx.css` and a theme CSS
+> (written once by `M3Stylesheets.applyTo`) via **Preview > Scene Style Sheets** paints the theme
+> colors, and **Preview > Internationalization > Set Resource** with `messages.properties` resolves
+> the `%keys`. The hierarchy tree and inspector work, so structure can be browsed, edited and saved.
+> One verified rendering limit: on a GPU-less (software-pipeline) machine, Scene Builder's bundled
+> JavaFX 27 paints nothing below the hero `M3GlassPane`, while the same file renders completely under
+> the app's JavaFX 21 runtime and also under JavaFX 27 when the glass panes are swapped for plain
+> `StackPane`s — a rendering-pipeline interaction, not an FXML defect. Whether the design surface
+> paints fully on a GPU desktop was not verified.
 > Scene Builder rule found by that run: assign a `ToggleGroup` with the nested form
 > (`<toggleGroup><ToggleGroup fx:id="g"/></toggleGroup>`, then `<fx:reference source="g"/>`), never
 > `toggleGroup="$g"` with `<fx:define>`, which Scene Builder fails to refresh.
