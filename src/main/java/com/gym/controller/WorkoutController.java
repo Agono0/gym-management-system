@@ -610,8 +610,8 @@ public class WorkoutController implements ScreenController {
                     }
                     M3Menu menu = new M3Menu();
                     for (WorkoutProgram program : programs) {
-                        menu.item(program.getName() + " v" + program.getVersion() + " ("
-                                        + orEmpty(program.getCreatedDate()) + ")",
+                        menu.item(program.getName() + " · v" + program.getVersion() + " · "
+                                        + orEmpty(program.getCreatedDate()),
                                 () -> loadProgramIntoBuilder(program));
                     }
                     feedback.showSnackbar(I18n.tr("workout.snackbar.versionsAvailable",
