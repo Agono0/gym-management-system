@@ -77,7 +77,7 @@ public class M3Sparkline extends Region {
 
         ChartA11y.install(this, () -> {
             if (data.isEmpty()) {
-                return "Trend, no data";
+                return ChartA11y.t("chart.a11y.trend.empty", "Trend, no data");
             }
             double lo = Double.POSITIVE_INFINITY;
             double hi = Double.NEGATIVE_INFINITY;
@@ -85,9 +85,9 @@ public class M3Sparkline extends Region {
                 lo = Math.min(lo, v);
                 hi = Math.max(hi, v);
             }
-            return "Trend, " + data.size() + " points, from " + ChartA11y.num(data.get(0)) + " to "
-                    + ChartA11y.num(data.get(data.size() - 1)) + ", low " + ChartA11y.num(lo)
-                    + ", high " + ChartA11y.num(hi);
+            return ChartA11y.t("chart.a11y.trend", "Trend, {0} points, from {1} to {2}, low {3}, high {4}",
+                    String.valueOf(data.size()), ChartA11y.num(data.get(0)),
+                    ChartA11y.num(data.get(data.size() - 1)), ChartA11y.num(lo), ChartA11y.num(hi));
         }, data);
 
         setPrefSize(100, 32);

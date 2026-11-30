@@ -80,13 +80,15 @@ public class M3Heatmap extends Region {
                     }
                 }
             }
-            String rl = pr < rowLabels.size() ? rowLabels.get(pr) : "row " + (pr + 1);
-            String cl = pc < colLabels.size() ? colLabels.get(pc) : "column " + (pc + 1);
+            String rl = pr < rowLabels.size() ? rowLabels.get(pr) : ChartA11y.t("chart.a11y.heatmap.row", "row {0}", String.valueOf(pr + 1));
+            String cl = pc < colLabels.size() ? colLabels.get(pc) : ChartA11y.t("chart.a11y.heatmap.col", "column {0}", String.valueOf(pc + 1));
             if (peak <= 0) {
-                return "Heatmap, " + rows + " rows by " + cols + " columns, no activity";
+                return ChartA11y.t("chart.a11y.heatmap.empty", "Heatmap, {0} rows by {1} columns, no activity",
+                        String.valueOf(rows), String.valueOf(cols));
             }
-            return "Heatmap, " + rows + " rows by " + cols + " columns, peak " + rl + " " + cl + " at "
-                    + ChartA11y.num(peak * 100) + "%, average " + ChartA11y.num(sum * 100 / (rows * cols)) + "%";
+            return ChartA11y.t("chart.a11y.heatmap", "Heatmap, {0} rows by {1} columns, peak {2} {3} at {4}%, average {5}%",
+                    String.valueOf(rows), String.valueOf(cols), rl, cl, ChartA11y.num(peak * 100),
+                    ChartA11y.num(sum * 100 / (rows * cols)));
         });
 
         setPrefSize(500, 220);

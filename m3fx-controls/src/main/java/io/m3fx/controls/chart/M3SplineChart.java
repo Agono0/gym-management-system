@@ -83,7 +83,7 @@ public class M3SplineChart extends Region {
 
         initInteractivity();
 
-        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("Line chart", seriesList), seriesList);
+        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("chart.a11y.kind.line", "Line chart", seriesList), seriesList);
 
         setPrefSize(500, 260);
         setMinSize(200, 140);

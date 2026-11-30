@@ -88,13 +88,15 @@ public class M3ScatterPlot extends Region {
 
         a11yRefresh = ChartA11y.install(this, () -> {
             if (seriesList.isEmpty()) {
-                return "Scatter plot, no data";
+                return ChartA11y.t("chart.a11y.scatter.empty", "Scatter plot, no data");
             }
-            StringBuilder sb = new StringBuilder("Scatter plot of ").append(getYAxisTitle())
-                    .append(" against ").append(getXAxisTitle());
+            StringBuilder sb = new StringBuilder(ChartA11y.t("chart.a11y.scatter.header",
+                    "Scatter plot of {0} against {1}", getYAxisTitle(), getXAxisTitle()));
             for (M3ScatterSeries s : seriesList) {
-                sb.append(". ").append(s.getName() == null || s.getName().isBlank() ? "Series" : s.getName())
-                        .append(": ").append(s.getData().size()).append(" points");
+                sb.append(". ").append(ChartA11y.t("chart.a11y.scatter.series", "{0}: {1} points",
+                        s.getName() == null || s.getName().isBlank()
+                                ? ChartA11y.t("chart.a11y.series.defaultName", "Series") : s.getName(),
+                        String.valueOf(s.getData().size())));
             }
             return sb.toString();
         }, seriesList, xAxisTitle, yAxisTitle);

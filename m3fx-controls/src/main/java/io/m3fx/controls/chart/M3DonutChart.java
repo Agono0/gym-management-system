@@ -123,10 +123,10 @@ public class M3DonutChart extends StackPane {
                 if (sb.length() > 0) {
                     sb.append(", ");
                 }
-                sb.append(r.getLabel()).append(' ').append(ChartA11y.num(r.getValue()))
-                        .append(" of ").append(ChartA11y.num(r.getMaxValue()));
+                sb.append(ChartA11y.t("chart.a11y.donut.ring", "{0} {1} of {2}", r.getLabel(),
+                        ChartA11y.num(r.getValue()), ChartA11y.num(r.getMaxValue())));
             }
-            return sb.length() == 0 ? "No data" : sb.toString();
+            return sb.length() == 0 ? ChartA11y.t("chart.a11y.noData", "No data") : sb.toString();
         }, rings);
 
         setPrefSize(220, 220);

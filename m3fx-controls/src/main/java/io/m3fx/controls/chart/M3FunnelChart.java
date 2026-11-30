@@ -83,18 +83,22 @@ public class M3FunnelChart extends Region {
 
         a11yRefresh = ChartA11y.install(this, () -> {
             if (stages.isEmpty()) {
-                return "Funnel chart, no data";
+                return ChartA11y.t("chart.a11y.funnel.empty", "Funnel chart, no data");
             }
-            StringBuilder sb = new StringBuilder("Funnel chart, ").append(stages.size()).append(" stages: ");
+            StringBuilder sb = new StringBuilder(ChartA11y.t("chart.a11y.funnel.header",
+                    "Funnel chart, {0} stages: ", String.valueOf(stages.size())));
             double first = stages.get(0).getCount();
             for (int i = 0; i < stages.size(); i++) {
                 M3FunnelStage st = stages.get(i);
                 if (i > 0) {
                     sb.append(", ");
                 }
-                sb.append(st.getName()).append(' ').append(ChartA11y.num(st.getCount()));
                 if (i > 0 && first > 0) {
-                    sb.append(" (").append(ChartA11y.num(st.getCount() * 100.0 / first)).append("% of first)");
+                    sb.append(ChartA11y.t("chart.a11y.funnel.stagePct", "{0} {1} ({2}% of first)", st.getName(),
+                            ChartA11y.num(st.getCount()), ChartA11y.num(st.getCount() * 100.0 / first)));
+                } else {
+                    sb.append(ChartA11y.t("chart.a11y.funnel.stage", "{0} {1}", st.getName(),
+                            ChartA11y.num(st.getCount())));
                 }
             }
             return sb.toString();

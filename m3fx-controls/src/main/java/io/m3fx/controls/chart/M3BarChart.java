@@ -66,7 +66,7 @@ public class M3BarChart extends Region {
 
         initInteractivity();
 
-        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("Bar chart", seriesList), seriesList);
+        a11yRefresh = ChartA11y.install(this, () -> ChartA11y.describeSeries("chart.a11y.kind.bar", "Bar chart", seriesList), seriesList);
 
         setPrefSize(480, 240);
         setMinSize(200, 140);
