@@ -185,6 +185,7 @@ public class TrainerProfileController implements ScreenController {
     /** Moves the rate and capacity column under the name block when the hero is too narrow. */
     private void wireResponsiveHero() {
         lblCoachName.textProperty().addListener((o, a, t) -> updateNameWrap());
+        lblSpecialization.textProperty().addListener((o, a, t) -> wrapForNarrowHero(lblSpecialization));
         heroStack.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < OVERVIEW_STACK_BREAKPOINT;
             boolean stacked = overviewHost.getChildren().contains(cardRadar);
@@ -238,8 +239,13 @@ public class TrainerProfileController implements ScreenController {
 
     private void updateNameWrap() {
         applyHeroName();
+        for (javafx.scene.control.Label l : new javafx.scene.control.Label[] {lblCoachName, lblSpecialization}) {
+            wrapForNarrowHero(l);
+        }
+    }
+
+    private void wrapForNarrowHero(javafx.scene.control.Label r) {
         double w = heroStack.getWidth();
-        javafx.scene.layout.Region r = lblCoachName;
         if (w <= 0 || w >= HERO_STACK_BREAKPOINT) {
             r.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
             r.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
