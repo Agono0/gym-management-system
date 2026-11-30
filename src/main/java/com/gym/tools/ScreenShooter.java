@@ -52,6 +52,12 @@ public final class ScreenShooter extends Application {
     private int[] widths = {1024, 1280, 1600};
     private boolean[] darkFlags = {true, false};
     private List<String> screenFilter = List.of();
+    /** Fixed capture height (--height=800); 0 keeps the legacy width * 0.625 ratio. */
+    private int fixedHeight = 0;
+
+    private int heightFor(int width) {
+        return fixedHeight > 0 ? fixedHeight : Math.round(width * 0.625f);
+    }
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -83,6 +89,8 @@ public final class ScreenShooter extends Application {
                 }
             } else if (arg.startsWith("--screens=")) {
                 screenFilter = List.of(arg.substring("--screens=".length()).split(","));
+            } else if (arg.startsWith("--height=")) {
+                fixedHeight = Integer.parseInt(arg.substring("--height=".length()));
             } else if (arg.startsWith("--lang=")) {
                 com.gym.ui.I18n.setLocale(java.util.Locale.forLanguageTag(
                         arg.substring("--lang=".length())));
@@ -142,13 +150,13 @@ public final class ScreenShooter extends Application {
             M3Stylesheets.setLatestTheme(theme);
 
             Parent root = buildRoot(capture);
-            Scene scene = new Scene(root, capture.width(), Math.round(capture.width() * 0.625f));
+            Scene scene = new Scene(root, capture.width(), heightFor(capture.width()));
             M3Stylesheets.applyTo(scene, theme);
             // Mirror the scene for right-to-left locales (Arabic captures).
             root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
             stage.setScene(scene);
             stage.setWidth(capture.width());
-            stage.setHeight(Math.round(capture.width() * 0.625f));
+            stage.setHeight(heightFor(capture.width()));
         } catch (Exception ex) {
             failures.add(capture.shot() + " — build failed: " + ex);
             renderNext(stage, captures, index + 1);
@@ -163,7 +171,7 @@ public final class ScreenShooter extends Application {
                 // layout height (the loading state's pref is small), which produced sliver
                 // captures; force the root back to the capture size before snapping.
                 Parent root = stage.getScene().getRoot();
-                root.resize(capture.width(), Math.round(capture.width() * 0.625f));
+                root.resize(capture.width(), heightFor(capture.width()));
                 root.applyCss();
                 writeSnapshot(stage, capture);
             } catch (Exception ex) {

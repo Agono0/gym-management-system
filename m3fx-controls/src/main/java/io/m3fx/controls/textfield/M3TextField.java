@@ -112,6 +112,9 @@ public class M3TextField extends VBox {
         HBox bottomRow = new HBox(supportLabel, counterSpacer, counterLabel);
         bottomRow.getStyleClass().add("m3-text-field-bottom");
         supportLabel.getStyleClass().add("m3-text-field-support");
+        // Supporting text wraps instead of ellipsizing, so narrow fields never hide the hint.
+        supportLabel.setWrapText(true);
+        supportLabel.setMinWidth(0);
         supportLabel.textProperty().bind(supportingTextProperty());
         counterLabel.getStyleClass().add("m3-text-field-counter");
 
