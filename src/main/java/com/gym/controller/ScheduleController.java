@@ -655,9 +655,11 @@ public class ScheduleController implements ScreenController {
         Label statusLabel = new Label(chipStatusLabel(session.status()));
         statusLabel.getStyleClass().add("m3-list-overline");
         VBox box = new VBox(2, title, timeLabel, statusLabel);
-        box.setPadding(new Insets(6));
+        box.setPadding(new Insets(0));
+        title.setMinWidth(Region.USE_PREF_SIZE);
         M3Card card = new M3Card(CardVariant.OUTLINED);
         card.setContent(box);
+        card.setPadding(new Insets(6, 8, 6, 8));
         card.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         card.getProperties().put("sessionStatus", session.status().name());
         card.getProperties().put("sessionId", session.sessionId());

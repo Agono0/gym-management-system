@@ -402,15 +402,18 @@ public class M3ActivityCalendar extends Region {
         double gap = 2.5;
 
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
+        // Right-to-left locales mirror the grid: the first week sits at the right edge, the day
+        // labels on the right, and month labels run right-aligned from their column.
+        boolean rtl = M3ChartText.locale().getLanguage().equals("ar");
 
         // Day Labels (Mon, Wed, Fri)
         if (isShowDayLabels()) {
             gc.setFill(textColor);
             // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
             gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-            gc.fillText(dayName(java.time.DayOfWeek.MONDAY, "Mon"), 6, padTop + 0 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText(dayName(java.time.DayOfWeek.WEDNESDAY, "Wed"), 6, padTop + 2 * (cellSize + gap) + cellSize * 0.8);
-            gc.fillText(dayName(java.time.DayOfWeek.FRIDAY, "Fri"), 6, padTop + 4 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.MONDAY, "Mon"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.MONDAY, "Mon")) : 6, padTop + 0 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.WEDNESDAY, "Wed"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.WEDNESDAY, "Wed")) : 6, padTop + 2 * (cellSize + gap) + cellSize * 0.8);
+            gc.fillText(dayName(java.time.DayOfWeek.FRIDAY, "Fri"), rtl ? w - 6 - textWidth(gc.getFont(), dayName(java.time.DayOfWeek.FRIDAY, "Fri")) : 6, padTop + 4 * (cellSize + gap) + cellSize * 0.8);
         }
 
         // Calendar Date Setup
@@ -424,10 +427,13 @@ public class M3ActivityCalendar extends Region {
 
         int prevMonth = -1;
         double lastMonthLabelEnd = 0.0;
+        double lastMonthLabelLeft = Double.MAX_VALUE;
 
         // Draw 53 Columns × 7 Rows
         for (int col = 0; col < WEEKS; col++) {
-            double cellX = padLeft + col * (cellSize + gap);
+            double cellX = rtl
+                    ? w - padLeft - cellSize - col * (cellSize + gap)
+                    : padLeft + col * (cellSize + gap);
 
             for (int row = 0; row < DAYS_IN_WEEK; row++) {
                 LocalDate date = startDate.plusDays((long) col * DAYS_IN_WEEK + row);
@@ -445,9 +451,16 @@ public class M3ActivityCalendar extends Region {
                         gc.setFont(monthFont);
                         // Longer month names (for example Arabic) would run into the next label:
                         // outside English, skip a label that does not fit after the previous one.
-                        if (M3ChartText.locale().getLanguage().equals("en") || cellX >= lastMonthLabelEnd) {
+                        double labelW = textWidth(monthFont, monthName);
+                        if (rtl) {
+                            double right = cellX + cellSize;
+                            if (right <= lastMonthLabelLeft - 8.0) {
+                                gc.fillText(monthName, right - labelW, padTop - 6);
+                                lastMonthLabelLeft = right - labelW;
+                            }
+                        } else if (M3ChartText.locale().getLanguage().equals("en") || cellX >= lastMonthLabelEnd) {
                             gc.fillText(monthName, cellX, padTop - 6);
-                            lastMonthLabelEnd = cellX + textWidth(monthFont, monthName) + 3.0;
+                            lastMonthLabelEnd = cellX + labelW + 8.0;
                         }
                     }
                 }
@@ -495,12 +508,12 @@ public class M3ActivityCalendar extends Region {
             gc.setFill(textColor);
             gc.setFont(footerFont);
             setAccessibleText(statsStr);
-            gc.fillText(footerStacked ? ellipsize(footerFont, statsStr, gridW) : statsStr,
-                    padLeft, footerY);
+            String footerText = footerStacked ? ellipsize(footerFont, statsStr, gridW) : statsStr;
+            gc.fillText(footerText, rtl ? w - padLeft - textWidth(footerFont, footerText) : padLeft, footerY);
 
             // Legend on right (Less -> More); on its own row when stacked
             double legendY = footerY + (footerStacked ? 16.0 : 0.0);
-            double legendX = w - padRight - FOOTER_LEGEND_SPAN;
+            double legendX = rtl ? padRight + 28.0 : w - padRight - FOOTER_LEGEND_SPAN;
             gc.fillText(M3ChartText.text("activity.less", "Less"), legendX - 26, legendY);
             for (int lvl = 0; lvl <= 3; lvl++) {
                 gc.setFill(resolveIntensityColor(lvl));
