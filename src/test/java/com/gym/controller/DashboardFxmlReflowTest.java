@@ -1,6 +1,5 @@
 package com.gym.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.concurrent.CompletableFuture;
@@ -54,11 +53,20 @@ class DashboardFxmlReflowTest {
     @Test
     void reflowsBetweenWideRowsAndCompactStacks() throws Exception {
         Stage[] stage = new Stage[1];
+        javafx.scene.layout.Pane[] host = new javafx.scene.layout.Pane[1];
+        double[] width = {1400};
         DashboardController[] dash = new DashboardController[1];
         fx(() -> {
             dash[0] = new DashboardController();
             stage[0] = new Stage();
-            stage[0].setScene(new Scene(dash[0].getRoot(), 1400, 900));
+            host[0] = new javafx.scene.layout.Pane() {
+                @Override
+                protected void layoutChildren() {
+                    dash[0].getRoot().resizeRelocate(0, 0, width[0], 900);
+                }
+            };
+            host[0].getChildren().add(dash[0].getRoot());
+            stage[0].setScene(new Scene(host[0], 1000, 900));
             stage[0].show();
             return null;
         });
@@ -72,15 +80,18 @@ class DashboardFxmlReflowTest {
         }
         final Node root = found;
         assertNotNull(root, "bentoGrid is the FXML fx:id");
-        assertEquals("kpiRow", fx(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1).getId()));
+        await(() -> "kpiRow".equals(((javafx.scene.layout.VBox) root).getChildren().get(1).getId()),
+                "wide layout starts with the KPI row");
         fx(() -> {
-            stage[0].setWidth(620);
+            width[0] = 620;
+            host[0].requestLayout();
             return null;
         });
         await(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1) instanceof javafx.scene.layout.GridPane,
                 "compact KPI cards form a 2x2 grid");
         fx(() -> {
-            stage[0].setWidth(1400);
+            width[0] = 1400;
+            host[0].requestLayout();
             return null;
         });
         await(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1) instanceof javafx.scene.layout.HBox,

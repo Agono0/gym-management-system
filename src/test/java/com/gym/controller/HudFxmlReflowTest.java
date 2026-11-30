@@ -1,6 +1,5 @@
 package com.gym.controller;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.util.concurrent.CompletableFuture;
@@ -54,11 +53,20 @@ class HudFxmlReflowTest {
     @Test
     void reflowsBetweenWideGridAndCompactColumns() throws Exception {
         Stage[] stage = new Stage[1];
+        javafx.scene.layout.Pane[] host = new javafx.scene.layout.Pane[1];
+        double[] width = {1500};
         LiveWorkoutController[] hud = new LiveWorkoutController[1];
         fx(() -> {
             hud[0] = new LiveWorkoutController();
             stage[0] = new Stage();
-            stage[0].setScene(new Scene(hud[0].getRoot(), 1500, 900));
+            host[0] = new javafx.scene.layout.Pane() {
+                @Override
+                protected void layoutChildren() {
+                    hud[0].getRoot().resizeRelocate(0, 0, width[0], 900);
+                }
+            };
+            host[0].getChildren().add(hud[0].getRoot());
+            stage[0].setScene(new Scene(host[0], 1000, 900));
             stage[0].show();
             return null;
         });
@@ -66,16 +74,18 @@ class HudFxmlReflowTest {
         javafx.scene.layout.BorderPane shell = fx(() ->
                 (javafx.scene.layout.BorderPane) hud[0].getRoot().getChildrenUnmodifiable().get(0));
         assertNotNull(shell.getCenter());
-        assertEquals("bentoGrid", fx(() -> shell.getCenter().getId()));
+        await(() -> "bentoGrid".equals(shell.getCenter().getId()), "wide layout starts with the grid");
         fx(() -> {
-            stage[0].setWidth(620);
+            width[0] = 620;
+            host[0].requestLayout();
             return null;
         });
         await(() -> shell.getCenter() instanceof javafx.scene.layout.VBox
                 && shell.getBottom() instanceof javafx.scene.layout.FlowPane,
                 "compact stacks the telemetry columns and wraps the action dock");
         fx(() -> {
-            stage[0].setWidth(1500);
+            width[0] = 1500;
+            host[0].requestLayout();
             return null;
         });
         await(() -> "bentoGrid".equals(shell.getCenter().getId())
