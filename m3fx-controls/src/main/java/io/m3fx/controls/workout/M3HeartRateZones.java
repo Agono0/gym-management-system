@@ -130,8 +130,10 @@ public class M3HeartRateZones extends VBox {
         int pct = (int) Math.round(((double) bpm / max) * 100);
         Zone zone = getCurrentZone();
 
-        readoutLabel.setText(String.format("%d BPM  •  %d%% MAX HR  •  %s (%s)",
-                bpm, pct, zone.name().replace('_', ' '), zone.title));
+        readoutLabel.setText(M3WorkoutText.text("workout.zone.readout", "{0} BPM  •  {1}% MAX HR  •  {2} ({3})",
+                String.valueOf(bpm), String.valueOf(pct),
+                M3WorkoutText.text("workout.zone.name", "ZONE {0}", String.valueOf(zone.ordinal() + 1)),
+                M3WorkoutText.text("workout.zone." + zone.name(), zone.title)));
 
         // Update telemetry status beacon
         switch (zone) {
@@ -189,7 +191,8 @@ public class M3HeartRateZones extends VBox {
             gc.setFont(ZONE_LABEL_FONT);
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.TOP);
-            gc.fillText("Z" + (i + 1) + " " + z.title, segX + segW / 2.0, trackY + trackH + 6);
+            gc.fillText(M3WorkoutText.text("workout.zone.short", "Z{0}", String.valueOf(i + 1)) + " "
+                    + M3WorkoutText.text("workout.zone." + z.name(), z.title), segX + segW / 2.0, trackY + trackH + 6);
         }
 
         // 2. Marker Pin for active animated BPM

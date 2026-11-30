@@ -582,7 +582,7 @@ public class LiveWorkoutController implements ScreenController {
                 ? I18n.tr("hud.exercise.fallback", session.getId()) : session.getSessionNotes());
         // Training load is a weight, not a price — the simulated instrument starts at its
         // 0 kg baseline (the session's price was never a load).
-        targetLoadLabel.setText("0 kg");
+        targetLoadLabel.setText(I18n.tr("unit.kg", "0"));
         setTrackerLabel.setText(I18n.tr("hud.setTracker", 1, session.getDurationMin()));
         sessionStatusLabel.setText(I18n.tr("hud.status.session", session.getId(),
                 session.getDate(), session.getStartTime(), statusLabel(session.getStatus())));

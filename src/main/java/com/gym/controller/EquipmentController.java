@@ -199,7 +199,7 @@ public class EquipmentController implements ScreenController {
         equipmentTableView.getColumns().setAll(
                 new M3DataTable.Column<>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 50),
                 new M3DataTable.Column<>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 190),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> nvl(e.getCategory()), 110),
+                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 110),
                 new M3DataTable.Column<>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 95),
                 new M3DataTable.Column<>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 115),
                 new M3DataTable.Column<>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 100));
@@ -324,6 +324,14 @@ public class EquipmentController implements ScreenController {
                             UiKit.errorState(error.getMessage(), this::loadEquipment));
                     stateOverlay.setVisible(true);
                 });
+    }
+
+    /** Localized display name of a stored category value (unknown values show as stored). */
+    static String categoryLabel(String category) {
+        String value = nvl(category);
+        String key = "equipment.category." + value.trim().toUpperCase();
+        String text = I18n.tr(key);
+        return text.equals(key) ? value : text;
     }
 
     private void onCategoryChanged(String category) {

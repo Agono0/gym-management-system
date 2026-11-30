@@ -117,11 +117,11 @@ public final class UiKit {
      * Retry button wired to {@code retry}, typically the screen's own load method.
      */
     public static VBox errorState(String cause, Runnable retry) {
-        M3Button retryButton = new M3Button("Retry", ButtonVariant.FILLED);
+        M3Button retryButton = new M3Button(I18n.tr("ui.state.retry"), ButtonVariant.FILLED);
         retryButton.setGraphic(M3Icon.symbol("refresh"));
         retryButton.setOnAction(e -> retry.run());
         return statePane(M3Icon.symbol("info"),
-                "Something went wrong: " + cause, retryButton);
+                I18n.tr("ui.state.error", cause), retryButton);
     }
 
     /**
@@ -133,7 +133,7 @@ public final class UiKit {
      */
     public static VBox loadingState() {
         M3CircularProgress spinner = new M3CircularProgress();
-        Label caption = new Label("Loading...");
+        Label caption = new Label(I18n.tr("ui.state.loading"));
         caption.getStyleClass().add("m3-list-supporting");
         VBox pane = new VBox(16, spinner, caption);
         pane.setAlignment(Pos.CENTER);
