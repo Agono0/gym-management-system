@@ -18,27 +18,19 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
-import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
-import io.m3fx.controls.card.CardVariant;
-import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.glass.GlassEffectParams;
-import io.m3fx.controls.glass.GlassShape;
 import io.m3fx.controls.glass.M3GlassPane;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.textfield.M3TextField;
-import io.m3fx.controls.textfield.TextFieldVariant;
 import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -47,7 +39,6 @@ import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
@@ -77,39 +68,41 @@ import java.util.Map;
  * and offers a same-item replacement payment so receipts reconcile. The receipt lookup uses
  * {@code PaymentDao.findByReceiptNo} and the receipt sheet renders the real, itemized row.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former payment.fxml: register pane (lookup, charge item, tender pads), financial ledger,
+ * <p>The node tree is declared in {@code payment.fxml} and loaded by {@link FxmlSupport}: register pane (lookup, charge item, tender pads), financial ledger,
  * digital receipt drawer on liquid glass.
  */
 public class PaymentController implements ScreenController {
 
-    /**
-     * Corner radius of the floating receipt sheet's liquid glass surface — the same 28px the
-     * {@code .m3-bottom-sheet} stylesheet uses, so the glass keeps the sheet's geometry.
-     */
-    private static final double SHEET_GLASS_RADIUS = 28;
-
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
-    private StackPane viewRoot;
-    private M3TextField txtSearchReceipt;
-    private M3TextField txtCustomerLookup;
-    private Label lblCustomerName;
-    private Label lblCustomerBalance;
-    private RadioButton rbMembership;
-    private RadioButton rbSubscription;
-    private RadioButton rbSession;
-    private M3Chip chipMethodCard;
-    private M3Chip chipMethodCash;
-    private M3Chip chipMethodTransfer;
-    private M3TextField txtPaymentAmount;
-    private M3SplitButton actionSplitButton;
-    private M3DataTable<String> paymentDataTable;
-    private M3StatCard statRevenueCard;
-    private M3StatCard statUnpaidCard;
-    private M3Button btnShowReceipt;
-    private M3Button btnVoidPayment;
-    private M3BottomSheet receiptBottomSheet;
-    private Label lblReceiptDetails;
+    // ---- View fields (injected from payment.fxml) ----
+    @FXML private StackPane viewRoot;
+    @FXML private M3TextField txtSearchReceipt;
+    @FXML private M3TextField txtCustomerLookup;
+    @FXML private Label lblCustomerName;
+    @FXML private Label lblCustomerBalance;
+    @FXML private RadioButton rbMembership;
+    @FXML private RadioButton rbSubscription;
+    @FXML private RadioButton rbSession;
+    @FXML private M3Chip chipMethodCard;
+    @FXML private M3Chip chipMethodCash;
+    @FXML private M3Chip chipMethodTransfer;
+    @FXML private M3TextField txtPaymentAmount;
+    @FXML private M3SplitButton actionSplitButton;
+    @FXML private M3DataTable<String> paymentDataTable;
+    @FXML private M3StatCard statRevenueCard;
+    @FXML private M3StatCard statUnpaidCard;
+    @FXML private M3Button btnShowReceipt;
+    @FXML private M3Button btnVoidPayment;
+    @FXML private M3Button balanceBtn;
+    @FXML private M3Button tender20;
+    @FXML private M3Button tender50;
+    @FXML private M3Button tender100;
+    @FXML private M3Button tenderExact;
+    @FXML private M3Button previewBtn;
+    @FXML private M3Button closeBtn;
+    /** The liquid glass chrome around the receipt drawer, placed by the FXML. */
+    @FXML private M3GlassPane receiptGlass;
+    @FXML private M3BottomSheet receiptBottomSheet;
+    @FXML private Label lblReceiptDetails;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
@@ -120,37 +113,37 @@ public class PaymentController implements ScreenController {
     private ToggleGroup methodGroup;
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
-    private StackPane contentHost;
+    @FXML private StackPane contentHost;
     /** The workspace node, restored after loading/error states. */
-    private Node workspaceView;
+    @FXML private Node workspaceView;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyBillingLayout) ----
     /** Desktop top row: title, spacer, receipt search and the lookup action share one line. */
-    private HBox topRow;
+    @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
     private VBox topStack;
     /** The receipt search/lookup controls row of the compact top stack. */
     private HBox topControlsRow;
     /** The wrapping screen title, shared by both top-bar layouts. */
-    private Label topTitle;
+    @FXML private Label topTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
-    private Region topSpacer;
+    @FXML private Region topSpacer;
     /** The top app bar container (the row/stack swap target). */
-    private VBox topBarBox;
+    @FXML private VBox topBarBox;
     /** The receipt lookup action, shared by both top-bar layouts. */
-    private M3Button lookupReceiptBtn;
+    @FXML private M3Button lookupReceiptBtn;
     /** The customer name / unpaid balance pair, side by side at desktop widths. */
-    private HBox balanceRow;
+    @FXML private HBox balanceRow;
     /** Compact counterpart of the balance pair: the SAME labels stacked. Starts EMPTY. */
     private VBox balanceStack;
     /** The desktop balance pair's grow spacer (moved back in on the expanded swap). */
-    private Region balanceSpacer;
+    @FXML private Region balanceSpacer;
     /** The register pane (left of the desktop split; full-width first at compact). */
-    private VBox registerPane;
+    @FXML private VBox registerPane;
     /** The ledger pane (right of the desktop split; full-width second at compact). */
-    private VBox ledgerPane;
+    @FXML private VBox ledgerPane;
     /** The two financial stat cards, side by side at desktop widths. */
-    private HBox telemetryRow;
+    @FXML private HBox telemetryRow;
     /** Compact counterpart of the telemetry pair: the SAME cards stacked. Starts EMPTY. */
     private VBox telemetryStack;
     /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
@@ -179,244 +172,53 @@ public class PaymentController implements ScreenController {
     }
 
     /**
-     * Builds the complete Cashless POS &amp; Billing view and initializes all behavior. Same
-     * ordering semantics the FXMLLoader used to provide: the node tree exists and every field
-     * is assigned before the former {@code initialize()} work runs.
+     * Builds the complete Cashless POS &amp; Billing view and initializes all behavior. Loads
+     * the FXML (which injects every {@code @FXML} field) before the behavior is wired.
      */
     public PaymentController() {
-        viewRoot = buildView();
+        viewRoot = FxmlSupport.load(this, "payment");
+        wireView();
 
         keepPaymentMethodsExclusive();
         wireLedgerColumns();
-        applyReceiptSheetGlass();
         installFeedbackLayer(paymentDataTable);
         loadPayments();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        txtSearchReceipt.setId("txtSearchReceipt");
-        txtCustomerLookup.setId("txtCustomerLookup");
-        lblCustomerName.setId("lblCustomerName");
-        lblCustomerBalance.setId("lblCustomerBalance");
-        rbMembership.setId("rbMembership");
-        rbSubscription.setId("rbSubscription");
-        rbSession.setId("rbSession");
-        chipMethodCard.setId("chipMethodCard");
-        chipMethodCash.setId("chipMethodCash");
-        chipMethodTransfer.setId("chipMethodTransfer");
-        txtPaymentAmount.setId("txtPaymentAmount");
-        actionSplitButton.setId("actionSplitButton");
-        paymentDataTable.setId("paymentDataTable");
-        statRevenueCard.setId("statRevenueCard");
-        statUnpaidCard.setId("statUnpaidCard");
-        btnShowReceipt.setId("btnShowReceipt");
-        btnVoidPayment.setId("btnVoidPayment");
-        receiptBottomSheet.setId("receiptBottomSheet");
-        lblReceiptDetails.setId("lblReceiptDetails");
         paymentDataTable.setOnRowAction(this::selectPaymentRow);
     }
 
     /**
-     * Constructs the whole node tree (the programmatic replacement for payment.fxml) and wires
-     * every handler.
+     * Wires behavior onto the nodes loaded from {@code payment.fxml}: action handlers, the
+     * glass drawer's visibility, the compact-layout containers (never part of the markup:
+     * they start empty and are filled by {@link #applyBillingLayout()}) and the width-class
+     * listener that swaps between the desktop and compact arrangements.
      */
-    private StackPane buildView() {
-        BorderPane layout = new BorderPane();
-        layout.getStyleClass().add("billing-base-pane");
-
-        // Top app bar. Two layouts share the same nodes: the side-by-side row at desktop
-        // widths and a stacked column at compact widths — swapped by the width-class listener
-        // at the bottom of buildView. The title wraps so it never clips mid-word.
-        topBarBox = new VBox(8);
-        topBarBox.getStyleClass().add("top-bar-container");
-        topRow = new HBox(16);
-        topRow.setAlignment(Pos.CENTER_LEFT);
-        topRow.setPadding(new Insets(16, 24, 16, 24));
-        txtSearchReceipt = new M3TextField(I18n.tr("payment.search.prompt"),
-                TextFieldVariant.FILLED);
-        // Width sized for the whole prompt: at 250 the filled variant's inner insets cut
-        // it to "Search receipt # (e.g. REC-…" even at full desktop width.
-        txtSearchReceipt.setPrefWidth(280);
-        // Min floor keeps the whole prompt readable when the wrapped title squeezes the
-        // top row (the field slivered to "Search receipt # (e.g. RE…" at 700px).
-        txtSearchReceipt.setMinWidth(240);
-        txtSearchReceipt.setMaxWidth(Double.MAX_VALUE);
-        lookupReceiptBtn = new M3Button(I18n.tr("payment.action.lookup"), ButtonVariant.TONAL);
-        lookupReceiptBtn.getStyleClass().add("m3-button-tonal");
+    private void wireView() {
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
-        topSpacer = new Region();
-        HBox.setHgrow(topSpacer, Priority.ALWAYS);
-        topTitle = styledLabel(I18n.tr("payment.title"), "title-large");
-        topTitle.setWrapText(true);
-        topRow.getChildren().addAll(topTitle, topSpacer, txtSearchReceipt, lookupReceiptBtn);
+        balanceBtn.setOnAction(e -> onCheckBalanceClick());
+        tender20.setOnAction(e -> onTender20());
+        tender50.setOnAction(e -> onTender50());
+        tender100.setOnAction(e -> onTender100());
+        tenderExact.setOnAction(e -> onTenderExact());
+        actionSplitButton.setOnAction(e -> onRecord());
+        btnShowReceipt.setOnAction(e -> onShowReceiptClick());
+        btnVoidPayment.setOnAction(e -> onVoidClick());
+        previewBtn.setOnAction(e -> onShowReceiptClick());
+        closeBtn.setOnAction(e -> onCloseReceiptClick());
+
+        // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
+        // toggle keeps working, and keeps the sheet's size cap.
+        receiptGlass.visibleProperty().bind(receiptBottomSheet.visibleProperty());
+        receiptGlass.setMaxSize(receiptBottomSheet.getMaxWidth(), receiptBottomSheet.getMaxHeight());
+
+        // Compact counterparts: the SAME nodes are re-parented by applyBillingLayout on the
+        // class swap, so these containers start empty.
+        workspaceSplit = (SplitPane) workspaceView;
         topStack = new VBox(12);
         topControlsRow = new HBox(16);
         balanceStack = new VBox(4);
-        topBarBox.getChildren().add(topRow);
-        layout.setTop(topBarBox);
-
-        // Left half: cash register & tender engine.
-        registerPane = new VBox(16);
-        registerPane.getStyleClass().add("register-pane");
-        registerPane.setPadding(new Insets(16, 16, 64, 16));
-
-        // Member lookup & balance card. The name/balance pair shares one row at desktop
-        // widths and stacks at compact widths (in the 44% register pane the pair abutted and
-        // slivered each other) — swapped with the rest of the responsive layout.
-        M3Card balanceCard = new M3Card(CardVariant.OUTLINED);
-        balanceCard.getStyleClass().add("customer-balance-card");
-        balanceCard.setPadding(new Insets(12));
-        VBox balanceContent = new VBox(8);
-        balanceContent.getChildren().add(styledLabel(I18n.tr("payment.lookup.header"), "label-small"));
-        HBox lookupRow = new HBox(8);
-        txtCustomerLookup = new M3TextField(I18n.tr("payment.lookup.prompt"),
-                TextFieldVariant.FILLED);
-        HBox.setHgrow(txtCustomerLookup, Priority.ALWAYS);
-        M3Button balanceBtn = new M3Button(I18n.tr("payment.action.checkBalance"), ButtonVariant.OUTLINED);
-        balanceBtn.getStyleClass().add("m3-button-outlined");
-        balanceBtn.setOnAction(e -> onCheckBalanceClick());
-        lookupRow.getChildren().addAll(txtCustomerLookup, balanceBtn);
-        balanceRow = new HBox();
-        balanceRow.setAlignment(Pos.CENTER_LEFT);
-        lblCustomerName = new Label(I18n.tr("payment.customer.notSelected"));
-        lblCustomerName.getStyleClass().add("title-medium");
-        lblCustomerBalance = new Label(I18n.tr("payment.balance.zero"));
-        lblCustomerBalance.getStyleClass().add("headline-small");
-        balanceSpacer = new Region();
-        HBox.setHgrow(balanceSpacer, Priority.ALWAYS);
-        balanceRow.getChildren().addAll(lblCustomerName, balanceSpacer, lblCustomerBalance);
-        balanceContent.getChildren().addAll(lookupRow, balanceRow);
-        balanceCard.setContent(balanceContent);
-
-        // Single item link selector (Rule 12).
-        VBox itemSelector = new VBox(8);
-        itemSelector.getChildren().add(styledLabel(I18n.tr("payment.item.header"), "label-small"));
-        ToggleGroup itemGroup = new ToggleGroup();
-        rbMembership = radio(I18n.tr("payment.item.membership"), itemGroup, true);
-        rbSubscription = radio(I18n.tr("payment.item.subscription"), itemGroup, false);
-        rbSession = radio(I18n.tr("payment.item.session"), itemGroup, false);
-        itemSelector.getChildren().addAll(rbMembership, rbSubscription, rbSession);
-
-        // Payment method selector.
-        VBox methodSelector = new VBox(8);
-        methodSelector.getChildren().add(styledLabel(I18n.tr("payment.method.header"), "label-small"));
-        HBox methodRow = new HBox(8);
-        chipMethodCard = new M3Chip(I18n.tr("payment.method.card"), ChipVariant.ASSIST);
-        chipMethodCard.setSelected(true);
-        chipMethodCash = new M3Chip(I18n.tr("payment.method.cash"), ChipVariant.ASSIST);
-        chipMethodCash.setSelected(false);
-        chipMethodTransfer = new M3Chip(I18n.tr("payment.method.transfer"), ChipVariant.ASSIST);
-        chipMethodTransfer.setSelected(false);
-        methodRow.getChildren().addAll(chipMethodCard, chipMethodCash, chipMethodTransfer);
-        methodSelector.getChildren().add(methodRow);
-
-        // Amount field & tender pads.
-        VBox amountSection = new VBox(10);
-        amountSection.getChildren().add(styledLabel(I18n.tr("payment.amount.header"), "label-small"));
-        txtPaymentAmount = new M3TextField();
-        txtPaymentAmount.getStyleClass().add("currency-hero-field");
-        HBox tenderPads = new HBox(8);
-        M3Button tender20 = new M3Button("$20", ButtonVariant.TONAL);
-        tender20.getStyleClass().add("m3-button-tonal");
-        tender20.setOnAction(e -> onTender20());
-        M3Button tender50 = new M3Button("$50", ButtonVariant.TONAL);
-        tender50.getStyleClass().add("m3-button-tonal");
-        tender50.setOnAction(e -> onTender50());
-        M3Button tender100 = new M3Button("$100", ButtonVariant.TONAL);
-        tender100.getStyleClass().add("m3-button-tonal");
-        tender100.setOnAction(e -> onTender100());
-        M3Button tenderExact = new M3Button(I18n.tr("payment.tender.exact"), ButtonVariant.OUTLINED);
-        tenderExact.getStyleClass().add("m3-button-outlined");
-        tenderExact.setOnAction(e -> onTenderExact());
-        tenderPads.getChildren().addAll(tender20, tender50, tender100, tenderExact);
-        amountSection.getChildren().addAll(txtPaymentAmount, tenderPads);
-
-        Region registerSpacer = new Region();
-        VBox.setVgrow(registerSpacer, Priority.ALWAYS);
-
-        // Primary record split button.
-        actionSplitButton = new M3SplitButton(I18n.tr("payment.action.record"), ButtonVariant.FILLED, null);
-        actionSplitButton.getStyleClass().add("m3-split-button-filled");
-        actionSplitButton.setMaxWidth(Double.MAX_VALUE);
-        actionSplitButton.setOnAction(e -> onRecord());
-
-        registerPane.getChildren().addAll(balanceCard, itemSelector, methodSelector,
-                amountSection, registerSpacer, actionSplitButton);
-
-        // Right half: financial ledger table.
-        ledgerPane = new VBox(16);
-        ledgerPane.setPadding(new Insets(16, 16, 64, 16));
-
-        // Telemetry row. Desktop widths keep the stretching pair; compact widths stack the
-        // SAME cards full-width (each ~250px card slivered "Today's Reve…" beside its
-        // badge) — swapped with the rest of the responsive layout below.
-        telemetryRow = new HBox(16);
         telemetryStack = new VBox(16);
-        statRevenueCard = new M3StatCard(I18n.tr("payment.kpi.revenue.title"), "-", I18n.tr("payment.kpi.revenue.delta"));
-        statUnpaidCard = new M3StatCard(I18n.tr("payment.kpi.receivable.title"), "-", I18n.tr("payment.kpi.receivable.delta"));
-        HBox.setHgrow(statRevenueCard, Priority.ALWAYS);
-        HBox.setHgrow(statUnpaidCard, Priority.ALWAYS);
-        telemetryRow.getChildren().addAll(statRevenueCard, statUnpaidCard);
-
-        // Ledger data table.
-        paymentDataTable = new M3DataTable<>();
-        VBox.setVgrow(paymentDataTable, Priority.ALWAYS);
-
-        // Action toolbar.
-        HBox ledgerToolbar = new HBox(12);
-        ledgerToolbar.setAlignment(Pos.CENTER_RIGHT);
-        btnShowReceipt = new M3Button(I18n.tr("payment.action.receipt"), ButtonVariant.TONAL);
-        btnShowReceipt.getStyleClass().add("m3-button-tonal");
-        btnShowReceipt.setOnAction(e -> onShowReceiptClick());
-        btnVoidPayment = new M3Button(I18n.tr("payment.action.voidPayment"), ButtonVariant.TEXT);
-        btnVoidPayment.getStyleClass().add("m3-button-text-danger");
-        btnVoidPayment.setOnAction(e -> onVoidClick());
-        ledgerToolbar.getChildren().addAll(btnShowReceipt, btnVoidPayment);
-
-        ledgerPane.getChildren().addAll(telemetryRow, paymentDataTable, ledgerToolbar);
-
-        // Desktop workspace: register and ledger side by side (the 44% register keeps the
-        // tender pads honest). Compact counterpart: the SAME panes stacked full-width —
-        // a 44/56 split cannot fit a 600dp window, and a squeezed register slivers its
-        // lookup copy. Starts EMPTY; applyBillingLayout moves the panes on the class swap.
-        workspaceSplit = new SplitPane(registerPane, ledgerPane);
-        workspaceSplit.setDividerPositions(0.44);
         compactWorkspace = new VBox(16);
-        layout.setCenter(workspaceSplit);
-
-        // Bottom digital receipt drawer (M3BottomSheet).
-        receiptBottomSheet = new M3BottomSheet();
-        receiptBottomSheet.setVisible(false);
-        StackPane.setAlignment(receiptBottomSheet, Pos.BOTTOM_CENTER);
-        VBox receiptContent = new VBox(12);
-        receiptContent.getStyleClass().add("receipt-paper-surface");
-        receiptContent.setPadding(new Insets(20, 24, 20, 24));
-        lblReceiptDetails = new Label(I18n.tr("payment.receipt.placeholder"));
-        lblReceiptDetails.getStyleClass().add("body-medium");
-        HBox receiptActions = new HBox(12);
-        receiptActions.setAlignment(Pos.CENTER_RIGHT);
-        M3Button previewBtn = new M3Button(I18n.tr("payment.action.preview"), ButtonVariant.FILLED);
-        previewBtn.getStyleClass().add("m3-button-filled");
-        previewBtn.setOnAction(e -> onShowReceiptClick());
-        M3Button closeBtn = new M3Button(I18n.tr("payment.dialog.close"), ButtonVariant.OUTLINED);
-        closeBtn.getStyleClass().add("m3-button-outlined");
-        closeBtn.setOnAction(e -> onCloseReceiptClick());
-        receiptActions.getChildren().addAll(previewBtn, closeBtn);
-        receiptContent.getChildren().addAll(
-                styledLabel(I18n.tr("payment.receipt.header"), "title-large"),
-                lblReceiptDetails,
-                receiptActions);
-        receiptBottomSheet.setContent(receiptContent);
-
-        // Content host so the real-data load can swap the workspace for loading/error states.
-        workspaceView = workspaceSplit;
-        contentHost = new StackPane(workspaceSplit);
-        layout.setCenter(contentHost);
-
-        viewRoot = new StackPane();
-        viewRoot.getStyleClass().add("billing-root");
-        viewRoot.getChildren().addAll(layout, receiptBottomSheet);
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout): swaps the top bar, the balance pair and the register/ledger
@@ -434,7 +236,6 @@ public class PaymentController implements ScreenController {
             billingWidthClass = next;
             javafx.application.Platform.runLater(this::applyBillingLayout);
         });
-        return viewRoot;
     }
 
     /**
@@ -476,82 +277,12 @@ public class PaymentController implements ScreenController {
         contentHost.getChildren().set(0, workspaceSplit);
     }
 
-    /** Builds one radio button inside the given group. */
-    private static RadioButton radio(String text, ToggleGroup group, boolean selected) {
-        RadioButton button = new RadioButton(text);
-        button.setToggleGroup(group);
-        button.setSelected(selected);
-        return button;
-    }
-
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
-    }
 
     @Override
     public Parent getRoot() {
         return viewRoot;
     }
 
-    /**
-     * Moves the floating digital-receipt drawer onto a real liquid glass surface (Apple iOS 26):
-     * a REGULAR interactive {@link M3GlassPane} takes the sheet's exact place in the screen root
-     * and the sheet becomes its content, so the drawer reads as Apple floating chrome over the
-     * register. The sheet's opaque surface fill is cleared (Apple: no opaque backgrounds behind
-     * glass) and the glass mirrors the sheet's visibility, which keeps every existing
-     * {@code receiptBottomSheet.setVisible(...)} toggle, the snackbar and the dialog flows
-     * byte-identical. Page cards (balance card, KPI cards, register table) deliberately stay
-     * non-glass — glass is reserved for floating chrome, never page content.
-     */
-    private void applyReceiptSheetGlass() {
-        wrapSheetInGlass(receiptBottomSheet, "Receipt sheet glass skipped: ");
-    }
-
-    /**
-     * Re-parents the receipt sheet into a REGULAR interactive liquid glass pane that takes
-     * over the sheet's position, constraints and visibility. Defensive by construction: any
-     * failure leaves the plain sheet in place, because glass chrome must never break a screen.
-     *
-     * @param sheet the sheet node shown/hidden by the action handlers
-     * @param errorPrefix stderr prefix identifying the caller in the log
-     */
-    private static void wrapSheetInGlass(Region sheet, String errorPrefix) {
-        try {
-            if (!(sheet.getParent() instanceof Pane parent)) {
-                return;
-            }
-            int index = parent.getChildren().indexOf(sheet);
-            if (index < 0) {
-                return;
-            }
-            M3GlassPane glass = M3GlassPane.of(new GlassEffectParams()
-                    .in(GlassShape.RECT, SHEET_GLASS_RADIUS)
-                    .interactive());
-            // Replace-then-reparent: the glass takes the sheet's slot first (so no child index
-            // shifts underneath us), then the sheet moves into the glass's content box.
-            parent.getChildren().set(index, glass);
-            glass.setContent(sheet);
-            // The sheet's own paint moves onto the glass (inline style outranks the
-            // .m3-bottom-sheet / .m3-side-sheet stylesheet fill).
-            sheet.setStyle("-fx-background-color: transparent;");
-            // The view flow toggles the sheet node directly; the glass chrome mirrors it so the
-            // existing show/hide handlers keep working unchanged.
-            glass.visibleProperty().bind(sheet.visibleProperty());
-            // Preserve the placement constraints (they live on the child node).
-            if (StackPane.getAlignment(sheet) != null) {
-                StackPane.setAlignment(glass, StackPane.getAlignment(sheet));
-            }
-            if (StackPane.getMargin(sheet) != null) {
-                StackPane.setMargin(glass, StackPane.getMargin(sheet));
-            }
-            glass.setMaxSize(sheet.getMaxWidth(), sheet.getMaxHeight());
-        } catch (Throwable t) {
-            System.err.println(errorPrefix + t);
-        }
-    }
 
     /** Wires the ledger columns once; the fifth (off-width) column carries the payment id. */
     private void wireLedgerColumns() {
