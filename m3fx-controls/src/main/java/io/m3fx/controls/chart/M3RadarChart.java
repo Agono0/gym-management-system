@@ -92,6 +92,29 @@ public class M3RadarChart extends Region {
 
         initHoverInspection();
 
+        a11yRefresh = ChartA11y.install(this, () -> {
+            StringBuilder sb = new StringBuilder("Radar chart");
+            if (!axes.isEmpty()) {
+                sb.append(", axes ").append(String.join(", ", axes));
+            }
+            if (seriesList.isEmpty()) {
+                return sb.append(", no data").toString();
+            }
+            for (M3DataSeries s : seriesList) {
+                sb.append(". ").append(s.getName() == null || s.getName().isBlank() ? "Series" : s.getName()).append(": ");
+                for (int i = 0; i < s.getData().size(); i++) {
+                    if (i > 0) {
+                        sb.append(", ");
+                    }
+                    if (i < axes.size()) {
+                        sb.append(axes.get(i)).append(' ');
+                    }
+                    sb.append(ChartA11y.num(s.getData().get(i).getValue()));
+                }
+            }
+            return sb.toString();
+        }, seriesList, axes);
+
         setPrefSize(420, 360);
         setMinSize(220, 200);
     }
@@ -165,7 +188,10 @@ public class M3RadarChart extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void redraw() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth();
         double h = getHeight();

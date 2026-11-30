@@ -86,6 +86,19 @@ public class M3ScatterPlot extends Region {
 
         initInteractivity();
 
+        a11yRefresh = ChartA11y.install(this, () -> {
+            if (seriesList.isEmpty()) {
+                return "Scatter plot, no data";
+            }
+            StringBuilder sb = new StringBuilder("Scatter plot of ").append(getYAxisTitle())
+                    .append(" against ").append(getXAxisTitle());
+            for (M3ScatterSeries s : seriesList) {
+                sb.append(". ").append(s.getName() == null || s.getName().isBlank() ? "Series" : s.getName())
+                        .append(": ").append(s.getData().size()).append(" points");
+            }
+            return sb.toString();
+        }, seriesList, xAxisTitle, yAxisTitle);
+
         setPrefSize(540, 320);
         setMinSize(260, 180);
     }
@@ -304,7 +317,10 @@ public class M3ScatterPlot extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void render() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();

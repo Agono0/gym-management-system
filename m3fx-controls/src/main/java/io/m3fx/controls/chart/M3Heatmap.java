@@ -65,6 +65,30 @@ public class M3Heatmap extends Region {
 
         initInteractivity();
 
+        a11yRefresh = ChartA11y.install(this, () -> {
+            double peak = -1;
+            int pr = 0;
+            int pc = 0;
+            double sum = 0;
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    sum += values[r][c];
+                    if (values[r][c] > peak) {
+                        peak = values[r][c];
+                        pr = r;
+                        pc = c;
+                    }
+                }
+            }
+            String rl = pr < rowLabels.size() ? rowLabels.get(pr) : "row " + (pr + 1);
+            String cl = pc < colLabels.size() ? colLabels.get(pc) : "column " + (pc + 1);
+            if (peak <= 0) {
+                return "Heatmap, " + rows + " rows by " + cols + " columns, no activity";
+            }
+            return "Heatmap, " + rows + " rows by " + cols + " columns, peak " + rl + " " + cl + " at "
+                    + ChartA11y.num(peak * 100) + "%, average " + ChartA11y.num(sum * 100 / (rows * cols)) + "%";
+        });
+
         setPrefSize(500, 220);
         setMinSize(280, 140);
     }
@@ -170,7 +194,10 @@ public class M3Heatmap extends Region {
      */
     Color columnLabelFillForTesting;
 
+    private Runnable a11yRefresh = () -> { };
+
     private void render() {
+        a11yRefresh.run();
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();
