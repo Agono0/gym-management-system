@@ -57,7 +57,12 @@ public final class StateLayer {
         target.hoverProperty().addListener(hover);
         target.pressedProperty().addListener(pressed);
         target.focusedProperty().addListener(focused);
-        overlay.getProperties().put(LISTENERS, new ChangeListener<?>[] {hover, pressed, focused});
+        // Keyboard-only focus indication: a mouse click focuses a control but must not show the
+        // focus layer (focusVisible stays false for pointer focus, true for keyboard traversal).
+        ChangeListener<Boolean> focusVisible = (obs, oldV, newV) -> refresh(target, overlay);
+        target.focusVisibleProperty().addListener(focusVisible);
+        overlay.getProperties().put(LISTENERS,
+                new ChangeListener<?>[] {hover, pressed, focused, focusVisible});
     }
 
     /**
@@ -91,6 +96,11 @@ public final class StateLayer {
             target.hoverProperty().removeListener(hover);
             target.pressedProperty().removeListener(pressed);
             target.focusedProperty().removeListener(focused);
+            if (registered.length > 3) {
+                @SuppressWarnings("unchecked")
+                ChangeListener<Boolean> focusVisible = (ChangeListener<Boolean>) registered[3];
+                target.focusVisibleProperty().removeListener(focusVisible);
+            }
         }
         FadeTransition running = ACTIVE.remove(overlay);
         if (running != null) {
@@ -104,7 +114,7 @@ public final class StateLayer {
             to = StateOpacity.PRESSED;
         } else if (target.isHover()) {
             to = StateOpacity.HOVER;
-        } else if (target.isFocused()) {
+        } else if (target.isFocused() && target.isFocusVisible()) {
             to = StateOpacity.FOCUS;
         } else {
             to = 0;

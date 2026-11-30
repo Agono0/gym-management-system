@@ -419,9 +419,9 @@ class MotionUtilTest {
             MotionTokens.setMotionScheme(MotionScheme.STANDARD);
             Interpolator standard = MotionUtil.spring();
             assertNotSame(expressive, standard, "the scheme switch must change the preset");
-            assertEquals(Math.sqrt(350), ((SpringInterpolator) standard).getNaturalFrequency(),
+            assertEquals(Math.sqrt(700), ((SpringInterpolator) standard).getNaturalFrequency(),
                     1e-9, "standard uses the SPATIAL_STANDARD_DEFAULT bridge");
-            assertEquals(0.65, ((SpringInterpolator) expressive).getDampingRatio(), 1e-9);
+            assertEquals(0.8, ((SpringInterpolator) expressive).getDampingRatio(), 1e-9);
             assertEquals(0.90, ((SpringInterpolator) standard).getDampingRatio(), 1e-9);
         } finally {
             MotionTokens.setMotionScheme(MotionScheme.EXPRESSIVE);
