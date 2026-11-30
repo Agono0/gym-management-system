@@ -34,6 +34,9 @@ class OverlayLayerTest {
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
+        // Closing the last test stage must not shut the toolkit down for the tests that follow
+        // (implicit exit made later FX tasks in this JVM time out, depending on test order).
+        Platform.setImplicitExit(false);
     }
 
     private static void runOnFx(Runnable action) throws Throwable {
@@ -125,15 +128,22 @@ class OverlayLayerTest {
             double dx = moved[0] - settled[0];
             double dy = moved[1] - settled[1];
             assertTrue(Math.abs(dx) > 0 || Math.abs(dy) > 0, "the window manager moved the stage");
-            runOnFx(() -> {
-                Region panel = panelRef.get();
-                // The window-move delta is exact (window x/y are always current; localToScreen
-                // can lag one pulse behind the peer), so assert the pure delta.
-                assertEquals(translateBefore.get() + dy, panel.getTranslateY(), 0.5,
-                        "moving the window by dy moves the panel by dy");
-                assertEquals(translateBeforeX.get() + dx, panel.getTranslateX(), 0.5,
-                        "moving the window by dx moves the panel by dx");
-            });
+            double[] now = new double[2];
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            do {
+                runOnFx(() -> {
+                    now[0] = panelRef.get().getTranslateX() - translateBeforeX.get();
+                    now[1] = panelRef.get().getTranslateY() - translateBefore.get();
+                });
+                if (Math.abs(now[0] - dx) <= 0.5 && Math.abs(now[1] - dy) <= 0.5) {
+                    break;
+                }
+                Thread.sleep(60);
+            } while (System.nanoTime() < deadline);
+            String detail = " (stage moved dx=" + dx + " dy=" + dy + ", panel moved dx=" + now[0]
+                    + " dy=" + now[1] + ")";
+            assertEquals(dx, now[0], 0.5, "panel follows the window horizontally" + detail);
+            assertEquals(dy, now[1], 0.5, "panel follows the window vertically" + detail);
         } finally {
             // A failed assertion must not leave the stage open: the FX thread would keep the
             // test JVM alive and hang Gradle.
