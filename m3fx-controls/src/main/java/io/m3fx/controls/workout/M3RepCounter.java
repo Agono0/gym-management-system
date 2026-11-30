@@ -82,16 +82,16 @@ public class M3RepCounter extends VBox {
 
         cadenceLabel.getStyleClass().add("m3-rep-counter-cadence");
         cadenceLabel.setFont(Font.font("Roboto", FontWeight.NORMAL, 12));
-        cadenceLabel.setText("Cadence: 0 reps/min");
+        cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", "0"));
 
         // Action Buttons
-        M3Button repBtn = new M3Button("Count Rep (+1)", ButtonVariant.FILLED);
+        M3Button repBtn = new M3Button(M3WorkoutText.text("workout.reps.count", "Count Rep (+1)"), ButtonVariant.FILLED);
         repBtn.setOnAction(e -> countRep());
 
-        M3Button nextSetBtn = new M3Button("Next Set", ButtonVariant.TONAL);
+        M3Button nextSetBtn = new M3Button(M3WorkoutText.text("workout.reps.nextSet", "Next Set"), ButtonVariant.TONAL);
         nextSetBtn.setOnAction(e -> nextSet());
 
-        M3Button resetBtn = new M3Button("Reset", ButtonVariant.OUTLINED);
+        M3Button resetBtn = new M3Button(M3WorkoutText.text("workout.reset", "Reset"), ButtonVariant.OUTLINED);
         resetBtn.setOnAction(e -> reset());
 
         FlowPane buttonBar = new FlowPane(8, 8, repBtn, nextSetBtn, resetBtn);
@@ -129,7 +129,7 @@ public class M3RepCounter extends VBox {
                 cadence.set(Math.round(rpm * 10.0) / 10.0);
             }
         }
-        cadenceLabel.setText(String.format("Cadence: %.1f reps/min", cadence.get()));
+        cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", String.format("%.1f", cadence.get())));
 
         setReps(getReps() + 1);
     }
@@ -141,7 +141,7 @@ public class M3RepCounter extends VBox {
             setReps(0);
             repTimestamps.clear();
             cadence.set(0.0);
-            cadenceLabel.setText("Cadence: 0 reps/min");
+            cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", "0"));
         }
     }
 
@@ -151,7 +151,7 @@ public class M3RepCounter extends VBox {
         setCurrentSet(1);
         repTimestamps.clear();
         cadence.set(0.0);
-        cadenceLabel.setText("Cadence: 0 reps/min");
+        cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", "0"));
     }
 
     private void triggerBounce() {
@@ -163,7 +163,7 @@ public class M3RepCounter extends VBox {
     }
 
     private void updateSetLabel() {
-        setLabel.setText(String.format("SET %d OF %d", getCurrentSet(), getTotalSets()));
+        setLabel.setText(M3WorkoutText.text("workout.reps.set", "SET {0} OF {1}", String.valueOf(getCurrentSet()), String.valueOf(getTotalSets())));
     }
 
     private void redraw() {
@@ -212,7 +212,7 @@ public class M3RepCounter extends VBox {
         // Reps label
         gc.setFill(onSurfaceVar);
         gc.setFont(GOAL_FONT);
-        String sub = (curReps >= target) ? "TARGET MET!" : ("GOAL: " + target);
+        String sub = (curReps >= target) ? M3WorkoutText.text("workout.reps.targetMet", "TARGET MET!") : M3WorkoutText.text("workout.reps.goal", "GOAL: {0}", String.valueOf(target));
         gc.fillText(sub, cx, cy + 28);
     }
 

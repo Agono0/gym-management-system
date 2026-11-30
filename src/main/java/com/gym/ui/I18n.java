@@ -101,6 +101,10 @@ public final class I18n {
         io.m3fx.controls.data.M3DataTable.setSearchPromptDefault(tr("table.search.prompt"));
         io.m3fx.controls.data.M3DataTable.setSummaryFormatDefault(tr("table.summary.format"));
         io.m3fx.controls.data.M3DataTable.setEmptyDefaults(tr("table.empty"), tr("table.noMatch"));
+        io.m3fx.controls.workout.M3WorkoutText.setTranslator((key, args) -> {
+            String pattern = tr(key);
+            return pattern.equals(key) ? null : MessageFormat.format(pattern, args);
+        });
         io.m3fx.controls.chart.M3ChartText.setTranslator((key, args) -> {
             String pattern = tr(key);
             return pattern.equals(key) ? null : MessageFormat.format(pattern, args);

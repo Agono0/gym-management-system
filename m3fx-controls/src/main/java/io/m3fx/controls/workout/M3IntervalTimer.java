@@ -59,8 +59,8 @@ public class M3IntervalTimer extends VBox {
 
     private final Canvas canvas = new Canvas(200, 200);
     private final Label roundLabel = new Label();
-    private final M3Button startPauseBtn = new M3Button("Start Interval", ButtonVariant.FILLED);
-    private final M3Button resetBtn = new M3Button("Reset", ButtonVariant.OUTLINED);
+    private final M3Button startPauseBtn = new M3Button(M3WorkoutText.text("workout.timer.start", "Start Interval"), ButtonVariant.FILLED);
+    private final M3Button resetBtn = new M3Button(M3WorkoutText.text("workout.reset", "Reset"), ButtonVariant.OUTLINED);
 
     private AnimationTimer loop;
     private long lastNanos = 0;
@@ -162,7 +162,7 @@ public class M3IntervalTimer extends VBox {
             setSecondsRemaining(getWorkSeconds());
         }
         setRunning(true);
-        startPauseBtn.setText("Pause");
+        startPauseBtn.setText(M3WorkoutText.text("workout.timer.pause", "Pause"));
         lastNanos = 0;
 
         if (loop == null) {
@@ -189,7 +189,7 @@ public class M3IntervalTimer extends VBox {
     /** Pauses the timer. */
     public void pause() {
         setRunning(false);
-        startPauseBtn.setText("Resume");
+        startPauseBtn.setText(M3WorkoutText.text("workout.timer.resume", "Resume"));
         if (loop != null) {
             loop.stop();
         }
@@ -201,7 +201,7 @@ public class M3IntervalTimer extends VBox {
         setState(IntervalState.STOPPED);
         setCurrentRound(1);
         setSecondsRemaining(getWorkSeconds());
-        startPauseBtn.setText("Start Interval");
+        startPauseBtn.setText(M3WorkoutText.text("workout.timer.start", "Start Interval"));
         redraw();
     }
 
@@ -234,13 +234,13 @@ public class M3IntervalTimer extends VBox {
                 setState(IntervalState.COMPLETE);
                 setSecondsRemaining(0);
                 pause();
-                startPauseBtn.setText("Completed");
+                startPauseBtn.setText(M3WorkoutText.text("workout.timer.completed", "Completed"));
             }
         }
     }
 
     private void updateRoundLabel() {
-        roundLabel.setText(String.format("ROUND %d OF %d", getCurrentRound(), getTotalRounds()));
+        roundLabel.setText(M3WorkoutText.text("workout.timer.round", "ROUND {0} OF {1}", String.valueOf(getCurrentRound()), String.valueOf(getTotalRounds())));
     }
 
     private void redraw() {
@@ -297,7 +297,7 @@ public class M3IntervalTimer extends VBox {
         // Phase tag
         gc.setFill(arcColor);
         gc.setFont(PHASE_FONT);
-        gc.fillText(st.name(), cx, cy + 24);
+        gc.fillText(M3WorkoutText.text("workout.timer.state." + st.name(), st.name()), cx, cy + 24);
     }
 
     /** Length of the high-intensity phase in seconds. */
