@@ -98,7 +98,8 @@ public class M3FunnelStage {
 
     /** Sets the volumetric metric driving the tier width. */
     public final void setCount(double count) {
-        this.count.set(count);
+        // NaN and infinite counts would poison the funnel geometry and chips: treat as 0.
+        this.count.set(Double.isFinite(count) ? count : 0.0);
     }
 
     /** The optional monetary metric shown in the stage subtext. */
@@ -113,7 +114,7 @@ public class M3FunnelStage {
 
     /** Sets the optional monetary metric shown in the stage subtext. */
     public final void setValue(double value) {
-        this.value.set(value);
+        this.value.set(Double.isFinite(value) ? value : 0.0);
     }
 
     /** The stage accent color, or {@code null} to use the automatic theme palette. */
