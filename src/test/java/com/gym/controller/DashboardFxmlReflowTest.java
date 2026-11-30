@@ -2,7 +2,6 @@ package com.gym.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -41,6 +40,17 @@ class DashboardFxmlReflowTest {
         return r.get(30, TimeUnit.SECONDS);
     }
 
+    private static void await(Supplier<Boolean> condition, String message) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < deadline) {
+            if (fx(condition)) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(fx(condition), message);
+    }
+
     @Test
     void reflowsBetweenWideRowsAndCompactStacks() throws Exception {
         Stage[] stage = new Stage[1];
@@ -52,24 +62,28 @@ class DashboardFxmlReflowTest {
             stage[0].show();
             return null;
         });
-        Thread.sleep(600);
-        Node root = fx(() -> dash[0].getRoot().lookup("#bentoGrid"));
+        // Data.loadAsync swaps the content host to a loading state while the database loads;
+        // wait for the bento grid to be mounted again (slow on CI) instead of a fixed sleep.
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        Node found = null;
+        while (found == null && System.nanoTime() < deadline) {
+            Thread.sleep(100);
+            found = fx(() -> dash[0].getRoot().lookup("#bentoGrid"));
+        }
+        final Node root = found;
         assertNotNull(root, "bentoGrid is the FXML fx:id");
         assertEquals("kpiRow", fx(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1).getId()));
         fx(() -> {
             stage[0].setWidth(620);
             return null;
         });
-        Thread.sleep(800);
-        Node kpi = fx(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1));
-        assertEquals(javafx.scene.layout.GridPane.class, kpi.getClass(), "compact KPI cards form a 2x2 grid");
+        await(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1) instanceof javafx.scene.layout.GridPane,
+                "compact KPI cards form a 2x2 grid");
         fx(() -> {
             stage[0].setWidth(1400);
             return null;
         });
-        Thread.sleep(800);
-        assertSame(javafx.scene.layout.HBox.class,
-                fx(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1).getClass()),
+        await(() -> ((javafx.scene.layout.VBox) root).getChildren().get(1) instanceof javafx.scene.layout.HBox,
                 "wide KPI cards return to the row");
         fx(() -> {
             stage[0].hide();
