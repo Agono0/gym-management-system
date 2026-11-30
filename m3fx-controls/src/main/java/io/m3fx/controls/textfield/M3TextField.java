@@ -128,6 +128,16 @@ public class M3TextField extends VBox {
         refreshStates();
     }
 
+    /**
+     * Delegates programmatic focus to the inner input. The outer control is not focus
+     * traversable, so without this the scene focus owner would be the container itself: no
+     * caret and no floated label.
+     */
+    @Override
+    public void requestFocus() {
+        input.requestFocus();
+    }
+
     /** Returns the inner JavaFX text input (for prompt text, bindings, tests). */
     public TextField getInput() {
         return input;
