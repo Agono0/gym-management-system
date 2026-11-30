@@ -30,6 +30,11 @@ public class M3FunnelStage {
      * @param name stage label
      * @param count volumetric metric (drives tier width)
      */
+    /** Creates an empty instance for FXML and Scene Builder; set the properties afterwards. */
+    public M3FunnelStage() {
+        // properties keep their defaults
+    }
+
     public M3FunnelStage(String name, double count) {
         this(name, count, 0.0, null);
     }

@@ -1,5 +1,6 @@
 package io.m3fx.controls.chart;
 
+import javafx.beans.DefaultProperty;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import javafx.beans.property.*;
@@ -30,6 +31,7 @@ import java.util.List;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
+@DefaultProperty("series")
 public class M3ScatterPlot extends Region {
 
     private final ObservableList<M3ScatterSeries> seriesList = FXCollections.observableArrayList();
@@ -108,6 +110,15 @@ public class M3ScatterPlot extends Region {
 
     /** The data model: one entry per series of scatter/bubble points. */
     public ObservableList<M3ScatterSeries> getSeriesList() {
+        return seriesList;
+    }
+
+    /**
+     * Bean-style alias of {@link #getSeriesList()} so FXML can fill the series as child elements.
+     *
+     * @return the same observable list of series
+     */
+    public ObservableList<M3ScatterSeries> getSeries() {
         return seriesList;
     }
 

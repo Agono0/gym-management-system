@@ -1,5 +1,6 @@
 package io.m3fx.controls.chart;
 
+import javafx.beans.DefaultProperty;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
@@ -28,6 +29,7 @@ import javafx.scene.text.TextAlignment;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
+@DefaultProperty("series")
 public class M3BarChart extends Region {
 
     private final ObservableList<M3DataSeries> seriesList = FXCollections.observableArrayList();
@@ -92,6 +94,15 @@ public class M3BarChart extends Region {
      * @return the observable list of series
      */
     public ObservableList<M3DataSeries> getSeriesList() {
+        return seriesList;
+    }
+
+    /**
+     * Bean-style alias of {@link #getSeriesList()} so FXML can fill the series as child elements.
+     *
+     * @return the same observable list of series
+     */
+    public ObservableList<M3DataSeries> getSeries() {
         return seriesList;
     }
 

@@ -2,6 +2,8 @@ package io.m3fx.controls.icon;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Node;
@@ -39,6 +41,8 @@ public final class M3Icon extends StackPane {
 
     private final StringProperty symbolName = new SimpleStringProperty(this, "symbolName");
 
+    private final DoubleProperty size = new SimpleDoubleProperty(this, "size", DEFAULT_SIZE);
+
     /** Creates an empty icon node. */
     public M3Icon() {
         getStyleClass().add("m3-icon");
@@ -47,6 +51,49 @@ public final class M3Icon extends StackPane {
         setMaxSize(DEFAULT_SIZE, DEFAULT_SIZE);
         // FXML/Scene Builder friendly: <M3Icon symbolName="search"/> renders the catalog icon.
         symbolNameProperty().addListener((obs, oldV, name) -> renderSymbol(name));
+        size.addListener((obs, oldV, v) -> {
+            double d = v.doubleValue();
+            if (d > 0 && !Double.isInfinite(d)) {
+                setMinSize(d, d);
+                setPrefSize(d, d);
+                setMaxSize(d, d);
+                applySizeScale();
+            }
+        });
+    }
+
+    /** Alias of {@link #symbolNameProperty()} under the shorter bean name {@code name}. */
+    public StringProperty nameProperty() {
+        return symbolName;
+    }
+
+    /** Returns the catalog symbol name (alias of {@link #getSymbolName()}). */
+    public String getName() {
+        return symbolName.get();
+    }
+
+    /** Sets the catalog symbol name (alias of {@link #setSymbolName(String)}). */
+    public void setName(String name) {
+        symbolName.set(name);
+    }
+
+    /** Returns the icon edge length property in px; setting it resizes min, pref and max size. */
+    public DoubleProperty sizeProperty() {
+        return size;
+    }
+
+    /** Returns the icon edge length in px (default {@link #DEFAULT_SIZE}). */
+    public double getSize() {
+        return size.get();
+    }
+
+    /**
+     * Sets the icon edge length, square, in px.
+     *
+     * @param size edge length, ignored when not positive and finite
+     */
+    public void setSize(double size) {
+        this.size.set(size);
     }
 
     /** Returns the catalog symbol name property (FXML-settable). */
@@ -163,6 +210,22 @@ public final class M3Icon extends StackPane {
         svg.setContent(svgPath == null ? "" : svgPath);
         svg.getStyleClass().add("m3-icon-svg");
         getChildren().add(svg);
+        applySizeScale();
+    }
+
+    /** Scales the 24px catalog glyph to the {@code size} property so the glyph follows the box. */
+    private void applySizeScale() {
+        double d = size.get();
+        if (!(d > 0) || Double.isInfinite(d)) {
+            return;
+        }
+        double k = d / DEFAULT_SIZE;
+        for (javafx.scene.Node n : getChildren()) {
+            if (n instanceof SVGPath) {
+                n.setScaleX(k);
+                n.setScaleY(k);
+            }
+        }
     }
 
     /**

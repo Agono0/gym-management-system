@@ -1,5 +1,6 @@
 package io.m3fx.controls.menu;
 
+import javafx.beans.DefaultProperty;
 import io.m3fx.controls.icon.M3Icon;
 import javafx.beans.property.ObjectProperty;
 import javafx.collections.FXCollections;
@@ -24,11 +25,23 @@ import javafx.scene.control.ListCell;
 // - final, but javac does not honor ACC_FINAL for symbols from another module. This
 // class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
+@DefaultProperty("options")
 public class M3Select<T> extends ComboBox<T> {
 
     /** Creates an empty select. */
     public M3Select() {
         this(FXCollections.observableArrayList());
+    }
+
+    /**
+     * Read-only view of {@link #getItems()} for FXML: with {@code @DefaultProperty("options")}
+     * the options can be written as direct child elements. (The writable {@code items} property
+     * cannot take child elements, FXML tries to coerce each child to an ObservableList.)
+     *
+     * @return the live items list
+     */
+    public ObservableList<T> getOptions() {
+        return getItems();
     }
 
     /**

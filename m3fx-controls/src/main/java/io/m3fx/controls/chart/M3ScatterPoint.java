@@ -29,6 +29,11 @@ public class M3ScatterPoint {
      * @param x X value
      * @param y Y value
      */
+    /** Creates an empty instance for FXML and Scene Builder; set the properties afterwards. */
+    public M3ScatterPoint() {
+        // properties keep their defaults
+    }
+
     public M3ScatterPoint(double x, double y) {
         this("", x, y, 6.0, "");
     }

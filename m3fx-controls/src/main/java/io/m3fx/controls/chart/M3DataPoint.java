@@ -26,6 +26,11 @@ public class M3DataPoint {
      * @param label category or timestamp label (e.g., "Mon", "09:00", "Week 1")
      * @param value numeric value
      */
+    /** Creates an empty instance for FXML and Scene Builder; set the properties afterwards. */
+    public M3DataPoint() {
+        // properties keep their defaults
+    }
+
     public M3DataPoint(String label, double value) {
         setLabel(label);
         setValue(value);
