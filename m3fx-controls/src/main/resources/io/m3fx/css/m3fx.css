@@ -93,12 +93,8 @@
 
 .m3-button-elevated .m3-button-bg {
   -fx-background-color: -md-sys-color-surface-container-low;
-  /* Elevation level 1 (per ElevationLevel: radius 6, alpha 0.15, offsetY 2). */
-  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 6, 0, 0, 2);
-}
-/* Elevated buttons rise one level on hover (level 2: radius 8, alpha 0.16, offsetY 4). */
-.m3-button-elevated:hover .m3-button-bg {
-  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 8, 0, 0, 4);
+  /* No -fx-effect here: M3Button.updateElevation draws the one elevation shadow on the root
+     (level1 rest, level2 hover). A second shadow on the bg doubled it. */
 }
 .m3-button-elevated .m3-button-label { -fx-text-fill: -md-sys-color-primary; }
 .m3-button-elevated .m3-button-state { -fx-background-color: -md-sys-color-primary; }
@@ -173,10 +169,12 @@
   -fx-border-radius: 16px;
   -fx-font-size: 14px;
   -fx-font-weight: bold;
-  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 8, 0, 0, 3);
+  /* ElevationLevel.LEVEL3: radius 8, alpha 0.16, offsetY 4 (md.comp.fab: container level3). */
+  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 8, 0, 0, 4);
   -fx-cursor: hand;
 }
-.m3-fab:hover { -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a22, 12, 0, 0, 4); }
+/* ElevationLevel.LEVEL4: radius 12, alpha 0.18, offsetY 6 (md.comp.fab: hover level4). */
+.m3-fab:hover { -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a18, 12, 0, 0, 6); }
 .m3-fab:pressed {
   -fx-background-color: -md-sys-color-on-primary-container-a10, -md-sys-color-primary-container;
   -fx-background-insets: 0, 0;
@@ -398,13 +396,27 @@
 .m3-switch { -fx-cursor: hand; }
 .m3-switch:disabled { -fx-cursor: default; }
 .m3-switch-track { -fx-fill: -md-sys-color-surface-container-highest; -fx-stroke: -md-sys-color-outline; -fx-stroke-width: 2; }
-.m3-switch:hover .m3-switch-track { -fx-stroke: -md-sys-color-on-surface; }
+/* Spec (md.comp.switch): unselected hover/focus track outline stay `outline`; the state shows
+   on the state layer and handle, not the outline. */
+.m3-switch:hover .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
+.m3-switch:focused .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
 .m3-switch:focus-visible .m3-switch-track { -fx-stroke: -md-sys-color-primary; }
 .m3-switch:selected .m3-switch-track { -fx-fill: -md-sys-color-primary; -fx-stroke: -md-sys-color-primary; }
 .m3-switch-thumb { -fx-fill: -md-sys-color-outline; }
 .m3-switch:selected .m3-switch-thumb { -fx-fill: -md-sys-color-on-primary; }
-.m3-switch:disabled .m3-switch-track { -fx-fill: -md-sys-color-on-surface-a12; -fx-stroke: -md-sys-color-on-surface-a12; }
+/* Handle color on hover/focus/press: unselected on-surface-variant, selected primary-container. */
+.m3-switch:hover .m3-switch-thumb,
+.m3-switch:focused .m3-switch-thumb,
+.m3-switch:pressed .m3-switch-thumb { -fx-fill: -md-sys-color-on-surface-variant; }
+.m3-switch:selected:hover .m3-switch-thumb,
+.m3-switch:selected:focused .m3-switch-thumb,
+.m3-switch:selected:pressed .m3-switch-thumb { -fx-fill: -md-sys-color-primary-container; }
+/* Disabled unselected: track surface-container-highest + on-surface outline at 0.12. */
+.m3-switch:disabled .m3-switch-track { -fx-fill: -md-sys-color-surface-container-highest; -fx-stroke: -md-sys-color-on-surface-a12; }
+.m3-switch:selected:disabled .m3-switch-track { -fx-fill: -md-sys-color-on-surface-a12; -fx-stroke: -md-sys-color-on-surface-a12; }
 .m3-switch:disabled .m3-switch-thumb { -fx-fill: -md-sys-color-on-surface-a38; }
+/* Disabled selected handle is `surface` at full opacity. */
+.m3-switch:selected:disabled .m3-switch-thumb { -fx-fill: -md-sys-color-surface; }
 .m3-switch-thumb-icon { -fx-fill: -md-sys-color-on-primary-container; }
 .m3-switch-thumb-icon .m3-icon-svg { -fx-fill: -md-sys-color-on-primary-container; }
 
@@ -426,8 +438,7 @@
 /* Assist chips are the elevated variant (md.comp.assist-chip.elevated). */
 .m3-chip-assist {
   -fx-background-color: -md-sys-color-surface-container-low;
-  -fx-border-color: -md-sys-color-outline;
-  -fx-border-width: 1px;
+  -fx-border-color: transparent;
   -fx-text-fill: -md-sys-color-on-surface;
   -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a10, 2, 0, 0, 1);
 }
@@ -480,6 +491,11 @@
   -fx-opacity: 1;
 }
 .m3-chip:disabled .m3-chip-text { -fx-opacity: 1; }
+/* Selected disabled keeps a filled container: on-surface at 0.12, no outline (md.comp.filter-chip). */
+.m3-chip:selected:disabled {
+  -fx-background-color: -md-sys-color-on-surface-a12;
+  -fx-border-color: transparent;
+}
 .m3-chip:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
 .m3-chip:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
 .m3-chip:selected:focus-visible { -fx-border-color: -md-sys-color-primary; }
@@ -546,7 +562,10 @@
   -fx-background-color: -md-sys-color-on-primary-a10, -md-sys-color-primary;
   -fx-background-insets: 0, 0;
 }
-.m3-slider:disabled { -fx-opacity: 0.38; }
+.m3-slider:disabled { -fx-opacity: 1; }
+/* Spec (md.comp.slider): disabled handle 0.38, disabled inactive track 0.12, both on-surface. */
+.m3-slider:disabled .track { -fx-background-color: -md-sys-color-on-surface-a12; }
+.m3-slider:disabled .thumb { -fx-background-color: -md-sys-color-on-surface-a38; -fx-background-insets: 0; }
 /* Keyboard focus indicator on the handle (mirrors the pressed layer). */
 .m3-slider:focus-visible .thumb {
   -fx-background-color: -md-sys-color-on-primary-a10, -md-sys-color-primary;
@@ -714,7 +733,7 @@
 }
 
 /* ============ menus / select ============ */
-.m3-menu { -fx-background-color: -md-sys-color-surface-container; -fx-background-radius: 4px; -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a18, 8, 0, 0, 2); }
+.m3-menu { -fx-background-color: -md-sys-color-surface-container; -fx-background-radius: 4px; -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 6, 0, 0, 2); /* ElevationLevel.LEVEL2 (md.comp.menu: level2) */ }
 /* Menu list items: container-height 48, item space 6 top/bottom, 12 leading/trailing. */
 .m3-menu .menu-item { -fx-min-height: 48px; -fx-padding: 6px 12px 6px 12px; }
 .m3-menu-item .label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-size: 14px; }
@@ -966,8 +985,18 @@
 .m3-segmented-segment:selected:hover {
   -fx-background-color: -md-sys-color-on-secondary-container-a08, -md-sys-color-secondary-container;
   -fx-background-insets: 0, 0;
-  -fx-background-radius: 8, 8;
+  -fx-background-radius: 0, 0;
 }
+.m3-segmented-first:selected:hover { -fx-background-radius: 19 0 0 19, 19 0 0 19; }
+.m3-segmented-last:selected:hover { -fx-background-radius: 0 19 19 0, 0 19 19 0; }
+/* Focus layer overlays the selected container instead of replacing it. */
+.m3-segmented-segment:selected:focused {
+  -fx-background-color: -md-sys-color-on-secondary-container-a10, -md-sys-color-secondary-container;
+  -fx-background-insets: 0, 0;
+  -fx-background-radius: 0, 0;
+}
+.m3-segmented-first:selected:focused { -fx-background-radius: 19 0 0 19, 19 0 0 19; }
+.m3-segmented-last:selected:focused { -fx-background-radius: 0 19 19 0, 0 19 19 0; }
 
 /* ============ gallery section titles (also used by the demo apps) ============ */
 .m3-section-title { -fx-text-fill: -md-sys-color-on-surface; }

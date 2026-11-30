@@ -192,7 +192,9 @@ public class M3Heatmap extends Region {
         double cellH = plotH / rows;
         double gap = 3.0;
 
-        Color baseLow = ThemeColors.resolve(this, ColorRole.SURFACE_CONTAINER_HIGH);
+        // Zero cells use OUTLINE_VARIANT: SURFACE_CONTAINER_HIGH was only 1.16:1 against the
+        // surface in light (1.29:1 in dark), so empty cells and the grid they form vanished.
+        Color baseLow = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         Color highColor = getMaxColor() != null ? getMaxColor() : ThemeColors.resolve(this, ColorRole.PRIMARY);
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 

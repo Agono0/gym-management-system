@@ -238,7 +238,9 @@ public class M3Switch extends Control {
 
         private void layoutThumb(boolean animate) {
             M3Switch control = getSkinnable();
-            double targetX = control.isSelected() ? 12 : -12;
+            // Handle centers sit 10px from the track center: margin = track-width - track-height = 20px
+            // on a 32px handle container (material-web switch/internal/_handle.scss).
+            double targetX = control.isSelected() ? 10 : -10;
             iconCheck.setVisible(control.isShowIcon() && control.isSelected());
             if (animate) {
                 // Real spring for translation (M3 Expressive spatial default) so the thumb glides.

@@ -8,7 +8,9 @@ import io.m3fx.controls.internal.StateLayer;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.ElevationLevel;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -45,6 +47,8 @@ import javafx.scene.shape.Rectangle;
 @SuppressWarnings("this-escape")
 public class M3Button extends PressableControl {
 
+    private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
+
     /** Minimum interactive height in px (40dp container). */
     public static final double MIN_HEIGHT = 40;
 
@@ -73,6 +77,7 @@ public class M3Button extends PressableControl {
         setVariant(variant == null ? ButtonVariant.FILLED : variant);
         variantProperty().addListener((obs, oldV, newV) -> updateStyleClass(oldV, newV));
         accessibleTextProperty().bind(textProperty());
+        wrapLabel.addListener((obs, oldV, on) -> setMinWidth(on ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE));
     }
 
     /**
@@ -242,6 +247,35 @@ public class M3Button extends PressableControl {
         }
     }
 
+    /**
+     * Returns the wrapLabel property. When {@code true} the label may wrap onto several lines and
+     * the button can shrink below its single-line width. Default {@code false} (min width equals
+     * the preferred width, label never wraps).
+     *
+     * @return the wrapLabel property
+     */
+    public BooleanProperty wrapLabelProperty() {
+        return wrapLabel;
+    }
+
+    /**
+     * Returns whether the label may wrap.
+     *
+     * @return {@code true} if wrapping is enabled
+     */
+    public boolean isWrapLabel() {
+        return wrapLabel.get();
+    }
+
+    /**
+     * Sets whether the label may wrap onto several lines (opt-in, default {@code false}).
+     *
+     * @param wrapLabel {@code true} to allow wrapping and shrinking
+     */
+    public void setWrapLabel(boolean wrapLabel) {
+        this.wrapLabel.set(wrapLabel);
+    }
+
     /** Skin: background + state layer + icon/label content + clipped ripple. */
     static final class ButtonSkin extends SkinBase<M3Button> {
         /** Keyboard-press feedback: mirrors the pressed state-layer while Space/Enter is held. */
@@ -267,6 +301,7 @@ public class M3Button extends PressableControl {
         private final javafx.event.EventHandler<KeyEvent> keyArmPressed;
         private final javafx.event.EventHandler<KeyEvent> keyArmReleased;
         private final javafx.beans.value.ChangeListener<Boolean> keyArmFocusListener;
+        private final javafx.beans.value.ChangeListener<Boolean> wrapListener;
 
         ButtonSkin(M3Button control) {
             super(control);
@@ -336,6 +371,9 @@ public class M3Button extends PressableControl {
                     control.pseudoClassStateChanged(KEY_ARMED_PC, false);
                 }
             };
+            wrapListener = (obs, oldV, on) -> applyWrap(on);
+            control.wrapLabelProperty().addListener(wrapListener);
+            applyWrap(control.isWrapLabel());
             control.addEventHandler(MouseEvent.MOUSE_PRESSED, pressHandler);
             control.addEventHandler(MouseEvent.MOUSE_RELEASED, releaseHandler);
             control.addEventHandler(KeyEvent.KEY_PRESSED, keyHandler);
@@ -354,6 +392,7 @@ public class M3Button extends PressableControl {
                 control.removeEventHandler(KeyEvent.KEY_PRESSED, keyArmPressed);
                 control.removeEventHandler(KeyEvent.KEY_RELEASED, keyArmReleased);
                 control.focusedProperty().removeListener(keyArmFocusListener);
+                control.wrapLabelProperty().removeListener(wrapListener);
                 control.pseudoClassStateChanged(KEY_ARMED_PC, false);
                 control.hoverProperty().removeListener(hoverListener);
                 control.pressedProperty().removeListener(pressedListener);
@@ -366,6 +405,15 @@ public class M3Button extends PressableControl {
                 Ripple.detach(control, ripplePane);
             }
             super.dispose();
+        }
+
+        private void applyWrap(boolean wrap) {
+            double min = wrap ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE;
+            label.setWrapText(wrap);
+            label.setMinWidth(min);
+            content.setMinWidth(min);
+            root.setMinWidth(min);
+            getSkinnable().requestLayout();
         }
 
         private void syncGraphic() {
@@ -425,6 +473,9 @@ public class M3Button extends PressableControl {
         @Override
         protected double computeMinWidth(
                 double height, double topInset, double rightInset, double bottomInset, double leftInset) {
+            if (getSkinnable().isWrapLabel()) {
+                return root.minWidth(height) + leftInset + rightInset;
+            }
             return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
         }
 

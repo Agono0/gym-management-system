@@ -11,6 +11,7 @@ import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -96,7 +97,8 @@ public class M3IntervalTimer extends VBox {
         startPauseBtn.setOnAction(e -> toggleRunning());
         resetBtn.setOnAction(e -> reset());
 
-        HBox buttonBar = new HBox(8, startPauseBtn, resetBtn);
+        FlowPane buttonBar = new FlowPane(8, 8, startPauseBtn, resetBtn);
+        // Wraps to a second line on narrow hosts instead of forcing the card wide.
         buttonBar.setAlignment(Pos.CENTER);
 
         getChildren().addAll(roundLabel, canvas, buttonBar);
