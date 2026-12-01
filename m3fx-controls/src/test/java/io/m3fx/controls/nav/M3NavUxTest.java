@@ -147,4 +147,29 @@ class M3NavUxTest {
             assertFalse(drawer.isOpen(), "Keyboard activation closes a modal drawer like a click");
         });
     }
+
+    @Test
+    void outOfRangeSelectedIndexKeepsLastValidSelection() throws Throwable {
+        runOnFx(() -> {
+            M3NavigationBar bar = new M3NavigationBar(threeDestinations());
+            new Scene(new StackPane(bar), 480, 120);
+            bar.setSelectedIndex(1);
+            bar.setSelectedIndex(9);
+            assertEquals(1, bar.getSelectedIndex(), "out-of-range write reverts to the last valid index");
+            bar.setSelectedIndex(-1);
+            assertEquals(1, bar.getSelectedIndex(), "negative write reverts too");
+
+            M3NavigationRail rail = new M3NavigationRail(threeDestinations());
+            new Scene(new StackPane(rail), 120, 320);
+            rail.setSelectedIndex(2);
+            rail.setSelectedIndex(7);
+            assertEquals(2, rail.getSelectedIndex(), "rail reverts out-of-range writes");
+
+            M3NavigationDrawer drawer = new M3NavigationDrawer(threeDestinations(), false);
+            new Scene(new StackPane(drawer), 280, 320);
+            drawer.setSelectedIndex(2);
+            drawer.setSelectedIndex(42);
+            assertEquals(2, drawer.getSelectedIndex(), "drawer reverts out-of-range writes");
+        });
+    }
 }

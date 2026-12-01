@@ -108,9 +108,10 @@ public class M3StatCard extends M3Card {
         deltaBadge.visibleProperty().bind(Bindings.createBooleanBinding(
                 () -> {
                     // Null-safe: callers may pass a null delta (CustomerProfileController's
-                    // placeholder cards) — a null delta behaves like an empty one.
+                    // placeholder cards) — a null or empty delta hides the badge entirely; a
+                    // lone trend arrow with no value is meaningless.
                     String deltaText = deltaTextProperty().get();
-                    return deltaText == null || deltaText.isEmpty() || deltaBadge.prefWidth(-1)
+                    return deltaText != null && !deltaText.isEmpty() && deltaBadge.prefWidth(-1)
                             <= Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS
                                 - titleLabel.prefWidth(-1) - HEADER_GAP);
                 },

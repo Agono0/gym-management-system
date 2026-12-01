@@ -93,7 +93,14 @@ public class M3Hologram extends StackPane {
         });
         visibleProperty().addListener(e -> updateTimer(isScanning()));
         disabledProperty().addListener(e -> updateTimer(isScanning()));
-        scanningProperty().addListener((obs, o, n) -> updateTimer(n));
+        scanningProperty().addListener((obs, o, n) -> {
+            updateTimer(n);
+            if (!n) {
+                // Stopping the timer alone leaves the last animated frame painted; re-render
+                // once so the frozen beam clears.
+                renderHUD();
+            }
+        });
 
         updateTimer(isScanning());
     }

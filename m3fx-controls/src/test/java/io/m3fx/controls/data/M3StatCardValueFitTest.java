@@ -130,4 +130,36 @@ class M3StatCardValueFitTest {
             fx(() -> st[0].hide());
         }
     }
+
+    @Test
+    void emptyDeltaHidesBadge() throws Throwable {
+        fx(() -> {
+            M3StatCard card = new M3StatCard("MEMBERS", "128", "");
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setScene(new Scene(new StackPane(card), 360, 120));
+            stage.show();
+            card.applyCss();
+            card.layout();
+            try {
+                java.lang.reflect.Field badgeField = M3StatCard.class.getDeclaredField("deltaBadge");
+                badgeField.setAccessible(true);
+                Label badge = (Label) badgeField.get(card);
+                org.junit.jupiter.api.Assertions.assertFalse(badge.isVisible(),
+                        "empty delta must not render a lone trend arrow");
+                card.setDeltaText(null);
+                card.applyCss();
+                card.layout();
+                org.junit.jupiter.api.Assertions.assertFalse(badge.isVisible(),
+                        "null delta must hide the badge too");
+                card.setDeltaText("+14.5%");
+                card.applyCss();
+                card.layout();
+                assertTrue(badge.isVisible(), "non-empty delta shows the badge when it fits");
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            } finally {
+                stage.hide();
+            }
+        });
+    }
 }
