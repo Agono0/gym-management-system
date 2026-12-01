@@ -112,6 +112,14 @@ public class M3SpeedDial extends StackPane {
 
         expandedProperty().addListener((obs, o, exp) -> animateDial(exp));
 
+        // ESC collapses an open dial, the keyboard half of the disclosure contract.
+        addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE && isExpanded()) {
+                setExpanded(false);
+                e.consume();
+            }
+        });
+
         // Lifecycle: when the dial leaves the scene, kill pending stagger timers and transform
         // springs so nothing keeps animating a detached node, and snap items to the rest state
         // of the current expanded flag (nothing resumes half-open on re-add).

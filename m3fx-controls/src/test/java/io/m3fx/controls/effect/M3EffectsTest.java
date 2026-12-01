@@ -146,6 +146,38 @@ class M3EffectsTest {
             assertFalse(beacon.isPulsing());
         });
     }
+
+    @Test
+    void stoppingScanClearsTheBeam() throws Throwable {
+        runOnFx(() -> {
+            M3Hologram holo = new M3Hologram();
+            new javafx.scene.Scene(new javafx.scene.layout.StackPane(holo), 320, 200);
+            holo.resize(300, 180);
+
+            // Paint one frame with the beam at mid-height, then stop scanning: the frozen
+            // beam must be re-rendered away, not left on the overlay.
+            try {
+                java.lang.reflect.Field scanYField = M3Hologram.class.getDeclaredField("scanY");
+                scanYField.setAccessible(true);
+                scanYField.setDouble(holo, 90.0);
+                java.lang.reflect.Method render = M3Hologram.class.getDeclaredMethod("renderHUD");
+                render.setAccessible(true);
+                java.lang.reflect.Field canvasField = M3Hologram.class.getDeclaredField("overlayCanvas");
+                canvasField.setAccessible(true);
+                javafx.scene.canvas.Canvas overlay = (javafx.scene.canvas.Canvas) canvasField.get(holo);
+                render.invoke(holo);
+                // snapshot() composites over white; the beam shows as a primary-tinted pixel.
+                int beamPixel = overlay.snapshot(null, null).getPixelReader().getArgb(20, 90);
+                assertTrue(beamPixel != 0xffffffff,
+                        "beam painted while scanning, argb=" + Integer.toHexString(beamPixel));
+
+                holo.setScanning(false);
+                int clearedPixel = overlay.snapshot(null, null).getPixelReader().getArgb(20, 90);
+                assertEquals(0xffffffff, clearedPixel,
+                        "stopping the scan must clear the frozen beam");
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
 }
-
-

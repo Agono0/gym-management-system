@@ -616,5 +616,25 @@ class M3DataComponentsTest {
         return new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", code,
                 false, false, false, false);
     }
+
+    @Test
+    void speedDialEscCollapsesWhenExpanded() throws Throwable {
+        runOnFx(() -> {
+            M3SpeedDial dial = new M3SpeedDial();
+            dial.addAction("Log", M3Icon.symbol("add"), () -> { });
+            new Scene(new StackPane(dial), 200, 200);
+
+            dial.setExpanded(true);
+            assertTrue(dial.isExpanded());
+            dial.fireEvent(keyPress(KeyCode.ESCAPE));
+            assertFalse(dial.isExpanded(), "ESC must collapse an expanded dial");
+
+            // ESC on a collapsed dial is a no-op that does not consume the event.
+            KeyEvent second = keyPress(KeyCode.ESCAPE);
+            dial.fireEvent(second);
+            assertFalse(dial.isExpanded());
+            assertFalse(second.isConsumed(), "collapsed dial leaves ESC for other handlers");
+        });
+    }
 }
 
