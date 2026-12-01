@@ -43,14 +43,14 @@
             <children>
                 <BorderPane fx:id="mainLayout">
                     <center>
-                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                        <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED">
                             <content>
                                 <HBox spacing="20">
                                     <padding>
                                         <Insets top="20" right="24" bottom="64" left="24"/>
                                     </padding>
                                     <children>
-                                        <VBox minWidth="360" prefWidth="380" spacing="16">
+                                        <VBox prefWidth="380" spacing="16">
                                             <children>
                                                 <M3Card>
                                                     <content>

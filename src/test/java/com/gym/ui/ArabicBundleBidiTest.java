@@ -18,8 +18,11 @@ import org.junit.jupiter.api.Test;
  * <p>The JavaFX text stack used by the app reorders RTL runs but does not mirror bracket
  * glyphs, it draws bidi control characters (RLM, LRI/RLI/PDI, ...) as tofu boxes, and
  * neutral separators such as the middot travel with the Latin digit run and land in the
- * wrong place. Arabic values therefore must not contain "(", ")", "·" or any bidi control
- * character, nor a bullet or a slash glued to an Arabic letter; use an Arabic comma, a
+ * wrong place, and a "+" next to Arabic wording detaches and reorders whole segments
+ * (verified on the populated medical screen). Arabic values therefore must not contain "(",
+ * ")", "·" or any bidi control character, nor a bullet or a slash glued to an Arabic
+ * letter, nor a "+" unless it sits inside a Latin token ("Ctrl+K", "Ctrl + K"); use an
+ * Arabic comma, a
  * dash or plain wording instead (model:
  * {@code membership.tier.stats} uses "،" with the same placeholder order as English).
  * Verified through the screenshot harness.
@@ -56,6 +59,34 @@ class ArabicBundleBidiTest {
         assertTrue(bad.isEmpty(), "AR values with banned characters: " + bad);
     }
 
+    /**
+     * A "+" is neutral: next to Arabic wording it detaches and reorders whole segments.
+     * It survives only inside a Latin token (Latin/digit as the nearest non-space on both sides).
+     */
+    private static boolean hasUnsafePlus(String v) {
+        for (int i = 0; i < v.length(); i++) {
+            if (v.charAt(i) != '+') {
+                continue;
+            }
+            int before = i - 1;
+            while (before >= 0 && v.charAt(before) == ' ') {
+                before--;
+            }
+            int after = i + 1;
+            while (after < v.length() && v.charAt(after) == ' ') {
+                after++;
+            }
+            boolean latinBefore = before >= 0
+                    && v.charAt(before) < 128 && Character.isLetterOrDigit(v.charAt(before));
+            boolean latinAfter = after < v.length()
+                    && v.charAt(after) < 128 && Character.isLetterOrDigit(v.charAt(after));
+            if (!(latinBefore && latinAfter)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Test
     void noArabicValueHasAnUnspacedSlashNextToArabic() throws Exception {
         ResourceBundle ar = arabic();
@@ -67,6 +98,19 @@ class ArabicBundleBidiTest {
         }
         assertTrue(bad.isEmpty(),
                 "AR values with an unspaced slash (spaced ' / ' is fine): " + bad);
+    }
+
+    @Test
+    void noArabicValueHasAPlusOutsideALatinToken() throws Exception {
+        ResourceBundle ar = arabic();
+        List<String> bad = new ArrayList<>();
+        for (String key : ar.keySet()) {
+            if (hasUnsafePlus(ar.getString(key))) {
+                bad.add(key);
+            }
+        }
+        assertTrue(bad.isEmpty(),
+                "AR values with a '+' outside a Latin token (spell the wording out): " + bad);
     }
 
     @Test
