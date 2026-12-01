@@ -201,14 +201,44 @@ public class M3Scene3D extends Region {
         return cameraPitch;
     }
 
+    /** Returns the orbit camera pitch angle in degrees. */
+    public double getCameraPitch() {
+        return cameraPitch.get();
+    }
+
+    /** Sets the orbit camera pitch angle in degrees (FXML attribute {@code cameraPitch}). */
+    public void setCameraPitch(double value) {
+        cameraPitch.set(value);
+    }
+
     /** Orbit camera yaw angle in degrees. */
     public DoubleProperty cameraYawProperty() {
         return cameraYaw;
     }
 
+    /** Returns the orbit camera yaw angle in degrees. */
+    public double getCameraYaw() {
+        return cameraYaw.get();
+    }
+
+    /** Sets the orbit camera yaw angle in degrees (FXML attribute {@code cameraYaw}). */
+    public void setCameraYaw(double value) {
+        cameraYaw.set(value);
+    }
+
     /** Orbit camera distance from the pivot (clamped to 80..1200 while scrolling). */
     public DoubleProperty cameraDistanceProperty() {
         return cameraDistance;
+    }
+
+    /** Returns the orbit camera distance from the pivot. */
+    public double getCameraDistance() {
+        return cameraDistance.get();
+    }
+
+    /** Sets the orbit camera distance from the pivot (FXML attribute {@code cameraDistance}). */
+    public void setCameraDistance(double value) {
+        cameraDistance.set(value);
     }
 
     /** Springs the camera back to its default orbit pose. */
