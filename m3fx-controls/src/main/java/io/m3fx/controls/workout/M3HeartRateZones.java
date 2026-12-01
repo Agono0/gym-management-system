@@ -16,6 +16,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import io.m3fx.core.token.TypeScale;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
@@ -56,7 +57,9 @@ public class M3HeartRateZones extends VBox {
         }
     }
 
-    private static final Font ZONE_LABEL_FONT = Font.font("Roboto", FontWeight.BOLD, 9);
+    /** Smallest legible label size (10px floor from the controls audit). */
+    private static final double MIN_LABEL_PX = 10.0;
+    private static final Font ZONE_LABEL_FONT = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, MIN_LABEL_PX);
 
     private final IntegerProperty currentBpm = new SimpleIntegerProperty(this, "currentBpm", 142);
     private final IntegerProperty maxHr = new SimpleIntegerProperty(this, "maxHr", 190);
