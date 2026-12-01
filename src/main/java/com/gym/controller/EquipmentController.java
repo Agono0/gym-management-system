@@ -197,12 +197,22 @@ public class EquipmentController implements ScreenController {
             return;
         }
         equipmentTableView.getColumns().setAll(
-                new M3DataTable.Column<>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 50),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 190),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 110),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 95),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 115),
-                new M3DataTable.Column<>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 100));
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 48)
+                        .withMinWidth(44),
+                // The name column owns the ledger's spare width: asset names ("Rogue Monster Squat
+                // Rack", "Hex Dumbbell Rack (5-40kg)") wrap only when this column is squeezed, and
+                // a wrapped row is taller than the page's flat row height. Every column's minimum
+                // is its single-line width so a squeezed table never wraps a cell it need not.
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 250)
+                        .withMinWidth(200),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 105)
+                        .withMinWidth(90),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 90)
+                        .withMinWidth(85),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 105)
+                        .withMinWidth(95),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 95)
+                        .withMinWidth(92));
     }
 
     /** Wires one category filter chip; {@code category == null} is the "All Assets" chip. */

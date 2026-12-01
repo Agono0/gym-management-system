@@ -258,6 +258,10 @@ public class M3DataTable<T> extends VBox {
         updateScrollerMinHeight.run();
 
         getChildren().addAll(searchBar, tableScroller, paginationBar);
+        // The table itself is usually a VGrow child (ledger pages); its body must absorb that
+        // extra height too, otherwise the VBox hands the scroller only its preferred height and
+        // leaves the grown space unused at the bottom while the rows stay squeezed.
+        VBox.setVgrow(tableScroller, Priority.ALWAYS);
 
         searchBar.queryProperty().addListener((obs, o, text) -> scheduleSearch(text));
         // Enter applies the pending query immediately, cancelling the debounce.
@@ -520,6 +524,31 @@ public class M3DataTable<T> extends VBox {
         }
     }
 
+    /** Wrapped text height measured with a Text probe (Label.prefHeight(w) consults the label's
+     *  own height properties, so it cannot be used from a row-height measurement). */
+    private static double wrappedTextHeight(Label label, double width) {
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(label.getText());
+        probe.setFont(label.getFont());
+        probe.setWrappingWidth(Math.max(1, width));
+        probe.setLineSpacing(label.getLineSpacing());
+        return probe.getLayoutBounds().getHeight();
+    }
+
+    /** Recomputes a row's minimum height from its wrapped cells' real widths. */
+    private static void remeasureRowMinHeight(HBox row, javafx.collections.ObservableList<? extends Column<?>> cols) {
+        double min = 52; // M3 data-table minimum row height
+        int i = 0;
+        for (Node n : row.getChildren()) {
+            if (n instanceof Label lbl && lbl.isWrapText() && i < cols.size()) {
+                double width = lbl.getWidth() < 1 ? cols.get(i).getPrefWidth() : lbl.getWidth();
+                min = Math.max(min, wrappedTextHeight(lbl, width)
+                        + lbl.getInsets().getTop() + lbl.getInsets().getBottom() + 16);
+            }
+            i++;
+        }
+        row.setMinHeight(min);
+    }
+
     private void rebuildRows() {
         rebuildCountForTesting++;
         rowsContainer.getChildren().clear();
@@ -563,6 +592,10 @@ public class M3DataTable<T> extends VBox {
             }
 
             String firstValue = null;
+            // Honest row minimum: a wrapped cell's height is only known at a concrete width, and
+            // prefHeight(-1) measures a single line. Measure every cell at its column's preferred
+            // width so the row's minimum matches what it will actually draw (AR equipment row 5).
+            double rowMin = 52; // M3 data-table minimum row height
             for (Column<T> col : columns) {
                 // Cell-factory-only columns (e.g. action buttons) have no extractor: they render
                 // via the factory and contribute nothing to search/sort/accessible text.
@@ -578,7 +611,14 @@ public class M3DataTable<T> extends VBox {
                     Label cellLabel = new Label(valStr == null ? "" : valStr);
                     cellLabel.getStyleClass().add("m3-data-table-cell");
                     cellLabel.setWrapText(true);
+                    // A squeezed column is narrower than its preferred width, so a cell can wrap
+                    // even though it measures one line at the preferred width. Once the cell's
+                    // real width is known, remeasure the row's minimum from the wrapped text.
+                    cellLabel.widthProperty().addListener((obs, ow, nw) -> remeasureRowMinHeight(row, columns));
                     cellNode = cellLabel;
+                }
+                if (cellNode instanceof Label l && l.isWrapText()) {
+                    rowMin = Math.max(rowMin, l.prefHeight(col.getPrefWidth()) + 16);
                 }
                 if (cellNode instanceof Region r) {
                     r.setPrefWidth(col.getPrefWidth());
@@ -588,6 +628,7 @@ public class M3DataTable<T> extends VBox {
                 }
                 row.getChildren().add(cellNode);
             }
+            row.setMinHeight(rowMin);
             makeRowAccessible(row, item, firstValue);
             rowsContainer.getChildren().add(row);
         }
