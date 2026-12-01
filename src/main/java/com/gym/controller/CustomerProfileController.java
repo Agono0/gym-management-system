@@ -413,7 +413,7 @@ public class CustomerProfileController implements ScreenController {
             lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
         } else {
             lblMedicalSummary.setText(I18n.tr("profile.medical.summary",
-                    bloodTypeForDisplay(medical.getBloodType()), orEmpty(medical.getConditions()),
+                    I18n.bloodTypeForDisplay(medical.getBloodType()), orEmpty(medical.getConditions()),
                     orEmpty(medical.getAllergies())));
         }
 
@@ -1056,22 +1056,4 @@ public class CustomerProfileController implements ScreenController {
         return null;
     }
 
-    /**
-     * Blood group for display: in Arabic the trailing "+" / "-" is a neutral glyph that the
-     * bidi algorithm detaches from the letter ("O+" rendered as "+O" or pushed onto the next
-     * Latin token), so it is spelled out ("O موجب" / "O سالب") like a spoken reading.
-     */
-    private static String bloodTypeForDisplay(String bloodType) {
-        String bt = orEmpty(bloodType);
-        if (!I18n.localeProperty().get().getLanguage().equals("ar")) {
-            return bt;
-        }
-        if (bt.endsWith("+")) {
-            return bt.substring(0, bt.length() - 1) + " موجب";
-        }
-        if (bt.endsWith("-")) {
-            return bt.substring(0, bt.length() - 1) + " سالب";
-        }
-        return bt;
-    }
 }

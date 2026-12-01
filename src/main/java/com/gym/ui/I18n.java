@@ -169,4 +169,24 @@ public final class I18n {
     public static NodeOrientation nodeOrientation() {
         return isRtl() ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT;
     }
+
+    /**
+     * Blood group for display: in Arabic the trailing "+" / "-" is a neutral glyph that the
+     * bidi algorithm detaches from the letter ("O+" renders as "+O" at a line end, or jumps
+     * onto the next Latin token), so the sign is spelled out ("O موجب" / "O سالب"), matching
+     * how a receptionist reads it aloud. Other locales keep the value unchanged.
+     */
+    public static String bloodTypeForDisplay(String bloodType) {
+        String bt = bloodType == null || bloodType.isBlank() ? "-" : bloodType;
+        if (!locale.get().getLanguage().equals("ar")) {
+            return bt;
+        }
+        if (bt.endsWith("+")) {
+            return bt.substring(0, bt.length() - 1) + " موجب";
+        }
+        if (bt.endsWith("-")) {
+            return bt.substring(0, bt.length() - 1) + " سالب";
+        }
+        return bt;
+    }
 }
