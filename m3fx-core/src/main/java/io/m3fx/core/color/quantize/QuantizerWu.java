@@ -84,7 +84,8 @@ public final class QuantizerWu implements Quantizer {
       momentsR[index] += (red * count);
       momentsG[index] += (green * count);
       momentsB[index] += (blue * count);
-      moments[index] += (count * ((red * red) + (green * green) + (blue * blue)));
+      // The product can be larger than an int, so it is computed in double, as in Kotlin.
+      moments[index] += ((double) count * ((red * red) + (green * green) + (blue * blue)));
     }
   }
 
@@ -197,7 +198,8 @@ public final class QuantizerWu implements Quantizer {
             + moments[getIndex(cube.r0, cube.g0, cube.b1)]
             - moments[getIndex(cube.r0, cube.g0, cube.b0)];
 
-    int hypotenuse = dr * dr + dg * dg + db * db;
+    // The products can be larger than an int, so they are computed in double.
+    double hypotenuse = (double) dr * dr + (double) dg * dg + (double) db * db;
     int volume = volume(cube, weights);
     return xx - hypotenuse / ((double) volume);
   }
@@ -290,7 +292,9 @@ public final class QuantizerWu implements Quantizer {
         continue;
       }
 
-      double tempNumerator = halfR * halfR + halfG * halfG + halfB * halfB;
+      // The products can be larger than an int, so they are computed in double, as in the other
+      // MCU libraries.
+      double tempNumerator = (double) halfR * halfR + (double) halfG * halfG + (double) halfB * halfB;
       double tempDenominator = halfW;
       double temp = tempNumerator / tempDenominator;
 
@@ -302,7 +306,7 @@ public final class QuantizerWu implements Quantizer {
         continue;
       }
 
-      tempNumerator = halfR * halfR + halfG * halfG + halfB * halfB;
+      tempNumerator = (double) halfR * halfR + (double) halfG * halfG + (double) halfB * halfB;
       tempDenominator = halfW;
       temp += (tempNumerator / tempDenominator);
 
