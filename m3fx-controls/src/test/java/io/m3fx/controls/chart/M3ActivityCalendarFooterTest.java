@@ -127,4 +127,33 @@ class M3ActivityCalendarFooterTest {
                     "copy that already fits must come back unchanged");
         });
     }
+
+    @Test
+    void rtlStatsSegmentsAnchorRightAndStayInLogicalOrder() throws Throwable {
+        // One mixed-direction fillText lets digit runs hop across the neutral bullets and
+        // pairs numbers with the wrong labels in RTL; segments must be drawn separately,
+        // first logical segment anchored at the right edge, slots marching left, no overlap.
+        runOnFx(() -> {
+            Font font = footerFont();
+            String ar = "عام 2026  •  60 تمرين إجمالاً  •  السلسلة الحالية 0 يوم  •  أطول سلسلة 3 يوم";
+            double[][] rtl = M3ActivityCalendar.statsSegmentLayout(font, ar, true, 12, 548);
+            assertEquals(7, rtl.length, "4 segments + 3 separators");
+            assertEquals(548, rtl[0][0] + rtl[0][1], 0.5,
+                    "first logical segment's right edge anchors at the right edge");
+            for (int i = 1; i < rtl.length; i++) {
+                assertTrue(rtl[i][0] + rtl[i][1] <= rtl[i - 1][0] + 0.5,
+                        "RTL slots must march left without overlap: " + java.util.Arrays.deepToString(rtl));
+            }
+            double[][] ltr = M3ActivityCalendar.statsSegmentLayout(font, ar, false, 12, 548);
+            assertEquals(12, ltr[0][0], 0.5, "LTR starts at the left edge");
+            for (int i = 1; i < ltr.length; i++) {
+                assertTrue(ltr[i][0] >= ltr[i - 1][0] + ltr[i - 1][1] - 0.5,
+                        "LTR slots must march right without overlap");
+            }
+            // Same logical line, same total span either direction.
+            double rtlSpan = rtl[0][0] + rtl[0][1] - rtl[rtl.length - 1][0];
+            double ltrSpan = ltr[ltr.length - 1][0] + ltr[ltr.length - 1][1] - ltr[0][0];
+            assertEquals(rtlSpan, ltrSpan, 0.5, "RTL and LTR spans match");
+        });
+    }
 }
