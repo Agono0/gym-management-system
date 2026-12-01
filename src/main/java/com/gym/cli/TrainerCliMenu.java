@@ -404,7 +404,9 @@ public class TrainerCliMenu {
                     Integer subId = input.readInt("Subscription ID to cancel: ", 1);
                     if (subId != null) {
                         TrainerSubscription s = subDao.findById(subId.intValue());
-                        if (s != null) {
+                        if (s == null) {
+                            CliTheme.printValidationError("Subscription not found: #" + subId);
+                        } else {
                             s.setStatus(SubscriptionStatus.CANCELLED);
                             subDao.update(s);
                             CliTheme.printSuccess("Cancelled Subscription #" + s.getId());

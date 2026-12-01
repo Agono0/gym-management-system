@@ -47,7 +47,11 @@ public class SessionDao {
             } else {
                 ps.setNull(8, Types.INTEGER);
             }
-            ps.setBigDecimal(9, session.getPrice() != null ? session.getPrice() : BigDecimal.ZERO);
+            if (session.getPrice() != null) {
+                ps.setBigDecimal(9, session.getPrice());
+            } else {
+                ps.setNull(9, Types.NUMERIC);
+            }
             ps.setString(10, session.getCancelReason());
             ps.setString(11, session.getSessionNotes());
 
@@ -88,23 +92,33 @@ public class SessionDao {
             } else {
                 ps.setNull(8, Types.INTEGER);
             }
-            ps.setBigDecimal(9, session.getPrice() != null ? session.getPrice() : BigDecimal.ZERO);
+            if (session.getPrice() != null) {
+                ps.setBigDecimal(9, session.getPrice());
+            } else {
+                ps.setNull(9, Types.NUMERIC);
+            }
             ps.setString(10, session.getCancelReason());
             ps.setString(11, session.getSessionNotes());
             ps.setInt(12, session.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No session found with id: " + session.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update session with id: " + session.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM sessions WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No session found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete session with id: " + id, e);
         }
@@ -228,11 +242,14 @@ public class SessionDao {
         if (newStatus == SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
             throw new ValidationException("Rule 18: Only REQUESTED sessions may become CONFIRMED");
         }
-        if ((newStatus == SessionStatus.COMPLETED
-                || newStatus == SessionStatus.NO_SHOW
-                || newStatus == SessionStatus.CANCELLED)
+        if ((newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW)
                 && oldStatus != SessionStatus.CONFIRMED) {
             throw new ValidationException("Rule 18: Only CONFIRMED sessions may become " + newStatus);
+        }
+        // A request that will not happen can be declined, so REQUESTED may also become CANCELLED
+        if (newStatus == SessionStatus.CANCELLED
+                && oldStatus != SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
+            throw new ValidationException("Only CONFIRMED or REQUESTED sessions may become CANCELLED");
         }
         if (newStatus == SessionStatus.REQUESTED && oldStatus != SessionStatus.REQUESTED) {
             throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");

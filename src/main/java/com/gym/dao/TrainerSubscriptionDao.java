@@ -21,7 +21,7 @@ import java.util.List;
 public class TrainerSubscriptionDao {
 
     public TrainerSubscription insert(TrainerSubscription sub) throws DatabaseException, ValidationException {
-        validate(sub);
+        validate(sub, false);
         String sql = "INSERT INTO trainer_subscriptions (customer_id, trainer_id, start_date, end_date, "
                 + "rate_per_period, status) VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -48,7 +48,7 @@ public class TrainerSubscriptionDao {
     }
 
     public void update(TrainerSubscription sub) throws DatabaseException, ValidationException {
-        validate(sub);
+        validate(sub, true);
         String sql = "UPDATE trainer_subscriptions SET customer_id = ?, trainer_id = ?, start_date = ?, "
                 + "end_date = ?, rate_per_period = ?, status = ? WHERE id = ?";
 
@@ -63,18 +63,24 @@ public class TrainerSubscriptionDao {
             ps.setString(6, sub.getStatus() != null ? sub.getStatus().name() : SubscriptionStatus.ACTIVE.name());
             ps.setInt(7, sub.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No trainer subscription found with id: " + sub.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update trainer subscription with id: " + sub.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM trainer_subscriptions WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No trainer subscription found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete trainer subscription with id: " + id, e);
         }
@@ -147,7 +153,7 @@ public class TrainerSubscriptionDao {
         return s;
     }
 
-    private void validate(TrainerSubscription s) throws ValidationException, DatabaseException {
+    private void validate(TrainerSubscription s, boolean isUpdate) throws ValidationException, DatabaseException {
         if (s == null) {
             throw new ValidationException("Trainer subscription cannot be null");
         }
@@ -158,7 +164,8 @@ public class TrainerSubscriptionDao {
         if (!recordExists("trainers", s.getTrainerId())) {
             throw new ValidationException("Trainer does not exist with id: " + s.getTrainerId());
         }
-        if (assignedTrainerId == null || assignedTrainerId.intValue() != s.getTrainerId()) {
+        // Trainer match applies at creation only; later reassignment keeps old subscriptions valid
+        if (!isUpdate && (assignedTrainerId == null || assignedTrainerId.intValue() != s.getTrainerId())) {
             throw new ValidationException("Rule 11: Subscription trainerId must match customer's assigned trainerId");
         }
         if (s.getStartDate() == null || !isValidDate(s.getStartDate()) || s.getEndDate() == null || !isValidDate(s.getEndDate())) {
