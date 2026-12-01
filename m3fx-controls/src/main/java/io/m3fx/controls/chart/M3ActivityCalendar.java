@@ -622,8 +622,24 @@ public class M3ActivityCalendar extends Region {
         }
     }
 
+    /** Tooltip date in the chart locale: the shared pattern carries no locale, so apply it here. */
+    static String tooltipDateText(LocalDate date) {
+        return date.format(TOOLTIP_DATE_FMT.withLocale(M3ChartText.locale()));
+    }
+
     private void drawTooltip(GraphicsContext gc, double cellX, double cellY, LocalDate date, int count) {
-        double tipW = 180.0;
+        Font countFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+        Font dateFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        String countText;
+        if (count == 0) {
+            countText = M3ChartText.text("activity.tooltip.none", "No workouts recorded");
+        } else if (count == 1) {
+            countText = M3ChartText.text("activity.tooltip.one", "1 workout completed");
+        } else {
+            countText = M3ChartText.text("activity.tooltip.many", "{0} workouts completed", String.valueOf(count));
+        }
+        String dateText = tooltipDateText(date);
+        double tipW = Math.max(textWidth(countFont, countText), textWidth(dateFont, dateText)) + 16.0;
         double tipH = 46.0;
         double tipX = cellX + 12;
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, cellX - tipW - 12);
@@ -638,14 +654,11 @@ public class M3ActivityCalendar extends Region {
         gc.fillRoundRect(tipX, tipY, tipW, tipH, 4, 4);
 
         gc.setFill(text);
-        // Tooltip text: 10px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
-        String countText = (count == 0) ? "No workouts recorded" : (count + (count == 1 ? " workout completed" : " workouts completed"));
+        gc.setFont(countFont);
         gc.fillText(countText, tipX + 8, tipY + 16);
 
-        // Tooltip date: 9.5px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(dateFont);
         gc.setFill(textVariant);
-        gc.fillText(date.format(TOOLTIP_DATE_FMT), tipX + 8, tipY + 32);
+        gc.fillText(dateText, tipX + 8, tipY + 32);
     }
 }
