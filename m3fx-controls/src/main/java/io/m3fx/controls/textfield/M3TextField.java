@@ -1,5 +1,6 @@
 package io.m3fx.controls.textfield;
 
+import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -344,10 +345,10 @@ public class M3TextField extends VBox {
 
     private void updateStyleClass(TextFieldVariant oldV, TextFieldVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-text-field-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-text-field-" + oldV.name().toLowerCase(Locale.ROOT));
         }
-        if (newV != null && !getStyleClass().contains("m3-text-field-" + newV.name().toLowerCase())) {
-            getStyleClass().add("m3-text-field-" + newV.name().toLowerCase());
+        if (newV != null && !getStyleClass().contains("m3-text-field-" + newV.name().toLowerCase(Locale.ROOT))) {
+            getStyleClass().add("m3-text-field-" + newV.name().toLowerCase(Locale.ROOT));
         }
     }
 

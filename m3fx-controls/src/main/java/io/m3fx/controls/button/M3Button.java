@@ -8,6 +8,7 @@ import io.m3fx.controls.internal.StateLayer;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.ElevationLevel;
+import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -227,7 +228,7 @@ public class M3Button extends PressableControl {
 
     private void updateStyleClass(ButtonVariant oldV, ButtonVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-button-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-button-" + oldV.name().toLowerCase(Locale.ROOT));
             if (oldV == ButtonVariant.GLASS) {
                 getStyleClass().remove("glass-button");
             } else if (oldV == ButtonVariant.GLASS_PROMINENT) {
@@ -235,8 +236,8 @@ public class M3Button extends PressableControl {
             }
         }
         if (newV != null) {
-            if (!getStyleClass().contains("m3-button-" + newV.name().toLowerCase())) {
-                getStyleClass().add("m3-button-" + newV.name().toLowerCase());
+            if (!getStyleClass().contains("m3-button-" + newV.name().toLowerCase(Locale.ROOT))) {
+                getStyleClass().add("m3-button-" + newV.name().toLowerCase(Locale.ROOT));
             }
             if (newV == ButtonVariant.GLASS && !getStyleClass().contains("glass-button")) {
                 getStyleClass().add("glass-button");

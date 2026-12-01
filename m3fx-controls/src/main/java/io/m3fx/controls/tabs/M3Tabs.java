@@ -1,5 +1,6 @@
 package io.m3fx.controls.tabs;
 
+import java.util.Locale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
@@ -137,10 +138,10 @@ public class M3Tabs extends TabPane {
 
     private void updateStyleClass(TabVariant oldV, TabVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-tabs-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-tabs-" + oldV.name().toLowerCase(Locale.ROOT));
         }
-        if (newV != null && !getStyleClass().contains("m3-tabs-" + newV.name().toLowerCase())) {
-            getStyleClass().add("m3-tabs-" + newV.name().toLowerCase());
+        if (newV != null && !getStyleClass().contains("m3-tabs-" + newV.name().toLowerCase(Locale.ROOT))) {
+            getStyleClass().add("m3-tabs-" + newV.name().toLowerCase(Locale.ROOT));
         }
     }
 }
