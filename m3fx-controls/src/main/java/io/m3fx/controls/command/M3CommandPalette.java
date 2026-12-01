@@ -3,6 +3,7 @@ package io.m3fx.controls.command;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.internal.MotionUtil;
 import io.m3fx.core.token.TypeScale;
+import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
@@ -231,13 +232,13 @@ public class M3CommandPalette extends StackPane {
 
     private void filterResults(String query) {
         filteredActions.clear();
-        String q = (query == null) ? "" : query.trim().toLowerCase();
+        String q = (query == null) ? "" : query.trim().toLowerCase(Locale.ROOT);
 
         for (CommandAction a : masterActions) {
             if (q.isEmpty()
-                    || a.title.toLowerCase().contains(q)
-                    || a.category.toLowerCase().contains(q)
-                    || (a.subtitle != null && a.subtitle.toLowerCase().contains(q))) {
+                    || a.title.toLowerCase(Locale.ROOT).contains(q)
+                    || a.category.toLowerCase(Locale.ROOT).contains(q)
+                    || (a.subtitle != null && a.subtitle.toLowerCase(Locale.ROOT).contains(q))) {
                 filteredActions.add(a);
             }
         }

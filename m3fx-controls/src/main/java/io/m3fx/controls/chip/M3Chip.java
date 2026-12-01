@@ -1,6 +1,7 @@
 package io.m3fx.controls.chip;
 
 import io.m3fx.controls.icon.M3Icon;
+import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -271,10 +272,10 @@ public class M3Chip extends ToggleButton {
 
     private void updateStyleClass(ChipVariant oldV, ChipVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-chip-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-chip-" + oldV.name().toLowerCase(Locale.ROOT));
         }
-        if (newV != null && !getStyleClass().contains("m3-chip-" + newV.name().toLowerCase())) {
-            getStyleClass().add("m3-chip-" + newV.name().toLowerCase());
+        if (newV != null && !getStyleClass().contains("m3-chip-" + newV.name().toLowerCase(Locale.ROOT))) {
+            getStyleClass().add("m3-chip-" + newV.name().toLowerCase(Locale.ROOT));
         }
     }
 

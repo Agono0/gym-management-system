@@ -1,5 +1,6 @@
 package io.m3fx.controls.appbar;
 
+import java.util.Locale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -197,10 +198,10 @@ public class M3TopAppBar extends VBox {
 
     private void rebuild(TopAppBarVariant oldV, TopAppBarVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-top-app-bar-" + oldV.name().toLowerCase().replace('_', '-'));
+            getStyleClass().remove("m3-top-app-bar-" + oldV.name().toLowerCase(Locale.ROOT).replace('_', '-'));
         }
         if (newV != null) {
-            String cls = "m3-top-app-bar-" + newV.name().toLowerCase().replace('_', '-');
+            String cls = "m3-top-app-bar-" + newV.name().toLowerCase(Locale.ROOT).replace('_', '-');
             if (!getStyleClass().contains(cls)) {
                 getStyleClass().add(cls);
             }
