@@ -438,11 +438,16 @@ public class M3ScatterPlot extends Region {
             gc.setLineDashes(null);
 
             gc.setFill(Color.color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), 0.45));
-            gc.setFont(Font.font("System", FontWeight.NORMAL, 9));
-            gc.fillText("Q2 (High Vel / Low Load)", padLeft + 6, padTop + 14);
-            gc.fillText("Q1 (High Vel / High Load)", padLeft + plotW - 120, padTop + 14);
-            gc.fillText("Q3 (Low Vel / Low Load)", padLeft + 6, padTop + plotH - 8);
-            gc.fillText("Q4 (High Load / Low Vel)", padLeft + plotW - 116, padTop + plotH - 8);
+            Font captionFont = Font.font("System", FontWeight.NORMAL, 9);
+            gc.setFont(captionFont);
+            String q1 = M3ChartText.text("chart.scatter.quadrant.q1", "Q1 (High Vel / High Load)");
+            String q2 = M3ChartText.text("chart.scatter.quadrant.q2", "Q2 (High Vel / Low Load)");
+            String q3 = M3ChartText.text("chart.scatter.quadrant.q3", "Q3 (Low Vel / Low Load)");
+            String q4 = M3ChartText.text("chart.scatter.quadrant.q4", "Q4 (High Load / Low Vel)");
+            gc.fillText(q2, padLeft + 6, padTop + 14);
+            gc.fillText(q1, padLeft + plotW - 6 - measureText(q1, captionFont), padTop + 14);
+            gc.fillText(q3, padLeft + 6, padTop + plotH - 8);
+            gc.fillText(q4, padLeft + plotW - 6 - measureText(q4, captionFont), padTop + plotH - 8);
         }
 
         // Draw Points, Regression Line, and Hover Proximity
@@ -571,8 +576,19 @@ public class M3ScatterPlot extends Region {
     }
 
     private void drawTooltip(GraphicsContext gc, double px, double py, M3ScatterPoint pt, M3ScatterSeries series) {
-        double tipW = 150.0;
-        double tipH = 58.0;
+        Font titleFont = Font.font("System", FontWeight.BOLD, 10);
+        Font lineFont = Font.font("System", FontWeight.NORMAL, 10);
+        String title = pt.getLabel().isEmpty() ? series.getName() : pt.getLabel();
+        String xLine = M3ChartText.text("chart.scatter.tooltip.x", "X: {0} {1}",
+                String.format("%.2f", pt.getX()), getXUnit());
+        String yLine = M3ChartText.text("chart.scatter.tooltip.y", "Y: {0} {1}",
+                String.format("%.2f", pt.getY()), getYUnit());
+        String note = pt.getExtra().isEmpty() ? ""
+                : M3ChartText.text("chart.scatter.tooltip.note", "Note: {0}", pt.getExtra());
+
+        double[] box = tooltipBoxSize(title, xLine, yLine, note, titleFont, lineFont);
+        double tipW = box[0];
+        double tipH = box[1];
         double tipX = px + 12;
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, px - tipW - 12);
         double tipY = Math.max(10, Math.min(getHeight() - tipH - 10, py - tipH / 2.0));
@@ -586,17 +602,40 @@ public class M3ScatterPlot extends Region {
         gc.fillRoundRect(tipX, tipY, tipW, tipH, 4, 4);
 
         gc.setFill(text);
-        gc.setFont(Font.font("System", FontWeight.BOLD, 10));
-        String title = pt.getLabel().isEmpty() ? series.getName() : pt.getLabel();
+        gc.setFont(titleFont);
         gc.fillText(title, tipX + 8, tipY + 16);
 
-        gc.setFont(Font.font("System", FontWeight.NORMAL, 10));
+        gc.setFont(lineFont);
         gc.setFill(textVariant);
-        gc.fillText(String.format("X: %.2f %s", pt.getX(), getXUnit()), tipX + 8, tipY + 32);
-        gc.fillText(String.format("Y: %.2f %s", pt.getY(), getYUnit()), tipX + 8, tipY + 46);
+        gc.fillText(xLine, tipX + 8, tipY + 32);
+        gc.fillText(yLine, tipX + 8, tipY + 46);
 
-        if (!pt.getExtra().isEmpty()) {
-            gc.fillText("Note: " + pt.getExtra(), tipX + 80, tipY + 32);
+        if (!note.isEmpty()) {
+            gc.fillText(note, tipX + 8, tipY + 62);
+        }
+    }
+
+    /**
+     * Tooltip box size measured from its content: the widest line plus padding, and one more
+     * line of height when a note is present (the note draws on its own row).
+     */
+    static double[] tooltipBoxSize(String title, String xLine, String yLine, String note,
+                                   Font titleFont, Font lineFont) {
+        double contentW = measureText(title, titleFont);
+        contentW = Math.max(contentW, measureText(xLine, lineFont));
+        contentW = Math.max(contentW, measureText(yLine, lineFont));
+        if (!note.isEmpty()) contentW = Math.max(contentW, measureText(note, lineFont));
+        return new double[] { contentW + 16.0, note.isEmpty() ? 58.0 : 74.0 };
+    }
+
+    /** Measured width of a string in the given font, for laying out canvas text. */
+    private static double measureText(String text, Font font) {
+        try {
+            javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+            probe.setFont(font);
+            return probe.getLayoutBounds().getWidth();
+        } catch (RuntimeException toolkitDown) {
+            return text.length() * font.getSize() * 0.6;
         }
     }
 }
