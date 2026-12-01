@@ -63,18 +63,24 @@ public class TrainerAvailabilityDao {
             ps.setString(6, slot.getStatus() != null ? slot.getStatus().name() : AvailabilityStatus.OPEN.name());
             ps.setInt(7, slot.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No availability slot found with id: " + slot.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update trainer availability with id: " + slot.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM trainer_availability WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No availability slot found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete trainer availability with id: " + id, e);
         }
@@ -168,8 +174,48 @@ public class TrainerAvailabilityDao {
         if (!start.isBefore(end)) {
             throw new ValidationException("Rule 8: Slot start time must precede end time");
         }
+        // A coach cannot publish two slots that overlap on the same day
+        List<TrainerAvailability> sameCoach = findByTrainerId(s.getTrainerId());
+        for (int i = 0; i < sameCoach.size(); i++) {
+            TrainerAvailability other = sameCoach.get(i);
+            if (other.getId() == s.getId() || other.getDate() == null
+                    || !other.getDate().trim().equals(s.getDate().trim())
+                    || !isValidTime(other.getStartTime()) || !isValidTime(other.getEndTime())) {
+                continue;
+            }
+            LocalTime otherStart = LocalTime.parse(other.getStartTime().trim());
+            LocalTime otherEnd = LocalTime.parse(other.getEndTime().trim());
+            if (start.isBefore(otherEnd) && otherStart.isBefore(end)) {
+                throw new ValidationException("Coach #" + s.getTrainerId() + " already has slot #" + other.getId()
+                        + " on " + other.getDate() + " from " + other.getStartTime() + " to " + other.getEndTime());
+            }
+        }
         if (s.getMaxCustomers() <= 0) {
             throw new ValidationException("Rule 8: Slot maxCustomers must be greater than zero");
+        }
+        // When editing a slot, capacity cannot drop below the sessions already CONFIRMED in it
+        if (s.getId() > 0) {
+            int confirmed = countConfirmedSessions(s.getId());
+            if (s.getMaxCustomers() < confirmed) {
+                throw new ValidationException("Slot #" + s.getId() + " already has " + confirmed
+                        + " CONFIRMED session(s); maxCustomers cannot be lower than that");
+            }
+        }
+    }
+
+    private int countConfirmedSessions(int availabilityId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM sessions WHERE availability_id = ? AND status = 'CONFIRMED'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count confirmed sessions in slot: " + availabilityId, e);
         }
     }
 

@@ -72,18 +72,24 @@ public class MedicalProfileDao {
             ps.setString(10, profile.getUpdatedDate());
             ps.setInt(11, profile.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No medical profile found with id: " + profile.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update medical profile with id: " + profile.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM medical_profiles WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No medical profile found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete medical profile with id: " + id, e);
         }

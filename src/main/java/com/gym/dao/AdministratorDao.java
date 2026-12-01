@@ -45,6 +45,9 @@ public class AdministratorDao {
             }
             return admin;
         } catch (SQLException e) {
+            if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
+                throw new ValidationException("Username already exists: " + admin.getUsername().trim());
+            }
             throw new DatabaseException("Failed to insert administrator", e);
         }
     }
@@ -67,18 +70,24 @@ public class AdministratorDao {
             ps.setString(8, admin.getCreatedDate());
             ps.setInt(9, admin.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No staff account found with id: " + admin.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update administrator with id: " + admin.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM administrators WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No staff account found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete administrator with id: " + id, e);
         }
@@ -175,8 +184,8 @@ public class AdministratorDao {
         if (a.getCreatedDate() != null && !a.getCreatedDate().trim().isEmpty() && !isValidDate(a.getCreatedDate())) {
             throw new ValidationException("Created date must be in yyyy-MM-dd format");
         }
-        Administrator existing = findByUsername(a.getUsername().trim());
-        if (existing != null && (!isUpdate || existing.getId() != a.getId())) {
+        int otherId = findIdByUsernameIgnoreCase(a.getUsername().trim());
+        if (otherId != -1 && (!isUpdate || otherId != a.getId())) {
             throw new ValidationException("Username already exists: " + a.getUsername().trim());
         }
     }
@@ -185,7 +194,24 @@ public class AdministratorDao {
         String trimmed = email.trim();
         int atPos = trimmed.indexOf('@');
         int dotPos = trimmed.lastIndexOf('.');
-        return atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
+        boolean oneAtSign = atPos == trimmed.lastIndexOf('@');
+        return oneAtSign && atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
+    }
+
+    private int findIdByUsernameIgnoreCase(String username) throws DatabaseException {
+        String sql = "SELECT id FROM administrators WHERE LOWER(username) = LOWER(?)";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+            return -1;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to check username: " + username, e);
+        }
     }
 
     private boolean isValidDate(String value) {

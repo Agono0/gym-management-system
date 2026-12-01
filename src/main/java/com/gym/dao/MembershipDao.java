@@ -66,18 +66,24 @@ public class MembershipDao {
             ps.setInt(7, membership.getFrozenDays());
             ps.setInt(8, membership.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No membership found with id: " + membership.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update membership with id: " + membership.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM memberships WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No membership found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete membership with id: " + id, e);
         }

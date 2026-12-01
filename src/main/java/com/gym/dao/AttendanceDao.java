@@ -58,18 +58,24 @@ public class AttendanceDao {
             ps.setString(4, attendance.getCheckOut());
             ps.setInt(5, attendance.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No attendance record found with id: " + attendance.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update attendance with id: " + attendance.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM attendance WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No attendance record found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete attendance with id: " + id, e);
         }
@@ -160,6 +166,11 @@ public class AttendanceDao {
             checkCustomerAndMembershipEligibility(a.getCustomerId(), a.getDate().trim());
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), -1)) {
                 throw new ValidationException("Rule 5: Member already checked in on " + a.getDate() + " (reuse existing row)");
+            }
+        } else {
+            // Correcting a row must not create a second row for the same member and day
+            if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), a.getId())) {
+                throw new ValidationException("Member already has another attendance row on " + a.getDate());
             }
         }
     }

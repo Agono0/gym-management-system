@@ -61,18 +61,24 @@ public class WorkoutProgramDao {
             ps.setString(6, program.getCreatedDate());
             ps.setInt(7, program.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No workout program found with id: " + program.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update workout program with id: " + program.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM workout_programs WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No workout program found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete workout program with id: " + id, e);
         }

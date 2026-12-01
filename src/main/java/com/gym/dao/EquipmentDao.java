@@ -63,18 +63,24 @@ public class EquipmentDao {
             ps.setString(6, equipment.getLastMaintenance());
             ps.setInt(7, equipment.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No equipment found with id: " + equipment.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update equipment with id: " + equipment.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
         String sql = "DELETE FROM equipment WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No equipment found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete equipment with id: " + id, e);
         }
@@ -158,6 +164,9 @@ public class EquipmentDao {
             if (mDate.isBefore(pDate)) {
                 throw new ValidationException("Last maintenance date cannot be earlier than purchase date");
             }
+        }
+        if (hasPurchase && LocalDate.parse(eq.getPurchaseDate().trim()).isAfter(LocalDate.now())) {
+            throw new ValidationException("Purchase date cannot be in the future");
         }
     }
 

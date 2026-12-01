@@ -84,18 +84,37 @@ public class CustomerDao {
             }
             ps.setInt(12, customer.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No customer found with id: " + customer.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update customer with id: " + customer.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
+        // Refuse deleting a customer that memberships, payments or sessions still reference
+        int refs = countReferences("memberships", "customer_id", id)
+                + countReferences("payments", "customer_id", id)
+                + countReferences("sessions", "customer_id", id)
+                + countReferences("attendance", "customer_id", id)
+                + countReferences("trainer_subscriptions", "customer_id", id)
+                + countReferences("workout_programs", "customer_id", id)
+                + countReferences("progress_records", "customer_id", id)
+                + countReferences("medical_profiles", "customer_id", id);
+        if (refs > 0) {
+            throw new ValidationException("Customer #" + id + " still has " + refs
+                    + " referenced record(s) and cannot be hard-deleted.");
+        }
         String sql = "DELETE FROM customers WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No customer found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete customer with id: " + id, e);
         }
@@ -169,8 +188,13 @@ public class CustomerDao {
         }
         PhoneUtil.requireValid(c.getPhone(), "Customer phone");
         PhoneUtil.requireValid(c.getEmergencyPhone(), "Emergency phone");
-        if (c.getDateOfBirth() != null && !c.getDateOfBirth().trim().isEmpty() && !isValidDate(c.getDateOfBirth())) {
-            throw new ValidationException("Date of birth must be in yyyy-MM-dd format");
+        if (c.getDateOfBirth() != null && !c.getDateOfBirth().trim().isEmpty()) {
+            if (!isValidDate(c.getDateOfBirth())) {
+                throw new ValidationException("Date of birth must be in yyyy-MM-dd format");
+            }
+            if (LocalDate.parse(c.getDateOfBirth().trim()).isAfter(LocalDate.now())) {
+                throw new ValidationException("Date of birth cannot be in the future");
+            }
         }
         if (c.getJoinDate() != null && !c.getJoinDate().trim().isEmpty() && !isValidDate(c.getJoinDate())) {
             throw new ValidationException("Join date must be in yyyy-MM-dd format");
@@ -199,7 +223,8 @@ public class CustomerDao {
         String trimmed = email.trim();
         int atPos = trimmed.indexOf('@');
         int dotPos = trimmed.lastIndexOf('.');
-        return atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
+        boolean oneAtSign = atPos == trimmed.lastIndexOf('@');
+        return oneAtSign && atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
     }
 
     private boolean isValidDate(String value) {
@@ -208,6 +233,22 @@ public class CustomerDao {
             return true;
         } catch (DateTimeParseException e) {
             return false;
+        }
+    }
+
+    private int countReferences(String table, String column, int targetId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, targetId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 }

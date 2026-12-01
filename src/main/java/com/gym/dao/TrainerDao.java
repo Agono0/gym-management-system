@@ -67,18 +67,34 @@ public class TrainerDao {
             ps.setBigDecimal(8, trainer.getHourlyRate());
             ps.setInt(9, trainer.getId());
 
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No trainer found with id: " + trainer.getId());
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update trainer with id: " + trainer.getId(), e);
         }
     }
 
-    public void delete(int id) throws DatabaseException {
+    public void delete(int id) throws DatabaseException, ValidationException {
+        // Refuse deleting a trainer that customers, sessions or subscriptions still reference
+        int refs = countReferences("customers", "trainer_id", id)
+                + countReferences("sessions", "trainer_id", id)
+                + countReferences("trainer_availability", "trainer_id", id)
+                + countReferences("trainer_subscriptions", "trainer_id", id)
+                + countReferences("workout_programs", "creator_trainer_id", id);
+        if (refs > 0) {
+            throw new ValidationException("Trainer #" + id + " still has " + refs
+                    + " linked record(s) and cannot be deleted.");
+        }
         String sql = "DELETE FROM trainers WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            int rows = ps.executeUpdate();
+            if (rows == 0) {
+                throw new ValidationException("No trainer found with id: " + id);
+            }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete trainer with id: " + id, e);
         }
@@ -143,8 +159,13 @@ public class TrainerDao {
         if (t.getExperienceYears() < 0) {
             throw new ValidationException("Experience years cannot be negative");
         }
-        if (t.getHireDate() != null && !t.getHireDate().trim().isEmpty() && !isValidDate(t.getHireDate())) {
-            throw new ValidationException("Hire date must be in yyyy-MM-dd format");
+        if (t.getHireDate() != null && !t.getHireDate().trim().isEmpty()) {
+            if (!isValidDate(t.getHireDate())) {
+                throw new ValidationException("Hire date must be in yyyy-MM-dd format");
+            }
+            if (LocalDate.parse(t.getHireDate().trim()).isAfter(LocalDate.now())) {
+                throw new ValidationException("Hire date cannot be in the future");
+            }
         }
         if (t.getHourlyRate() == null || t.getHourlyRate().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Hourly rate must be zero or positive");
@@ -155,7 +176,8 @@ public class TrainerDao {
         String trimmed = email.trim();
         int atPos = trimmed.indexOf('@');
         int dotPos = trimmed.lastIndexOf('.');
-        return atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
+        boolean oneAtSign = atPos == trimmed.lastIndexOf('@');
+        return oneAtSign && atPos > 0 && dotPos > atPos + 1 && dotPos < trimmed.length() - 1 && !trimmed.contains(" ");
     }
 
     private boolean isValidDate(String value) {
@@ -164,6 +186,22 @@ public class TrainerDao {
             return true;
         } catch (DateTimeParseException e) {
             return false;
+        }
+    }
+
+    private int countReferences(String table, String column, int targetId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, targetId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 }
