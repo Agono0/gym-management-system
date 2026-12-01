@@ -233,7 +233,10 @@ public class M3DataTable<T> extends VBox {
         tableScroller.getStyleClass().add("m3-data-table-scroller");
         tableScroller.setFitToWidth(true);
         tableScroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        tableScroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        // Wrapped cells (long asset names, taller AR line heights) make a page taller than the
+        // flat 52px-per-row minimum; never hiding vertical overflow keeps the last row's second
+        // line readable instead of clipping it silently (AR equipment row 5).
+        tableScroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         VBox scrollBody = new VBox(SCROLL_BODY_SPACING_PX, headerRow, rowsContainer);
         scrollBody.getStyleClass().add("m3-data-table-body");
         tableScroller.setContent(scrollBody);
@@ -244,9 +247,12 @@ public class M3DataTable<T> extends VBox {
         // bare rows container used to guarantee. Computed from the real parts because the
         // minHeight *property* of a region reads the USE_COMPUTED_SIZE sentinel, not the layout
         // minimum.
+        // Pref (not min) height: a VBox minimum sums the rows' flat 52px minimums and ignores
+        // rows that wrap to two lines, which let a VGrow parent shrink the body until the last
+        // wrapped line clipped. Pref height sums each row's real wrapped height.
         Runnable updateScrollerMinHeight = () -> tableScroller.setMinHeight(
                 headerRow.getMinHeight() + SCROLL_BODY_SPACING_PX
-                        + rowsContainer.minHeight(-1) + H_SCROLLBAR_HEADROOM_PX);
+                        + rowsContainer.prefHeight(-1) + H_SCROLLBAR_HEADROOM_PX);
         rowsContainer.getChildren().addListener(
                 (javafx.collections.ListChangeListener<Node>) c -> updateScrollerMinHeight.run());
         updateScrollerMinHeight.run();
