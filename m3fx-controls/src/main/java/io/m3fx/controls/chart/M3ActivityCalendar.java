@@ -437,6 +437,63 @@ public class M3ActivityCalendar extends Region {
         return lines;
     }
 
+    /**
+     * Footer stats layout as separately positioned segments: a single mixed-direction fillText
+     * lets digit runs hop across the neutral bullet separators in RTL, pairing numbers with the
+     * wrong labels. Each segment (and each bullet) is drawn as its own run, anchored left for
+     * LTR and from the right edge in logical order for RTL. Returns one {@code [x, width]} per
+     * drawn item, segments and separators interleaved, for tests.
+     */
+    static double[][] statsSegmentLayout(Font font, String line, boolean rtl,
+                                         double leftX, double rightX) {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        for (String s : line.split("\\s*•\\s*")) {
+            if (!s.isBlank()) items.add(s.trim());
+        }
+        String sep = "  •  ";
+        double sepW = textWidth(font, sep);
+        int itemCount = items.size() + Math.max(0, items.size() - 1);
+        double[][] layout = new double[itemCount][2];
+        double x = rtl ? rightX : leftX;
+        int slot = 0;
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                double sx = rtl ? x - sepW : x;
+                layout[slot][0] = sx;
+                layout[slot][1] = sepW;
+                slot++;
+                x = rtl ? x - sepW : x + sepW;
+            }
+            double sw = textWidth(font, items.get(i));
+            double ix = rtl ? x - sw : x;
+            layout[slot][0] = ix;
+            layout[slot][1] = sw;
+            slot++;
+            x = rtl ? x - sw : x + sw;
+        }
+        return layout;
+    }
+
+    /** Draws the stats line per {@link #statsSegmentLayout}; each item is one fillText run. */
+    static void drawStatsSegments(GraphicsContext gc, Font font, String line, boolean rtl,
+                                  double leftX, double rightX, double baselineY) {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        for (String s : line.split("\\s*•\\s*")) {
+            if (!s.isBlank()) items.add(s.trim());
+        }
+        double[][] layout = statsSegmentLayout(font, line, rtl, leftX, rightX);
+        String sep = "  •  ";
+        int slot = 0;
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                gc.fillText(sep, layout[slot][0], baselineY);
+                slot++;
+            }
+            gc.fillText(items.get(i), layout[slot][0], baselineY);
+            slot++;
+        }
+    }
+
     private void render() {
         renderCountForTesting++;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
@@ -599,8 +656,7 @@ public class M3ActivityCalendar extends Region {
             setAccessibleText(statsStr);
             double statsLineY = footerY;
             for (String statsLine : statsLines) {
-                gc.fillText(statsLine,
-                        rtl ? w - padLeft - textWidth(footerFont, statsLine) : padLeft, statsLineY);
+                drawStatsSegments(gc, footerFont, statsLine, rtl, padLeft, w - padLeft, statsLineY);
                 statsLineY += FOOTER_LINE_HEIGHT;
             }
 
