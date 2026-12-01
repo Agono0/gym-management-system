@@ -66,8 +66,13 @@ public class M3RangeSlider extends HBox {
                 setHighValue(getLowValue());
             }
         });
-        setLowValue(Math.min(low, high));
-        setHighValue(Math.max(low, high));
+        // Order matters: the defaults (25..75) must not clamp the requested pair, so lower the
+        // low end first, then set high, then settle low.
+        double lo = Math.min(low, high);
+        double hi = Math.max(low, high);
+        setLowValue(Math.min(lo, getLowValue()));
+        setHighValue(hi);
+        setLowValue(lo);
         getChildren().addAll(lowSlider, highSlider);
         setSpacing(8);
     }
