@@ -695,3 +695,19 @@
     contrast (near-invisible floor-map layer chips). The chip stylesheet pins the disabled
     chip and its text label to opacity 1 so the a38 token is the only dimming, per the M3
     state spec.
+
+92. **Arabic strings avoid neutral glyphs; a test enforces it (visual QA, Dec 2026).** The JavaFX
+    text stack reorders right-to-left runs but never mirrors brackets, draws bidi control
+    characters as tofu boxes, and lets neutral glyphs (`+`, a slash glued to Arabic, the middot)
+    detach from their word and land on the wrong side. Arabic values therefore use an Arabic
+    comma, a dash or plain wording instead. `ArabicBundleBidiTest` bans `(`, `)`, the middot,
+    bullets, bidi controls, a slash next to an Arabic letter and a `+` outside a Latin token
+    (`Ctrl+K` stays legal); a spaced ` / ` is allowed. Blood types are spelled out in Arabic
+    (`O موجب`, `O سالب`) through `I18n.bloodTypeForDisplay` rather than shown as `O+`. Every
+    visually found Arabic defect becomes a banned class in that test.
+
+93. **Medical screen columns size to content (visual QA, Dec 2026).** The three-column row on
+    the medical screen no longer forces a 360px minimum on the first column: the biometrics
+    card inside it needs more, so the card overflowed and the next column painted over the
+    physician name. The scroll pane now shows a horizontal bar when the columns exceed the
+    window instead of clipping the last column.
