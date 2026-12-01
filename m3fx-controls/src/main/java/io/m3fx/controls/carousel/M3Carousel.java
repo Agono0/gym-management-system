@@ -145,8 +145,9 @@ public class M3Carousel extends Region {
 
         initDragGestures();
 
-        setMinHeight(180);
-        setPrefHeight(260);
+        // Height is content-driven: computeMinHeight/computePrefHeight measure the tallest item.
+        // Pinning the properties here (180/260) overrode both and clipped taller cards, which is
+        // how the Arabic membership tier cards lost their title row.
         setPrefWidth(600);
 
         activeIndexProperty().addListener((obs, oldV, newV) -> snapToIndex(newV.intValue()));
@@ -337,18 +338,26 @@ public class M3Carousel extends Region {
 
     @Override
     protected double computePrefHeight(double width) {
-        double maxH = 260;
+        return contentHeight(260);
+    }
+
+    @Override
+    protected double computeMinHeight(double width) {
+        // The track is resized to exactly this height in layoutChildren, so a minimum below the
+        // tallest card clips its content instead of scrolling it. Arabic tier cards wrap one
+        // line taller than the English ones and lost their title row this way.
+        return contentHeight(180);
+    }
+
+    /** Tallest item preference, never below {@code floor}: the height the cards actually need. */
+    private double contentHeight(double floor) {
+        double maxH = floor;
         for (Node node : items) {
             if (node instanceof Region r) {
                 maxH = Math.max(maxH, r.prefHeight(-1));
             }
         }
         return maxH;
-    }
-
-    @Override
-    protected double computeMinHeight(double width) {
-        return 180;
     }
 
     @Override
