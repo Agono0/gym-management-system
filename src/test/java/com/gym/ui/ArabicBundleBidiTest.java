@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,7 +19,8 @@ import org.junit.jupiter.api.Test;
  * glyphs, it draws bidi control characters (RLM, LRI/RLI/PDI, ...) as tofu boxes, and
  * neutral separators such as the middot travel with the Latin digit run and land in the
  * wrong place. Arabic values therefore must not contain "(", ")", "·" or any bidi control
- * character; use an Arabic comma, a dash or plain wording instead (model:
+ * character, nor a bullet or a slash glued to an Arabic letter; use an Arabic comma, a
+ * dash or plain wording instead (model:
  * {@code membership.tier.stats} uses "،" with the same placeholder order as English).
  * Verified through the screenshot harness.
  */
@@ -32,14 +34,18 @@ class ArabicBundleBidiTest {
     }
 
     private static boolean banned(int cp) {
-        return cp == '(' || cp == ')' || cp == 0x00B7
+        return cp == '(' || cp == ')' || cp == 0x00B7 || cp == 0x2022
                 || cp == 0x200E || cp == 0x200F
                 || (cp >= 0x202A && cp <= 0x202E)
                 || (cp >= 0x2066 && cp <= 0x2069);
     }
 
+    /** Slash glued to an Arabic letter (no surrounding space): the run splitter reverses it. */
+    private static final Pattern UNSPACED_ARABIC_SLASH =
+            Pattern.compile("[\u0600-\u06FF\u0750-\u077F]/|/[\u0600-\u06FF\u0750-\u077F]");
+
     @Test
-    void noArabicValueContainsBracketsMiddotsOrBidiControls() throws Exception {
+    void noArabicValueContainsBracketsMiddotsBulletsOrBidiControls() throws Exception {
         ResourceBundle ar = arabic();
         List<String> bad = new ArrayList<>();
         for (String key : ar.keySet()) {
@@ -48,6 +54,19 @@ class ArabicBundleBidiTest {
             }
         }
         assertTrue(bad.isEmpty(), "AR values with banned characters: " + bad);
+    }
+
+    @Test
+    void noArabicValueHasAnUnspacedSlashNextToArabic() throws Exception {
+        ResourceBundle ar = arabic();
+        List<String> bad = new ArrayList<>();
+        for (String key : ar.keySet()) {
+            if (UNSPACED_ARABIC_SLASH.matcher(ar.getString(key)).find()) {
+                bad.add(key);
+            }
+        }
+        assertTrue(bad.isEmpty(),
+                "AR values with an unspaced slash (spaced ' / ' is fine): " + bad);
     }
 
     @Test
