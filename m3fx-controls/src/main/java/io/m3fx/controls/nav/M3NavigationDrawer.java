@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * M3 navigation drawer: modal and standard variants listing destinations with icons and badges.
+ * M3 navigation drawer: modal and standard variants listing destinations with icons and labels.
  *
  * <p>See <a href="https://m3.material.io/components/navigation-drawer/overview">M3 navigation
  * drawer</a>. Standard drawers are always visible (360dp); modal drawers overlay content with a
@@ -66,7 +66,20 @@ public class M3NavigationDrawer extends VBox {
             setVisible(isOpen);
             setManaged(isOpen);
         });
-        selectedIndex.addListener((obs, oldV, newV) -> selectInGroup(newV.intValue()));
+        selectedIndex.addListener((obs, oldV, newV) -> {
+            int index = newV.intValue();
+            int size = group.getToggles().size();
+            if (index < 0 || index >= size) {
+                // Out-of-range writes would leave the property inconsistent with the toggle
+                // group; keep the last valid selection (or 0) instead.
+                int fallback = oldV.intValue() >= 0 && oldV.intValue() < size ? oldV.intValue() : 0;
+                if (fallback != index) {
+                    selectedIndex.set(fallback); // refires this listener with a valid index
+                }
+                return;
+            }
+            selectInGroup(index);
+        });
         // Radio-group style arrow navigation between destinations (wraps at the ends).
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             List<ToggleButton> buttons = destinationButtons();
