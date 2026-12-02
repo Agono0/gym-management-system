@@ -1149,6 +1149,16 @@ public class MainApp extends Application {
                 new Label("(Bubble radius corresponds to mechanical barbell load)")
         );
 
+        // The points below are a worked example, not a member's measurements: the scatter is a
+        // demonstration of what the feature shows, so it says so on the chart rather than in a
+        // footnote a reader can miss.
+        Label sampleDataBadge = new Label("SAMPLE DATA - a worked example, not a member's measurements");
+        sampleDataBadge.setFont(javafx.scene.text.Font.font("Roboto", javafx.scene.text.FontWeight.BOLD, 12));
+        sampleDataBadge.setStyle("-fx-text-fill: -md-sys-color-on-tertiary-container;"
+                + " -fx-background-color: -md-sys-color-tertiary-container;"
+                + " -fx-padding: 6px 12px; -fx-background-radius: 8px;");
+        VBox vbtSection = new VBox(10, sampleDataBadge, scatterControls, scatterPlot);
+
         // Member Acquisition & Conversion Funnel
         M3FunnelChart funnelChart = new M3FunnelChart();
         funnelChart.setPrefHeight(320);
@@ -1191,7 +1201,7 @@ public class MainApp extends Application {
 
         return new VBox(20,
                 section("Cyber Analytics & Metrics Overview", desc),
-                section("Velocity-Based Training (VBT) Scatter Plot & OLS Regression", scatterControls, scatterPlot),
+                section("Velocity-Based Training (VBT) Scatter Plot & OLS Regression", vbtSection),
                 section("Gym Member Lifecycle & Conversion Funnel Chart", funnelChart),
                 section("52-Week Annual Member Training Consistency Heatmap", calendarSection),
                 section("M3 Smooth Spline Chart (Interactive Crosshair & Tooltips)", splineControls, splineChart),
