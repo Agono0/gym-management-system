@@ -338,7 +338,9 @@ public class M3Button extends PressableControl {
             ripplePane.setClip(clip);
             StateLayer.bind(control, stateLayer);
             Ripple.attach(control, ripplePane, this::resolveInk);
-            MotionUtil.addPressScale(control);
+            // No press scale: M3 has no geometric squash on press. The state layer (10% pressed)
+            // and the ripple are the whole press feedback, and the 0.97 this used to apply was a
+            // library invention that shrank the button's text with it.
             hoverListener = (obs, oldV, hover) -> updateElevation(true);
             pressedListener = (obs, oldV, pressed) -> updateElevation(true);
             variantListener = (obs, oldV, newV) -> updateElevation(false);
