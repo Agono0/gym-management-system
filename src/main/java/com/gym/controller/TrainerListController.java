@@ -25,7 +25,6 @@ import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.effect.M3GlassPane;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
@@ -83,7 +82,7 @@ public class TrainerListController implements ScreenController {
     @FXML private M3IconButton btnCarouselPrev;
     @FXML private M3IconButton btnCarouselNext;
     @FXML private M3Carousel carouselCoaches;
-    @FXML private M3GlassPane filterGlassPane;
+    @FXML private javafx.scene.layout.StackPane filterCard;
     @FXML private M3TextField txtSearch;
     @FXML private M3Chip chipFilterAll;
     @FXML private M3Chip chipFilterStrength;

@@ -10,7 +10,6 @@
 <?import io.m3fx.controls.chip.M3Chip?>
 <?import io.m3fx.controls.data.M3DataTable?>
 <?import io.m3fx.controls.data.M3StatCard?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.textfield.M3TextField?>
@@ -96,8 +95,7 @@
                                         <M3Carousel fx:id="carouselCoaches" prefHeight="220"/>
                                     </children>
                                 </VBox>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="filterGlassPane">
-                                    <content>
+                                <StackPane fx:id="filterCard">
                                         <VBox spacing="12">
                                             <padding>
                                                 <Insets topRightBottomLeft="16"/>
@@ -136,11 +134,11 @@
                                                 </FlowPane>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="filter-strip-container"/>
+                                        <String fx:value="flat-bar"/>
+                                    <String fx:value="filter-strip-container"/>
                                     </styleClass>
-                                </M3GlassPane>
+                                </StackPane>
                                 <VBox spacing="12">
                                     <children>
                                         <Label text="%trainers.roster.title">
