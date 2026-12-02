@@ -730,3 +730,14 @@
     is ever allowed, so rule 6's outstanding balance could never reach zero and the membership never
     counted as paid. All three now use the same check `PaymentDao` uses, with the same wording, so a
     price that cannot be paid off cannot be entered.
+
+96. **Rule 10's notice is computed once, in `SessionDao` (Dec 2026).** The two-hour free-cancellation
+    window was inline arithmetic in two places: `GymRulesHelper.cancelSession` (CLI) and
+    `ScheduleController.onCancel` (JavaFX). Neither is tested, and the two copies can drift without
+    anyone noticing, because the rule is a reporting rule: a late cancellation is still allowed, it
+    is only not free, so a disagreement shows up as two screens telling the user different things
+    about the same cancellation rather than as a refusal. `SessionDao.cancelNoticeMinutes` and
+    `isFreeCancellation` now hold the arithmetic and are pinned by tests at the boundary, the day
+    change and a session that already started. The CLI and the schedule screen still compute their
+    own copies; switching them to these two methods is a one-line change in each and belongs to
+    their lanes.
