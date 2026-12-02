@@ -711,3 +711,14 @@
     card inside it needs more, so the card overflowed and the next column painted over the
     physician name. The scroll pane now shows a horizontal bar when the columns exceed the
     window instead of clipping the last column.
+
+94. **The DAO layer, not the CLI helper, owns slot capacity and time shape (Dec 2026).** Rule 17 was
+    only enforced inside `GymRulesHelper.bookOpenSlot`, so the JavaFX path (`ScheduleController`
+    builds a `Session` and calls `SessionDao.insert`) could overbook a slot that the CLI would have
+    refused. Capacity is now checked in `SessionDao` for any CONFIRMED session with an
+    `availabilityId`, counting CONFIRMED rows and leaving the edited row out of its own count; the
+    CLI helper keeps its earlier check as a friendly message. The same pass made time validation
+    strict `HH:mm` in `SessionDao`, `AttendanceDao` and `TrainerAvailabilityDao`, because
+    `LocalTime.parse` also accepted `09:00:30`, which then compared and sorted as a different
+    string from `09:00` in the SQLite text columns. `AttendanceDao` also stores a blank check-out
+    as NULL instead of `""`, so "still inside" reads as null for every caller.
