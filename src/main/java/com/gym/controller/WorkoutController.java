@@ -340,9 +340,16 @@ public class WorkoutController implements ScreenController {
         for (String[] item : pipelineItems) {
             Label titleLabel = new Label(item[0]);
             titleLabel.getStyleClass().add("body-medium");
-            Label detailLabel = new Label(item[1] + " · " + item[2]);
-            detailLabel.getStyleClass().add("body-small");
-            VBox box = new VBox(4, titleLabel, detailLabel);
+            String detail = java.util.stream.Stream.of(item[1], item[2])
+                    .filter(part -> part != null && !part.isBlank())
+                    .collect(java.util.stream.Collectors.joining(" · "));
+            VBox box = new VBox(4, titleLabel);
+            if (!detail.isBlank()) {
+                Label detailLabel = new Label(detail);
+                detailLabel.getStyleClass().add("body-small");
+                detailLabel.setWrapText(true);
+                box.getChildren().add(detailLabel);
+            }
             box.setPadding(new Insets(10));
             M3Card card = new M3Card(CardVariant.OUTLINED);
             card.setContent(box);
@@ -392,7 +399,10 @@ public class WorkoutController implements ScreenController {
                     continue;
                 }
             }
-            pipelineItems.add(new String[] {entry, "-", "-"});
+            // An entry with no "(sets, reps)" tail is still a real exercise: keep the title
+            // and leave the detail empty, rather than staging a "- · -" placeholder as if it
+            // were information.
+            pipelineItems.add(new String[] {entry, "", ""});
         }
         rebuildPipeline();
     }
