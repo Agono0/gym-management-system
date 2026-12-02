@@ -712,17 +712,77 @@
     physician name. The scroll pane now shows a horizontal bar when the columns exceed the
     window instead of clipping the last column.
 
-94. **Glass is an M3 surface, not a lens (visual QA, Dec 2026).** The glass package came from
+94. **The DAO layer, not the CLI helper, owns slot capacity and time shape (Dec 2026).** Rule 17 was
+    only enforced inside `GymRulesHelper.bookOpenSlot`, so the JavaFX path (`ScheduleController`
+    builds a `Session` and calls `SessionDao.insert`) could overbook a slot that the CLI would have
+    refused. Capacity is now checked in `SessionDao` for any CONFIRMED session with an
+    `availabilityId`, counting CONFIRMED rows and leaving the edited row out of its own count; the
+    CLI helper keeps its earlier check as a friendly message. The same pass made time validation
+    strict `HH:mm` in `SessionDao`, `AttendanceDao` and `TrainerAvailabilityDao`, because
+    `LocalTime.parse` also accepted `09:00:30`, which then compared and sorted as a different
+    string from `09:00` in the SQLite text columns. `AttendanceDao` also stores a blank check-out
+    as NULL instead of `""`, so "still inside" reads as null for every caller.
+
+95. **Money has two decimals in every DAO, not only in payments (Dec 2026).** `PaymentDao` has always
+    refused an amount with more than two decimals, but `MembershipDao`, `SessionDao` and
+    `TrainerSubscriptionDao` accepted a price or rate with three. The two rules together made a
+    dead end: a membership sold at EGP 199.995 leaves a remainder of 0.005, and no payment of 0.005
+    is ever allowed, so rule 6's outstanding balance could never reach zero and the membership never
+    counted as paid. All three now use the same check `PaymentDao` uses, with the same wording, so a
+    price that cannot be paid off cannot be entered.
+
+96. **Rule 10's notice is computed once, in `SessionDao` (Dec 2026).** The two-hour free-cancellation
+    window was inline arithmetic in two places: `GymRulesHelper.cancelSession` (CLI) and
+    `ScheduleController.onCancel` (JavaFX). Neither is tested, and the two copies can drift without
+    anyone noticing, because the rule is a reporting rule: a late cancellation is still allowed, it
+    is only not free, so a disagreement shows up as two screens telling the user different things
+    about the same cancellation rather than as a refusal. `SessionDao.cancelNoticeMinutes` and
+    `isFreeCancellation` now hold the arithmetic and are pinned by tests at the boundary, the day
+    change and a session that already started. The CLI and the schedule screen still compute their
+    own copies; switching them to these two methods is a one-line change in each and belongs to
+    their lanes.
+
+97. **A voided payment stays voided (Dec 2026).** `PaymentDao.update` used to allow two things on a
+    row that had already been voided: setting `voided` back to false, and editing `amount`. Both are
+    now refused with a `ValidationException` naming rule 19. The reasoning, so the team can argue
+    with it rather than find it in a diff: rule 19 already names the correction mechanism, which is
+    the void fields plus a replacement payment, and an un-void is a second mechanism reaching the
+    same end by rewriting history. Two ways to correct the same thing means two audit trails that
+    disagree, and the whole point of `previous_amount`, `void_reason` and `voided_date` is that the
+    original stays visible.
+    The one genuinely arguable case is a void entered by mistake seconds later. The answer is still
+    no: record a replacement payment and put the reason in the note, so the receipt history stays
+    true. If the team decides the mistake case deserves an exception, the honest shape is an
+    explicit admin-only un-void that keeps the void fields and appends a reversal record, not a
+    silent field flip through `update`. Editing the reason text on a voided row stays allowed, and
+    saving a voided row back unchanged is allowed, so screens that load history do not break.
+
+98. **A same-day re-check-in keeps the first arrival time (Dec 2026).** Rule 5 says a second check-in
+    on the same day reuses the existing row instead of inserting a duplicate, but it does not say
+    what happens to the times, and the three implementations disagreed: `AttendanceDao.insert`
+    refused with "already checked in", `AttendanceController` overwrote `check_in` with the new time
+    and cleared `check_out`, and `GymRulesHelper.checkIn` overwrote `check_in` and kept the old
+    `check_out`. So the morning arrival time was destroyed by an evening re-entry on both entry
+    points, and the two entry points then stored different rows for the same events.
+    `AttendanceDao.recordCheckIn` now does it once: the first check-in time is kept, because it is
+    the record of when the member arrived, and any recorded check-out is cleared, because they are
+    inside again. Keeping the earliest arrival also means occupancy reports cannot lose a visit.
+    The controller and the CLI keep their own copies until their lanes call this method.
+99. **Glass is an M3 surface, not a lens (visual QA, Dec 2026).** The glass package came from
     Apple's Liquid Glass: a refraction bezel, a specular rim, chromatic aberration, magnification
     and a 16px backdrop blur. Material 3 Expressive has no such optics. Depth in M3 comes from
     tonal elevation and shadow, and a surface that distorts what is behind it is not an M3
-    surface. `GlassStyles` therefore publishes both treatments side by side and the project takes
+    surface. `GlassStyles` therefore publishes the treatments side by side and the project takes
     the first: `m3Surface` zeroes every optical term (refraction, bevel, aberration, magnification,
     rim), keeps a 0.92 tonal wash drawn from the theme's `surface-container` role, blurs 8px only
     to soften the edge behind the surface, and takes its depth from the M3 shadow. The Liquid
     Glass pipeline stays available as `liquidLayer` for a surface that is deliberately decorative,
-    and is no longer described as an M3 component. Renders of both at 100% and 200% text scale are
+    and is no longer described as an M3 component. Renders of all three at 100% and 200% text scale are
     in `docs/renders/glass-ab/` (`./gradlew glassAb` regenerates them). At 200% text the difference
     is not taste: on the Liquid Glass surface a backdrop edge cuts across the body copy and the
     action, while the tonal surface holds the same contrast on any backdrop. `GlassStylesTest`
-    fails if the M3 preset ever grows an optical term back or the wash drops below 0.90 alpha.
+    fails if the M3 preset ever grows an optical term back or the wash drops below 0.90 alpha. A
+    third preset, `m3GlassEdge`, keeps that wash and confines refraction and the bevel to a rim
+    band; at a 0.92 wash it renders indistinguishably from the plain surface, which is recorded
+    here so nobody picks it expecting visible glass: the wash that buys the legibility is the same
+    wash that hides the optics.

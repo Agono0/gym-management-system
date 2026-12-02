@@ -96,11 +96,16 @@ public final class I18n {
         pushLibraryDefaults();
     }
 
-    /** Font family for the active language: the bundled Arabic face for RTL, Roboto otherwise. */
+    /**
+     * Font family for the active language: the bundled Arabic face for RTL, the Regular Latin face
+     * otherwise. It is the Regular face and not the "Roboto" family on purpose: the family
+     * resolves every weight below bold to its Medium face, so naming the family would render all
+     * inherited text at 500. The stylesheet names a face per role on top of this.
+     */
     public static String fontFamily() {
         return isRtl()
-                ? io.m3fx.controls.internal.M3Fonts.ARABIC_FAMILY
-                : io.m3fx.core.token.TypeScale.DEFAULT_FAMILY;
+                ? io.m3fx.controls.internal.M3Fonts.ARABIC_REGULAR
+                : io.m3fx.controls.internal.M3Fonts.LATIN_REGULAR;
     }
 
     /**
@@ -120,6 +125,18 @@ public final class I18n {
         String cleaned = existing.replaceAll("-fx-font-family:\\s*\"[^\"]*\";", "").trim();
         String font = "-fx-font-family: \"" + fontFamily() + "\";";
         root.setStyle(cleaned.isEmpty() ? font : cleaned + " " + font);
+        // The type scale names its faces, and every Latin face has an Arabic counterpart in
+        // the stylesheet's .root.rtl block (m3fx.css). The class is what turns those on, so it
+        // has to move with the language, not just the inherited family above.
+        var classes = root.getStyleClass();
+        String rtl = io.m3fx.controls.internal.M3Fonts.RTL_STYLE_CLASS;
+        if (isRtl()) {
+            if (!classes.contains(rtl)) {
+                classes.add(rtl);
+            }
+        } else {
+            classes.remove(rtl);
+        }
     }
 
     /** Pushes the table library's locale-aware defaults (search prompt, pagination summary). */

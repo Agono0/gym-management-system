@@ -206,7 +206,7 @@
                             <children>
                                 <Label fx:id="topTitle" text="%payment.title" wrapText="true">
                                     <styleClass>
-                                        <String fx:value="title-large"/>
+                                        <String fx:value="banner-title"/>
                                     </styleClass>
                                 </Label>
                                 <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>
@@ -250,7 +250,7 @@
                             <children>
                                 <Label text="%payment.receipt.header">
                                     <styleClass>
-                                        <String fx:value="title-large"/>
+                                        <String fx:value="banner-title"/>
                                     </styleClass>
                                 </Label>
                                 <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder">

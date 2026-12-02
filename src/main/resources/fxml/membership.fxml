@@ -222,7 +222,7 @@
                             <children>
                                 <Label fx:id="screenTitle" text="%membership.title" wrapText="true">
                                     <styleClass>
-                                        <String fx:value="title-large"/>
+                                        <String fx:value="banner-title"/>
                                     </styleClass>
                                 </Label>
                                 <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>

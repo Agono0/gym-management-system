@@ -411,20 +411,23 @@ class MotionUtilTest {
     }
 
     @Test
-    void springInterpolatorFollowsTheMotionScheme() {
-        try {
-            Interpolator expressive = MotionUtil.spring();
-            assertEquals(Math.sqrt(380), ((SpringInterpolator) expressive).getNaturalFrequency(),
-                    1e-9, "expressive default uses the SPATIAL_EXPRESSIVE_DEFAULT bridge");
-            MotionTokens.setMotionScheme(MotionScheme.STANDARD);
-            Interpolator standard = MotionUtil.spring();
-            assertNotSame(expressive, standard, "the scheme switch must change the preset");
-            assertEquals(Math.sqrt(700), ((SpringInterpolator) standard).getNaturalFrequency(),
-                    1e-9, "standard uses the SPATIAL_STANDARD_DEFAULT bridge");
-            assertEquals(0.8, ((SpringInterpolator) expressive).getDampingRatio(), 1e-9);
-            assertEquals(0.90, ((SpringInterpolator) standard).getDampingRatio(), 1e-9);
-        } finally {
-            MotionTokens.setMotionScheme(MotionScheme.EXPRESSIVE);
+    void releaseVelocityCarriesIntoTheSpring() {
+        // A release that is already moving toward the target arrives sooner than one from rest.
+        double[] fromRest = SpringAnimation.advance(0, 0, 100, 380, 0.8, 0.2);
+        double[] withFlick = SpringAnimation.advance(0, 800, 100, 380, 0.8, 0.2);
+        assertTrue(withFlick[0] > fromRest[0], "an 800 px/s release covers more ground in one step");
+
+        // A fast flick overshoots the rest position; that overshoot is the Expressive spring feel
+        // the fixed-duration tween could not produce.
+        double x = 0;
+        double v = 2000;
+        boolean overshot = false;
+        for (int i = 0; i < 180 && !overshot; i++) {
+            double[] step = SpringAnimation.advance(x, v, 100, 380, 0.8, 1 / 60.0);
+            x = step[0];
+            v = step[1];
+            overshot = x > 100;
         }
+        assertTrue(overshot, "a 2000 px/s release overshoots the target before settling");
     }
 }

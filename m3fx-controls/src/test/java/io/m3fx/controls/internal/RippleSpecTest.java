@@ -13,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.RadialGradient;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -81,8 +82,20 @@ class RippleSpecTest {
         Circle circle = fx(() -> (Circle) layer.getChildren().get(0));
         // Initial diameter is 0.2 of the largest dimension (200px): radius 20px.
         assertEquals(20.0, fx(circle::getRadius), 1.0);
-        // Ink alpha is the pressed state-layer opacity.
-        assertEquals(0.10, fx(() -> ((Color) circle.getFill()).getOpacity()), 1e-6);
+        // Ink alpha is the pressed state-layer opacity, carried by the gradient's opaque stops.
+        RadialGradient ink = fx(() -> (RadialGradient) circle.getFill());
+        assertEquals(0.10, fx(() -> ink.getStops().get(0).getColor().getOpacity()), 1e-6);
+        // Soft edge: fully opaque through the body, transparent at the rim, so the ink fades out
+        // instead of ending on a hard circle.
+        assertEquals(
+                0.10,
+                fx(() -> ink.getStops().get(ink.getStops().size() - 2).getColor().getOpacity()),
+                1e-6);
+        assertEquals(
+                0.0,
+                fx(() -> ink.getStops().get(ink.getStops().size() - 1).getColor().getOpacity()),
+                1e-6,
+                "the rim fades to nothing");
 
         fx(() -> {
             target.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, 100, 50));

@@ -313,7 +313,7 @@ public class M3IconButton extends PressableControl {
             ripplePane.setClip(clip);
             StateLayer.bind(control, stateLayer);
             Ripple.attach(control, ripplePane, this::resolveInk);
-            MotionUtil.addPressScale(control);
+            // No press scale: the state layer and the ripple carry the press, as in M3.
             pressHandler = control::pressBegin;
             releaseHandler = control::pressEnd;
             keyHandler = control::keyActivate;

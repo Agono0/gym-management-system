@@ -17,9 +17,12 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for attendance check-ins
 public class AttendanceDao {
+
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public Attendance insert(Attendance attendance) throws DatabaseException, ValidationException {
         validate(attendance, false);
@@ -31,7 +34,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -55,7 +58,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
             ps.setInt(5, attendance.getId());
 
             int rows = ps.executeUpdate();
@@ -129,6 +132,17 @@ public class AttendanceDao {
         }
     }
 
+    /**
+     * A blank check-out means the member is still inside. Storing "" instead of NULL would make
+     * the row look checked out to every caller that tests for null.
+     */
+    private String blankToNull(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return value.trim();
+    }
+
     private Attendance mapRow(ResultSet rs) throws SQLException {
         Attendance a = new Attendance();
         a.setId(rs.getInt("id"));
@@ -173,6 +187,38 @@ public class AttendanceDao {
                 throw new ValidationException("Member already has another attendance row on " + a.getDate());
             }
         }
+    }
+
+    /**
+     * Rule 5, in one place: a check-in for a member who already has a row that day updates that row
+     * instead of inserting a second one.
+     *
+     * The first check-in time is kept, because it is the record of when the member arrived, and a
+     * recorded check-out is cleared, because they are inside again. The GUI and the CLI each had
+     * their own version of this and disagreed: both overwrote the first arrival time, and only one
+     * of them cleared the check-out.
+     */
+    public Attendance recordCheckIn(int customerId, String date, String time)
+            throws DatabaseException, ValidationException {
+        String day = date == null ? "" : date.trim();
+        String at = time == null ? "" : time.trim();
+        if (!isValidDate(day)) {
+            throw new ValidationException("Attendance date must be in yyyy-MM-dd format");
+        }
+        if (!isValidTime(at)) {
+            throw new ValidationException("Check-in time must be in HH:mm format");
+        }
+        checkCustomerAndMembershipEligibility(customerId, day);
+        List<Attendance> existingRows = findByCustomerId(customerId);
+        for (int i = 0; i < existingRows.size(); i++) {
+            Attendance row = existingRows.get(i);
+            if (day.equals(row.getDate())) {
+                row.setCheckOut(null);
+                update(row);
+                return findById(row.getId());
+            }
+        }
+        return insert(new Attendance(0, customerId, day, at, null));
     }
 
     private void checkCustomerAndMembershipEligibility(int customerId, String date)
@@ -238,12 +284,10 @@ public class AttendanceDao {
         }
     }
 
+    /**
+     * Rule 9: attendance times are HH:mm exactly, the same shape the rest of the app stores.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

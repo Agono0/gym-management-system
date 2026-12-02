@@ -255,7 +255,7 @@
                             <children>
                                 <Label fx:id="topTitle" text="%attendance.title" wrapText="true">
                                     <styleClass>
-                                        <String fx:value="title-large"/>
+                                        <String fx:value="banner-title"/>
                                     </styleClass>
                                 </Label>
                                 <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>
