@@ -13,6 +13,9 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 import java.util.function.Supplier;
@@ -59,6 +62,18 @@ public final class Ripple {
     /** Initial ripple diameter as a share of the largest dimension ({@code INITIAL_ORIGIN_SCALE}). */
     static final double INITIAL_ORIGIN_SCALE = 0.2;
 
+    /** Extra radius past the container diagonal, so the ink always covers the corners. */
+    static final double PADDING = 10;
+
+    /** Minimum width of the soft edge, in px (Material Web {@code SOFT_EDGE_MINIMUM_SIZE}). */
+    static final double SOFT_EDGE_MINIMUM_SIZE = 75;
+
+    /** Soft edge as a fraction of the container's larger side (Material Web ratio). */
+    static final double SOFT_EDGE_CONTAINER_RATIO = 0.35;
+
+    /** Fraction of the radius that stays fully opaque before the soft edge begins. */
+    static final double SOFT_EDGE_OPAQUE_FRACTION = 0.65;
+
     private Ripple() {}
 
     /**
@@ -97,23 +112,37 @@ public final class Ripple {
                                     : layer.getHeight();
                     double pressX = event.getX();
                     double pressY = event.getY();
-                    double maxDist = Math.hypot(Math.max(pressX, w - pressX), Math.max(pressY, h - pressY));
-                    double initialRadius = Math.max(1.0, Math.floor(Math.max(w, h) * INITIAL_ORIGIN_SCALE) / 2);
-                    double targetScale = Math.max(1.0, (maxDist * 1.08) / initialRadius);
+                    // Material Web sizes the ink from the container's diagonal, not from the press
+                    // point: maxRadius = hypot + PADDING, grown by a soft edge so the gradient has
+                    // room to fade out instead of ending on a hard circle.
+                    double maxDim = Math.max(w, h);
+                    double softEdge =
+                            Math.max(SOFT_EDGE_CONTAINER_RATIO * maxDim, SOFT_EDGE_MINIMUM_SIZE);
+                    double initialRadius =
+                            Math.max(1.0, Math.floor(maxDim * INITIAL_ORIGIN_SCALE) / 2);
+                    double finalRadius = (Math.hypot(w, h) + PADDING + softEdge) / 2;
+                    double targetScale = Math.max(1.0, finalRadius / initialRadius);
                     Color base = ink == null ? Color.WHITE : ink.get();
                     if (base == null) {
                         base = Color.WHITE;
                     }
-                    Circle ripple =
-                            new Circle(
-                                    pressX,
-                                    pressY,
-                                    initialRadius,
-                                    new Color(
-                                            base.getRed(),
-                                            base.getGreen(),
-                                            base.getBlue(),
-                                            INK_ALPHA));
+                    Circle ripple = new Circle(pressX, pressY, initialRadius);
+                    // Soft edge: opaque through the body, fading to nothing at the rim, so the ink
+                    // reads as a wave rather than a disc that appears.
+                    Color inkColor =
+                            new Color(base.getRed(), base.getGreen(), base.getBlue(), INK_ALPHA);
+                    ripple.setFill(
+                            new RadialGradient(
+                                    0,
+                                    0,
+                                    0.5,
+                                    0.5,
+                                    0.5,
+                                    true,
+                                    CycleMethod.NO_CYCLE,
+                                    new Stop(0, inkColor),
+                                    new Stop(SOFT_EDGE_OPAQUE_FRACTION, inkColor),
+                                    new Stop(1, Color.TRANSPARENT)));
                     ripple.setMouseTransparent(true);
                     layer.getChildren().add(ripple);
                     ScaleTransition scale =
