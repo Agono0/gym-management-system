@@ -18,7 +18,9 @@ repositories {
 
 javafx {
     version = '21.0.4'
-    modules = ['javafx.base', 'javafx.graphics', 'javafx.controls']
+    // javafx.fxml is here so this module can test its own FXML contract with a real FXMLLoader.
+    // Production controls do not use the loader; the app module still does all FXML loading.
+    modules = ['javafx.base', 'javafx.graphics', 'javafx.controls', 'javafx.fxml']
 }
 
 dependencies {
