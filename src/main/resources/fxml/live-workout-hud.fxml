@@ -2,7 +2,6 @@
 
 <?import io.m3fx.controls.button.M3Button?>
 <?import io.m3fx.controls.chart.M3SplineChart?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.workout.M3HeartRateZones?>
@@ -97,8 +96,7 @@
                                 <String fx:value="telemetry-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
-                                    <content>
+                                <StackPane VBox.vgrow="ALWAYS">
                                         <VBox spacing="10">
                                             <padding>
                                                 <Insets topRightBottomLeft="14"/>
@@ -170,13 +168,11 @@
                                                 </Label>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="hud-glass-visor"/>
+                                        <String fx:value="flat-bar"/>
                                     </styleClass>
-                                </M3GlassPane>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="160">
-                                    <content>
+                                </StackPane>
+                                <StackPane prefHeight="160">
                                         <VBox spacing="8">
                                             <padding>
                                                 <Insets topRightBottomLeft="12"/>
@@ -215,11 +211,10 @@
                                                 </Label>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="hud-glass-visor"/>
+                                        <String fx:value="flat-bar"/>
                                     </styleClass>
-                                </M3GlassPane>
+                                </StackPane>
                             </children>
                         </VBox>
                         <VBox
@@ -232,8 +227,7 @@
                                 <String fx:value="center-cockpit-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
-                                    <content>
+                                <StackPane VBox.vgrow="ALWAYS">
                                         <VBox alignment="CENTER" spacing="16">
                                             <padding>
                                                 <Insets topRightBottomLeft="16"/>
@@ -302,11 +296,10 @@
                                                 </M3SplineChart>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="hud-glass-visor"/>
+                                        <String fx:value="flat-bar"/>
                                     </styleClass>
-                                </M3GlassPane>
+                                </StackPane>
                             </children>
                         </VBox>
                         <VBox
@@ -318,8 +311,7 @@
                                 <String fx:value="telemetry-column"/>
                             </styleClass>
                             <children>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" VBox.vgrow="ALWAYS">
-                                    <content>
+                                <StackPane VBox.vgrow="ALWAYS">
                                         <VBox alignment="CENTER" spacing="12">
                                             <padding>
                                                 <Insets topRightBottomLeft="14"/>
@@ -350,13 +342,11 @@
                                                 </M3Button>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="hud-glass-visor"/>
+                                        <String fx:value="flat-bar"/>
                                     </styleClass>
-                                </M3GlassPane>
-                                <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="160">
-                                    <content>
+                                </StackPane>
+                                <StackPane prefHeight="160">
                                         <VBox spacing="8">
                                             <padding>
                                                 <Insets topRightBottomLeft="12"/>
@@ -398,11 +388,10 @@
                                                 </HBox>
                                             </children>
                                         </VBox>
-                                    </content>
                                     <styleClass>
-                                        <String fx:value="hud-glass-visor"/>
+                                        <String fx:value="flat-bar"/>
                                     </styleClass>
-                                </M3GlassPane>
+                                </StackPane>
                             </children>
                         </VBox>
                     </children>
