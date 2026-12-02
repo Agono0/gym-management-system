@@ -33,6 +33,15 @@ import java.util.List;
  * {@code --widths=1280}, {@code --themes=dark,light}, {@code --screens=dashboard,customer-list},
  * {@code --settle=2500}, plus an unprefixed argument to override the output directory.
  *
+ * <p>Populated captures: {@code --trainer=1} loads coach 1 into the trainer profile,
+ * {@code --customer=1} loads M-0001 into the member profile, {@code --medical=1} selects
+ * member 1 in the medical console, and {@code --dossier=1} opens the clinical-dossier side
+ * sheet over the trainer profile. The medical console and the dossier are different surfaces:
+ * {@code --medical} photographs the console itself (its own picker, its own record), while
+ * {@code --dossier} photographs what a coach's profile shows when it opens the same record. A
+ * single {@code --medical} value used to do both, which covered the trainer profile with the
+ * side sheet and left the console itself never photographed with a record loaded.
+ *
  * <p>Two environment traps, both of which look like a defect in the screen:
  * <ul>
  *   <li><b>No display.</b> Run the suite under {@code xvfb-run -a}; without a display
@@ -90,7 +99,10 @@ public final class ScreenShooter extends Application {
 
     private int trainerId = -1;
     private int trainerTab;
+    /** Medical console selection (--medical=): the member whose record the console renders. */
     private int medicalId;
+    /** Clinical-dossier side sheet over the trainer profile (--dossier=). */
+    private int dossierId;
     /** Seeded-member capture for the member profile (--customer=1 loads M-0001). */
     private int customerId;
 
@@ -136,6 +148,8 @@ public final class ScreenShooter extends Application {
                 customerId = Integer.parseInt(arg.substring("--customer=".length()));
             } else if (arg.startsWith("--medical=")) {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
+            } else if (arg.startsWith("--dossier=")) {
+                dossierId = Integer.parseInt(arg.substring("--dossier=".length()));
             } else if (arg.startsWith("--tab=")) {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
             } else if (arg.startsWith("--settle=")) {
@@ -272,12 +286,26 @@ public final class ScreenShooter extends Application {
             var tabsField = com.gym.controller.TrainerProfileController.class.getDeclaredField("profileTabs");
             tabsField.setAccessible(true);
             ((javafx.scene.control.TabPane) tabsField.get(profile)).getSelectionModel().select(trainerTab);
-            if (medicalId > 0) {
-                profile.showMedicalProfile(medicalId);
+            if (dossierId > 0) {
+                profile.showMedicalProfile(dossierId);
             }
         }
         if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
             member.showMember("", String.format("M-%04d", customerId));
+        }
+        if (medicalId > 0 && controller instanceof com.gym.controller.MedicalProfileController medical) {
+            // The console's picker defaults to the most recently joined member, who has no record,
+            // so the default capture is always the rule-3 empty state. Preselect the requested
+            // member here: loadMedical() keeps a selection that is already set when its async
+            // load resolves, which is the same state a picker click produces.
+            try {
+                var selected = com.gym.controller.MedicalProfileController.class
+                        .getDeclaredField("selectedCustomer");
+                selected.setAccessible(true);
+                selected.set(medical, new com.gym.dao.CustomerDao().findById(medicalId));
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
+            }
         }
         return controller.getRoot();
     }
