@@ -8,7 +8,6 @@
 <?import io.m3fx.controls.chart.M3RadarChart?>
 <?import io.m3fx.controls.data.M3DataTable?>
 <?import io.m3fx.controls.data.M3Timeline?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.scene3d.M3AnatomyViewer3D?>
@@ -57,8 +56,7 @@
                                         <Insets top="24" right="24" bottom="64" left="24"/>
                                     </padding>
                                     <children>
-                                        <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="heroGlassPane">
-                                            <content>
+                                        <StackPane fx:id="heroCard">
                                                 <VBox fx:id="heroStack" spacing="12">
                                                 <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="24">
                                                     <padding>
@@ -167,11 +165,11 @@
                                                     </children>
                                                 </HBox>
                                                 </VBox>
-                                            </content>
                                             <styleClass>
+                                                <String fx:value="flat-bar"/>
                                                 <String fx:value="hero-dossier-card"/>
                                             </styleClass>
-                                        </M3GlassPane>
+                                        </StackPane>
                                         
                                         <VBox fx:id="heroEmpty" managed="false" spacing="6" visible="false">
                                             <styleClass>
@@ -300,8 +298,7 @@
                                                 </Tab>
                                             </tabs>
                                         </M3Tabs>
-                                        <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="footerBar">
-                                            <content>
+                                        <StackPane fx:id="footerBar">
                                                 <HBox alignment="CENTER_RIGHT" spacing="16">
                                                     <padding>
                                                         <Insets topRightBottomLeft="16"/>
@@ -316,11 +313,11 @@
                                                         <M3Button fx:id="btnSave" text="%coach.action.save"/>
                                                     </children>
                                                 </HBox>
-                                            </content>
                                             <styleClass>
+                                                <String fx:value="flat-bar"/>
                                                 <String fx:value="footer-command-bar"/>
                                             </styleClass>
-                                        </M3GlassPane>
+                                        </StackPane>
                                     </children>
                                 </VBox>
                             </content>
