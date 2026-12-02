@@ -164,6 +164,17 @@ public final class I18n {
     }
 
     /** Translates a key, falling back to the key itself when a translation is missing. */
+    /**
+     * Wraps a Latin run (an id, a code, a number) in a bidi isolate: U+2068 FIRST STRONG
+     * ISOLATE ... U+2069 POP DIRECTIONAL ISOLATE. Without it an id placed next to Arabic text
+     * reorders with the surrounding words, so "M-0002" and the name it belongs to swap places
+     * and the name's own words come out in the wrong order. Harmless in left-to-right text,
+     * where the isolate is a no-op.
+     */
+    public static String isolate(String latin) {
+        return latin == null ? null : "\u2068" + latin + "\u2069";
+    }
+
     public static String tr(String key) {
         try {
             return bundle.getString(key);

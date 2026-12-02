@@ -182,6 +182,9 @@ public class MembershipController implements ScreenController {
      * inspector placeholders (FXML {@code %key} resources cannot pass format arguments).
      */
     private void wireView() {
+        // The basis belongs in a tooltip in plain words, not as a rule number in the label.
+        lblInspectorOutstanding.setTooltip(new Tooltip(
+                I18n.tr("membership.inspector.outstandingBasis")));
         AppShellController.enableSmoothScrolling(workspaceScroll);
         btnTopSell.setOnAction(e -> onSell());
         btnRenewAction.setOnAction(e -> onRenew());
@@ -346,7 +349,7 @@ public class MembershipController implements ScreenController {
                     I18n.tr("membership.row.memberLabel",
                             customerNames.getOrDefault(membership.getCustomerId(),
                                     I18n.tr("membership.customerFallback", membership.getCustomerId())),
-                            String.format("%04d", membership.getCustomerId())),
+                            I18n.isolate("M-" + String.format("%04d", membership.getCustomerId()))),
                     planLabel(plan), statusLabel(membership.getStatus(),
                             membership.getEndDate(), today),
                     membership.getEndDate() == null ? "-" : membership.getEndDate()));
@@ -603,7 +606,7 @@ public class MembershipController implements ScreenController {
                             membership.getFrozenDays()));
                     lblInspectorDates.setText(I18n.tr("membership.inspector.dates",
                             orEmpty(membership.getStartDate()), orEmpty(membership.getEndDate())));
-                    lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstandingRule",
+                    lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding",
                             String.format(Locale.ROOT, "$%,.2f", outstanding)));
                 },
                 error -> lblInspectorCustomer.setText(I18n.tr("membership.error.loadFailed",
