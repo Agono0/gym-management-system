@@ -417,7 +417,13 @@ public class CustomerProfileController implements ScreenController {
             statBodyFat.setValue("-- %");
             statTarget.setValue(I18n.tr("unit.kg.empty"));
         } else {
-            ProgressRecord latest = progress.get(progress.size() - 1);
+            // Newest by record date, not by list position: ProgressRecordDao returns the rows
+            // newest-first, so the last element was the OLDEST reading, and the profile showed a
+            // member's first weigh-in as their latest while the progress screen showed the real
+            // latest (71.5 kg / 25.4% against 67.3 kg / 23.0% for the same member).
+            ProgressRecord latest = progress.stream()
+                    .max(java.util.Comparator.comparing(ProgressRecord::getDate))
+                    .orElse(progress.get(0));
             statWeight.setValue(I18n.tr("unit.kg", String.format("%.1f", latest.getWeightKg())));
             statBodyFat.setValue(String.format("%.1f %%", latest.getBodyFatPct()));
             statTarget.setValue(latest.getTargetWeightKg() == null
