@@ -54,7 +54,9 @@ class M3EffectsTest {
 
             assertEquals(16.0, glass.getBlurRadius());
             assertEquals(16.0, glass.getCornerRadius());
-            assertEquals(0.65, glass.getGlassOpacity());
+            // Preset B: the Liquid Glass pipeline tinted to 0.45, not the old acrylic 0.65.
+            assertEquals(io.m3fx.controls.glass.GlassStyles.LIQUID_LAYER_TINT_ALPHA,
+                    glass.getGlassOpacity());
 
             glass.setGlassOpacity(0.8);
             assertEquals(0.8, glass.getGlassOpacity());

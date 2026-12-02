@@ -170,16 +170,18 @@ public final class GlassStyles {
     }
 
     /**
-     * The default surface for a card: {@link #m3GlassBalanced}. D is what the project ships,
-     * because it is the only treatment that reads as glass and still holds body copy at 200% text.
-     * Use {@link #m3Surface} instead only where a surface must not depend on its backdrop at all.
+     * The default surface for a card: {@link #liquidLayer}, preset B, the preset the project ships.
+     * Two conditions travel with it: it is used sparingly, and text that crosses it has to hold.
+     * Use {@link #m3Surface} instead where a surface must not depend on its backdrop at all, and
+     * leave a surface flat where nothing sits behind it, because glass over a flat fill is a tinted
+     * card pretending to be glass.
      *
      * @param content the content shown on the surface, may be {@code null}
      * @param tint the M3 surface color the wash is drawn from, may be {@code null} for untinted
      * @return a configured glass pane
      */
     public static M3GlassPane defaultSurface(Node content, Color tint) {
-        return m3GlassBalanced(content, tint);
+        return liquidLayer(content, tint);
     }
 
     /** Returns the color at the given alpha, or {@code null} when the color is {@code null}. */

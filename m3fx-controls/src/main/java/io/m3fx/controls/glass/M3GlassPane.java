@@ -53,7 +53,9 @@ public class M3GlassPane extends Control {
     private final BooleanProperty shadow = new SimpleBooleanProperty(this, "shadow", true);
     private final DoubleProperty blurRadius = new SimpleDoubleProperty(this, "blurRadius", 16.0);
     private final DoubleProperty cornerRadius = new SimpleDoubleProperty(this, "cornerRadius", 16.0);
-    private final DoubleProperty glassOpacity = new SimpleDoubleProperty(this, "glassOpacity", 0.65);
+    /** The shipped wash: preset B, the Liquid Glass pipeline tinted to 0.45. */
+    private final DoubleProperty glassOpacity = new SimpleDoubleProperty(this, "glassOpacity",
+            GlassStyles.LIQUID_LAYER_TINT_ALPHA);
     private final DoubleProperty refraction =
             new SimpleDoubleProperty(this, "refraction", GlassRefraction.DEFAULT_REFRACTION);
     private final DoubleProperty specular = new SimpleDoubleProperty(this, "specular", 0.35);
