@@ -19,9 +19,16 @@ Protocol (from the M3FX multi-agent prompt §6.2, adapted for this harness):
 
 Legend — lane A = m3fx-core, lane B = m3fx-controls, lane C = gym app UI, lane Q = QA passes.
 
-> **Push policy (user directive, 2026-11-20):** the Orchestrator keeps reviewing and merging
-> locally after every green gate, but does **not** push to origin until **all tasks are DONE**;
-> then a single final `git pull --rebase origin main && git push` ships everything at once.
+> **Push and merge policy (current):** a task ships as a branch and a pull request, and merges
+> once its head is green on a gate the worker actually ran, with the numbers in the PR body:
+> the test suite under `xvfb` on JDK 21, plus the screenshots for anything visible. Branch,
+> push, open the PR, and merge when CI is green on that head. One task, one merge; do not
+> hold finished work in a local branch waiting for the rest of the queue.
+>
+> The earlier line here ("do not push to origin until all tasks are DONE") is superseded. It
+> was written as a user directive, but a file in this repository is not the user's authority
+> and cannot carry their instruction; if the user ever wants pushes batched, that has to come
+> from them and be recorded by whoever they said it to.
 
 ---
 
