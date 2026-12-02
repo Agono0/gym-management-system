@@ -32,7 +32,9 @@ public class M3GlassPane extends io.m3fx.controls.glass.M3GlassPane {
         super(content);
         setBlurRadius(16.0);
         setCornerRadius(16.0);
-        setGlassOpacity(0.65);
+        // Preset B: the Liquid Glass pipeline (16px blur, refraction, specular rim) tinted to
+        // 0.45, so the backdrop shows through instead of reading as a flat card.
+        setGlassOpacity(io.m3fx.controls.glass.GlassStyles.LIQUID_LAYER_TINT_ALPHA);
     }
 
     /**

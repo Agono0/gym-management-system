@@ -368,6 +368,19 @@ public class GymFloorMapController implements ScreenController {
         inspectionGlassCard.setVisible(true);
     }
 
+    /**
+     * Opens the inspection card on the first pin. The card is the one surface in the app that sits
+     * above something a person can see through, so it is the surface a capture of the glass
+     * treatment needs; without this the card is {@code visible="false"} and the capture is of an
+     * empty map.
+     */
+    public void inspectFirstPin() {
+        var nodes = gymFloorMap.getEquipmentList();
+        if (nodes != null && !nodes.isEmpty()) {
+            showInspectionCard(nodes.get(0));
+        }
+    }
+
     private void applyZoom(double factor) {
         double zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, mapScale.getX() * factor));
         mapScale.setX(zoom);

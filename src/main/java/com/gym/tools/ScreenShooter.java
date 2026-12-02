@@ -301,6 +301,11 @@ public final class ScreenShooter extends Application {
                 profile.showMedicalProfile(dossierId);
             }
         }
+        if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
+            // The inspection card is the app's one glass surface with a backdrop under it, so the
+            // floor map capture opens it; otherwise the pane is hidden and there is nothing to see.
+            floorMap.inspectFirstPin();
+        }
         if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
             member.showMember("", String.format("M-%04d", customerId));
         }
