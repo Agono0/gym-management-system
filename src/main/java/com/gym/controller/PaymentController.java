@@ -140,6 +140,9 @@ public class PaymentController implements ScreenController {
     @FXML private Region balanceSpacer;
     /** The register pane (left of the desktop split; full-width first at compact). */
     @FXML private VBox registerPane;
+    @FXML private VBox settleEmptyState;
+    @FXML private M3Button emptyLookupBtn;
+    @FXML private javafx.scene.Node balanceCard;
     /** The ledger pane (right of the desktop split; full-width second at compact). */
     @FXML private VBox ledgerPane;
     /** The two financial stat cards, side by side at desktop widths. */
@@ -188,6 +191,32 @@ public class PaymentController implements ScreenController {
     }
 
     /**
+     * The settle form only means something with an athlete resolved: with none, the screen
+     * shows one empty state that says so and offers the lookup, instead of a full form whose
+     * only possible outcome is a refusal. The rule itself lives below the UI in
+     * PaymentDao.validate(); this is the early refusal for the user's benefit.
+     */
+    private void applyAthletePresence(boolean present) {
+        for (javafx.scene.Node child : registerPane.getChildren()) {
+            if (child == settleEmptyState || child == balanceCard) {
+                continue;
+            }
+            child.setVisible(present);
+            child.setManaged(present);
+        }
+        settleEmptyState.setVisible(!present);
+        settleEmptyState.setManaged(!present);
+        actionSplitButton.setDisable(!present);
+        // The who/owes-what line belongs to a resolved athlete: with none it would either
+        // claim a zero balance or truncate into "Athlete: No...", so the empty state below
+        // says it instead.
+        lblCustomerName.setVisible(present);
+        lblCustomerName.setManaged(present);
+        lblCustomerBalance.setVisible(present);
+        lblCustomerBalance.setManaged(present);
+    }
+
+    /**
      * Wires behavior onto the nodes loaded from {@code payment.fxml}: action handlers, the
      * glass drawer's visibility, the compact-layout containers (never part of the markup:
      * they start empty and are filled by {@link #applyBillingLayout()}) and the width-class
@@ -201,6 +230,8 @@ public class PaymentController implements ScreenController {
         tender100.setOnAction(e -> onTender100());
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
+        emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
+        applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
         previewBtn.setOnAction(e -> onShowReceiptClick());
@@ -581,7 +612,8 @@ public class PaymentController implements ScreenController {
                         resolvedCustomer = null;
                         unpaidByType.clear();
                         lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
-                        lblCustomerBalance.setText(I18n.tr("payment.balance.zero"));
+                        lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                        applyAthletePresence(false);
                         feedback.showSnackbar(I18n.tr("payment.snackbar.noCustomer", query));
                         return;
                     }
@@ -592,6 +624,7 @@ public class PaymentController implements ScreenController {
                             String.format("%04d", hit.getId())));
                     lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
                             String.format(Locale.ROOT, "%.2f", outstanding)));
+                    applyAthletePresence(true);
                     feedback.showSnackbar(I18n.tr("payment.snackbar.balance", hit.getFullName(),
                             String.format(Locale.ROOT, "%.2f", outstanding)));
                 },
@@ -654,7 +687,8 @@ public class PaymentController implements ScreenController {
                     resolvedCustomer = null;
                     unpaidByType.clear();
                     lblCustomerName.setText(I18n.tr("payment.customer.notSelected"));
-                    lblCustomerBalance.setText(I18n.tr("payment.balance.zero"));
+                    lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                    applyAthletePresence(false);
                     loadPayments();
                 },
                 error -> feedback.showSnackbar(I18n.tr("payment.snackbar.recordFailed", error.getMessage())));

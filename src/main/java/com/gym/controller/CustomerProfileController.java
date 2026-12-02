@@ -21,6 +21,7 @@ import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
+import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.common.M3Badge;
@@ -40,6 +41,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
@@ -89,6 +91,10 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3IconButton btnBack;
     @FXML private M3Button btnSaveProfile;
     @FXML private M3TiltCard3D holographicPass;
+    /** The biometric telemetry card: hidden until a member is loaded. */
+    @FXML private javafx.scene.Node biometricCard;
+    @FXML private M3Card biometricEmpty;
+    @FXML private M3Button btnOpenRoster;
     @FXML private M3StatCard statWeight;
     @FXML private M3StatCard statBodyFat;
     @FXML private M3StatCard statTarget;
@@ -141,6 +147,8 @@ public class CustomerProfileController implements ScreenController {
     private final M3Overlay overlay = new M3Overlay();
     /** Member identity on the holographic pass ("M-—" until the roster handoff replaces it). */
     private String currentMemberId = "M-\u2014";
+    /** Explains the disabled Save while no member is loaded. */
+    private final Tooltip saveDisabledHint = M3Tooltip.plain(I18n.tr("profile.tooltip.saveNeedsMember"));
 
     /**
      * Loads the Athlete 360 VIP Dossier from {@code customer-profile.fxml} and wires its behavior.
@@ -155,6 +163,25 @@ public class CustomerProfileController implements ScreenController {
      * handlers, the capacity radar axes, the empty-state values and the width-class swap
      * between the desktop cockpit grid and the compact stack.
      */
+    /**
+     * The dossier only has content with a member loaded: with none, the biometric card's
+     * tiles would show "-- kg"/"-- %" and Save Changes would be armed for a write it can only
+     * refuse. The screen shows one empty state that offers the roster instead. The refusal
+     * itself stays below the UI (onSave() and CustomerDao.update); this is the early one.
+     */
+    private void applyMemberPresence(boolean present) {
+        biometricCard.setVisible(present);
+        biometricCard.setManaged(present);
+        biometricEmpty.setVisible(!present);
+        biometricEmpty.setManaged(!present);
+        btnSaveProfile.setDisable(!present);
+        if (present) {
+            Tooltip.uninstall(btnSaveProfile, saveDisabledHint);
+        } else {
+            Tooltip.install(btnSaveProfile, saveDisabledHint);
+        }
+    }
+
     private void wireView() {
         rootPane.setId("rootPane");
         mainLayout.setId("mainLayout");
@@ -193,6 +220,7 @@ public class CustomerProfileController implements ScreenController {
         txtEmergencyName.setId("txtEmergencyName");
         txtEmergencyPhone.setId("txtEmergencyPhone");
         btnBack.setOnAction(e -> onNavigateBack());
+        btnOpenRoster.setOnAction(e -> onNavigateBack());
         btnSaveProfile.setOnAction(e -> onSave());
         btnLogBiometric.setOnAction(e -> onLogBiometric());
         btnOpenMedical.setOnAction(e -> onOpenMedicalProfile());
@@ -417,6 +445,7 @@ public class CustomerProfileController implements ScreenController {
                     orEmpty(medical.getAllergies())));
         }
 
+        applyMemberPresence(true);
         renderIdentityPass();
     }
 
@@ -494,6 +523,7 @@ public class CustomerProfileController implements ScreenController {
         lblTrainerName.setText(I18n.tr("profile.coach.unassigned"));
         lblTrainerSpecialization.setText(I18n.tr("profile.coach.none"));
         lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
+        applyMemberPresence(false);
         renderIdentityPass();
     }
 
@@ -918,7 +948,10 @@ public class CustomerProfileController implements ScreenController {
         String membershipCopy = loadedMembershipRef == null ? I18n.tr("profile.plan.none")
                 : I18n.tr("profile.pass.membership", badgeMembershipStatus.getText(),
                         planLabel(loadedMembershipRef.getPlan()));
-        Label meta = new Label(I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
+        // No member: never print the "M--" sentinel, say what is missing instead.
+        Label meta = new Label(loadedCustomer == null
+                ? I18n.tr("profile.pass.metaNone")
+                : I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
         VBox passBody = new VBox(6, nameLabel, meta);

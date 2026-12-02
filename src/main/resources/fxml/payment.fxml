@@ -44,7 +44,7 @@
                                         <String fx:value="register-pane"/>
                                     </styleClass>
                                     <children>
-                                        <M3Card variant="OUTLINED">
+                                        <M3Card fx:id="balanceCard" variant="OUTLINED">
                                             <content>
                                                 <VBox spacing="8">
                                                     <children>
@@ -67,7 +67,7 @@
                                                                     </styleClass>
                                                                 </Label>
                                                                 <Region fx:id="balanceSpacer" HBox.hgrow="ALWAYS"/>
-                                                                <Label fx:id="lblCustomerBalance" text="%payment.balance.zero">
+                                                                <Label fx:id="lblCustomerBalance" text="%payment.balance.noAthlete">
                                                                     <styleClass>
                                                                         <String fx:value="headline-small"/>
                                                                     </styleClass>
@@ -152,6 +152,21 @@
                                         </VBox>
                                         <Region VBox.vgrow="ALWAYS"/>
                                         <M3SplitButton fx:id="actionSplitButton" maxWidth="1.7976931348623157E308" text="%payment.action.record"/>
+                                        <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
+                                            <children>
+                                                <Label text="%payment.empty.title">
+                                                    <styleClass>
+                                                        <String fx:value="title-medium"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label text="%payment.empty.body" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="label-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3Button fx:id="emptyLookupBtn" text="%payment.empty.action" variant="TONAL"/>
+                                            </children>
+                                        </VBox>
                                     </children>
                                 </VBox>
                                 <VBox fx:id="ledgerPane" spacing="16">
