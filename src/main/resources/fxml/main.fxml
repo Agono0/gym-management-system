@@ -59,11 +59,9 @@
           <M3TextField labelText="Bio" variant="FILLED" maxLength="60" />
 
           <M3Select promptText="Membership plan">
-            <items>
-              <String fx:value="Monthly"/>
-              <String fx:value="Quarterly"/>
-              <String fx:value="Yearly"/>
-            </items>
+            <String fx:value="Monthly"/>
+            <String fx:value="Quarterly"/>
+            <String fx:value="Yearly"/>
           </M3Select>
 
           <HBox spacing="8">
@@ -97,13 +95,18 @@
             <M3Badge count="7"/>
           </HBox>
 
-          <fx:define>
-            <ToggleGroup fx:id="planGroup"/>
-          </fx:define>
           <HBox spacing="16">
             <M3CheckBox text="Active"/>
-            <M3RadioButton text="Monthly" toggleGroup="$planGroup" selected="true"/>
-            <M3RadioButton text="Yearly" toggleGroup="$planGroup"/>
+            <M3RadioButton text="Monthly" selected="true">
+              <toggleGroup>
+                <ToggleGroup fx:id="planGroup"/>
+              </toggleGroup>
+            </M3RadioButton>
+            <M3RadioButton text="Yearly">
+              <toggleGroup>
+                <fx:reference source="planGroup"/>
+              </toggleGroup>
+            </M3RadioButton>
             <M3Switch selected="true" showIcon="true"/>
           </HBox>
 
