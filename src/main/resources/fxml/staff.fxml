@@ -89,7 +89,6 @@
                                             variant="TEXT">
                                             <styleClass>
                                                 <String fx:value="m3-button-text"/>
-                                                <String fx:value="m3-button-text-danger"/>
                                             </styleClass>
                                         </M3Button>
                                     </children>

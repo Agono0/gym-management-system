@@ -43,15 +43,9 @@
                     </styleClass>
                     <children>
                         <M3Button fx:id="exportBtn" text="%equipment.action.export" variant="OUTLINED">
-                            <styleClass>
-                                <String fx:value="outlined-btn"/>
-                            </styleClass>
                         </M3Button>
                         <Region HBox.hgrow="ALWAYS"/>
                         <M3Button fx:id="refreshBtn" text="%equipment.action.refresh" variant="TEXT">
-                            <styleClass>
-                                <String fx:value="text-btn"/>
-                            </styleClass>
                         </M3Button>
                     </children>
                 </HBox>
@@ -254,9 +248,6 @@
                                                             <graphic>
                                                                 <M3Icon accessibleText="edit" symbolName="edit"/>
                                                             </graphic>
-                                                            <styleClass>
-                                                                <String fx:value="tonal-button"/>
-                                                            </styleClass>
                                                         </M3Button>
                                                         <M3Button
                                                             fx:id="deleteBtn"
@@ -305,9 +296,6 @@
                                 </Label>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <M3Button fx:id="addBtn" text="%equipment.action.add">
-                                    <styleClass>
-                                        <String fx:value="filled-primary-btn"/>
-                                    </styleClass>
                                 </M3Button>
                             </children>
                         </HBox>

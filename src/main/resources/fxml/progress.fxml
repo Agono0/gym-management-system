@@ -245,9 +245,6 @@
                                     </padding>
                                     <children>
                                         <M3Button fx:id="btnCustomerPicker" text="%progress.picker.select" variant="OUTLINED">
-                                            <styleClass>
-                                                <String fx:value="customer-picker-btn"/>
-                                            </styleClass>
                                         </M3Button>
                                         <M3SegmentedButton fx:id="segTimeHorizon"/>
                                         <M3Button fx:id="btnLogEntry" text="%progress.action.logEntry">

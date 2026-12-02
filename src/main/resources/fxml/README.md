@@ -4,11 +4,14 @@
 > All 19 screens and the app shell are loaded at runtime from the `.fxml` files in this folder through
 > `FxmlSupport.load(this, "<name>")`; each controller wires behavior in `wireView()`. A screen's `fx:id`
 > nodes are injected into `@FXML` fields, and `FxmlScreensTest` checks every `@FXML` field is set.
-> Verification so far: every file loads with `FXMLLoader`, and all 19 open in the official Gluon Scene
-> Builder 27.0.0 without errors when the m3fx jars are in its user library. The design surface starts
-> bare because the FXML references no stylesheets or bundle itself; adding `m3fx.css` and a theme CSS
-> (written once by `M3Stylesheets.applyTo`) via **Preview > Scene Style Sheets** paints the theme
-> colors, and **Preview > Internationalization > Set Resource** with `messages.properties` resolves
+> Verification: all 20 files load through a plain `FXMLLoader` with no pre-made controller, which is the
+> path a design tool takes, and all 19 screens open in the official Gluon Scene Builder 27.0.0 without
+> errors when the m3fx jars are in its user library. `SceneBuilderContractTest` pins that: it loads every
+> file the tool's way, resolves every import, instantiates the controller the file names, checks every
+> `%key` against the bundle, and rejects the constructs Scene Builder cannot round-trip. The design
+> surface starts bare because the FXML references no stylesheets or bundle itself; adding `m3fx.css`
+> and a theme CSS (written once by `M3Stylesheets.applyTo`) via **Preview > Scene Style Sheets** paints
+> the theme colors, and **Preview > Internationalization > Set Resource** with `messages.properties` resolves
 > the `%keys`. The hierarchy tree and inspector work, so structure can be browsed, edited and saved.
 > One verified rendering limit: on a GPU-less (software-pipeline) machine, Scene Builder's bundled
 > JavaFX 27 paints nothing below the hero `M3GlassPane`, while the same file renders completely under
@@ -18,7 +21,8 @@
 > Scene Builder rule found by that run: assign a `ToggleGroup` with the nested form
 > (`<toggleGroup><ToggleGroup fx:id="g"/></toggleGroup>`, then `<fx:reference source="g"/>`), never
 > `toggleGroup="$g"` with `<fx:define>`, which Scene Builder fails to refresh.
-> Still code-built: the trainer-profile tab contents.
+> Still code-built: the launch gate (splash and login card, `LaunchGateController`), the last screen
+> assembled in Java; its layout conversion is queued behind the motion pass that owns that file.
 >
 > Current controller behavior lives in `src/main/java/com/gym/controller/README.md`. The sections below
 > describe the original FXML layer and are partly historical.
@@ -84,23 +88,24 @@ runtime.
 6. **Give an `fx:id` to every node the controller reads, spelled exactly like the matching `@FXML`
    field.** Injection is by name through reflection: `fx:id="usernameField"` needs
    `@FXML private M3TextField usernameField;`. A typo does not fail the build — the field stays `null`
-   and the first use throws a `NullPointerException`. `ControllerBindingContractTest` pins the
+   and the first use throws a `NullPointerException`. `FxmlScreensTest` pins the
    `fx:id`/`@FXML` contract per screen so drift is caught by `./gradlew test`, not by a user.
-7. **Shared objects such as a `ToggleGroup` are created once with `<fx:define>` and referenced by
-   `$id`.** `main.fxml` lines 100–102 do exactly this: `<fx:define><ToggleGroup
-   fx:id="planGroup"/></fx:define>` then `toggleGroup="$planGroup"` on the radio buttons. `$` means
-   "the object defined under this `fx:id`". A second inline `ToggleGroup` leaves two independent
-   groups, and the buttons stop behaving as one set.
+7. **A shared object such as a `ToggleGroup` is declared once, in the first control that uses it, and
+   referenced by the others with `<fx:reference>`.** `app-shell.fxml` lines 70–73 show the form:
+   `<toggleGroup><ToggleGroup fx:id="railNavGroup"/></toggleGroup>` on the first button, then
+   `<toggleGroup><fx:reference source="railNavGroup"/></toggleGroup>` on the rest. Never write
+   `toggleGroup="$railNavGroup"` with an `<fx:define>`: it loads, but Scene Builder does not refresh the
+   shared group when it saves, so the next save silently splits the buttons into separate groups.
 8. **Wire events with `onAction="#methodName"`, and only to a handler FXML can call.** The handler takes
    no arguments or a single `ActionEvent`. Methods that need the selected row's id
    (`onOpenSelectedProfile()`, `onDeleteSelectedCustomer()`, …) are *no-argument here on purpose*: the
    controller reads the selection itself and acts on it. A load-time signature mismatch is the symptom
    of forgetting this.
-9. **Text is currently literal; `%key` externalization is planned, not built.** No shipped screen uses
-   a resource bundle — labels are literal English text ("Athlete Full Name"). There is no
-   `.properties` file yet, so writing `text="%login.title"` today would render the literal `%key` on
-   screen. Externalize in one coordinated change (bundle + loader + all files) when translation is
-   actually needed.
+9. **Text goes through `%key`, never a literal.** Every user-visible string in these files is a `%key`
+   resolved from `com/gym/i18n/messages.properties` (`messages_ar.properties` for Arabic) through the
+   bundle `FxmlSupport` supplies, so a language switch reaches every screen. A key missing from the
+   bundle renders as the key itself, which is why `SceneBuilderContractTest` fails on one. Adding a
+   string means adding it to both bundles in the same change.
 10. **Style only with `styleClass` and theme lookups.** Add a class name to the node; never write
     `style="-fx-background-color: #6750A4"`. An inline style beats the theme's stylesheet, survives the
     light/dark switch, and produces one light panel in a dark window (`DECISIONS.md` 4). The
@@ -114,9 +119,9 @@ runtime.
     "/fxml/customer-list.fxml"))`. Loading builds nodes, which is FX-thread-only work; the leading slash
     means "classpath root".
 13. **A controller-free file stays controller-free.** `main.fxml` is the FXML declaration artifact: no
-    `fx:controller`, no handlers, and it must not grow either. Note that **no Java code loads
-    `main.fxml` today** — the `MainApp` gallery is built in code; the file remains as the
-    component-showcase XML and worked example.
+    `fx:controller`, no handlers, and it must not grow either. No Java code loads it at runtime — the
+    `MainApp` gallery is built in code — so its job is to be opened: it is the smallest complete example
+    of one of every m3fx control, and `SceneBuilderContractTest` keeps it loadable.
 14. **A password is never rendered by a plain text field.** The library ships no masked control (only
     `M3TextField`), so the password node is JavaFX's own `javafx.scene.control.PasswordField` with a
     `styleClass` so the theme can style it. Both `login.fxml` and the code-built launch gate follow
@@ -124,33 +129,33 @@ runtime.
 
 ## 5. The files in this folder
 
-**Inventory — all 20 files, all load cleanly** (verified by `FxmlIntegrityTest` in `./gradlew test`):
+**Inventory — all 20 files, all load cleanly** (verified by `SceneBuilderContractTest` in `./gradlew test`):
 
 | File | Lines | Root | Controller (`fx:controller`) | `fx:id`s | Shows |
 |---|---|---|---|---|---|
-| `main.fxml` | 154 | `M3Tabs` | — (deliberately none) | 1¹ | m3fx component showcase (declaration artifact) |
-| `app-shell.fxml` | 179 | `StackPane` | `AppShellController` | 24 | The application shell: rail, app bar, content area |
-| `login.fxml` | 146 | `StackPane` | `LoginController` | 25 | Glass authentication card |
-| `dashboard.fxml` | 211 | `StackPane` | `DashboardController` | 23 | KPI cards, charts, end-shift/sign-out |
-| `customer-list.fxml` | 151 | `StackPane` | `CustomerListController` | 34 | Athlete roster table + filters |
-| `customer-profile.fxml` | 221 | `StackPane` | `CustomerProfileController` | 36 | Full member dossier |
-| `medical-profile.fxml` | 182 | `StackPane` | `MedicalProfileController` | 26 | Medical & injury clearance form |
-| `progress.fxml` | 197 | `StackPane` | `ProgressController` | 24 | Body-metric trends (VBT-style charts) |
-| `trainer-list.fxml` | 138 | `VBox` | `TrainerListController` | 30 | Coach roster & workload |
-| `trainer-profile.fxml` | 234 | `StackPane` | `TrainerProfileController` | 39 | Coach master profile & certifications |
-| `availability.fxml` | 180 | `StackPane` | `AvailabilityController` | 31 | Coach availability matrix |
-| `workout.fxml` | 159 | `StackPane` | `WorkoutController` | 13 | Workout routine builder |
-| `live-workout-hud.fxml` | 182 | `StackPane` | `LiveWorkoutController` | 17 | Live workout telemetry HUD |
-| `schedule.fxml` | 134 | `StackPane` | `ScheduleController` | 26 | Master schedule & booking |
-| `equipment.fxml` | 164 | `StackPane` | `EquipmentController` | 23 | Equipment inventory |
-| `gym-floor-map.fxml` | 197 | `StackPane` | `GymFloorMapController` | 14 | Facility blueprint map |
-| `attendance.fxml` | 123 | `StackPane` | `AttendanceController` | 17 | Fast-lane attendance check-in |
-| `membership.fxml` | 183 | `StackPane` | `MembershipController` | 14 | Membership plan tiers |
-| `payment.fxml` | 157 | `StackPane` | `PaymentController` | 20 | POS & billing |
-| `staff.fxml` | 121 | `StackPane` | `StaffController` | 12 | Staff RBAC & audit |
+| `main.fxml` | 158 | `M3Tabs` | — (deliberately none) | 1 | m3fx component showcase (declaration artifact) |
+| `app-shell.fxml` | 298 | `StackPane` | `AppShellController` | 31 | The application shell: rail, app bar, content area |
+| `login.fxml` | 232 | `StackPane` | `LoginController` | 25 | Glass authentication card |
+| `dashboard.fxml` | 382 | `StackPane` | `DashboardController` | 40 | KPI cards, charts, end-shift/sign-out |
+| `customer-list.fxml` | 232 | `StackPane` | `CustomerListController` | 27 | Athlete roster table + filters |
+| `customer-profile.fxml` | 476 | `StackPane` | `CustomerProfileController` | 39 | Full member dossier |
+| `medical-profile.fxml` | 339 | `StackPane` | `MedicalProfileController` | 29 | Medical & injury clearance form |
+| `progress.fxml` | 332 | `StackPane` | `ProgressController` | 42 | Body-metric trends (VBT-style charts) |
+| `trainer-list.fxml` | 193 | `VBox` | `TrainerListController` | 25 | Coach roster & workload |
+| `trainer-profile.fxml` | 398 | `StackPane` | `TrainerProfileController` | 45 | Coach master profile & certifications |
+| `availability.fxml` | 404 | `StackPane` | `AvailabilityController` | 39 | Coach availability matrix |
+| `workout.fxml` | 348 | `StackPane` | `WorkoutController` | 31 | Workout routine builder |
+| `live-workout-hud.fxml` | 498 | `StackPane` | `LiveWorkoutController` | 33 | Live workout telemetry HUD |
+| `schedule.fxml` | 246 | `StackPane` | `ScheduleController` | 33 | Master schedule & booking |
+| `equipment.fxml` | 381 | `StackPane` | `EquipmentController` | 33 | Equipment inventory |
+| `gym-floor-map.fxml` | 327 | `StackPane` | `GymFloorMapController` | 28 | Facility blueprint map |
+| `attendance.fxml` | 282 | `StackPane` | `AttendanceController` | 30 | Fast-lane attendance check-in |
+| `membership.fxml` | 315 | `StackPane` | `MembershipController` | 29 | Membership plan tiers |
+| `payment.fxml` | 274 | `StackPane` | `PaymentController` | 41 | POS & billing |
+| `staff.fxml` | 241 | `StackPane` | `StaffController` | 20 | Staff RBAC & audit |
 
-¹ `main.fxml`'s single `fx:id` (`planGroup`, line 101) names an `<fx:define>`d `ToggleGroup` that is
-referenced via `$planGroup` — it injects nothing and backs no `@FXML` field.
+¹ `main.fxml`'s single `fx:id` (`planGroup`) names the `ToggleGroup` the two radio buttons share, in the
+nested `<toggleGroup>` form. It injects nothing and backs no `@FXML` field.
 
 `main.fxml` is not part of the app's screen count: the "19 screens" are `app-shell` + the 18 app
 screens above. `TEST_READY.md` tracks the 19-screen test inventory; `main.fxml` sits outside it.
@@ -233,13 +238,12 @@ gauges, `M3Chip` zone filters, `M3Card` summary tiles and `M3GlassPane` panels. 
 
 ### `main.fxml` — the FXML declaration artifact
 
-**Status:** exists (154 lines). **No controller, no handlers — deliberately.** (Its one `fx:id`
-names the `<fx:define>`d `ToggleGroup`; see the footnote above the table.)
+**Status:** exists (158 lines). **No controller, no handlers — deliberately.** (Its one `fx:id`
+names the shared `ToggleGroup`; see the footnote above the table.)
 
 **What it shows.** A two-tab window (`M3Tabs`, "Members" and "Schedule") declaring one of every
 basic m3fx control — buttons, text fields, chips, icon buttons, a search bar, sliders, progress
-indicators, pickers, FABs, a FAB menu — with the `<fx:define>`/`$planGroup` `ToggleGroup` pattern
-at lines 100–102.
+indicators, pickers, FABs, a FAB menu — with the nested `<toggleGroup>` form the screens use.
 
 **Who loads it.** Nobody, today: the `MainApp` gallery is built in code, and the app screens load
 through `GymApp`/`AppShellController`. The file stays as the smallest complete example of the
@@ -297,17 +301,17 @@ screen, so a screen can be renamed or replaced as long as those two stay in step
       count changed.
 - [ ] Every `onAction="#x"` names a no-argument (or single `ActionEvent`) method.
 - [ ] No business rule, no SQL and no service call inside the file.
-- [ ] Literal text for now (rule 9); no colour literal; no inline `style=`.
+- [ ] Text through `%key` (rule 9); no colour literal; no new inline `style=`.
 - [ ] No password or hash is rendered anywhere; a password node is a masked `PasswordField` (rule 14).
-- [ ] Shared objects use `<fx:define>` + `$id`.
-- [ ] `./gradlew test` green (integrity, binding-contract and scroll-height tests all load the file).
+- [ ] Shared objects use the nested `<toggleGroup>` form, never `$id` references.
+- [ ] `./gradlew test` green (`SceneBuilderContractTest`, `FxmlScreensTest` and the reflow tests all load the file).
 
 ## 8. Learning exercises (with answers)
 
 1. **Read and answer.** Why does a typo in `fx:id` produce a `NullPointerException` in the controller
    rather than a compile error?
 2. **Write this small piece.** Add an `<fx:define>`d `ToggleGroup` and attach two buttons to it, using
-   `main.fxml` lines 100–102 as the model.
+   `app-shell.fxml` lines 70–73 as the model.
 3. **Find the bug.** A screen has `onAction="#onDelete"` and the controller declares
    `public void onDelete(int equipmentId)`. What happens at load time, and what are the two fixes?
 4. **Extend without breaking a rule.** You want the customer table to sort when the user clicks a
@@ -353,7 +357,7 @@ screen, so a screen can be renamed or replaced as long as those two stay in step
 |------|-------|--------|
 | 19 screen FXMLs + `app-shell.fxml` | per-screen owners (see `controller/README.md`) | **Done** — all load; harness-verified |
 | `main.fxml` declaration artifact | Abdelrhman | Done (frozen) |
-| `%key` text externalization (bundle + loader) | Abdelrhman | Planned — not started |
+| `%key` text externalization (bundle + loader) | Abdelrhman | **Done** — `messages.properties` + `messages_ar.properties`; every screen key resolves |
 
 Rules: no hardcoded colors in FXML — reference `-md-sys-color-*` theme lookups; one file per
 controller, matching names; `main.fxml` stays controller-free.

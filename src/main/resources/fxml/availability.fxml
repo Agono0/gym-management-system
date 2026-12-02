@@ -281,7 +281,6 @@
                                                     <M3Button fx:id="deleteSlotBtn" text="%availability.action.deleteSlot" variant="TEXT">
                                                         <styleClass>
                                                             <String fx:value="m3-button-text"/>
-                                                            <String fx:value="m3-button-text-danger"/>
                                                         </styleClass>
                                                     </M3Button>
                                                 </children>
