@@ -100,6 +100,10 @@ public final class ScreenShooter extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         parseArgs(getParameters().getRaw());
+        // A capture is a still: springs and decorative loops must be at their end state, not at
+        // whatever phase the settle timer caught. Reduced motion makes the library snap instead of
+        // easing, which is what makes two runs of the same build byte-identical.
+        io.m3fx.core.token.MotionTokens.setReducedMotion(true);
         Files.createDirectories(outDir);
 
         List<Capture> captures = buildCaptures();
