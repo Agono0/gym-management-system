@@ -13,7 +13,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -24,6 +26,34 @@ import java.util.regex.Pattern;
 public class SessionDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
+
+    /** Rule 10: a cancellation is free when it is made at least two hours before the start. */
+    public static final int FREE_CANCEL_MINUTES = 120;
+
+    /**
+     * Rule 10: minutes between {@code now} and the session start. Negative once the session has
+     * started, so a caller can tell "late" from "already past" if it wants to.
+     *
+     * The CLI helper and the schedule screen both compute this inline today, which is why the rule
+     * lived in two places and was tested in neither. This is the one implementation.
+     */
+    public long cancelNoticeMinutes(Session session, LocalDateTime now) throws ValidationException {
+        if (session == null || session.getDate() == null || session.getStartTime() == null) {
+            throw new ValidationException("Session date and start time are required to work out cancellation notice");
+        }
+        String date = session.getDate().trim();
+        String time = session.getStartTime().trim();
+        if (!isValidDate(date) || !isValidTime(time)) {
+            throw new ValidationException("Session date and start time must be yyyy-MM-dd and HH:mm");
+        }
+        LocalDateTime start = LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time));
+        return Duration.between(now, start).toMinutes();
+    }
+
+    /** Rule 10: a late cancellation is still allowed, it is just not free. */
+    public boolean isFreeCancellation(Session session, LocalDateTime now) throws ValidationException {
+        return cancelNoticeMinutes(session, now) >= FREE_CANCEL_MINUTES;
+    }
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
         validate(session, false);
