@@ -279,6 +279,25 @@ public class PaymentDao {
             verifyLinkedOwner("sessions", p.getSessionId().intValue(), p.getCustomerId());
         }
 
+        // Rule 19: a voided payment is history. It cannot be un-voided and its amount cannot be
+        // edited, because the correction is the void fields plus a replacement payment, and a
+        // second route to the same end leaves two audit trails that disagree.
+        if (isUpdate) {
+            Payment existing = findById(p.getId());
+            if (existing != null && existing.isVoided()) {
+                if (!p.isVoided()) {
+                    throw new ValidationException("Rule 19: Payment #" + p.getId()
+                            + " is voided and cannot be un-voided; record a replacement payment instead");
+                }
+                if (existing.getAmount() != null && p.getAmount() != null
+                        && existing.getAmount().compareTo(p.getAmount()) != 0) {
+                    throw new ValidationException("Rule 19: Payment #" + p.getId()
+                            + " is voided, so its amount cannot be edited (was EGP "
+                            + existing.getAmount().toPlainString() + ")");
+                }
+            }
+        }
+
         // A voided payment is history only, so the remaining-balance rule applies to live payments
         if (!p.isVoided()) {
             requireWithinRemaining(p, p.getId());

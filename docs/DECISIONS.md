@@ -741,3 +741,18 @@
     change and a session that already started. The CLI and the schedule screen still compute their
     own copies; switching them to these two methods is a one-line change in each and belongs to
     their lanes.
+
+97. **A voided payment stays voided (Dec 2026).** `PaymentDao.update` used to allow two things on a
+    row that had already been voided: setting `voided` back to false, and editing `amount`. Both are
+    now refused with a `ValidationException` naming rule 19. The reasoning, so the team can argue
+    with it rather than find it in a diff: rule 19 already names the correction mechanism, which is
+    the void fields plus a replacement payment, and an un-void is a second mechanism reaching the
+    same end by rewriting history. Two ways to correct the same thing means two audit trails that
+    disagree, and the whole point of `previous_amount`, `void_reason` and `voided_date` is that the
+    original stays visible.
+    The one genuinely arguable case is a void entered by mistake seconds later. The answer is still
+    no: record a replacement payment and put the reason in the note, so the receipt history stays
+    true. If the team decides the mistake case deserves an exception, the honest shape is an
+    explicit admin-only un-void that keeps the void fields and appends a reversal record, not a
+    silent field flip through `update`. Editing the reason text on a voided row stays allowed, and
+    saving a voided row back unchanged is allowed, so screens that load history do not break.
