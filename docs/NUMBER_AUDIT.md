@@ -115,10 +115,9 @@ first run through the layer was refused **44 times**:
   for CANCELLED session", "subscription #N is already fully paid". The old fixture gave every
   payment a membership *and* sometimes a session (rule 12 forbids both), priced sessions a
   subscription covered, and paid some subscriptions twice.
-- **4 medical profiles**, "Doctor phone is required". The DAO requires a doctor's phone on every
-  profile, so a member with no doctor cannot have one saved at all. That is a question about the
-  rule, not about the fixture; the fixture now gives every profile a doctor, and the rule is
-  recorded under "Still open".
+- **4 medical profiles**, "Doctor phone is required". The rule itself was wrong rather than the
+  fixture: a member with a condition and no doctor could not have a profile. The phone is optional
+  now (item 11) and those four members are back in the fixture without one.
 
 Two more fixture states were caught before the DAO layer got that far, both from the phone rule:
 every seeded phone was written with spaces (`0100 555 1001`), which `PhoneUtil` refuses, so no
@@ -147,9 +146,21 @@ a single seam to fill. The heart-rate strip is hidden rather than dashed because
 its own zones and defaults to 142 bpm with no data; a dash inside a zone bar would still claim a
 zone.
 
+## 11. A medical profile without a doctor
+
+**Was:** `MedicalProfileDao.validate` called `PhoneUtil.requireValid(mp.getDoctorPhone(), ...)` on
+every profile, so a member with no doctor could not have one saved. **Now:** the number is checked
+when it is present and left alone when it is not.
+
+**Cause:** app, a rule rather than a number. Four of the ten seeded members have a condition, an
+allergy or an injury and no doctor, and all four were refused, which would have left them with no
+medical record at all.
+
 ## Still open
 - The medical console empty state contradicting the dossier beside it (unreproduced so far).
-- `MedicalProfileDao` requires a doctor phone even when the member has no doctor, so a profile
-  without one cannot be saved. Either the phone is optional or the screen must ask for it.
+- Decided: the doctor phone is optional. `MedicalProfileDao` required one on every profile, so a
+  member with a condition and no doctor could not have a medical profile at all, which is the wrong
+  trade for a gym. The number is validated when it is there and left alone when it is not; the
+  fixture carries four members with no doctor again.
 - The floor traffic chart's x-axis is a bucket index (1-15 for the hours 07:00-21:00), not an hour,
   so a reader takes check-ins at 07:00 for check-ins at 01:00. Labelling, not data.
