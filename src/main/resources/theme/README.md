@@ -13,10 +13,19 @@ The application needs a look, and the look must change in one place. `theme/` is
 styling lives: the handful of rules that are about *this* window (layout chrome, a login backdrop, a
 section-title class, the width of a settings column) rather than about Material Design 3.
 
-Today the folder holds nothing but `.gitkeep`, and that is the correct state: **the M3 theme is generated
-at runtime** by the library call `M3Stylesheets.applyTo(scene, theme)` (`DECISIONS.md` 4). There is no
-checked-in `material-theme.css`, and there must not be one — a static file would be a second, silently
-stale copy of the palette.
+The folder holds `app.css` and nothing else of substance: a handful of rules for app-specific classes
+(`.avatar-container`, `.simulated-badge`, `.hero-empty`), each declaring colour through a
+`-md-sys-color-*` lookup rather than a literal. **The M3 theme itself is still generated at runtime** by
+the library call `M3Stylesheets.applyTo(scene, theme)` (`DECISIONS.md` 4). There is no checked-in
+`material-theme.css`, and there must not be one — a static file would be a second, silently stale copy of
+the palette. `app.css` is not that file: it names no colour value, only the tokens the theme defines.
+
+`FxmlSupport` attaches `app.css` to every screen root it loads, so a screen gets these rules by naming a
+class and does not declare a stylesheet itself. The reason this exists at all: those rules used to be
+inline `style=` attributes on the nodes, and an inline style that names a theme token is a node whose
+appearance depends on something the file does not declare — Scene Builder showed exactly that, throwing
+`ClassCastException: String cannot be cast to Paint` on the trainer avatar because nothing in scope had
+resolved the lookup.
 
 **What breaks if this folder is misunderstood.**
 

@@ -16,6 +16,8 @@ import javafx.scene.Parent;
  * loader is told to use the instance that is loading itself, so the screen's constructor stays
  * the single entry point ({@link Screen} keeps creating controllers with {@code Controller::new}).
  * {@code %key} texts resolve through {@link I18n}, so the active language applies at load time.
+ * The loaded root also carries {@code /theme/app.css}, the app's own style rules, so a screen
+ * gets them by naming a class rather than by declaring a stylesheet or an inline style.
  */
 public final class FxmlSupport {
 
@@ -55,9 +57,24 @@ public final class FxmlSupport {
         FXMLLoader loader = new FXMLLoader(url, I18N_BUNDLE);
         loader.setControllerFactory(type -> controller);
         try {
-            return loader.load();
+            T root = loader.load();
+            attachAppStyles(root);
+            return root;
         } catch (IOException e) {
             throw new UncheckedIOException("cannot load " + url + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Puts the app's own style rules on a screen root. A stylesheet on a {@link Parent} applies to
+     * everything below it, so one call here covers a whole screen without every screen declaring
+     * the file or every scene adding it. The colours in that file are theme lookups, and they
+     * resolve because the scene carries the generated theme (see {@code theme/README.md}).
+     */
+    private static void attachAppStyles(Parent root) {
+        URL appStyles = FxmlSupport.class.getResource("/theme/app.css");
+        if (appStyles != null && !root.getStylesheets().contains(appStyles.toExternalForm())) {
+            root.getStylesheets().add(appStyles.toExternalForm());
         }
     }
 }

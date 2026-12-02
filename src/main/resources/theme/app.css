@@ -1,0 +1,38 @@
+/*
+ * App-level styling: the rules that are about this window rather than about a Material
+ * component. Component look belongs to the component (see this folder's README), and the
+ * palette is generated at runtime by M3Stylesheets.applyTo, so every colour here is a
+ * -md-sys-color-* lookup rather than a literal. That is what makes these rules follow the
+ * light/dark switch instead of freezing one theme's value into a screen.
+ *
+ * The file is attached to every screen root by FxmlSupport, so a screen that names one of
+ * these classes gets the rule without declaring a stylesheet itself.
+ */
+
+/* Trainer dossier header: the avatar circle, filled with the primary container colour. */
+.avatar-container {
+    -fx-background-color: -md-sys-color-primary-container;
+    -fx-background-radius: 50;
+}
+
+/* The initials inside that circle. */
+.avatar-initials {
+    -fx-text-fill: -md-sys-color-on-primary-container;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+}
+
+/* Live workout HUD: the "simulated data" badge, outlined in the tertiary colour so it reads
+ * as a marker rather than as another metric value. */
+.simulated-badge {
+    -fx-text-fill: -md-sys-color-tertiary;
+    -fx-border-color: -md-sys-color-tertiary;
+    -fx-border-radius: 6;
+    -fx-padding: 2 6 2 6;
+}
+
+/* Trainer dossier: the empty state that offers the roster instead of an empty dossier. */
+.hero-empty {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 24;
+}

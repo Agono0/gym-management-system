@@ -471,9 +471,10 @@
                                         <String fx:value="hud-meta-value-bold"/>
                                     </styleClass>
                                 </Label>
-                                <Label style="-fx-text-fill: -md-sys-color-tertiary; -fx-border-color: -md-sys-color-tertiary; -fx-border-radius: 6; -fx-padding: 2 6 2 6;" text="%hud.badge.simulated">
+                                <Label text="%hud.badge.simulated">
                                     <styleClass>
                                         <String fx:value="hud-meta-label"/>
+                                        <String fx:value="simulated-badge"/>
                                     </styleClass>
                                 </Label>
                                 <Region fx:id="metaSpacer" HBox.hgrow="ALWAYS"/>
