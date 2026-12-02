@@ -243,6 +243,9 @@
             prefWidth="380"
             visible="false"
             StackPane.alignment="CENTER_RIGHT">
+            <styleClass>
+                <String fx:value="inspector-sheet"/>
+            </styleClass>
             <content>
                 <VBox spacing="16">
                     <padding>
