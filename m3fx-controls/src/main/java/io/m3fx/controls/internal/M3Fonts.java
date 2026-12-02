@@ -20,6 +20,40 @@ public final class M3Fonts {
     /** Family of the bundled Arabic face; use it for right-to-left locales. */
     public static final String ARABIC_FAMILY = "Noto Sans Arabic";
 
+    /*
+     * The type scale needs three weight steps, and a family name alone cannot reach them.
+     *
+     * JavaFX groups faces by the family name in the font file and resolves a requested weight
+     * against the faces it found in that family. The bundled Roboto faces share the family
+     * "Roboto" (Regular, Medium, Bold), but its weight lookup answers every request below bold
+     * with the Medium face: -fx-font-weight: 400 and -fx-font-weight: 500 both render Roboto
+     * Medium, and nothing reaches Regular. Noto Sans Arabic is worse: its Medium face carries
+     * the family name "Noto Sans Arabic Med" in its own name table, so the Arabic family only
+     * ever offers Regular and Bold.
+     *
+     * The stylesheet therefore names the face, not the weight. These constants are those names
+     * and are the only place they appear in Java; m3fx.css repeats them in its type-scale block.
+     */
+
+    /** Latin face for 400-weight roles. */
+    public static final String LATIN_REGULAR = "Roboto Regular";
+    /** Latin face for 500-weight roles. */
+    public static final String LATIN_MEDIUM = "Roboto Medium";
+    /** Latin face for 700-weight roles. */
+    public static final String LATIN_BOLD = "Roboto Bold";
+    /** Arabic face for 400-weight roles. */
+    public static final String ARABIC_REGULAR = ARABIC_FAMILY;
+    /** Arabic face for 500-weight roles. */
+    public static final String ARABIC_MEDIUM = "Noto Sans Arabic Med";
+    /** Arabic face for 700-weight roles. */
+    public static final String ARABIC_BOLD = "Noto Sans Arabic Bold";
+
+    /**
+     * Style class that turns on the stylesheet's right-to-left face rules. Put it on the scene
+     * root for Arabic; m3fx.css re-points every Latin face at the Arabic face under it.
+     */
+    public static final String RTL_STYLE_CLASS = "rtl";
+
     /**
      * Loads bundled fonts exactly once (thread-safe). Safe to call repeatedly.
      */

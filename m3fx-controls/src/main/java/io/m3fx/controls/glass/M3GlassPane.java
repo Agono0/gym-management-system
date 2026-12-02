@@ -170,7 +170,7 @@ public class M3GlassPane extends Control {
      */
     public static M3GlassPane button(String text) {
         Label label = new Label(text);
-        label.setStyle("-fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface;");
+        label.setStyle("-fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface;");
         M3GlassPane pane = new M3GlassPane(label);
         pane.setButtonMode(true);
         pane.setInteractive(true);
