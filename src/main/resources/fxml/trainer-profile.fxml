@@ -87,7 +87,7 @@
                                                                 </Label>
                                                             </children>
                                                         </StackPane>
-                                                        <VBox minWidth="0" spacing="6" HBox.hgrow="ALWAYS">
+                                                        <VBox fx:id="coachDetails" minWidth="0" spacing="6" HBox.hgrow="ALWAYS">
                                                             <children>
                                                                 <VBox alignment="CENTER_LEFT" minWidth="0" spacing="4">
                                                                     <children>
@@ -173,6 +173,32 @@
                                                 <String fx:value="hero-dossier-card"/>
                                             </styleClass>
                                         </M3GlassPane>
+                                        
+                                        <VBox fx:id="heroEmpty" managed="false" spacing="6" style="-fx-background-color: -md-sys-color-surface-container-low; -fx-background-radius: 24;" visible="false">
+                                            <padding>
+                                                <Insets bottom="28" left="28" right="28" top="28"/>
+                                            </padding>
+                                            <children>
+                                                <Label text="%coach.emptyTitle" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="headline-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label maxWidth="560" text="%coach.emptyBody" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="body-medium"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <HBox alignment="CENTER_LEFT">
+                                                    <padding>
+                                                        <Insets top="12"/>
+                                                    </padding>
+                                                    <children>
+                                                        <M3Button fx:id="btnOpenRoster" text="%coach.emptyAction" variant="TONAL"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
                                         <M3Tabs fx:id="profileTabs">
                                             <tabs>
                                                 <Tab fx:id="tabOverview" closable="false" text="%coach.tab.overview">
@@ -272,7 +298,7 @@
                                                 </Tab>
                                             </tabs>
                                         </M3Tabs>
-                                        <M3GlassPane glassShape="RECT" cornerRadius="24">
+                                        <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="footerBar">
                                             <content>
                                                 <HBox alignment="CENTER_RIGHT" spacing="16">
                                                     <padding>
