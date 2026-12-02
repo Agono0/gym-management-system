@@ -9,6 +9,11 @@
 >   `messages.properties` (English base) + `messages_ar.properties` (Arabic, RTL) — plus
 >   `fragments/`, where each string-extraction lane records its `key = English text` pairs before
 >   they are merged into the base bundle.
+> - **Arabic string rule:** values in `messages_ar.properties` must not contain brackets, the middot,
+>   bullets, bidi control characters, a slash glued to an Arabic letter, or a `+` outside a Latin
+>   token such as `Ctrl+K` (the JavaFX text stack reorders them wrongly). Use an Arabic comma, a
+>   dash or plain wording. `ArabicBundleBidiTest` fails the build otherwise; see decision 92 in
+>   [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
 > - **`db/`:** Contains `.gitkeep` and `README.md` only; the 13 SQLite `CREATE TABLE IF NOT EXISTS`
 >   definitions live inside [`DatabaseConnection.initializeDatabase()`](../java/com/gym/util/DatabaseConnection.java).
 > - **`images/glass/`:** Active textures (`chrome1.png`, `fluid_bg.jpg`, etc.) used by m3fx glass chrome.

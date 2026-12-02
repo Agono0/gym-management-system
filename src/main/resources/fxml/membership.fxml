@@ -61,7 +61,7 @@
                                                         <String fx:value="label-small"/>
                                                     </styleClass>
                                                 </Label>
-                                                <M3Carousel fx:id="tierCarousel" minHeight="200" prefHeight="200">
+                                                <M3Carousel fx:id="tierCarousel">
                                                     <items>
                                                         <M3Card
                                                             fx:id="cardMonthly"

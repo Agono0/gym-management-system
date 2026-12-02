@@ -413,7 +413,7 @@ public class CustomerProfileController implements ScreenController {
             lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
         } else {
             lblMedicalSummary.setText(I18n.tr("profile.medical.summary",
-                    orEmpty(medical.getBloodType()), orEmpty(medical.getConditions()),
+                    I18n.bloodTypeForDisplay(medical.getBloodType()), orEmpty(medical.getConditions()),
                     orEmpty(medical.getAllergies())));
         }
 
@@ -1055,4 +1055,5 @@ public class CustomerProfileController implements ScreenController {
         }
         return null;
     }
+
 }

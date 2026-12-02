@@ -53,6 +53,14 @@ public class M3Carousel extends Region {
     private final IntegerProperty activeIndex =
             new SimpleIntegerProperty(this, "activeIndex", 0);
 
+    /**
+     * Vertical breathing room inside the track. The viewport clip follows the control bounds,
+     * so without this the cards sit flush against the clip and lose their top/bottom borders
+     * and rounded corners. Counted in the computed heights so cards still get their full
+     * preferred height instead of being squeezed by the padding.
+     */
+    private static final double TRACK_VERTICAL_PADDING = 8;
+
     private final ObservableList<Node> items = FXCollections.observableArrayList();
     private final HBox track = new HBox(12);
     private final Pane viewport = new Pane(track);
@@ -145,8 +153,9 @@ public class M3Carousel extends Region {
 
         initDragGestures();
 
-        setMinHeight(180);
-        setPrefHeight(260);
+        // Height is content-driven: computeMinHeight/computePrefHeight measure the tallest item.
+        // Pinning the properties here (180/260) overrode both and clipped taller cards, which is
+        // how the Arabic membership tier cards lost their title row.
         setPrefWidth(600);
 
         activeIndexProperty().addListener((obs, oldV, newV) -> snapToIndex(newV.intValue()));
@@ -308,10 +317,10 @@ public class M3Carousel extends Region {
             prevButton.setDisable(true);
             nextButton.setDisable(true);
             track.setAlignment(Pos.CENTER);
-            track.setPadding(new javafx.geometry.Insets(8, 8, 8, 8));
+            track.setPadding(new javafx.geometry.Insets(TRACK_VERTICAL_PADDING, 8, TRACK_VERTICAL_PADDING, 8));
         } else {
             track.setAlignment(Pos.CENTER_LEFT);
-            track.setPadding(new javafx.geometry.Insets(8, 36, 8, 36));
+            track.setPadding(new javafx.geometry.Insets(TRACK_VERTICAL_PADDING, 36, TRACK_VERTICAL_PADDING, 36));
             double currentX = track.getTranslateX();
             boolean atStart = currentX >= -2.0;
             boolean atEnd = currentX <= -maxScroll + 2.0;
@@ -337,18 +346,31 @@ public class M3Carousel extends Region {
 
     @Override
     protected double computePrefHeight(double width) {
-        double maxH = 260;
+        return contentHeight(260);
+    }
+
+    @Override
+    protected double computeMinHeight(double width) {
+        // The track is resized to exactly this height in layoutChildren, so a minimum below the
+        // tallest card clips its content instead of scrolling it. Arabic tier cards wrap one
+        // line taller than the English ones and lost their title row this way.
+        return contentHeight(180);
+    }
+
+    /**
+     * Tallest item preference plus the track's vertical padding, never below {@code floor}:
+     * the height the cards actually need. The padding is part of the result because the track
+     * is resized to exactly this height, so without it the padding would squeeze the cards
+     * (see {@link #TRACK_VERTICAL_PADDING}).
+     */
+    private double contentHeight(double floor) {
+        double maxH = floor;
         for (Node node : items) {
             if (node instanceof Region r) {
                 maxH = Math.max(maxH, r.prefHeight(-1));
             }
         }
-        return maxH;
-    }
-
-    @Override
-    protected double computeMinHeight(double width) {
-        return 180;
+        return maxH + 2 * TRACK_VERTICAL_PADDING;
     }
 
     @Override

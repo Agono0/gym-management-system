@@ -285,7 +285,7 @@ public class TrainerProfileController implements ScreenController {
         lblPhone.setText(I18n.tr("coach.phone", "-"));
         lblExperience.setText(I18n.tr("coach.experience", "-"));
         lblMedAthleteName.setText(I18n.tr("coach.clinical.athlete", "Maya Lin", 312));
-        lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType", "O+"));
+        lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType", I18n.bloodTypeForDisplay("O+")));
         lblMedDoctor.setText(I18n.tr("coach.clinical.physician", "Dr. Robert Chen", "555-0199"));
 
         // The supporting text rides the field's width and used to truncate at compact widths
@@ -736,7 +736,7 @@ public class TrainerProfileController implements ScreenController {
                         anatomyViewer.setActiveMuscle(M3AnatomyViewer3D.MuscleGroup.SHOULDERS);
                     } else {
                         lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType",
-                                orEmpty(medical.getBloodType())));
+                                I18n.bloodTypeForDisplay(medical.getBloodType())));
                         lblMedDoctor.setText(I18n.tr("coach.clinical.physicianDetail",
                                 orEmpty(medical.getDoctorName()),
                                 orEmpty(medical.getDoctorPhone())));
