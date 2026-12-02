@@ -10,7 +10,6 @@ import io.m3fx.controls.chart.M3Heatmap;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3Timeline;
-import io.m3fx.controls.effect.M3GlassPane;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3AnatomyViewer3D;
@@ -81,7 +80,7 @@ public class TrainerProfileController implements ScreenController {
     // ---- View fields (injected from trainer-profile.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
-    @FXML private M3GlassPane heroGlassPane;
+    @FXML private javafx.scene.layout.StackPane heroCard;
     @FXML private VBox heroStack;
     @FXML private HBox heroRow;
     @FXML private VBox overviewHost;
@@ -93,7 +92,7 @@ public class TrainerProfileController implements ScreenController {
     @FXML private VBox heroEmpty;
     @FXML private VBox coachDetails;
     @FXML private M3Button btnOpenRoster;
-    @FXML private M3GlassPane footerBar;
+    @FXML private javafx.scene.layout.StackPane footerBar;
     @FXML private Label lblCoachName;
     @FXML private Label lblSpecialization;
     @FXML private Label lblEmail;
@@ -204,8 +203,6 @@ public class TrainerProfileController implements ScreenController {
         });
         heroStack.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < HERO_STACK_BREAKPOINT;
-            heroGlassPane.setGlassShape(io.m3fx.controls.glass.GlassShape.RECT);
-            heroGlassPane.setCornerRadius(28);
             heroStack.setPadding(narrow ? new javafx.geometry.Insets(0, 20, 20, 20) : javafx.geometry.Insets.EMPTY);
             updateNameWrap();
             boolean stacked = heroSide.getParent() == heroStack;
@@ -316,8 +313,8 @@ public class TrainerProfileController implements ScreenController {
     private void showDossierEmptyState(boolean empty) {
         heroEmpty.setVisible(empty);
         heroEmpty.setManaged(empty);
-        heroGlassPane.setVisible(!empty);
-        heroGlassPane.setManaged(!empty);
+        heroCard.setVisible(!empty);
+        heroCard.setManaged(!empty);
         profileTabs.setVisible(!empty);
         profileTabs.setManaged(!empty);
         // The save/cancel bar is scaffolding for a profile that does not exist yet.
