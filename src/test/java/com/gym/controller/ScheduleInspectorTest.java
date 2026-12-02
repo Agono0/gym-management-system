@@ -117,9 +117,18 @@ class ScheduleInspectorTest {
             stage[0].show();
             return null;
         });
+        // The screen builds its week asynchronously (Data.loadAsync), so a lookup taken once,
+        // immediately after show(), can return null on a loaded machine. Wait for the node to
+        // exist, then take it: waiting for a documented async state is not the same as retrying a
+        // failed assertion, and it is what the screen itself does before it renders.
+        await(() -> schedule[0].getRoot().lookup("#inspectorSplit") != null,
+                "inspectorSplit is in the scene graph");
+        await(() -> schedule[0].getRoot().lookup("#agendaGrid") != null,
+                "agendaGrid is in the scene graph");
         SplitPane split = fx(() -> (SplitPane) schedule[0].getRoot().lookup("#inspectorSplit"));
         assertNotNull(split, "inspectorSplit is the FXML fx:id");
         GridPane grid = fx(() -> (GridPane) schedule[0].getRoot().lookup("#agendaGrid"));
+        assertNotNull(grid, "agendaGrid is the FXML fx:id");
         await(() -> grid.getChildren().stream().anyMatch(n -> n instanceof M3Card),
                 "the week renders at least one session card");
         M3Card card = fx(() -> (M3Card) grid.getChildren().stream()
