@@ -6,7 +6,6 @@
 <?import io.m3fx.controls.chart.M3Heatmap?>
 <?import io.m3fx.controls.data.M3DataTable?>
 <?import io.m3fx.controls.data.M3StatCard?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.effect.M3Scanline?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.textfield.M3TextField?>
@@ -100,10 +99,10 @@
                                     <children>
                                         <StackPane prefHeight="200">
                                             <styleClass>
+                                                <String fx:value="flat-bar"/>
                                                 <String fx:value="scan-viewport-pane"/>
                                             </styleClass>
                                             <children>
-                                                <M3GlassPane glassShape="RECT" cornerRadius="24" opacity="0.8"/>
                                                 <M3Scanline fx:id="turnstileScanline"/>
                                                 <VBox alignment="CENTER" spacing="8">
                                                     <children>
