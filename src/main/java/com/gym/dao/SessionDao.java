@@ -18,9 +18,12 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for personal training sessions
 public class SessionDao {
+
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
         validate(session, false);
@@ -226,8 +229,17 @@ public class SessionDao {
                 throw new ValidationException("Rule 11: Session covered by a subscription must have price == 0");
             }
         }
-        if (s.getAvailabilityId() != null && !recordExists("trainer_availability", s.getAvailabilityId().intValue())) {
-            throw new ValidationException("Availability slot does not exist with id: " + s.getAvailabilityId());
+        if (s.getAvailabilityId() != null) {
+            int slotId = s.getAvailabilityId().intValue();
+            if (!recordExists("trainer_availability", slotId)) {
+                throw new ValidationException("Availability slot does not exist with id: " + slotId);
+            }
+            // Rule 17: occupancy counts CONFIRMED sessions only, so a CONFIRMED booking must not
+            // push the slot past its maxCustomers. A REQUESTED session is outside the cap.
+            SessionStatus status = s.getStatus() != null ? s.getStatus() : SessionStatus.REQUESTED;
+            if (status == SessionStatus.CONFIRMED) {
+                requireSlotHasRoom(slotId, s.getId());
+            }
         }
         if (isUpdate) {
             Session existing = findById(s.getId());
@@ -253,6 +265,49 @@ public class SessionDao {
         }
         if (newStatus == SessionStatus.REQUESTED && oldStatus != SessionStatus.REQUESTED) {
             throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
+        }
+    }
+
+    /**
+     * Rule 17: a slot is full when its CONFIRMED sessions reach maxCustomers. The row being
+     * edited is left out of the count, so re-saving a confirmed session does not count twice.
+     */
+    private void requireSlotHasRoom(int availabilityId, int selfId) throws ValidationException, DatabaseException {
+        String sql = "SELECT max_customers FROM trainer_availability WHERE id = ?";
+        int maxCustomers;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ValidationException("Availability slot does not exist with id: " + availabilityId);
+                }
+                maxCustomers = rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the capacity of slot: " + availabilityId, e);
+        }
+        int booked = countConfirmedInSlot(availabilityId, selfId);
+        if (booked >= maxCustomers) {
+            throw new ValidationException("Rule 17: Slot #" + availabilityId + " is FULL ("
+                    + booked + "/" + maxCustomers + ")");
+        }
+    }
+
+    private int countConfirmedInSlot(int availabilityId, int excludeSessionId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM sessions WHERE availability_id = ? AND status = 'CONFIRMED' AND id <> ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            ps.setInt(2, excludeSessionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count confirmed sessions in slot: " + availabilityId, e);
         }
     }
 
@@ -296,12 +351,11 @@ public class SessionDao {
         }
     }
 
+    /**
+     * Rule 9: session times are HH:mm exactly. LocalTime.parse alone would also accept
+     * "09:00:30", which then sorts and compares as a different value in the SQLite text column.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

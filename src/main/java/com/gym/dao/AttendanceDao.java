@@ -17,9 +17,12 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for attendance check-ins
 public class AttendanceDao {
+
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public Attendance insert(Attendance attendance) throws DatabaseException, ValidationException {
         validate(attendance, false);
@@ -31,7 +34,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -55,7 +58,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
             ps.setInt(5, attendance.getId());
 
             int rows = ps.executeUpdate();
@@ -127,6 +130,17 @@ public class AttendanceDao {
         } catch (SQLException e) {
             throw new DatabaseException("Failed to load attendance records", e);
         }
+    }
+
+    /**
+     * A blank check-out means the member is still inside. Storing "" instead of NULL would make
+     * the row look checked out to every caller that tests for null.
+     */
+    private String blankToNull(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return value.trim();
     }
 
     private Attendance mapRow(ResultSet rs) throws SQLException {
@@ -238,12 +252,10 @@ public class AttendanceDao {
         }
     }
 
+    /**
+     * Rule 9: attendance times are HH:mm exactly, the same shape the rest of the app stores.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

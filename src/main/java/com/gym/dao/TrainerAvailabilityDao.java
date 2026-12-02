@@ -16,9 +16,12 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for trainer availability slots
 public class TrainerAvailabilityDao {
+
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public TrainerAvailability insert(TrainerAvailability slot) throws DatabaseException, ValidationException {
         validate(slot);
@@ -241,12 +244,11 @@ public class TrainerAvailabilityDao {
         }
     }
 
+    /**
+     * Rule 9: slot times are HH:mm exactly. A "09:00:30" would compare as a different string
+     * from "09:00" and break the overlap check below.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }
