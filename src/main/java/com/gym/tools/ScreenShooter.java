@@ -31,7 +31,22 @@ import java.util.List;
  * <p>Run with {@code ./gradlew screenshots}; output lands in
  * {@code build/screens/<screen>_<theme>_w<width>.png}. Optional flags:
  * {@code --widths=1280}, {@code --themes=dark,light}, {@code --screens=dashboard,customer-list},
- * plus an unprefixed argument to override the output directory.
+ * {@code --settle=2500}, plus an unprefixed argument to override the output directory.
+ *
+ * <p>Two environment traps, both of which look like a defect in the screen:
+ * <ul>
+ *   <li><b>No display.</b> Run the suite under {@code xvfb-run -a}; without a display
+ *       {@code AttendanceProfileFxmlReflowTest} fails in {@code @BeforeAll} with
+ *       "Unable to open DISPLAY", which reads as a red test rather than a headless environment.</li>
+ *   <li><b>No slf4j-api on the classpath.</b> Running the shooter by hand with only
+ *       {@code sqlite-jdbc} makes the driver class fail to initialise, and every screen then says
+ *       "Could not connect to SQLite database", which is indistinguishable from an empty state.
+ *       Add {@code slf4j-api} or the render is worthless.</li>
+ * </ul>
+ *
+ * <p>Settle: each capture waits {@code --settle} ms (default 2500) before the snapshot so springs
+ * and async loads finish. At 900 ms a floating label is still travelling to its floated position,
+ * which reads as a label overlapping its own value.
  *
  * <p>Implementation notes: the stage is shown at opacity 0 purely so JavaFX runs real layout and
  * CSS pulses — node snapshots ignore stage opacity. Pixels transfer through the
@@ -41,7 +56,10 @@ import java.util.List;
  */
 public final class ScreenShooter extends Application {
 
-    private static final long SCREEN_SETTLE_MS = Long.getLong("shooter.settleMs", 900L);
+    /** Per-capture settle in ms before the snapshot; --settle= overrides the property.
+     *  900 ms is too short: a floating label is still mid-spring and reads as an
+     *  overlap. 2500 ms lets every spring and async load finish. */
+    private static long screenSettleMs = Long.getLong("shooter.settleMs", 2500L);
     private static final long SHELL_SETTLE_MS = 1_000; // shell-with-dashboard runs an enter animation
 
     /** m3fx type-scale classes and their px sizes: the 200% pass doubles these. */
@@ -116,6 +134,8 @@ public final class ScreenShooter extends Application {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--tab=")) {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
+            } else if (arg.startsWith("--settle=")) {
+                screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
                 textScale = Double.parseDouble(arg.substring("--scale=".length()));
             } else if (arg.startsWith("--lang=")) {
@@ -209,7 +229,7 @@ public final class ScreenShooter extends Application {
             return;
         }
 
-        long settleMs = SHELL_DASHBOARD_KEY.equals(capture.key()) ? SHELL_SETTLE_MS : SCREEN_SETTLE_MS;
+        long settleMs = SHELL_DASHBOARD_KEY.equals(capture.key()) ? SHELL_SETTLE_MS : screenSettleMs;
         PauseTransition settle = new PauseTransition(Duration.millis(settleMs));
         settle.setOnFinished(e -> {
             try {
