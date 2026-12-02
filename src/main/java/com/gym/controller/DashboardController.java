@@ -115,7 +115,6 @@ public class DashboardController implements ScreenController {
     @FXML private M3DataTable<Object[]> agendaTable;
     @FXML private M3DonutChart equipmentDonutChart;
     @FXML private M3BarChart planBarChart;
-    @FXML private M3TiltCard3D facilityRadarCard;
     @FXML private M3SpeedDial quickActionSpeedDial;
     @FXML private StackPane dashboardSnackbar;
 
@@ -242,7 +241,6 @@ public class DashboardController implements ScreenController {
         agendaTable.setEmptyText(I18n.tr("dashboard.agenda.empty"));
         equipmentDonutChart.setId("equipmentDonutChart");
         planBarChart.setId("planBarChart");
-        facilityRadarCard.setId("facilityRadarCard");
         quickActionSpeedDial.setId("quickActionSpeedDial");
         dashboardSnackbar.setId("dashboardSnackbar");
         wireSpeedDial();
@@ -274,20 +272,6 @@ public class DashboardController implements ScreenController {
         diagnosticsStack = new VBox(16);
         memberSparkline = new M3Sparkline();
         revenueSparkline = new M3Sparkline();
-    }
-
-    /** One zone-density row of the 3D radar card. */
-    private static HBox densityBar(String zone, String percent, double progress) {
-        Label zoneLabel = new Label(zone);
-        zoneLabel.setMinWidth(82);
-        Label percentLabel = new Label(percent);
-        percentLabel.setMinWidth(36);
-        percentLabel.getStyleClass().add("m3-list-supporting");
-        M3LinearProgress bar = new M3LinearProgress(progress);
-        HBox.setHgrow(bar, Priority.ALWAYS);
-        HBox row = new HBox(10, zoneLabel, percentLabel, bar);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
     }
 
     private static Label sectionTitle(String text) {
@@ -771,7 +755,7 @@ public class DashboardController implements ScreenController {
             kpiGrid.getChildren().setAll(statActiveMembers, statDailyRevenue,
                     statTodaySessions, statEquipmentHealth);
             vizStack.getChildren().setAll(trafficCard, agendaCard);
-            diagnosticsStack.getChildren().setAll(donutCard, barCard, facilityRadarCard);
+            diagnosticsStack.getChildren().setAll(donutCard, barCard);
             bentoGrid.getChildren().set(1, kpiGrid);
             bentoGrid.getChildren().set(2, vizStack);
             bentoGrid.getChildren().set(3, diagnosticsStack);
@@ -780,7 +764,7 @@ public class DashboardController implements ScreenController {
         kpiRow.getChildren().setAll(statActiveMembers, statDailyRevenue,
                 statTodaySessions, statEquipmentHealth);
         vizRow.getChildren().setAll(trafficCard, agendaCard);
-        diagnosticsRow.getChildren().setAll(donutCard, barCard, facilityRadarCard);
+        diagnosticsRow.getChildren().setAll(donutCard, barCard);
         bentoGrid.getChildren().set(1, kpiRow);
         bentoGrid.getChildren().set(2, vizRow);
         bentoGrid.getChildren().set(3, diagnosticsRow);

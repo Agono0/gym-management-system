@@ -126,6 +126,9 @@ public class TrainerListController implements ScreenController {
 
     /** Rows of the current snapshot in table order (id|name|spec|exp|rate|athletes|sat|email). */
     private final List<String> rosterRows = new ArrayList<>();
+    /** Sessions held today (confirmed or completed) across the roster, for the slots stat. */
+    private int bookedToday;
+
     /** Trainer id of the currently rendered snapshot (used by the domain chips' copy). */
     private final Map<String, Long> rowTrainerIds = new HashMap<>();
 
@@ -380,6 +383,22 @@ public class TrainerListController implements ScreenController {
                 confirmedBySlot.merge(session.getAvailabilityId(), 1, Integer::sum);
             }
         }
+        // "Booked today" is a different question from rule 17's "confirmed in this slot": the card
+        // sits beside an agenda that lists every session of the day, and it said 1 booked over 8
+        // sessions. A session that is confirmed or completed held its place; a cancelled one freed
+        // it and a no-show never used it, so neither counts. Rule 17's capacity check still uses
+        // CONFIRMED only, below.
+        Map<Long, Integer> bookedTodayByCoach = new HashMap<>();
+        for (Session session : sessions) {
+            if (session.getDate() == null
+                    || !session.getDate().equals(today.toString())) {
+                continue;
+            }
+            if (session.getStatus() == SessionStatus.CONFIRMED
+                    || session.getStatus() == SessionStatus.COMPLETED) {
+                bookedTodayByCoach.merge((long) session.getTrainerId(), 1, Integer::sum);
+            }
+        }
         Map<Long, Integer> confirmedTodayByCoach = new HashMap<>();
         for (TrainerAvailability slot : slots) {
             LocalDate date = slot.getDate() == null || slot.getDate().isBlank()
@@ -406,6 +425,7 @@ public class TrainerListController implements ScreenController {
                     todayCapByCoach.getOrDefault(id, 0),
                     trainer.getEmail() == null ? "" : trainer.getEmail()));
         }
+        bookedToday = bookedTodayByCoach.values().stream().mapToInt(Integer::intValue).sum();
         return snapshot;
     }
 
@@ -440,7 +460,7 @@ public class TrainerListController implements ScreenController {
                 .average().orElse(0);
         int totalAthletes = coaches.stream().mapToInt(TrainerSnapshot::assignedAthletes).sum();
         int totalWeeklyCap = coaches.stream().mapToInt(TrainerSnapshot::weeklySlotCap).sum();
-        int confirmedToday = coaches.stream().mapToInt(TrainerSnapshot::confirmedThisWeek).sum();
+        int confirmedToday = bookedToday;
         int todayCap = coaches.stream().mapToInt(TrainerSnapshot::slotsTodayCap).sum();
         double utilization = totalWeeklyCap == 0 ? 0
                 : Math.min(100.0, totalAthletes * 100.0 / totalWeeklyCap);

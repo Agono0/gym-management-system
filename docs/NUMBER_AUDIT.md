@@ -65,11 +65,38 @@ inserted sessions with raw JDBC and could put more confirmed sessions in a slot 
 **Fix:** the fixture tracks the room left per slot and leaves a session unattached rather than
 overfilling one. No app change: the app was already right.
 
-## Still open
+## 7. Trainer list "SLOTS BOOKED TODAY"
 
-- The Floor Density Radar card is hardcoded (Cardio 90%, Free Weights 75%, Studio 40%) and says
-  "Live zone utilisation right now". Nothing feeds it.
-- Trainer list `SLOTS BOOKED TODAY 1 / 42` and `11.4 %` against 8 sessions and 42 capacity.
+**Was:** `1 / 42` against 8 sessions on the agenda. **Now:** `6 / 42`.
+
+**Cause:** app. The card counted only `CONFIRMED` sessions, so today's three completed sessions did
+not exist as far as it was concerned. The agenda lists all eight, which is what a reader compares
+against.
+
+**Fix:** booked today = confirmed + completed (a cancelled session freed its slot, a no-show never
+used it), against the same capacity denominator. Rule 17's capacity check still counts `CONFIRMED`
+only, because that is the rule's own definition.
+
+The `11.4 %` on the neighbouring card is a different metric: 24 assigned athletes against the
+week's published slot capacity, not slot fill. It is right for what it measures and its tooltip
+says so, but the card is titled `STAFF CAPACITY UTILIZATION` and sits beside a slots card, so it
+reads as slot fill. Renaming it is one bundle key and belongs with the copy batch.
+
+## 8. Floor Density Radar
+
+**Was:** Cardio 90 %, Free Weights 75 %, Studio 40 %, subtitled "Live zone utilisation right now".
+**Now:** the card is gone.
+
+**Cause:** app. The three percentages were hardcoded in `dashboard.fxml`, no query fed them,
+`DashboardController.densityBar` was dead code from a wiring that never happened, and "Studio" is
+not a category that exists in the equipment table. A live claim about the present with nothing
+behind it, on the first screen anyone opens.
+
+**Fix:** removed rather than relabelled. Real zone utilisation needs a per-zone capacity that the
+schema does not have; equipment readiness per category does exist and would make an honest card,
+but that is a new card with new copy, not tonight's work.
+
+## Still open
 - The medical console empty state contradicting the dossier beside it (unreproduced so far).
 - The seeder still writes with raw JDBC. Every fixture defect above came from that: it can produce
   states the DAOs forbid. Rewriting it through the DAOs removes the whole class.
