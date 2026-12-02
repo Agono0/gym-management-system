@@ -326,7 +326,7 @@ public class MainApp extends Application {
         themeBar.getStyleClass().add("m3-theme-bar");
 
         Label seedLabel = new Label("Seed:");
-        seedLabel.setStyle("-fx-font-weight: bold;");
+        seedLabel.setStyle("-fx-font-family: \"Roboto Bold\";");
 
         // Seed preset color dots
         HBox seedSwatches = new HBox(6);
@@ -350,7 +350,7 @@ public class MainApp extends Application {
         });
 
         Label variantLabel = new Label("Scheme:");
-        variantLabel.setStyle("-fx-font-weight: bold;");
+        variantLabel.setStyle("-fx-font-family: \"Roboto Bold\";");
         ComboBox<ThemeVariant> variantBox = new ComboBox<>(FXCollections.observableArrayList(ThemeVariant.values()));
         variantBox.setValue(ThemeVariant.TONAL_SPOT);
         variantBox.setOnAction(e -> {
@@ -361,7 +361,7 @@ public class MainApp extends Application {
         });
 
         Label contrastLabel = new Label("Contrast:");
-        contrastLabel.setStyle("-fx-font-weight: bold;");
+        contrastLabel.setStyle("-fx-font-family: \"Roboto Bold\";");
         ComboBox<String> contrastBox = new ComboBox<>(FXCollections.observableArrayList("Standard (0.0)", "Medium (0.5)", "High (1.0)"));
         contrastBox.setValue("Standard (0.0)");
         contrastBox.setOnAction(e -> {
@@ -480,7 +480,7 @@ public class MainApp extends Application {
 
     private StackPane colorSwatch(String name, ColorRole bgRole, ColorRole fgRole) {
         Label lbl = new Label(name);
-        lbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-" + fgRole.cssName() + ";");
+        lbl.setStyle("-fx-font-size: 11px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-" + fgRole.cssName() + ";");
         StackPane pane = new StackPane(lbl);
         pane.setMinSize(160, 48);
         pane.setPadding(new Insets(8));
@@ -490,7 +490,7 @@ public class MainApp extends Application {
 
     private Label styledLabel(String text, double size, boolean bold) {
         Label l = new Label(text);
-        l.setStyle("-fx-font-size: " + size + "px;" + (bold ? "-fx-font-weight: bold;" : ""));
+        l.setStyle("-fx-font-size: " + size + "px;" + (bold ? "-fx-font-family: \"Roboto Bold\";" : ""));
         return l;
     }
 
@@ -895,7 +895,7 @@ public class MainApp extends Application {
         bouncyBox.setMinSize(120, 80);
         bouncyBox.setPrefSize(120, 80);
         bouncyBox.setStyle("-fx-background-color: -md-sys-color-primary; -fx-background-radius: 16px; -fx-text-fill: -md-sys-color-on-primary; -fx-cursor: hand;");
-        bouncyBox.getChildren().get(0).setStyle("-fx-text-fill: -md-sys-color-on-primary; -fx-font-weight: bold;");
+        bouncyBox.getChildren().get(0).setStyle("-fx-text-fill: -md-sys-color-on-primary; -fx-font-family: \"Roboto Bold\";");
 
         // Live spring sliders
         M3Slider stiffnessSlider = new M3Slider(100, 1000, 450);
@@ -1219,11 +1219,11 @@ public class MainApp extends Application {
         M3Icon vipIcon = M3Icon.symbol("star");
         vipIcon.setStyle(".m3-icon-svg { -fx-fill: -md-sys-color-primary; }");
         Label vipBadge = new Label("VIP DIAMOND ALL-INCLUSIVE");
-        vipBadge.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-primary;");
+        vipBadge.setStyle("-fx-font-size: 11px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-primary;");
         vipHeader.getChildren().addAll(vipIcon, vipBadge);
 
         Label memberName = new Label("ALEXANDER VANCE");
-        memberName.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface;");
+        memberName.setStyle("-fx-font-size: 19px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface;");
 
         Label memberDetails = new Label("Member ID: #M3-8842-GYM\nAccess: 24/7 Global Access & Hydro-Spa");
         memberDetails.setStyle("-fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant;");
@@ -1309,7 +1309,7 @@ public class MainApp extends Application {
         VBox glassContent = new VBox(12);
         glassContent.setAlignment(Pos.CENTER_LEFT);
         Label glassTitle = new Label("Cyber-Glass Translucent Pane");
-        glassTitle.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface;");
+        glassTitle.setStyle("-fx-font-size: 16px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface;");
         Label glassDesc = new Label("Frosted acrylic surface with real-time box blur, translucent surface container tinting, and 1px specular rim highlight.");
         glassDesc.setWrapText(true);
         glassDesc.setStyle("-fx-font-size: 13px; -fx-text-fill: -md-sys-color-on-surface-variant;");
@@ -1489,7 +1489,7 @@ public class MainApp extends Application {
         bindKnobs.accept(subtitlePill);
 
         Label subtitleText = new Label("Tailwind CSS & WebGPU Optics in JavaFX");
-        subtitleText.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: rgba(255,255,255,0.9);");
+        subtitleText.setStyle("-fx-font-size: 13px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: rgba(255,255,255,0.9);");
         subtitlePill.setContent(subtitleText);
 
         HBox appleButtons = new HBox(16);
@@ -1523,7 +1523,7 @@ public class MainApp extends Application {
         Label rovBadge = new Label("ROV-04");
         rovBadge.setStyle("-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #80d8ff; -fx-font-family: monospace;");
         Label fluidTitle = new Label("FLUID VIEWPORT // TOUCH-AWARE VISCOUS REACTION");
-        fluidTitle.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: rgba(255,255,255,0.9); -fx-font-family: monospace;");
+        fluidTitle.setStyle("-fx-font-size: 12px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: rgba(255,255,255,0.9); -fx-font-family: monospace;");
         Region hudTopSpacer = new Region();
         HBox.setHgrow(hudTopSpacer, Priority.ALWAYS);
         Label liveBadge = new Label("● LIVE TELEMETRY");
@@ -1568,7 +1568,7 @@ public class MainApp extends Application {
                 M3Icon.symbol("water_drop"),
                 new Label("Move cursor to stir fluid surface / release to watch viscous relaxation"));
         hudNotice.setAlignment(Pos.CENTER);
-        hudNotice.getChildren().get(1).setStyle("-fx-font-size: 12px; -fx-text-fill: rgba(255,255,255,0.85); -fx-font-weight: bold;");
+        hudNotice.getChildren().get(1).setStyle("-fx-font-size: 12px; -fx-text-fill: rgba(255,255,255,0.85); -fx-font-family: \"Roboto Bold\";");
 
         hudInside.setTop(new BorderPane(null, null, hudTemp, null, hudDepth));
         hudInside.setBottom(new BorderPane(null, null, hudFlow, null, hudVisc));
@@ -1628,7 +1628,7 @@ public class MainApp extends Application {
 
         HBox dragContent = new HBox(12, M3Icon.symbol("pan_tool"), new Label("Drag me over the background"));
         dragContent.setAlignment(Pos.CENTER);
-        dragContent.getChildren().get(1).setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white;");
+        dragContent.getChildren().get(1).setStyle("-fx-font-size: 14px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: white;");
         draggableLens.setContent(dragContent);
         dragStage.getChildren().add(draggableLens);
 
@@ -1669,7 +1669,7 @@ public class MainApp extends Application {
         bindKnobs.accept(childLens2);
 
         Label child2Text = new Label("Refracting parent glass stream");
-        child2Text.setStyle("-fx-font-family: monospace; -fx-font-weight: bold; -fx-text-fill: #69f0ae; -fx-font-size: 13px;");
+        child2Text.setStyle("-fx-font-family: monospace; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: #69f0ae; -fx-font-size: 13px;");
         childLens2.setContent(child2Text);
 
         stackedStage.getChildren().addAll(parentLens, childLens1, childLens2);
@@ -1682,7 +1682,7 @@ public class MainApp extends Application {
         topToolbar.setAlignment(Pos.CENTER_LEFT);
 
         Label wpLabel = new Label("Wallpaper:");
-        wpLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant;");
+        wpLabel.setStyle("-fx-font-size: 12px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
         String[][] wallpapers = {
                 {"Silk 3D", "silk1.png"},
@@ -1718,7 +1718,7 @@ public class MainApp extends Application {
         HBox modeBar = new HBox(8);
         modeBar.setAlignment(Pos.CENTER_LEFT);
         Label modeLabel = new Label("Showcase Mode:");
-        modeLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant;");
+        modeLabel.setStyle("-fx-font-size: 12px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
         M3Button m1 = M3Button.tonal("Apple Hero (liquid-glass)");
         M3Button m2 = M3Button.outlined("Fluid Viewport (liquidGL)");
@@ -1779,7 +1779,7 @@ public class MainApp extends Application {
 
         for (VBox k : new VBox[] {k1, k2, k3, k4, k5, k6}) {
             k.setAlignment(Pos.CENTER);
-            ((Label) k.getChildren().get(0)).setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant;");
+            ((Label) k.getChildren().get(0)).setStyle("-fx-font-size: 11px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface-variant;");
         }
 
         tuningDock.getChildren().addAll(k1, k2, k3, k4, k5, k6);
@@ -1825,9 +1825,9 @@ public class MainApp extends Application {
         mergeBackdrop.getChildren().addAll(mergeBg, mergeContainer);
 
         Label gapCaption = new Label("Effect Container: shapes merge into a continuous liquid glass blob under 40px spacing:");
-        gapCaption.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface;");
+        gapCaption.setStyle("-fx-font-size: 13px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-on-surface;");
         Label mergeReadout = new Label("Merged groups: —");
-        mergeReadout.setStyle("-fx-font-size: 12px; -fx-text-fill: -md-sys-color-primary; -fx-font-weight: bold;");
+        mergeReadout.setStyle("-fx-font-size: 12px; -fx-text-fill: -md-sys-color-primary; -fx-font-family: \"Roboto Bold\";");
         Runnable updateMergeReadout = () -> mergeReadout.setText(
                 "Merged groups: " + mergeContainer.getMergedGroups().size()
                 + "  (members: " + mergeContainer.getMergedGroups().stream().mapToInt(List::size).sum() + ")");
@@ -1912,10 +1912,10 @@ public class MainApp extends Application {
                 .withCellFactory((item, val) -> {
                     Label badge = new Label(val);
                     if ("Active".equals(val)) {
-                        badge.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 2 8; -fx-background-radius: 10px; " +
+                        badge.setStyle("-fx-font-size: 11px; -fx-font-family: \"Roboto Bold\"; -fx-padding: 2 8; -fx-background-radius: 10px; " +
                                 "-fx-background-color: -md-sys-color-primary-container; -fx-text-fill: -md-sys-color-on-primary-container;");
                     } else {
-                        badge.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 2 8; -fx-background-radius: 10px; " +
+                        badge.setStyle("-fx-font-size: 11px; -fx-font-family: \"Roboto Bold\"; -fx-padding: 2 8; -fx-background-radius: 10px; " +
                                 "-fx-background-color: -md-sys-color-error-container; -fx-text-fill: -md-sys-color-on-error-container;");
                     }
                     return badge;
@@ -2053,7 +2053,7 @@ public class MainApp extends Application {
         screenSelector.setPrefWidth(420);
 
         Label statusLabel = new Label("Loaded: login");
-        statusLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: -md-sys-color-primary; -fx-padding: 6px 12px; -fx-background-color: -md-sys-color-primary-container; -fx-background-radius: 8px;");
+        statusLabel.setStyle("-fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-primary; -fx-padding: 6px 12px; -fx-background-color: -md-sys-color-primary-container; -fx-background-radius: 8px;");
 
         M3Button launchShellBtn = M3Button.filled("Launch App Shell Window");
         launchShellBtn.setGraphic(M3Icon.symbol("home"));
@@ -2141,7 +2141,7 @@ public class MainApp extends Application {
 
     private static VBox section(String title, Node... content) {
         Label heading = new Label(title);
-        heading.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-primary; -fx-padding: 0 0 4 0;");
+        heading.setStyle("-fx-font-size: 17px; -fx-font-family: \"Roboto Bold\"; -fx-text-fill: -md-sys-color-primary; -fx-padding: 0 0 4 0;");
         VBox box = new VBox(10);
         box.getChildren().add(heading);
         box.getChildren().addAll(content);

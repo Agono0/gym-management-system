@@ -8,7 +8,7 @@
 /* ============ base ============ */
 .root {
   /* One family only: JavaFX CSS does not accept a comma-separated font stack. */
-  -fx-font-family: "Roboto";
+  -fx-font-family: "Roboto Regular";
   -fx-background-color: -md-sys-color-surface;
   -fx-base: -md-sys-color-surface;
   -fx-background: -md-sys-color-surface;
@@ -18,26 +18,53 @@
   -fx-text-fill: -md-sys-color-on-surface;
 }
 
-/* ============ typography roles (M3 type scale; used by app FXMLs) ============
- * Sizes/weights from io.m3fx.core.token.TypeScale. JavaFX CSS has no 500 weight, so
- * 500-weight roles render as bold, as this codebase renders labels/buttons. Label roles
- * use on-surface-variant, matching the per-component label rules elsewhere in this file.
- * Note: .title-large is rendered at 32px for this app's banner headers (TypeScale.TITLE_LARGE
- * is the 22px spec role; 32px matches headline-large and the app's banner design). */
-.title-large { -fx-font-size: 32px; -fx-text-fill: -md-sys-color-on-surface; }
-.title-medium { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface; }
-.title-small { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface; }
-/* headline roles: TypeScale.HEADLINE_LARGE/MEDIUM/SMALL (32/28/24px, weight 400 = the CSS
- * default, so no -fx-font-weight is needed). */
-.headline-large { -fx-font-size: 32px; -fx-text-fill: -md-sys-color-on-surface; }
-.headline-medium { -fx-font-size: 28px; -fx-text-fill: -md-sys-color-on-surface; }
-.headline-small { -fx-font-size: 24px; -fx-text-fill: -md-sys-color-on-surface; }
-.body-large { -fx-font-size: 16px; -fx-text-fill: -md-sys-color-on-surface; }
-.body-medium { -fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface; }
-.body-small { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface; }
-.label-large { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.label-medium { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.label-small { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant; }
+/* ============ type scale (all 30 M3 roles; io.m3fx.core.token.TypeScale) ============
+ * Every role names its face explicitly. JavaFX cannot express these weights through
+ * -fx-font-weight alone: the bundled Roboto family registers Regular/Medium/Bold, and its
+ * weight lookup resolves every request below bold to the Medium face, so weight 400 and
+ * weight 500 both render Roboto Medium and a 400-weight role has no way to reach Regular.
+ * Pinning the face is therefore the only way to get the three steps the scale needs.
+ * 400 = "Roboto Regular", 500 = "Roboto Medium", 700 = "Roboto Bold".
+ * The .root.rtl block at the end of this file re-points the same roles at the bundled
+ * Noto Sans Arabic faces; TypeScaleCssTest asserts the two stay in step.
+ * Letter tracking (TypeScale.tracking) has no JavaFX CSS property, so tracking lives in
+ * the token layer only; do not fake it with padding.
+ * Label roles use on-surface-variant, matching the per-component label rules below. */
+.display-large { -fx-font-size: 57px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.display-medium { -fx-font-size: 45px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.display-small { -fx-font-size: 36px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-large { -fx-font-size: 32px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-medium { -fx-font-size: 28px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-small { -fx-font-size: 24px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-large { -fx-font-size: 22px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-medium { -fx-font-size: 16px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-small { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.label-large { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.label-medium { -fx-font-size: 12px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.label-small { -fx-font-size: 11px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.body-large { -fx-font-size: 16px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.body-medium { -fx-font-size: 14px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.body-small { -fx-font-size: 12px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
+.display-large-emphasized { -fx-font-size: 57px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.display-medium-emphasized { -fx-font-size: 45px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.display-small-emphasized { -fx-font-size: 36px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-large-emphasized { -fx-font-size: 32px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-medium-emphasized { -fx-font-size: 28px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.headline-small-emphasized { -fx-font-size: 24px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-large-emphasized { -fx-font-size: 22px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-medium-emphasized { -fx-font-size: 16px; -fx-font-family: "Roboto Bold"; -fx-text-fill: -md-sys-color-on-surface; }
+.title-small-emphasized { -fx-font-size: 14px; -fx-font-family: "Roboto Bold"; -fx-text-fill: -md-sys-color-on-surface; }
+.label-large-emphasized { -fx-font-size: 14px; -fx-font-family: "Roboto Bold"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.label-medium-emphasized { -fx-font-size: 12px; -fx-font-family: "Roboto Bold"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.label-small-emphasized { -fx-font-size: 11px; -fx-font-family: "Roboto Bold"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.body-large-emphasized { -fx-font-size: 16px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.body-medium-emphasized { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+.body-small-emphasized { -fx-font-size: 12px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
+
+/* Banner headers keep the 32px size the app's screen banners were designed at; that is
+ * headline-large's size, not title-large's, so it is its own class instead of an override
+ * of a spec role. */
+.banner-title { -fx-font-size: 32px; -fx-font-family: "Roboto Regular"; -fx-text-fill: -md-sys-color-on-surface; }
 
 /* ============ buttons (Control+Skin: bg + state + content + ripple layers) ============ */
 .m3-button { -fx-cursor: hand; -fx-min-height: 40px; }
@@ -45,7 +72,7 @@
 .m3-button-state { -fx-background-radius: 20px; -fx-opacity: 0; }
 .m3-button-ripple { -fx-background-color: transparent; }
 .m3-button-content { -fx-alignment: center; -fx-spacing: 8px; -fx-padding: 0 24px 0 24px; }
-.m3-button-label { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-overrun: clip; }
+.m3-button-label { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-overrun: clip; }
 
 /* ============ button groups (M3 Expressive) ============
  * M3ButtonGroup lays its buttons out with a 2dp gap when connected and only rounds the
@@ -184,7 +211,7 @@
   -fx-background-radius: 16px;
   -fx-border-radius: 16px;
   -fx-font-size: 14px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   /* ElevationLevel.LEVEL3: radius 8, alpha 0.16, offsetY 4 (md.comp.fab: container level3). */
   -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 8, 0, 0, 4);
   -fx-cursor: hand;
@@ -546,7 +573,7 @@
   -fx-background-radius: 12px;
   -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 6, 0, 0, 2);
 }
-.m3-tooltip-rich-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface-variant; }
+.m3-tooltip-rich-title { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
 .m3-tooltip-rich-body { -fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant; }
 
 /* ============ progress ============ */
@@ -610,7 +637,7 @@
 .m3-navigation-icon { -fx-background-radius: 16px; }
 .m3-navigation-item:selected .m3-navigation-icon { -fx-background-color: -md-sys-color-secondary-container; }
 .m3-navigation-label { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-weight: bold; }
+.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-family: "Roboto Medium"; }
 .m3-navigation-item:disabled { -fx-cursor: default; }
 .m3-navigation-item:disabled .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-navigation-item:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
@@ -637,7 +664,7 @@
   -fx-font-size: 14px;
   /* Spec role is label-large (weight 500); JavaFX CSS rejects numeric 500, so render the
      nearest legal weight (400). */
-  -fx-font-weight: 400;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 .side-nav-rail.collapsed .m3-navigation-item {
@@ -683,7 +710,7 @@
 .m3-tabs .tab:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
 .m3-tabs .tab:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:selected { -fx-border-color: transparent transparent -md-sys-color-primary transparent; -fx-border-width: 0 0 3px 0; }
-.m3-tabs .tab:selected .tab-label { -fx-text-fill: -md-sys-color-primary; -fx-font-weight: bold; }
+.m3-tabs .tab:selected .tab-label { -fx-text-fill: -md-sys-color-primary; -fx-font-family: "Roboto Medium"; }
 .m3-tabs .tab:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:disabled .tab-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-tabs > .tab-content-area {
@@ -718,7 +745,7 @@
 .m3-snackbar-action {
   -fx-background-color: transparent;
   -fx-text-fill: -md-sys-color-inverse-primary;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-cursor: hand;
 }
 .m3-snackbar-close {
@@ -1113,7 +1140,7 @@
 /* ============ calendar / date dialog ============ */
 .m3-calendar-root { -fx-spacing: 8px; -fx-padding: 8px; }
 .m3-calendar-header { -fx-spacing: 4px; -fx-alignment: center-left; }
-.m3-calendar-month { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface; }
+.m3-calendar-month { -fx-font-size: 16px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-calendar-nav { -fx-min-width: 40px; -fx-min-height: 40px; -fx-pref-width: 40px; -fx-pref-height: 40px; }
 .m3-calendar-weekdays { -fx-alignment: center; -fx-spacing: 0; }
 .m3-calendar-weekday { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; -fx-alignment: center; }
@@ -1131,9 +1158,9 @@
   -fx-background-color: -md-sys-color-primary;
   -fx-text-fill: -md-sys-color-on-primary;
 }
-.m3-calendar-day:today { -fx-text-fill: -md-sys-color-primary; -fx-font-weight: bold; }
+.m3-calendar-day:today { -fx-text-fill: -md-sys-color-primary; -fx-font-family: "Roboto Medium"; }
 /* Today on the selected day must stay readable (on-primary over the primary circle). */
-.m3-calendar-day:selected:today { -fx-text-fill: -md-sys-color-on-primary; -fx-font-weight: bold; }
+.m3-calendar-day:selected:today { -fx-text-fill: -md-sys-color-on-primary; -fx-font-family: "Roboto Medium"; }
 .m3-calendar-day:selected:hover {
   -fx-background-color: -md-sys-color-on-primary-a08, -md-sys-color-primary;
   -fx-background-insets: 0, 0;
@@ -1354,7 +1381,7 @@
   -fx-background-color: -md-sys-color-primary-container;
   -fx-text-fill: -md-sys-color-on-primary-container;
   -fx-font-size: 11px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-padding: 3px 8px;
   -fx-background-radius: 8px;
 }
@@ -1466,7 +1493,7 @@
 .m3-hologram-badge {
   -fx-text-fill: -md-sys-color-primary;
   -fx-font-size: 11px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-padding: 2px 8px;
   -fx-background-color: -md-sys-color-surface-container-high;
   -fx-background-radius: 6px;
@@ -1559,7 +1586,7 @@
 }
 .m3-command-palette-badge {
   -fx-font-size: 11px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface-variant;
   -fx-background-color: -md-sys-color-surface-container-highest;
   -fx-background-radius: 4px;
@@ -1598,12 +1625,12 @@
 }
 .m3-stat-value {
   -fx-font-size: 26px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface;
 }
 .m3-stat-delta {
   -fx-font-size: 12px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-padding: 2px 8px;
   -fx-background-radius: 12px;
 }
@@ -1622,7 +1649,7 @@
    type and the variant colour. */
 .m3-stat-delta-label {
   -fx-font-size: 12px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 .m3-stat-delta.positive .m3-stat-delta-label {
@@ -1635,7 +1662,7 @@
 /* ============ M3DonutChart ============ */
 .m3-donut-headline {
   -fx-font-size: 22px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface;
 }
 .m3-donut-subtitle {
@@ -1657,7 +1684,7 @@
 }
 .m3-data-table-header-label {
   -fx-font-size: 12px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface;
 }
 .m3-data-table-row {
@@ -1687,7 +1714,7 @@
 /* ============ M3CommandPalette (card/header live in the Smart Gym section above) ============ */
 .m3-command-palette-cat-header {
   -fx-font-size: 11px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-primary;
   -fx-padding: 8px 12px 4px 12px;
 }
@@ -1721,7 +1748,7 @@
 }
 .m3-command-palette-title {
   -fx-font-size: 14px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface;
 }
 .m3-command-palette-row.selected .m3-command-palette-title {
@@ -1749,7 +1776,7 @@
 }
 .m3-stepper-num-active {
   -fx-font-size: 12px;
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-primary-container;
 }
 .m3-stepper-circle-pending {
@@ -1766,7 +1793,7 @@
   -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 .m3-stepper-title.active {
-  -fx-font-weight: bold;
+  -fx-font-family: "Roboto Medium";
   -fx-text-fill: -md-sys-color-on-surface;
 }
 .m3-stepper-line {
@@ -1777,7 +1804,7 @@
 }
 .m3-stepper-icon-completed .m3-icon-svg { -fx-fill: -md-sys-color-on-primary; }
 .m3-stepper-circle-error { -fx-fill: -md-sys-color-error; }
-.m3-stepper-num-error { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-error; }
+.m3-stepper-num-error { -fx-font-size: 12px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-error; }
 .m3-stepper-title.error { -fx-text-fill: -md-sys-color-error; }
 /* Clickable step nodes: hover tints the pending circle outline; focus glow is declared above. */
 .m3-stepper-clickable:hover .m3-stepper-circle-pending { -fx-stroke: -md-sys-color-primary; }
@@ -1787,7 +1814,7 @@
 .m3-timeline-line { -fx-background-color: -md-sys-color-outline-variant; }
 .m3-timeline-line.completed { -fx-background-color: -md-sys-color-primary; }
 .m3-timeline-time { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.m3-timeline-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -md-sys-color-on-surface; }
+.m3-timeline-title { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-timeline-desc { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
 .m3-timeline-circle-completed { -fx-fill: -md-sys-color-primary; }
 .m3-timeline-icon-completed .m3-icon-svg { -fx-fill: -md-sys-color-on-primary; }
@@ -1803,5 +1830,74 @@
   -fx-stroke-width: 2px;
 }
 
+/* ============ right-to-left faces ============
+ * The faces above are Latin. Arabic text needs the bundled Noto Sans Arabic faces or it
+ * falls back to a system Arabic font whose advance widths do not match what the label
+ * measured. The app puts the "rtl" style class on the scene root when the language is
+ * Arabic (I18n.applyFontFamily), and these rules re-point the same selectors at the Arabic
+ * faces. Bold roles need no entry: the family default plus -fx-font-weight: bold already
+ * resolves to NotoSansArabic-Bold. TypeScaleCssTest asserts every Latin-pinned selector and
+ * every 500-weight selector has its counterpart here. */
+.root.rtl .banner-title,
+    .root.rtl .body-large,
+    .root.rtl .body-medium,
+    .root.rtl .body-small,
+    .root.rtl .display-large,
+    .root.rtl .display-medium,
+    .root.rtl .display-small,
+    .root.rtl .headline-large,
+    .root.rtl .headline-medium,
+    .root.rtl .headline-small,
+    .root.rtl .title-large {
+  -fx-font-family: "Noto Sans Arabic";
+}
 
+.root.rtl .badge-featured,
+    .root.rtl .body-large-emphasized,
+    .root.rtl .body-medium-emphasized,
+    .root.rtl .body-small-emphasized,
+    .root.rtl .display-large-emphasized,
+    .root.rtl .display-medium-emphasized,
+    .root.rtl .display-small-emphasized,
+    .root.rtl .headline-large-emphasized,
+    .root.rtl .headline-medium-emphasized,
+    .root.rtl .headline-small-emphasized,
+    .root.rtl .label-large,
+    .root.rtl .label-medium,
+    .root.rtl .label-small,
+    .root.rtl .m3-button-label,
+    .root.rtl .m3-calendar-day:selected:today,
+    .root.rtl .m3-calendar-day:today,
+    .root.rtl .m3-calendar-month,
+    .root.rtl .m3-command-palette-badge,
+    .root.rtl .m3-command-palette-cat-header,
+    .root.rtl .m3-command-palette-title,
+    .root.rtl .m3-data-table-header-label,
+    .root.rtl .m3-donut-headline,
+    .root.rtl .m3-fab,
+    .root.rtl .m3-hologram-badge,
+    .root.rtl .m3-navigation-item:selected .m3-navigation-label,
+    .root.rtl .m3-snackbar-action,
+    .root.rtl .side-nav-rail .m3-navigation-item,
+    .root.rtl .m3-stat-delta,
+    .root.rtl .m3-stat-delta-label,
+    .root.rtl .m3-stat-value,
+    .root.rtl .m3-stepper-num-active,
+    .root.rtl .m3-stepper-num-error,
+    .root.rtl .m3-stepper-title.active,
+    .root.rtl .m3-tabs .tab:selected .tab-label,
+    .root.rtl .m3-timeline-title,
+    .root.rtl .m3-tooltip-rich-title,
+    .root.rtl .title-large-emphasized,
+    .root.rtl .title-medium,
+    .root.rtl .title-small {
+  -fx-font-family: "Noto Sans Arabic Med";
+}
 
+.root.rtl .label-large-emphasized,
+    .root.rtl .label-medium-emphasized,
+    .root.rtl .label-small-emphasized,
+    .root.rtl .title-medium-emphasized,
+    .root.rtl .title-small-emphasized {
+  -fx-font-family: "Noto Sans Arabic Bold";
+}

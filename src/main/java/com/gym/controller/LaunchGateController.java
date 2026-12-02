@@ -245,7 +245,7 @@ public class LaunchGateController {
         splashText.getChildren().add(underBrand);
 
         Label title = new Label(I18n.tr("gate.splash.title"));
-        title.setStyle("-fx-font-size: 34px; -fx-font-weight: 700;"
+        title.setStyle("-fx-font-size: 34px; -fx-font-family: \"Roboto Bold\";"
                 + " -fx-text-fill: -md-sys-color-on-surface;");
         Label tagline = new Label(I18n.tr("gate.splash.tagline"));
         tagline.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
@@ -293,7 +293,7 @@ public class LaunchGateController {
         brandSlot.setAlignment(Pos.CENTER);
 
         Label headline = new Label(I18n.tr("gate.card.headline"));
-        headline.setStyle("-fx-font-size: 26px; -fx-font-weight: 700;"
+        headline.setStyle("-fx-font-size: 26px; -fx-font-family: \"Roboto Bold\";"
                 + " -fx-text-fill: -md-sys-color-on-surface;");
         Label supporting = new Label(I18n.tr("gate.card.supporting"));
         supporting.setStyle("-fx-font-size: 13px; -fx-text-fill: -md-sys-color-on-surface-variant;");

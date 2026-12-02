@@ -37,6 +37,21 @@ final class CssBlocks {
         return out;
     }
 
+    /** Every selector in the sheet, one per entry of a comma-separated selector list. */
+    static List<String> selectors() {
+        List<String> out = new ArrayList<>();
+        Matcher m = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(CSS);
+        while (m.find()) {
+            for (String sel : m.group(1).split(",")) {
+                String trimmed = sel.trim();
+                if (!trimmed.isEmpty()) {
+                    out.add(trimmed);
+                }
+            }
+        }
+        return out;
+    }
+
     /** Value of the last declaration of prop in the last rule for selector, or null. */
     static String value(String selector, String prop) {
         List<String> bs = blocks(selector);
