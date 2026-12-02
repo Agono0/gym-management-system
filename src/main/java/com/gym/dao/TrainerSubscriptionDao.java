@@ -134,7 +134,7 @@ public class TrainerSubscriptionDao {
         }
     }
 
-    private TrainerSubscription mapRow(ResultSet rs) throws SQLException {
+    private TrainerSubscription mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         TrainerSubscription s = new TrainerSubscription();
         s.setId(rs.getInt("id"));
         s.setCustomerId(rs.getInt("customer_id"));
@@ -142,14 +142,7 @@ public class TrainerSubscriptionDao {
         s.setStartDate(rs.getString("start_date"));
         s.setEndDate(rs.getString("end_date"));
         s.setRatePerPeriod(rs.getBigDecimal("rate_per_period"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(SubscriptionStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(SubscriptionStatus.ACTIVE);
-            }
-        }
+        s.setStatus(EnumColumn.require(SubscriptionStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         return s;
     }
 

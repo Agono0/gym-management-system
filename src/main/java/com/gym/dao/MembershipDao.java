@@ -137,29 +137,15 @@ public class MembershipDao {
         }
     }
 
-    private Membership mapRow(ResultSet rs) throws SQLException {
+    private Membership mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Membership m = new Membership();
         m.setId(rs.getInt("id"));
         m.setCustomerId(rs.getInt("customer_id"));
-        String planStr = rs.getString("plan");
-        if (planStr != null) {
-            try {
-                m.setPlan(PlanType.valueOf(planStr));
-            } catch (IllegalArgumentException e) {
-                m.setPlan(PlanType.MONTHLY);
-            }
-        }
+        m.setPlan(EnumColumn.require(PlanType.class, rs.getString("plan"), "plan", rs.getInt("id")));
         m.setPrice(rs.getBigDecimal("price"));
         m.setStartDate(rs.getString("start_date"));
         m.setEndDate(rs.getString("end_date"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                m.setStatus(MembershipStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                m.setStatus(MembershipStatus.ACTIVE);
-            }
-        }
+        m.setStatus(EnumColumn.require(MembershipStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         m.setFrozenDays(rs.getInt("frozen_days"));
         return m;
     }

@@ -118,6 +118,22 @@ tasks.register('screenshots', JavaExec) {
     ]
 }
 
+// QA lane: writes a populated gym.db so the screen matrix renders with data instead of empty
+// states. Deletes the target first, so every run starts from the same state.
+//   ./gradlew seedScreens                 -> ./gym.db
+//   ./gradlew seedScreens -PseedTarget=/tmp/x/gym.db
+tasks.register('seedScreens', JavaExec) {
+    group = 'application'
+    description = 'Seeds a populated gym.db for the screen matrix.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.gym.tools.SeedGymDb'
+    args(findProperty('seedTarget') ?: 'gym.db')
+    jvmArgs = [
+        '--enable-native-access=ALL-UNNAMED',
+        *unsafeFlag
+    ]
+}
+
 // Glass A/B: renders both glass treatments at 100% and 200% text scale into build/glass-ab PNGs
 tasks.register('glassAb', JavaExec) {
     group = 'application'

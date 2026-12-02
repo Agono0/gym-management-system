@@ -117,28 +117,14 @@ public class EquipmentDao {
         }
     }
 
-    private Equipment mapRow(ResultSet rs) throws SQLException {
+    private Equipment mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Equipment eq = new Equipment();
         eq.setId(rs.getInt("id"));
         eq.setName(rs.getString("name"));
         eq.setCategory(rs.getString("category"));
         eq.setPurchaseDate(rs.getString("purchase_date"));
-        String condStr = rs.getString("condition");
-        if (condStr != null) {
-            try {
-                eq.setCondition(EquipmentCondition.valueOf(condStr));
-            } catch (IllegalArgumentException e) {
-                eq.setCondition(EquipmentCondition.GOOD);
-            }
-        }
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                eq.setStatus(EquipmentStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                eq.setStatus(EquipmentStatus.AVAILABLE);
-            }
-        }
+        eq.setCondition(EnumColumn.require(EquipmentCondition.class, rs.getString("condition"), "condition", rs.getInt("id")));
+        eq.setStatus(EnumColumn.require(EquipmentStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         eq.setLastMaintenance(rs.getString("last_maintenance"));
         return eq;
     }
