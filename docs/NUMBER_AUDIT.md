@@ -30,7 +30,12 @@ Same cause and same fix as item 1. This was the same defect seen on a second scr
 
 ## 3. Accounts Receivable
 
-**Was:** `$67,700.00`. **Now:** `$71,450.00`.
+**Was:** `$67,700.00`. **Now:** `$71,450.00` on the old fixture, `$30,600.00` on the fixture that
+obeys rules 11 and 12 (see item 9: a covered session no longer carries a price, and a payment
+links to one target instead of to a membership and a session at once). The arithmetic did not
+change; what the fixture says members owe did. `renders/number-audit/payment-after.png` is the
+current capture, so it shows both changes at once: the app reading `0` as "no subscription", and
+the fixture no longer pricing sessions a subscription covers.
 
 **Cause:** app and fixture. `PaymentController.computeOutstandingBalance` skips a session that is
 covered by a subscription, and it tested `getSubscriptionId() != null`. The fixture wrote `0` for
@@ -96,7 +101,39 @@ behind it, on the first screen anyone opens.
 schema does not have; equipment readiness per category does exist and would make an honest card,
 but that is a new card with new copy, not tonight's work.
 
+## 9. The seeder writes through the DAOs
+
+`SeedGymDb` used 13 raw `INSERT INTO` statements and called no DAO, so the fixture could hold states
+the application forbids. It now builds model objects and calls `Dao.insert` for every row, and the
+first run through the layer was refused **44 times**:
+
+- **31 sessions, Rule 11** ("session customer/trainer must match the linked subscription"). The old
+  fixture attached a subscription to every completed session regardless of whose it was, and priced
+  it as well. A covered session now carries no price, and only a subscription belonging to that
+  member with that coach covers it.
+- **9 payments**, three ways: "nothing to pay for session #N (price EGP 0)", "cannot take a payment
+  for CANCELLED session", "subscription #N is already fully paid". The old fixture gave every
+  payment a membership *and* sometimes a session (rule 12 forbids both), priced sessions a
+  subscription covered, and paid some subscriptions twice.
+- **4 medical profiles**, "Doctor phone is required". The DAO requires a doctor's phone on every
+  profile, so a member with no doctor cannot have one saved at all. That is a question about the
+  rule, not about the fixture; the fixture now gives every profile a doctor, and the rule is
+  recorded under "Still open".
+
+Two more fixture states were caught before the DAO layer got that far, both from the phone rule:
+every seeded phone was written with spaces (`0100 555 1001`), which `PhoneUtil` refuses, so no
+seeded member, coach or staff row could have been saved through the app's own forms. Phones are now
+stored as the 11 digits the validator accepts.
+
+What the fixture still holds after the rewrite, verified against the database: 24 customers, 24
+memberships (10 monthly / 9 quarterly / 5 yearly), 26 payments each linked to exactly one target,
+56 sessions with 0 over-capacity slots and 0 sessions in another day's or another coach's slot, 47
+attendance rows for members whose membership was active that day, 64 progress records, 10 medical
+profiles, 14 equipment rows, 168 slots.
+
 ## Still open
 - The medical console empty state contradicting the dossier beside it (unreproduced so far).
-- The seeder still writes with raw JDBC. Every fixture defect above came from that: it can produce
-  states the DAOs forbid. Rewriting it through the DAOs removes the whole class.
+- `MedicalProfileDao` requires a doctor phone even when the member has no doctor, so a profile
+  without one cannot be saved. Either the phone is optional or the screen must ask for it.
+- The floor traffic chart's x-axis is a bucket index (1-15 for the hours 07:00-21:00), not an hour,
+  so a reader takes check-ins at 07:00 for check-ins at 01:00. Labelling, not data.
