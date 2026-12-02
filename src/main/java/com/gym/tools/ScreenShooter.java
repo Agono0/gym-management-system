@@ -112,6 +112,8 @@ public final class ScreenShooter extends Application {
     private int dossierId;
     /** Seeded-member capture for the member profile (--customer=1 loads M-0001). */
     private int customerId;
+    /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
+    private boolean membershipSheet;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -159,6 +161,8 @@ public final class ScreenShooter extends Application {
                 dossierId = Integer.parseInt(arg.substring("--dossier=".length()));
             } else if (arg.startsWith("--tab=")) {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
+            } else if (arg.equals("--membership-sheet")) {
+                membershipSheet = true;
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -323,7 +327,49 @@ public final class ScreenShooter extends Application {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
         }
+        if (membershipSheet && controller instanceof com.gym.controller.MembershipController membership) {
+            openMembershipSheetWhenLoaded(membership);
+        }
         return controller.getRoot();
+    }
+
+    /**
+     * Opens the membership inspector on the first agreement the roster loads. The roster fills on a
+     * background task, so this polls the loaded id map on the FX thread and opens the sheet the
+     * moment there is something to inspect; reflection keeps the production controller free of a
+     * capture-only entry point.
+     */
+    private void openMembershipSheetWhenLoaded(com.gym.controller.MembershipController membership) {
+        new javafx.animation.AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                try {
+                    var idsField = com.gym.controller.MembershipController.class
+                            .getDeclaredField("rowMembershipIds");
+                    idsField.setAccessible(true);
+                    var ids = (java.util.Map<String, Integer>) idsField.get(membership);
+                    if (ids.isEmpty()) {
+                        return;
+                    }
+                    stop();
+                    var selectedField = com.gym.controller.MembershipController.class
+                            .getDeclaredField("selectedMembershipId");
+                    selectedField.setAccessible(true);
+                    selectedField.set(membership, ids.values().iterator().next());
+                    var apply = com.gym.controller.MembershipController.class
+                            .getDeclaredMethod("applyDetailSheet");
+                    apply.setAccessible(true);
+                    apply.invoke(membership);
+                    var sheetField = com.gym.controller.MembershipController.class
+                            .getDeclaredField("membershipDetailSheet");
+                    sheetField.setAccessible(true);
+                    ((javafx.scene.Node) sheetField.get(membership)).setVisible(true);
+                } catch (ReflectiveOperationException | RuntimeException ex) {
+                    stop();
+                    failures.add("membership — could not open the inspector sheet: " + ex);
+                }
+            }
+        }.start();
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */

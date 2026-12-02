@@ -21,9 +21,6 @@ import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.glass.GlassEffectParams;
-import io.m3fx.controls.glass.GlassShape;
-import io.m3fx.controls.glass.M3GlassPane;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
@@ -75,13 +72,6 @@ import java.util.Map;
  * scrolling and the parameterized inspector placeholders.
  */
 public class MembershipController implements ScreenController {
-
-    /**
-     * Corner radius of the floating inspector sheet's liquid glass surface — the same 28px the
-     * bottom-sheet stylesheet uses, so both floating sheets read as one glass language (Apple
-     * chrome is consistently rounded; the 20px sheet padding keeps content clear of the corners).
-     */
-    private static final double SHEET_GLASS_RADIUS = 28;
 
     // ---- View fields (injected from membership.fxml) ----
     @FXML private StackPane viewRoot;
@@ -163,7 +153,6 @@ public class MembershipController implements ScreenController {
         splitStack = new VBox(16);
         workspaceView = workspace;
         wireView();
-        applyDetailSheetGlass();
         wireRosterColumns();
         wireFilterListeners();
         installFeedbackLayer(viewRoot);
@@ -261,62 +250,6 @@ public class MembershipController implements ScreenController {
         return viewRoot;
     }
 
-    /**
-     * Moves the floating agreement-inspector side sheet onto a real liquid glass surface
-     * (Apple iOS 26): a REGULAR interactive {@link M3GlassPane} takes the sheet's exact place in
-     * the screen root and the sheet becomes its content, so the inspector reads as Apple floating
-     * chrome over the ledger. The sheet's opaque surface fill is cleared (Apple: no opaque
-     * backgrounds behind glass) and the glass mirrors the sheet's visibility, which keeps the
-     * row-click reveal and the close handler working unchanged. The tier cards, funnel chart and
-     * ledger table deliberately stay non-glass — glass is reserved for floating chrome, never
-     * page content.
-     */
-    private void applyDetailSheetGlass() {
-        wrapSheetInGlass(membershipDetailSheet, "Membership sheet glass skipped: ");
-    }
-
-    /**
-     * Re-parents the inspector sheet into a REGULAR interactive liquid glass pane that takes
-     * over the sheet's position, constraints and visibility. Defensive by construction: any
-     * failure leaves the plain sheet in place, because glass chrome must never break a screen.
-     *
-     * @param sheet the sheet node shown/hidden by the action handlers
-     * @param errorPrefix stderr prefix identifying the caller in the log
-     */
-    private static void wrapSheetInGlass(Region sheet, String errorPrefix) {
-        try {
-            if (!(sheet.getParent() instanceof Pane parent)) {
-                return;
-            }
-            int index = parent.getChildren().indexOf(sheet);
-            if (index < 0) {
-                return;
-            }
-            M3GlassPane glass = M3GlassPane.of(new GlassEffectParams()
-                    .in(GlassShape.RECT, SHEET_GLASS_RADIUS)
-                    .interactive());
-            // Replace-then-reparent: the glass takes the sheet's slot first (so no child index
-            // shifts underneath us), then the sheet moves into the glass's content box.
-            parent.getChildren().set(index, glass);
-            glass.setContent(sheet);
-            // The sheet's own paint moves onto the glass (inline style outranks the
-            // .m3-bottom-sheet / .m3-side-sheet stylesheet fill).
-            sheet.setStyle("-fx-background-color: transparent;");
-            // The view flow toggles the sheet node directly; the glass chrome mirrors it so the
-            // existing show/hide handlers keep working unchanged.
-            glass.visibleProperty().bind(sheet.visibleProperty());
-            // Preserve the placement constraints (they live on the child node).
-            if (StackPane.getAlignment(sheet) != null) {
-                StackPane.setAlignment(glass, StackPane.getAlignment(sheet));
-            }
-            if (StackPane.getMargin(sheet) != null) {
-                StackPane.setMargin(glass, StackPane.getMargin(sheet));
-            }
-            glass.setMaxSize(sheet.getMaxWidth(), sheet.getMaxHeight());
-        } catch (Throwable t) {
-            System.err.println(errorPrefix + t);
-        }
-    }
 
     /** Wires the roster columns once; the fifth (off-width) column carries the membership id. */
     private void wireRosterColumns() {

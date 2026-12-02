@@ -45,3 +45,10 @@
     -fx-border-radius: 24;
     -fx-border-width: 1;
 }
+
+/* The membership inspector floats over the ledger: it needs an edge the page can see. */
+.inspector-sheet {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 24;
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 12, 0, 0, 3);
+}
