@@ -80,6 +80,13 @@ public final class ScreenShooter extends Application {
     };
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";
+    /**
+     * The Cyber Analytics page, which is built in Java rather than from FXML and so cannot join the
+     * {@link Screen} registry (every entry there is a screen the editor can round-trip). It gets a
+     * capture key of its own instead: without one the page was never photographed, which is how its
+     * charts kept invented numbers for as long as they did.
+     */
+    private static final String ANALYTICS_KEY = "analytics";
 
     private final List<String> failures = new ArrayList<>();
     private final List<Path> written = new ArrayList<>();
@@ -185,6 +192,7 @@ public final class ScreenShooter extends Application {
             keys.add(screen.key());
         }
         keys.add(SHELL_DASHBOARD_KEY);
+        keys.add(ANALYTICS_KEY);
 
         for (boolean dark : darkFlags) {
             for (int width : widths) {
@@ -268,6 +276,9 @@ public final class ScreenShooter extends Application {
 
     /** Instantiates the screen controller for a capture key (registry keys or shell-dashboard). */
     private Parent buildRoot(Capture capture) throws Exception {
+        if (ANALYTICS_KEY.equals(capture.key())) {
+            return com.gym.ui.AnalyticsPage.build();
+        }
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
