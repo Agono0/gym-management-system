@@ -30,3 +30,4 @@ check whether it is a 3D or glass surface before writing it up. See
 | `motion/` | The motion strip: page enter and exit on M3 springs, from `./gradlew motionStrip` |
 | `empty-states/` | Before/after for the payment, staff and member-dossier empty states, English and Arabic, at 100% and 200% text |
 | `capacity/` | The capacity polygon with no invented figures, English and Arabic |
+| `compact-staff/` | The staff screen at 600 and 1280 in both themes, plus the 1100/1099 pair that brackets the width where the two panes stop sharing a row |

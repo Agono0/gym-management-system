@@ -28,7 +28,7 @@
     <children>
         <BorderPane>
             <center>
-                <SplitPane dividerPositions="0.55">
+                <SplitPane fx:id="staffSplit" dividerPositions="0.55">
                     <items>
                         <VBox spacing="16">
                             <padding>
@@ -169,7 +169,7 @@
                                 <Insets top="4" right="24" bottom="12" left="24"/>
                             </padding>
                             <children>
-                                <Label text="%staff.subtitle">
+                                <Label fx:id="lblSubtitle" text="%staff.subtitle">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
