@@ -19,7 +19,6 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
-import io.m3fx.controls.effect.M3GlassPane;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.dialog.M3Dialog;
@@ -81,7 +80,7 @@ public class AvailabilityController implements ScreenController {
     // ---- View fields (injected from the screen FXML) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
-    @FXML private M3GlassPane controlStrip;
+    @FXML private StackPane controlStrip;
     @FXML private M3SplitButton btnCoachSelector;
     @FXML private M3IconButton btnPrevWeek;
     @FXML private Label lblDateRange;
@@ -93,7 +92,7 @@ public class AvailabilityController implements ScreenController {
     @FXML private Label lblDensityStats;
     @FXML private M3Heatmap heatmapDensity;
     @FXML private M3ActivityCalendar calendarGrid;
-    @FXML private M3GlassPane bottomCommandBar;
+    @FXML private StackPane bottomCommandBar;
     @FXML private Label lblSelectedSlotTitle;
     @FXML private Label lblSlotOccupancy;
     @FXML private M3Switch switchSlotOpen;

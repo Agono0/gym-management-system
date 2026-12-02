@@ -36,3 +36,12 @@
     -fx-background-color: -md-sys-color-surface-container-low;
     -fx-background-radius: 24;
 }
+
+/* Flat stand-ins for the glass bars on Availability: same silhouette, solid surface. */
+.flat-bar {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 24;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 24;
+    -fx-border-width: 1;
+}
