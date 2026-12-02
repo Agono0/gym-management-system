@@ -189,6 +189,38 @@ public class AttendanceDao {
         }
     }
 
+    /**
+     * Rule 5, in one place: a check-in for a member who already has a row that day updates that row
+     * instead of inserting a second one.
+     *
+     * The first check-in time is kept, because it is the record of when the member arrived, and a
+     * recorded check-out is cleared, because they are inside again. The GUI and the CLI each had
+     * their own version of this and disagreed: both overwrote the first arrival time, and only one
+     * of them cleared the check-out.
+     */
+    public Attendance recordCheckIn(int customerId, String date, String time)
+            throws DatabaseException, ValidationException {
+        String day = date == null ? "" : date.trim();
+        String at = time == null ? "" : time.trim();
+        if (!isValidDate(day)) {
+            throw new ValidationException("Attendance date must be in yyyy-MM-dd format");
+        }
+        if (!isValidTime(at)) {
+            throw new ValidationException("Check-in time must be in HH:mm format");
+        }
+        checkCustomerAndMembershipEligibility(customerId, day);
+        List<Attendance> existingRows = findByCustomerId(customerId);
+        for (int i = 0; i < existingRows.size(); i++) {
+            Attendance row = existingRows.get(i);
+            if (day.equals(row.getDate())) {
+                row.setCheckOut(null);
+                update(row);
+                return findById(row.getId());
+            }
+        }
+        return insert(new Attendance(0, customerId, day, at, null));
+    }
+
     private void checkCustomerAndMembershipEligibility(int customerId, String date)
             throws ValidationException, DatabaseException {
         String custSql = "SELECT status FROM customers WHERE id = ?";

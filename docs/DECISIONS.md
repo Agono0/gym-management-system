@@ -756,3 +756,15 @@
     explicit admin-only un-void that keeps the void fields and appends a reversal record, not a
     silent field flip through `update`. Editing the reason text on a voided row stays allowed, and
     saving a voided row back unchanged is allowed, so screens that load history do not break.
+
+98. **A same-day re-check-in keeps the first arrival time (Dec 2026).** Rule 5 says a second check-in
+    on the same day reuses the existing row instead of inserting a duplicate, but it does not say
+    what happens to the times, and the three implementations disagreed: `AttendanceDao.insert`
+    refused with "already checked in", `AttendanceController` overwrote `check_in` with the new time
+    and cleared `check_out`, and `GymRulesHelper.checkIn` overwrote `check_in` and kept the old
+    `check_out`. So the morning arrival time was destroyed by an evening re-entry on both entry
+    points, and the two entry points then stored different rows for the same events.
+    `AttendanceDao.recordCheckIn` now does it once: the first check-in time is kept, because it is
+    the record of when the member arrived, and any recorded check-out is cleared, because they are
+    inside again. Keeping the earliest arrival also means occupancy reports cannot lose a visit.
+    The controller and the CLI keep their own copies until their lanes call this method.
