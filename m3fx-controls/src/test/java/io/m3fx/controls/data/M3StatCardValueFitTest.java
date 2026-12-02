@@ -143,7 +143,7 @@ class M3StatCardValueFitTest {
             try {
                 java.lang.reflect.Field badgeField = M3StatCard.class.getDeclaredField("deltaBadge");
                 badgeField.setAccessible(true);
-                Label badge = (Label) badgeField.get(card);
+                javafx.scene.Node badge = (javafx.scene.Node) badgeField.get(card);
                 org.junit.jupiter.api.Assertions.assertFalse(badge.isVisible(),
                         "empty delta must not render a lone trend arrow");
                 card.setDeltaText(null);

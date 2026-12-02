@@ -1616,6 +1616,22 @@
   -fx-text-fill: -md-sys-color-on-error-container;
 }
 
+/* The trend arrow and the delta text are two nodes inside one pill (RTL fix): the arrow is
+   mirrored as layout instead of being reordered as a bidi-neutral character, so it stays on
+   the logical start in both orientations. The container keeps the pill, the parts carry the
+   type and the variant colour. */
+.m3-stat-delta-label {
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+.m3-stat-delta.positive .m3-stat-delta-label {
+  -fx-text-fill: -md-sys-color-on-primary-container;
+}
+.m3-stat-delta.negative .m3-stat-delta-label {
+  -fx-text-fill: -md-sys-color-on-error-container;
+}
+
 /* ============ M3DonutChart ============ */
 .m3-donut-headline {
   -fx-font-size: 22px;

@@ -100,7 +100,7 @@ class M3DataComponentsTest {
         runOnFx(() -> {
             M3StatCard card = squeezed.get();
             Label title = (Label) card.lookup(".m3-stat-title");
-            Label badge = (Label) card.lookup(".m3-stat-delta");
+            javafx.scene.layout.Region badge = (javafx.scene.layout.Region) card.lookup(".m3-stat-delta");
             assertNotNull(title);
             assertNotNull(badge);
             assertTrue(title.getWidth() >= 72,
@@ -118,7 +118,7 @@ class M3DataComponentsTest {
                     "title tooltip carries the full delta: " + title.getTooltip().getText());
 
             M3StatCard wide = roomy.get();
-            Label wideBadge = (Label) wide.lookup(".m3-stat-delta");
+            javafx.scene.layout.Region wideBadge = (javafx.scene.layout.Region) wide.lookup(".m3-stat-delta");
             Label wideTitle = (Label) wide.lookup(".m3-stat-title");
             assertTrue(wideBadge.isVisible(), "a fitting badge stays visible");
             assertTrue(wideBadge.getWidth() + 0.01 >= wideBadge.prefWidth(-1),

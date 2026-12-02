@@ -44,7 +44,9 @@ public class M3StatCard extends M3Card {
 
     private final Label titleLabel = new Label();
     private final Label valueLabel = new Label();
-    private final Label deltaBadge = new Label();
+    private final HBox deltaBadge = new HBox(4);
+    private final Label deltaArrow = new Label();
+    private final Label deltaTextLabel = new Label();
     private final HBox headerRow = new HBox(8);
     private final HBox valueRow = new HBox(12);
     private final VBox layoutBox = new VBox(10);
@@ -89,10 +91,19 @@ public class M3StatCard extends M3Card {
         valueLabel.textProperty().bind(valueProperty());
 
         deltaBadge.getStyleClass().add("m3-stat-delta");
-        // Trend indicator: ▲ for positive delta, ▼ for negative, always before the delta text
-        deltaBadge.textProperty().bind(Bindings.createStringBinding(
-                () -> (isDeltaPositive() ? "\u25B2 " : "\u25BC ") + getDeltaText(),
-                deltaTextProperty(), deltaPositiveProperty()));
+        // RTL fix: the trend arrow is its own node, never a character inside the delta string.
+        // Concatenating "▲ " + text put a bidi-neutral glyph inside the Arabic run, so an RTL
+        // scene reordered it into the number ("200▲", "0▲ مدفوعات اليوم"). Two nodes let JavaFX
+        // mirror the pair as layout, so the arrow stays on the logical start in both
+        // orientations, and the delta text keeps its own direction.
+        deltaArrow.getStyleClass().addAll("m3-stat-delta-label", "m3-stat-delta-arrow");
+        deltaArrow.textProperty().bind(Bindings.createStringBinding(
+                () -> isDeltaPositive() ? "\u25B2" : "\u25BC",
+                deltaPositiveProperty()));
+        deltaTextLabel.getStyleClass().addAll("m3-stat-delta-label", "m3-stat-delta-text");
+        deltaTextLabel.textProperty().bind(deltaTextProperty());
+        deltaBadge.getChildren().setAll(deltaArrow, deltaTextLabel);
+        deltaBadge.setAlignment(Pos.CENTER_LEFT);
         // Spoken form replaces the ▲/▼ glyphs with words so screen readers announce the trend.
         deltaBadge.accessibleTextProperty().bind(Bindings.createStringBinding(
                 () -> (isDeltaPositive() ? "up " : "down ") + getDeltaText(),
@@ -115,13 +126,15 @@ public class M3StatCard extends M3Card {
                             <= Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS
                                 - titleLabel.prefWidth(-1) - HEADER_GAP);
                 },
-                deltaTextProperty(), deltaBadge.textProperty(), widthProperty(),
+                deltaTextProperty(), deltaArrow.textProperty(), deltaTextLabel.textProperty(),
+                widthProperty(),
                 titleLabel.textProperty(), titleLabel.fontProperty(),
-                // The CSS font/padding and the label's own skin all change the badge's pref
+                // The CSS font/padding and the labels' own skins all change the badge's pref
                 // width after the first pulse; without these the fit decision goes stale on
                 // pre-CSS zero values (B10).
-                deltaBadge.paddingProperty(), deltaBadge.fontProperty(),
-                deltaBadge.skinProperty()));
+                deltaBadge.paddingProperty(), deltaTextLabel.fontProperty(),
+                deltaTextLabel.skinProperty(), deltaArrow.fontProperty(),
+                deltaArrow.skinProperty()));
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
         io.m3fx.controls.common.M3Tooltip.install(deltaBadge, getDeltaText());
