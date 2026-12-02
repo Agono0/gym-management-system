@@ -177,6 +177,7 @@ public class MembershipDao {
         if (m.getPrice() == null || m.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Membership price cannot be negative");
         }
+        requireAtMostTwoDecimals(m.getPrice(), "Membership price");
         if (m.getStartDate() == null || m.getStartDate().trim().isEmpty() || !isValidDate(m.getStartDate())) {
             throw new ValidationException("Start date must be in yyyy-MM-dd format");
         }
@@ -197,6 +198,17 @@ public class MembershipDao {
                     && m.getStatus() != MembershipStatus.CANCELLED) {
                 throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
             }
+        }
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
         }
     }
 
