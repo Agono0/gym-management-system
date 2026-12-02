@@ -124,6 +124,21 @@ tasks.register('glassAb', JavaExec) {
     ]
 }
 
+// Motion strip: captures one page entrance and one exit at fixed offsets into build/motion-strip
+tasks.register('motionStrip', JavaExec) {
+    group = 'application'
+    description = 'Captures enter/exit frames at 0/60/120/180/240/300/420 ms into one strip PNG.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.gym.tools.MotionStripLauncher'
+    args layout.buildDirectory.dir('motion-strip').get().toString()
+    jvmArgs = [
+        '-Xms512m',
+        '-Xmx2048m',
+        '--enable-native-access=ALL-UNNAMED',
+        *unsafeFlag
+    ]
+}
+
 // Runs the interactive CMD Terminal UI & TA Validation Showcase
 tasks.register('runCli', JavaExec) {
     group = 'application'
