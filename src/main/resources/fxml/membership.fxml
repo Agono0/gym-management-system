@@ -241,6 +241,7 @@
         <M3SideSheet
             fx:id="membershipDetailSheet"
             prefWidth="380"
+            maxWidth="380"
             visible="false"
             StackPane.alignment="CENTER_RIGHT">
             <styleClass>
@@ -267,7 +268,7 @@
                                 </M3IconButton>
                             </children>
                         </HBox>
-                        <Label text="%membership.inspector.subtitle">
+                        <Label text="%membership.inspector.subtitle" wrapText="true">
                             <styleClass>
                                 <String fx:value="body-small"/>
                             </styleClass>
@@ -280,12 +281,12 @@
                                         <String fx:value="label-small"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorCustomer" text="Customer: -">
+                                <Label fx:id="lblInspectorCustomer" text="Customer: -" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorStatus" text="Agreement Status: - · -">
+                                <Label fx:id="lblInspectorStatus" text="Agreement Status: - · -" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
@@ -295,12 +296,12 @@
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorDates" text="Valid: - -&gt; -">
+                                <Label fx:id="lblInspectorDates" text="Valid: - -&gt; -" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorOutstanding" text="Outstanding on this plan: -">
+                                <Label fx:id="lblInspectorOutstanding" text="Outstanding on this plan: -" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
