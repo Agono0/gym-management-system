@@ -711,3 +711,18 @@
     card inside it needs more, so the card overflowed and the next column painted over the
     physician name. The scroll pane now shows a horizontal bar when the columns exceed the
     window instead of clipping the last column.
+
+94. **Glass is an M3 surface, not a lens (visual QA, Dec 2026).** The glass package came from
+    Apple's Liquid Glass: a refraction bezel, a specular rim, chromatic aberration, magnification
+    and a 16px backdrop blur. Material 3 Expressive has no such optics. Depth in M3 comes from
+    tonal elevation and shadow, and a surface that distorts what is behind it is not an M3
+    surface. `GlassStyles` therefore publishes both treatments side by side and the project takes
+    the first: `m3Surface` zeroes every optical term (refraction, bevel, aberration, magnification,
+    rim), keeps a 0.92 tonal wash drawn from the theme's `surface-container` role, blurs 8px only
+    to soften the edge behind the surface, and takes its depth from the M3 shadow. The Liquid
+    Glass pipeline stays available as `liquidLayer` for a surface that is deliberately decorative,
+    and is no longer described as an M3 component. Renders of both at 100% and 200% text scale are
+    in `docs/renders/glass-ab/` (`./gradlew glassAb` regenerates them). At 200% text the difference
+    is not taste: on the Liquid Glass surface a backdrop edge cuts across the body copy and the
+    action, while the tonal surface holds the same contrast on any backdrop. `GlassStylesTest`
+    fails if the M3 preset ever grows an optical term back or the wash drops below 0.90 alpha.
