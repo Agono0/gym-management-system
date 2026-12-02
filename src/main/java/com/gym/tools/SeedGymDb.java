@@ -296,27 +296,40 @@ public final class SeedGymDb {
             // Rule 17 is enforced by SessionDao on every write; the seeder bypassed it and could
             // create a slot holding 2 of 1. Track the room left per slot so the fixture cannot
             // represent a state the application forbids.
+            // Room per slot, keyed by coach and date: a session may only take a slot belonging to
+            // its own coach on its own day, or the agenda and the staff cards count it on the
+            // wrong date.
+            java.util.Map<String, java.util.List<Integer>> slotsByCoachDay = new java.util.LinkedHashMap<>();
             java.util.Map<Integer, Integer> slotRoom = new java.util.LinkedHashMap<>();
             try (java.sql.Statement st = conn.createStatement();
                  java.sql.ResultSet rs = st.executeQuery(
-                         "SELECT id, max_customers FROM trainer_availability ORDER BY id")) {
+                         "SELECT id, trainer_id, slot_date, max_customers FROM trainer_availability"
+                                 + " ORDER BY slot_date, id")) {
                 while (rs.next()) {
-                    slotRoom.put(rs.getInt(1), rs.getInt(2));
+                    int id = rs.getInt(1);
+                    slotRoom.put(id, rs.getInt(4));
+                    slotsByCoachDay
+                            .computeIfAbsent(rs.getInt(2) + "|" + rs.getString(3),
+                                    key -> new java.util.ArrayList<>())
+                            .add(id);
                 }
             }
             int n = 0;
+            int ps1Trainer = 0;
             for (int dayOffset = -6; dayOffset <= 6; dayOffset++) {
                 LocalDate day = LocalDate.now().plusDays(dayOffset);
                 int perDay = dayOffset == 0 ? 8 : 4;
                 for (int k = 0; k < perDay; k++) {
                     String status = dayOffset < 0 ? "COMPLETED" : statuses[n % statuses.length];
                     ps.setInt(1, 1 + (n * 5) % CUSTOMERS.length);
-                    ps.setInt(2, 1 + (n % 6));
+                    ps1Trainer = 1 + (n % 6);
+                    ps.setInt(2, ps1Trainer);
                     ps.setString(3, day.format(DATE));
                     ps.setString(4, LocalTime.of(8 + (k % 8), (k % 2) * 30).toString());
                     ps.setInt(5, 60);
                     ps.setString(6, status);
-                    ps.setObject(7, slotFor(status, slotRoom), java.sql.Types.INTEGER);
+                    ps.setObject(7, slotFor(status, ps1Trainer, day, slotRoom, slotsByCoachDay),
+                            java.sql.Types.INTEGER);
                     if (status.equals("COMPLETED")) {
                         ps.setInt(8, 1 + (n % 12));
                     } else {
@@ -338,14 +351,26 @@ public final class SeedGymDb {
      * the room is consumed; anything else, or a day whose slots are all full, is left unattached
      * rather than overfilling a slot.
      */
-    private static Integer slotFor(String status, java.util.Map<Integer, Integer> slotRoom) {
+    private static Integer slotFor(String status, int trainerId, LocalDate day,
+                                   java.util.Map<Integer, Integer> slotRoom,
+                                   java.util.Map<String, java.util.List<Integer>> slotsByCoachDay) {
+        // A completed session held a slot too, so it carries one; only CONFIRMED consumes room,
+        // because rule 17 counts CONFIRMED when it decides whether a slot is full.
+        if (status.equals("COMPLETED")) {
+            for (Integer slotId : slotsByCoachDay.getOrDefault(trainerId + "|" + day,
+                    java.util.List.of())) {
+                return slotId;
+            }
+            return null;
+        }
         if (!status.equals("CONFIRMED")) {
             return null;
         }
-        for (java.util.Map.Entry<Integer, Integer> entry : slotRoom.entrySet()) {
-            if (entry.getValue() > 0) {
-                entry.setValue(entry.getValue() - 1);
-                return entry.getKey();
+        for (Integer slotId : slotsByCoachDay.getOrDefault(trainerId + "|" + day,
+                java.util.List.of())) {
+            if (slotRoom.getOrDefault(slotId, 0) > 0) {
+                slotRoom.put(slotId, slotRoom.get(slotId) - 1);
+                return slotId;
             }
         }
         return null;

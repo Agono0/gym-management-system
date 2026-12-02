@@ -289,68 +289,6 @@
                                         <String fx:value="mini-bento-card"/>
                                     </styleClass>
                                 </M3Card>
-                                <M3TiltCard3D
-                                    fx:id="facilityRadarCard"
-                                    minWidth="240"
-                                    prefWidth="400"
-                                    HBox.hgrow="ALWAYS">
-                                    <content>
-                                        <VBox spacing="8">
-                                            <children>
-                                                <Label text="%dashboard.chart.radar.title">
-                                                    <styleClass>
-                                                        <String fx:value="card-section-title"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <Label text="%dashboard.chart.radar.subtitle" wrapText="true">
-                                                    <styleClass>
-                                                        <String fx:value="card-section-subtitle"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <Region VBox.vgrow="ALWAYS"/>
-                                                <HBox alignment="CENTER_LEFT" spacing="10">
-                                                    <children>
-                                                        <Label minWidth="82" text="%dashboard.zone.cardio"/>
-                                                        <Label minWidth="36" text="90%">
-                                                            <styleClass>
-                                                                <String fx:value="m3-list-supporting"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                        <M3LinearProgress progress="0.9" HBox.hgrow="ALWAYS"/>
-                                                    </children>
-                                                </HBox>
-                                                <HBox alignment="CENTER_LEFT" spacing="10">
-                                                    <children>
-                                                        <Label minWidth="82" text="%dashboard.zone.freeWeights"/>
-                                                        <Label minWidth="36" text="75%">
-                                                            <styleClass>
-                                                                <String fx:value="m3-list-supporting"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                        <M3LinearProgress progress="0.75" HBox.hgrow="ALWAYS"/>
-                                                    </children>
-                                                </HBox>
-                                                <HBox alignment="CENTER_LEFT" spacing="10">
-                                                    <children>
-                                                        <Label minWidth="82" text="%dashboard.zone.studio"/>
-                                                        <Label minWidth="36" text="40%">
-                                                            <styleClass>
-                                                                <String fx:value="m3-list-supporting"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                        <M3LinearProgress progress="0.4" HBox.hgrow="ALWAYS"/>
-                                                    </children>
-                                                </HBox>
-                                            </children>
-                                        </VBox>
-                                    </content>
-                                    <padding>
-                                        <Insets top="16" right="20" bottom="16" left="20"/>
-                                    </padding>
-                                    <styleClass>
-                                        <String fx:value="mini-bento-card"/>
-                                    </styleClass>
-                                </M3TiltCard3D>
                             </children>
                         </HBox>
                     </children>
