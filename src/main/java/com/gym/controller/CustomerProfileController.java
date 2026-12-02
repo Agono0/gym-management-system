@@ -22,7 +22,6 @@ import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.common.M3Tooltip;
-import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.common.M3Badge;
 import io.m3fx.controls.data.M3StatCard;
@@ -927,14 +926,18 @@ public class CustomerProfileController implements ScreenController {
     // Real data rendering
     // ------------------------------------------------------------------
 
+    /**
+     * The polygon's axes, and no series: capacity has no data source in this app yet, and a
+     * made-up performance figure about a real member is the same defect as a $0.00 balance
+     * claim. The chart draws its web and axis labels, and the card says the reading is
+     * missing. When logged training exists, this is where it becomes a series.
+     */
     private void populateCapacityRadar() {
         radarAthleteCapacity.getAxes().addAll(
                 I18n.tr("profile.axis.strength"), I18n.tr("profile.axis.endurance"),
                 I18n.tr("profile.axis.mobility"), I18n.tr("profile.axis.power"),
                 I18n.tr("profile.axis.core"), I18n.tr("profile.axis.balance"));
         radarAthleteCapacity.setMaxValue(100);
-        radarAthleteCapacity.getSeriesList().add(
-                M3DataSeries.of(I18n.tr("profile.radar.series"), 82, 64, 71, 88, 76, 69));
     }
 
     /** The holographic pass is the screen's hero: name, ID and status at a glance. */

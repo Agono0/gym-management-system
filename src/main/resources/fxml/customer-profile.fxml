@@ -198,6 +198,11 @@
                                                                     </children>
                                                                 </HBox>
                                                                 <M3RadarChart fx:id="radarAthleteCapacity" maxWidth="1.7976931348623157E308" prefHeight="300" prefWidth="420"/>
+                                                                <Label fx:id="lblCapacityEmpty" text="%profile.radar.empty" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
                                                             </children>
                                                         </VBox>
                                                     </content>
