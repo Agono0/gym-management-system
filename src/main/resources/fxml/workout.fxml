@@ -191,51 +191,48 @@
                                                                 <String fx:value="card-subhead"/>
                                                             </styleClass>
                                                         </Label>
-                                                        <HBox alignment="CENTER_LEFT">
+                                                                                                                <VBox spacing="2">
                                                             <children>
                                                                 <Label text="%workout.telemetry.staged">
                                                                     <styleClass>
                                                                         <String fx:value="metric-label"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Region HBox.hgrow="ALWAYS"/>
-                                                                <Label fx:id="totalSetsLabel" text="0">
+                                                                <Label fx:id="totalSetsLabel" text="0" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="metric-value"/>
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>
-                                                        </HBox>
-                                                        <HBox alignment="CENTER_LEFT">
+                                                        </VBox>
+                                                                                                                <VBox spacing="2">
                                                             <children>
                                                                 <Label text="%workout.telemetry.tonnage">
                                                                     <styleClass>
                                                                         <String fx:value="metric-label"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Region HBox.hgrow="ALWAYS"/>
-                                                                <Label fx:id="totalTonnageLabel" text="%workout.telemetry.noLoads">
+                                                                <Label fx:id="totalTonnageLabel" text="%workout.telemetry.noLoads" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="metric-value-accent"/>
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>
-                                                        </HBox>
-                                                        <HBox alignment="CENTER_LEFT">
+                                                        </VBox>
+                                                                                                                <VBox spacing="2">
                                                             <children>
                                                                 <Label text="%workout.telemetry.intensity">
                                                                     <styleClass>
                                                                         <String fx:value="metric-label"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Region HBox.hgrow="ALWAYS"/>
-                                                                <Label fx:id="averageRpeLabel" text="%workout.telemetry.noRpe">
+                                                                <Label fx:id="averageRpeLabel" text="%workout.telemetry.noRpe" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="metric-value-warning"/>
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>
-                                                        </HBox>
+                                                        </VBox>
                                                     </children>
                                                 </VBox>
                                             </content>

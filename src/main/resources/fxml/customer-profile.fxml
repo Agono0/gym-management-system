@@ -194,7 +194,6 @@
                                                                             </styleClass>
                                                                         </Label>
                                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                                        <M3Badge text="%profile.radar.badge"/>
                                                                     </children>
                                                                 </HBox>
                                                                 <M3RadarChart fx:id="radarAthleteCapacity" maxWidth="1.7976931348623157E308" prefHeight="300" prefWidth="420"/>
