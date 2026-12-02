@@ -327,7 +327,8 @@ public class LaunchGateController {
         signInButton.setMaxWidth(Double.MAX_VALUE);
         signInButton.setPrefHeight(48);
         signInButton.setOnAction(e -> attemptSignIn());
-        MotionUtil.addPressScale(signInButton, 0.97);
+        // No press scale: M3 has no geometric squash on press, and M3Button already paints
+        // the pressed state layer (on-primary at 10%) over the container.
 
         signInBeat = new M3LinearProgress(0);
         signInBeat.setMaxWidth(Double.MAX_VALUE);
