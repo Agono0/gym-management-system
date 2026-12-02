@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.fab.M3Fab;
 import javafx.application.Platform;
 import javafx.event.Event;
@@ -99,6 +100,25 @@ class PressFeedbackTest {
             Event.fireEvent(card, press());
             assertEquals(1.0, card.getScaleX(), 1e-9, "pressing a card must not scale it");
             assertEquals(1.0, card.getScaleY(), 1e-9, "pressing a card must not scale it");
+        });
+    }
+
+    @Test
+    void filledButtonKeepsItsScaleWhenPressed() throws Throwable {
+        runOnFx(() -> {
+            M3Button button = M3Button.filled("Sign in");
+            StackPane holder = new StackPane(button);
+            new Scene(holder, 320, 200);
+            holder.applyCss();
+            holder.layout();
+
+            assertNull(button.getProperties().get(PRESS_SCALE_HANDLERS),
+                    "a button must not install a press-scale spring; its pressed feedback is the "
+                            + ".m3-button-state layer");
+
+            Event.fireEvent(button, press());
+            assertEquals(1.0, button.getScaleX(), 1e-9, "pressing a button must not scale it");
+            assertEquals(1.0, button.getScaleY(), 1e-9, "pressing a button must not scale it");
         });
     }
 }
