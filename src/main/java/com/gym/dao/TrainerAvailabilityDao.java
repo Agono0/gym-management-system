@@ -137,7 +137,7 @@ public class TrainerAvailabilityDao {
         }
     }
 
-    private TrainerAvailability mapRow(ResultSet rs) throws SQLException {
+    private TrainerAvailability mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         TrainerAvailability s = new TrainerAvailability();
         s.setId(rs.getInt("id"));
         s.setTrainerId(rs.getInt("trainer_id"));
@@ -145,14 +145,7 @@ public class TrainerAvailabilityDao {
         s.setStartTime(rs.getString("start_time"));
         s.setEndTime(rs.getString("end_time"));
         s.setMaxCustomers(rs.getInt("max_customers"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(AvailabilityStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(AvailabilityStatus.OPEN);
-            }
-        }
+        s.setStatus(EnumColumn.require(AvailabilityStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         return s;
     }
 

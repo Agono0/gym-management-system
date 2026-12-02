@@ -497,7 +497,8 @@ public class GymRulesHelper {
         List<Session> allSessions = sessionDao.findAll();
         for (int i = 0; i < allSessions.size(); i++) {
             Session ses = allSessions.get(i);
-            if (ses.getCustomerId() != customerId || ses.getSubscriptionId() != null) {
+            if (ses.getCustomerId() != customerId
+                    || (ses.getSubscriptionId() != null && ses.getSubscriptionId() != 0)) {
                 continue;
             }
             if (ses.getStatus() == SessionStatus.CANCELLED || ses.getPrice() == null) {

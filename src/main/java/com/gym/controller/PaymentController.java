@@ -444,7 +444,7 @@ public class PaymentController implements ScreenController {
         }
         for (Session session : sessions) {
             if (session.getCustomerId() != customerId
-                    || session.getSubscriptionId() != null
+                    || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
                     || session.getStatus() == SessionStatus.CANCELLED
                     || session.getPrice() == null
                     || session.getPrice().doubleValue() <= 0) {
@@ -513,7 +513,7 @@ public class PaymentController implements ScreenController {
         }
         for (Session session : sessions) {
             if (session.getCustomerId() != customerId
-                    || session.getSubscriptionId() != null
+                    || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
                     || session.getStatus() == SessionStatus.CANCELLED
                     || session.getPrice() == null
                     || session.getPrice().doubleValue() <= 0) {

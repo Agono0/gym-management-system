@@ -201,7 +201,7 @@ public class PaymentDao {
         }
     }
 
-    private Payment mapRow(ResultSet rs) throws SQLException {
+    private Payment mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Payment p = new Payment();
         p.setId(rs.getInt("id"));
         p.setCustomerId(rs.getInt("customer_id"));
@@ -212,14 +212,7 @@ public class PaymentDao {
         int sesId = rs.getInt("session_id");
         p.setSessionId(rs.wasNull() ? null : sesId);
         p.setAmount(rs.getBigDecimal("amount"));
-        String methStr = rs.getString("method");
-        if (methStr != null) {
-            try {
-                p.setMethod(PaymentMethod.valueOf(methStr));
-            } catch (IllegalArgumentException e) {
-                p.setMethod(PaymentMethod.CASH);
-            }
-        }
+        p.setMethod(EnumColumn.require(PaymentMethod.class, rs.getString("method"), "method", rs.getInt("id")));
         p.setDate(rs.getString("payment_date"));
         p.setReceiptNo(rs.getString("receipt_no"));
         p.setVoided(rs.getInt("voided") == 1);

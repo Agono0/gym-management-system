@@ -182,7 +182,9 @@ public final class SeedGymDb {
     }
 
     private static void memberships(Connection conn) throws Exception {
-        String[] plans = {"MONTHLY", "QUARTERLY", "ANNUAL", "MONTHLY", "QUARTERLY"};
+        // PlanType.YEARLY, not "ANNUAL": the app stores PlanType.name(), and a value it does not
+        // know used to be read as MONTHLY, which inflated the monthly bucket and emptied yearly.
+        String[] plans = {"MONTHLY", "QUARTERLY", "YEARLY", "MONTHLY", "QUARTERLY"};
         double[] prices = {850, 2300, 7800, 850, 2300};
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO memberships (customer_id, plan, price, start_date, end_date, status,"
@@ -190,7 +192,7 @@ public final class SeedGymDb {
             for (int i = 0; i < CUSTOMERS.length; i++) {
                 int planIndex = i % plans.length;
                 LocalDate start = LocalDate.now().minusDays(30L + (i % 7) * 15);
-                LocalDate end = start.plusMonths(plans[planIndex].equals("ANNUAL") ? 12 : planIndex == 1 ? 3 : 1);
+                LocalDate end = start.plusMonths(plans[planIndex].equals("YEARLY") ? 12 : planIndex == 1 ? 3 : 1);
                 String status = "ACTIVE";
                 int frozenDays = 0;
                 if (i % 11 == 7) {
@@ -291,6 +293,17 @@ public final class SeedGymDb {
                 "INSERT INTO sessions (customer_id, trainer_id, session_date, start_time, duration_min,"
                         + " status, availability_id, subscription_id, price, cancel_reason, session_notes)"
                         + " VALUES (?,?,?,?,?,?,?,?,?,?,?)")) {
+            // Rule 17 is enforced by SessionDao on every write; the seeder bypassed it and could
+            // create a slot holding 2 of 1. Track the room left per slot so the fixture cannot
+            // represent a state the application forbids.
+            java.util.Map<Integer, Integer> slotRoom = new java.util.LinkedHashMap<>();
+            try (java.sql.Statement st = conn.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(
+                         "SELECT id, max_customers FROM trainer_availability ORDER BY id")) {
+                while (rs.next()) {
+                    slotRoom.put(rs.getInt(1), rs.getInt(2));
+                }
+            }
             int n = 0;
             for (int dayOffset = -6; dayOffset <= 6; dayOffset++) {
                 LocalDate day = LocalDate.now().plusDays(dayOffset);
@@ -303,8 +316,12 @@ public final class SeedGymDb {
                     ps.setString(4, LocalTime.of(8 + (k % 8), (k % 2) * 30).toString());
                     ps.setInt(5, 60);
                     ps.setString(6, status);
-                    ps.setInt(7, 1 + (n % 20));
-                    ps.setInt(8, status.equals("COMPLETED") ? 1 + (n % 12) : 0);
+                    ps.setObject(7, slotFor(status, slotRoom), java.sql.Types.INTEGER);
+                    if (status.equals("COMPLETED")) {
+                        ps.setInt(8, 1 + (n % 12));
+                    } else {
+                        ps.setNull(8, java.sql.Types.INTEGER);
+                    }
                     ps.setDouble(9, 200 + (n % 5) * 25);
                     ps.setString(10, status.equals("CANCELLED") ? "ألغى العميل قبل الموعد" : null);
                     ps.setString(11, status.equals("COMPLETED") ? "أداء جيد، زد الحمل 2.5 كجم" : null);
@@ -314,6 +331,24 @@ public final class SeedGymDb {
             }
             ps.executeBatch();
         }
+    }
+
+    /**
+     * The slot a session belongs to: a CONFIRMED session takes the first slot with room left and
+     * the room is consumed; anything else, or a day whose slots are all full, is left unattached
+     * rather than overfilling a slot.
+     */
+    private static Integer slotFor(String status, java.util.Map<Integer, Integer> slotRoom) {
+        if (!status.equals("CONFIRMED")) {
+            return null;
+        }
+        for (java.util.Map.Entry<Integer, Integer> entry : slotRoom.entrySet()) {
+            if (entry.getValue() > 0) {
+                entry.setValue(entry.getValue() - 1);
+                return entry.getKey();
+            }
+        }
+        return null;
     }
 
     private static void attendance(Connection conn) throws Exception {

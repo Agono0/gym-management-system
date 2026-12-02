@@ -205,7 +205,7 @@ public class SessionDao {
         }
     }
 
-    private Session mapRow(ResultSet rs) throws SQLException {
+    private Session mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Session s = new Session();
         s.setId(rs.getInt("id"));
         s.setCustomerId(rs.getInt("customer_id"));
@@ -213,14 +213,7 @@ public class SessionDao {
         s.setDate(rs.getString("session_date"));
         s.setStartTime(rs.getString("start_time"));
         s.setDurationMin(rs.getInt("duration_min"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(SessionStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(SessionStatus.REQUESTED);
-            }
-        }
+        s.setStatus(EnumColumn.require(SessionStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         int availId = rs.getInt("availability_id");
         s.setAvailabilityId(rs.wasNull() ? null : availId);
         int subId = rs.getInt("subscription_id");

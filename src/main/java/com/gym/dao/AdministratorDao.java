@@ -140,20 +140,13 @@ public class AdministratorDao {
         }
     }
 
-    private Administrator mapRow(ResultSet rs) throws SQLException {
+    private Administrator mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Administrator a = new Administrator();
         a.setId(rs.getInt("id"));
         a.setFullName(rs.getString("full_name"));
         a.setUsername(rs.getString("username"));
         a.setPasswordHash(rs.getString("password_hash"));
-        String roleStr = rs.getString("role");
-        if (roleStr != null) {
-            try {
-                a.setRole(StaffRole.valueOf(roleStr));
-            } catch (IllegalArgumentException e) {
-                a.setRole(StaffRole.STAFF);
-            }
-        }
+        a.setRole(EnumColumn.require(StaffRole.class, rs.getString("role"), "role", rs.getInt("id")));
         a.setPhone(rs.getString("phone"));
         a.setEmail(rs.getString("email"));
         a.setActive(rs.getInt("active") == 1);

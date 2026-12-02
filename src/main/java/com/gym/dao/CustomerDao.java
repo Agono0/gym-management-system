@@ -151,7 +151,7 @@ public class CustomerDao {
         }
     }
 
-    private Customer mapRow(ResultSet rs) throws SQLException {
+    private Customer mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Customer c = new Customer();
         c.setId(rs.getInt("id"));
         c.setFullName(rs.getString("full_name"));
@@ -162,14 +162,7 @@ public class CustomerDao {
         c.setGender(rs.getString("gender"));
         c.setEmergencyName(rs.getString("emergency_name"));
         c.setEmergencyPhone(rs.getString("emergency_phone"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                c.setStatus(CustomerStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                c.setStatus(CustomerStatus.ACTIVE);
-            }
-        }
+        c.setStatus(EnumColumn.require(CustomerStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         c.setJoinDate(rs.getString("join_date"));
         int trainerIdVal = rs.getInt("trainer_id");
         c.setTrainerId(rs.wasNull() ? null : trainerIdVal);
