@@ -768,7 +768,7 @@
     the record of when the member arrived, and any recorded check-out is cleared, because they are
     inside again. Keeping the earliest arrival also means occupancy reports cannot lose a visit.
     The controller and the CLI keep their own copies until their lanes call this method.
-99. **Glass is an M3 surface, not a lens (visual QA, Dec 2026).** The glass package came from
+99. **Glass is an M3 surface with the optics at the rim, and D is the default (visual QA, Dec 2026).** The glass package came from
     Apple's Liquid Glass: a refraction bezel, a specular rim, chromatic aberration, magnification
     and a 16px backdrop blur. Material 3 Expressive has no such optics. Depth in M3 comes from
     tonal elevation and shadow, and a surface that distorts what is behind it is not an M3
@@ -785,4 +785,7 @@
     third preset, `m3GlassEdge`, keeps that wash and confines refraction and the bevel to a rim
     band; at a 0.92 wash it renders indistinguishably from the plain surface, which is recorded
     here so nobody picks it expecting visible glass: the wash that buys the legibility is the same
-    wash that hides the optics.
+    wash that hides the optics. The default for a card is therefore `m3GlassBalanced` (D): the same
+    rim band at a 0.78 wash, which shows the backdrop enough to read as glass and still holds body
+    copy, the Arabic line and the action at 200% text. `m3Surface` (A) stays for a surface that must
+    not depend on its backdrop at all.

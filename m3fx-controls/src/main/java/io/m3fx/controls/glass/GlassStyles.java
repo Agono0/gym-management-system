@@ -169,6 +169,19 @@ public final class GlassStyles {
         return pane;
     }
 
+    /**
+     * The default surface for a card: {@link #m3GlassBalanced}. D is what the project ships,
+     * because it is the only treatment that reads as glass and still holds body copy at 200% text.
+     * Use {@link #m3Surface} instead only where a surface must not depend on its backdrop at all.
+     *
+     * @param content the content shown on the surface, may be {@code null}
+     * @param tint the M3 surface color the wash is drawn from, may be {@code null} for untinted
+     * @return a configured glass pane
+     */
+    public static M3GlassPane defaultSurface(Node content, Color tint) {
+        return m3GlassBalanced(content, tint);
+    }
+
     /** Returns the color at the given alpha, or {@code null} when the color is {@code null}. */
     private static Color withAlpha(Color color, double alpha) {
         if (color == null) {

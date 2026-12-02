@@ -130,6 +130,16 @@ class GlassStylesTest {
     }
 
     @Test
+    void theDefaultCardSurfaceIsTheBalancedRimGlass() throws Throwable {
+        runOnFx(() -> {
+            M3GlassPane pane = GlassStyles.defaultSurface(null, Color.web("#201A1E"));
+            assertEquals(GlassStyles.GLASS_BALANCED_TINT_ALPHA, pane.getTint().getOpacity(), 1e-6,
+                    "the default card surface is D; A is only for surfaces that must not depend on a backdrop");
+            assertTrue(pane.getRefraction() > 0.0);
+        });
+    }
+
+    @Test
     void bothTreatmentsShareShapeSoOnlyTheTreatmentDiffers() throws Throwable {
         runOnFx(() -> {
             M3GlassPane a = GlassStyles.m3Surface(null, null);
