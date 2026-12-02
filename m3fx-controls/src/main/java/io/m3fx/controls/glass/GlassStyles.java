@@ -47,6 +47,12 @@ public final class GlassStyles {
     /** Option C: bevel width as a fraction of the shorter side, so the band stays at the rim. */
     public static final double GLASS_EDGE_BEVEL_WIDTH = 0.04;
 
+    /**
+     * Option D: the wash that lets the glass read. Below the 0.90 legibility floor on purpose,
+     * because at 0.92 the rim optics are invisible and the treatment is the plain M3 surface.
+     */
+    public static final double GLASS_BALANCED_TINT_ALPHA = 0.78;
+
     private GlassStyles() {}
 
     /**
@@ -126,6 +132,39 @@ public final class GlassStyles {
         M3GlassPane pane = new M3GlassPane(content, M3_SHAPE_MEDIUM, M3_SURFACE_BLUR);
         pane.setGlassEffect(params);
         pane.setGlassOpacity(M3_SURFACE_TINT_ALPHA);
+        pane.setShadow(true);
+        return pane;
+    }
+
+    /**
+     * Option D: C's rim glass over a lighter wash, 0.78 instead of 0.92. This is the treatment
+     * that can read as glass and still hold text: the backdrop shows through enough for the rim
+     * and the surface tone to be visible, and the optics stay in the 4% band at the rim so nothing
+     * distorts the middle of the surface.
+     *
+     * <p>It sits deliberately below the 0.90 floor the plain surface keeps, which is why it is a
+     * separate preset and not a tweak of {@link #m3Surface}: the trade is the point.
+     *
+     * @param content the content shown on the surface, may be {@code null}
+     * @param tint the M3 surface color the wash is drawn from, may be {@code null} for untinted
+     * @return a configured glass pane
+     */
+    public static M3GlassPane m3GlassBalanced(Node content, Color tint) {
+        GlassEffectParams params = new GlassEffectParams()
+                .variant(GlassVariant.REGULAR)
+                .tint(withAlpha(tint, GLASS_BALANCED_TINT_ALPHA))
+                .in(GlassShape.RECT, M3_SHAPE_MEDIUM)
+                .refraction(GLASS_EDGE_REFRACTION)
+                .bevelDepth(GlassRefraction.DEFAULT_BEVEL_DEPTH)
+                .bevelWidth(GLASS_EDGE_BEVEL_WIDTH)
+                .frost(0)
+                .aberration(0)
+                .magnify(1.0)
+                .nikdelvinDepth(0)
+                .nikdelvinStrength(0);
+        M3GlassPane pane = new M3GlassPane(content, M3_SHAPE_MEDIUM, M3_SURFACE_BLUR);
+        pane.setGlassEffect(params);
+        pane.setGlassOpacity(GLASS_BALANCED_TINT_ALPHA);
         pane.setShadow(true);
         return pane;
     }

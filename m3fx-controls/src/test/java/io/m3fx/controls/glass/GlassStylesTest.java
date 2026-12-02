@@ -116,6 +116,20 @@ class GlassStylesTest {
     }
 
     @Test
+    void m3GlassBalancedTradesWashForVisibleGlass() throws Throwable {
+        runOnFx(() -> {
+            M3GlassPane pane = GlassStyles.m3GlassBalanced(null, Color.web("#201A1E"));
+            assertEquals(GlassStyles.GLASS_BALANCED_TINT_ALPHA, pane.getTint().getOpacity(), 1e-6);
+            assertTrue(GlassStyles.GLASS_BALANCED_TINT_ALPHA < GlassStyles.M3_SURFACE_TINT_ALPHA,
+                    "D is lighter than the plain surface on purpose: that is what lets the glass read");
+            assertTrue(pane.getRefraction() > 0.0);
+            assertTrue(pane.getBevelWidth() <= 0.05, "the optics stay a rim band");
+            assertEquals(1.0, pane.getMagnify(), EPS);
+            assertEquals(0.0, pane.getAberration(), EPS);
+        });
+    }
+
+    @Test
     void bothTreatmentsShareShapeSoOnlyTheTreatmentDiffers() throws Throwable {
         runOnFx(() -> {
             M3GlassPane a = GlassStyles.m3Surface(null, null);

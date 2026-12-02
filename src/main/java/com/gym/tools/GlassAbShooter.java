@@ -166,7 +166,7 @@ public final class GlassAbShooter extends Application {
         HBox row = new HBox(32,
                 treatment("A — M3 surface", GlassStyles.m3Surface(sampleContent(), surfaceContainer)),
                 treatment("B — Liquid Glass", GlassStyles.liquidLayer(sampleContent(), surfaceContainer)),
-                treatment("C — M3 with rim glass", GlassStyles.m3GlassEdge(sampleContent(), surfaceContainer)));
+                treatment("D — rim glass, 0.78 wash", GlassStyles.m3GlassBalanced(sampleContent(), surfaceContainer)));
         row.setAlignment(Pos.TOP_CENTER);
         row.setPadding(new Insets(170, 40, 40, 40));
         return row;
