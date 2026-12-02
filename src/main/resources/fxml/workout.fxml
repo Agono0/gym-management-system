@@ -42,20 +42,11 @@
                     </styleClass>
                     <children>
                         <M3Button fx:id="btnDelete" text="%workout.action.delete">
-                            <styleClass>
-                                <String fx:value="danger-text-button"/>
-                            </styleClass>
                         </M3Button>
                         <Region HBox.hgrow="ALWAYS"/>
                         <M3Button fx:id="btnDuplicate" text="%workout.action.duplicate">
-                            <styleClass>
-                                <String fx:value="outlined-button"/>
-                            </styleClass>
                         </M3Button>
                         <M3SplitButton fx:id="saveSplitButton" text="%workout.action.save">
-                            <styleClass>
-                                <String fx:value="filled-primary-split-button"/>
-                            </styleClass>
                         </M3SplitButton>
                     </children>
                 </HBox>
@@ -265,9 +256,6 @@
                                                 </Label>
                                                 <ComboBox fx:id="reassignCustomerComboBox" maxWidth="1.7976931348623157E308" promptText="%workout.transfer.prompt"/>
                                                 <M3Button fx:id="btnReassign" maxWidth="1.7976931348623157E308" text="%workout.action.reassign">
-                                                    <styleClass>
-                                                        <String fx:value="tonal-button"/>
-                                                    </styleClass>
                                                 </M3Button>
                                             </children>
                                         </VBox>
@@ -334,9 +322,6 @@
                                     </styleClass>
                                 </M3TextField>
                                 <M3Button fx:id="btnHistory" text="%workout.action.history">
-                                    <styleClass>
-                                        <String fx:value="tonal-button"/>
-                                    </styleClass>
                                 </M3Button>
                             </children>
                         </HBox>

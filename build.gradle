@@ -109,6 +109,21 @@ tasks.register('screenshots', JavaExec) {
     ]
 }
 
+// Glass A/B: renders both glass treatments at 100% and 200% text scale into build/glass-ab PNGs
+tasks.register('glassAb', JavaExec) {
+    group = 'application'
+    description = 'Renders the M3-surface and Liquid-Glass treatments at 100% and 200% text scale.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.gym.tools.GlassAbLauncher'
+    args layout.buildDirectory.dir('glass-ab').get().toString()
+    jvmArgs = [
+        '-Xms512m',
+        '-Xmx2048m',
+        '--enable-native-access=ALL-UNNAMED',
+        *unsafeFlag
+    ]
+}
+
 // Runs the interactive CMD Terminal UI & TA Validation Showcase
 tasks.register('runCli', JavaExec) {
     group = 'application'
