@@ -239,14 +239,17 @@ public final class MotionUtil {
         node.setScaleX(fromScale);
         node.setScaleY(fromScale);
 
-        Interpolator ease = MotionTokens.appleSheetEase();
+        // M3 Expressive splits a transition by property kind: position and scale are spatial and
+        // move on a spring, opacity is an effect and fades on the emphasized decelerate curve.
+        // One bezier over all five properties made every entrance an iOS-style curve, with no
+        // overshoot and no continuity when a gesture retargets mid-flight.
+        SpringAnimation.animateTranslation(node, 0, 0, SpringAnimation.DEFAULT);
+        if (fromScale != 1.0) {
+            SpringAnimation.animateScale(node, 1.0, SpringAnimation.DEFAULT);
+        }
         Timeline timeline = new Timeline(new KeyFrame(
-                Duration.millis(MotionTokens.APPLE_TRANSITION_DURATION),
-                new KeyValue(node.opacityProperty(), 1.0, ease),
-                new KeyValue(node.translateXProperty(), 0, ease),
-                new KeyValue(node.translateYProperty(), 0, ease),
-                new KeyValue(node.scaleXProperty(), 1.0, ease),
-                new KeyValue(node.scaleYProperty(), 1.0, ease)));
+                Duration.millis(MotionTokens.DURATION_MEDIUM_2),
+                new KeyValue(node.opacityProperty(), 1.0, MotionTokens.emphasizedDecelerate())));
         timeline.setOnFinished(e -> clearTracked(node));
         track(node, timeline);
         timeline.play();
@@ -276,6 +279,9 @@ public final class MotionUtil {
                 return;
             }
             done[0] = true;
+            // The springs outlive the fade on a long lift; stop them before the transforms are
+            // reset or they would keep writing to a node that is already on its way out.
+            SpringAnimation.stopTransforms(node);
             resetTransforms(node);
             clearTracked(node);
             if (onDone != null) {
@@ -291,13 +297,16 @@ public final class MotionUtil {
             return;
         }
 
-        Interpolator ease = MotionTokens.appleFadeEase();
+        // Same split as the entrance: the lift and the shrink spring, the fade eases.
+        SpringAnimation.animate(
+                node.translateYProperty(),
+                node.getTranslateY() - EXIT_LIFT_PX,
+                SpringAnimation.FAST,
+                null);
+        SpringAnimation.animateScale(node, EXIT_SCALE_TO, SpringAnimation.FAST);
         Timeline timeline = new Timeline(new KeyFrame(
-                Duration.millis(MotionTokens.APPLE_FADE_DURATION),
-                new KeyValue(node.opacityProperty(), 0.0, ease),
-                new KeyValue(node.translateYProperty(), node.getTranslateY() - EXIT_LIFT_PX, ease),
-                new KeyValue(node.scaleXProperty(), EXIT_SCALE_TO, ease),
-                new KeyValue(node.scaleYProperty(), EXIT_SCALE_TO, ease)));
+                Duration.millis(MotionTokens.DURATION_MEDIUM_2),
+                new KeyValue(node.opacityProperty(), 0.0, MotionTokens.emphasizedAccelerate())));
         timeline.setOnFinished(e -> finish.run());
         track(node, timeline);
         timeline.play();
@@ -370,6 +379,9 @@ public final class MotionUtil {
                 return;
             }
             done[0] = true;
+            // The springs outlive the fade on a long lift; stop them before the transforms are
+            // reset or they would keep writing to a node that is already on its way out.
+            SpringAnimation.stopTransforms(node);
             resetTransforms(node);
             clearTracked(node);
             if (onDone != null) {
