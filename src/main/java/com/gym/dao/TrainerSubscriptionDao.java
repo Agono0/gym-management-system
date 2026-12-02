@@ -179,6 +179,18 @@ public class TrainerSubscriptionDao {
         if (s.getRatePerPeriod() == null || s.getRatePerPeriod().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Subscription rate cannot be negative");
         }
+        requireAtMostTwoDecimals(s.getRatePerPeriod(), "Subscription rate");
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
+        }
     }
 
     private Integer findAssignedTrainerId(int customerId) throws ValidationException, DatabaseException {

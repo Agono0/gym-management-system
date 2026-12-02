@@ -722,3 +722,11 @@
     `LocalTime.parse` also accepted `09:00:30`, which then compared and sorted as a different
     string from `09:00` in the SQLite text columns. `AttendanceDao` also stores a blank check-out
     as NULL instead of `""`, so "still inside" reads as null for every caller.
+
+95. **Money has two decimals in every DAO, not only in payments (Dec 2026).** `PaymentDao` has always
+    refused an amount with more than two decimals, but `MembershipDao`, `SessionDao` and
+    `TrainerSubscriptionDao` accepted a price or rate with three. The two rules together made a
+    dead end: a membership sold at EGP 199.995 leaves a remainder of 0.005, and no payment of 0.005
+    is ever allowed, so rule 6's outstanding balance could never reach zero and the membership never
+    counted as paid. All three now use the same check `PaymentDao` uses, with the same wording, so a
+    price that cannot be paid off cannot be entered.

@@ -223,6 +223,7 @@ public class SessionDao {
         if (s.getPrice() != null && s.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Session price cannot be negative");
         }
+        requireAtMostTwoDecimals(s.getPrice(), "Session price");
         if (s.getSubscriptionId() != null) {
             verifySubscriptionMatch(s.getSubscriptionId().intValue(), s.getCustomerId(), s.getTrainerId());
             if (s.getPrice() != null && s.getPrice().compareTo(BigDecimal.ZERO) != 0) {
@@ -265,6 +266,17 @@ public class SessionDao {
         }
         if (newStatus == SessionStatus.REQUESTED && oldStatus != SessionStatus.REQUESTED) {
             throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
+        }
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
         }
     }
 
