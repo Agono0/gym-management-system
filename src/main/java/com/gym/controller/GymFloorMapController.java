@@ -76,6 +76,7 @@ public class GymFloorMapController implements ScreenController {
     @FXML private M3Chip layerZonesChip;
     @FXML private M3Chip layerSensorsChip;
     @FXML private M3GlassPane inspectionGlassCard;
+    @FXML private Label inspect3dPlaceholder;
     @FXML private Label inspectEquipmentNameLabel;
     @FXML private M3Chip inspectStatusChip;
     @FXML private M3Chip inspectConditionChip;
@@ -365,6 +366,18 @@ public class GymFloorMapController implements ScreenController {
         if (node.modelType != null) {
             inspectModelViewer3D.setCurrentModel(node.modelType);
         }
+        // A 3D subscene draws nothing without hardware rendering, which leaves two blank rounded
+        // boxes on the card: they read as unrendered content rather than as a viewport this machine
+        // cannot fill. Say so instead of showing the emptiness.
+        boolean canDraw3d = javafx.application.Platform.isSupported(
+                javafx.application.ConditionalFeature.SCENE3D);
+        inspectModelViewer3D.setVisible(canDraw3d);
+        inspectModelViewer3D.setManaged(canDraw3d);
+        inspect3dPlaceholder.setText("3D preview needs hardware rendering on this display");
+        inspect3dPlaceholder.setVisible(!canDraw3d);
+        inspect3dPlaceholder.setManaged(!canDraw3d);
+        // With the viewport hidden the card would keep its 440px height and leave a blank half.
+        inspectionGlassCard.setMaxHeight(canDraw3d ? 440 : javafx.scene.layout.Region.USE_PREF_SIZE);
         inspectionGlassCard.setVisible(true);
     }
 

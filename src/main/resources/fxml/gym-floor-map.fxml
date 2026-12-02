@@ -107,11 +107,22 @@
                                                 </M3Chip>
                                             </children>
                                         </HBox>
-                                        <M3ModelViewer3D fx:id="inspectModelViewer3D" prefHeight="220" prefWidth="340">
-                                            <styleClass>
-                                                <String fx:value="popover-3d-viewport"/>
-                                            </styleClass>
-                                        </M3ModelViewer3D>
+                                        <StackPane>
+                                            <children>
+                                                <M3ModelViewer3D fx:id="inspectModelViewer3D" prefHeight="220" prefWidth="340">
+                                                    <styleClass>
+                                                        <String fx:value="popover-3d-viewport"/>
+                                                    </styleClass>
+                                                </M3ModelViewer3D>
+                                                <Label fx:id="inspect3dPlaceholder" visible="false" managed="false"
+                                                       wrapText="true"
+                                                       alignment="CENTER" textAlignment="CENTER">
+                                                    <styleClass>
+                                                        <String fx:value="popover-subtext"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </StackPane>
                                         <Label fx:id="inspectLastMaintLabel" text="%floor.inspect.emptyMaintenance">
                                             <styleClass>
                                                 <String fx:value="popover-subtext"/>
