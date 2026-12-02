@@ -605,10 +605,15 @@ public class DashboardController implements ScreenController {
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
         statEquipmentHealth.setValue(String.format("%.1f%%", operational));
         lastMaintenanceUnits = snapshot.equipmentInMaintenance();
-        applyKpiCopy(isCompactWidth());
+        // The copy fields are read by applyKpiCopy, so they are assigned first: applying the
+        // copy before them rendered the PREVIOUS snapshot's numbers in every delta badge
+        // ("of 0 total", "from 0 payments" beside a headline of 21 and $200.00), and a later
+        // width-class pass then re-applied them with the right values, which is why two
+        // captures of the same screen disagreed.
         totalMembersForCopy = snapshot.totalMembers();
         paymentsTodayForCopy = snapshot.paymentsToday();
         pendingSessionsForCopy = snapshot.pendingSessions();
+        applyKpiCopy(isCompactWidth());
 
         refreshGreetingAndClock();
         capacityStatusLabel.setText(I18n.tr("dashboard.hero.occupancy", snapshot.insideNow(),
