@@ -768,3 +768,24 @@
     the record of when the member arrived, and any recorded check-out is cleared, because they are
     inside again. Keeping the earliest arrival also means occupancy reports cannot lose a visit.
     The controller and the CLI keep their own copies until their lanes call this method.
+99. **Glass is an M3 surface with the optics at the rim, and D is the default (visual QA, Dec 2026).** The glass package came from
+    Apple's Liquid Glass: a refraction bezel, a specular rim, chromatic aberration, magnification
+    and a 16px backdrop blur. Material 3 Expressive has no such optics. Depth in M3 comes from
+    tonal elevation and shadow, and a surface that distorts what is behind it is not an M3
+    surface. `GlassStyles` therefore publishes the treatments side by side and the project takes
+    the first: `m3Surface` zeroes every optical term (refraction, bevel, aberration, magnification,
+    rim), keeps a 0.92 tonal wash drawn from the theme's `surface-container` role, blurs 8px only
+    to soften the edge behind the surface, and takes its depth from the M3 shadow. The Liquid
+    Glass pipeline stays available as `liquidLayer` for a surface that is deliberately decorative,
+    and is no longer described as an M3 component. Renders of all three at 100% and 200% text scale are
+    in `docs/renders/glass-ab/` (`./gradlew glassAb` regenerates them). At 200% text the difference
+    is not taste: on the Liquid Glass surface a backdrop edge cuts across the body copy and the
+    action, while the tonal surface holds the same contrast on any backdrop. `GlassStylesTest`
+    fails if the M3 preset ever grows an optical term back or the wash drops below 0.90 alpha. A
+    third preset, `m3GlassEdge`, keeps that wash and confines refraction and the bevel to a rim
+    band; at a 0.92 wash it renders indistinguishably from the plain surface, which is recorded
+    here so nobody picks it expecting visible glass: the wash that buys the legibility is the same
+    wash that hides the optics. The default for a card is therefore `m3GlassBalanced` (D): the same
+    rim band at a 0.78 wash, which shows the backdrop enough to read as glass and still holds body
+    copy, the Arabic line and the action at 200% text. `m3Surface` (A) stays for a surface that must
+    not depend on its backdrop at all.
