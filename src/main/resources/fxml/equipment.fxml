@@ -150,7 +150,7 @@
                                                         <String fx:value="card-section-title"/>
                                                     </styleClass>
                                                 </Label>
-                                                <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8">
+                                                <FlowPane fx:id="conditionPane" alignment="CENTER_LEFT" hgap="16" vgap="8">
                                                     <children>
                                                         <Label text="%equipment.dock.conditionLabel">
                                                             <styleClass>
@@ -199,7 +199,7 @@
                                                         </M3Chip>
                                                     </children>
                                                 </FlowPane>
-                                                <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8">
+                                                <FlowPane fx:id="statusPane" alignment="CENTER_LEFT" hgap="16" vgap="8">
                                                     <children>
                                                         <Label text="%equipment.dock.statusLabel">
                                                             <styleClass>
@@ -238,7 +238,7 @@
                                                         </M3Chip>
                                                     </children>
                                                 </FlowPane>
-                                                <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <HBox fx:id="actionRow" alignment="CENTER_LEFT" spacing="12">
                                                     <children>
                                                         <M3Button
                                                             fx:id="logMaintenanceBtn"
@@ -263,6 +263,11 @@
                                                         </M3Button>
                                                     </children>
                                                 </HBox>
+                                                <Label fx:id="inspectorEmptyLabel" text="%equipment.inspector.none" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="body-small"/>
+                                                    </styleClass>
+                                                </Label>
                                             </children>
                                         </VBox>
                                     </content>

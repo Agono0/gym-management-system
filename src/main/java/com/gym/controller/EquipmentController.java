@@ -93,6 +93,11 @@ public class EquipmentController implements ScreenController {
     @FXML private M3Button exportBtn;
     @FXML private M3Button refreshBtn;
     @FXML private M3Button logMaintenanceBtn;
+    /** The inspector's control groups: drawn only when an asset is selected. */
+    @FXML private javafx.scene.layout.FlowPane conditionPane;
+    @FXML private javafx.scene.layout.FlowPane statusPane;
+    @FXML private javafx.scene.layout.HBox actionRow;
+    @FXML private javafx.scene.control.Label inspectorEmptyLabel;
     @FXML private M3Button deleteBtn;
     @FXML private M3SideSheet maintenanceSideSheet;
     @FXML private M3DataTable<String> maintenanceHistoryTable;
@@ -139,6 +144,7 @@ public class EquipmentController implements ScreenController {
         });
 
         loadEquipment();
+        applyInspectorPresence(false);
     }
 
     /**
@@ -393,6 +399,7 @@ public class EquipmentController implements ScreenController {
         }
         logMaintenanceBtn.setDisable(!hasSelection);
         deleteBtn.setDisable(!hasSelection);
+        applyInspectorPresence(hasSelection);
         if (item == null) {
             selectedModelTitleLabel.setText(I18n.tr("equipment.inspector.none"));
             modelViewer3D.setCurrentModel(ModelType.WORKOUT_BENCH);
@@ -426,6 +433,23 @@ public class EquipmentController implements ScreenController {
     /** Applies a status change to the selected equipment through the DAO. */
     public void applyStatus(EquipmentStatus status) {
         applyInspectorChange(I18n.tr("equipment.noun.status"), item -> item.setStatus(status));
+    }
+
+
+    /**
+     * With nothing selected the inspector card shows one line that says so, instead of the
+     * whole control set greyed out under a header that reads like a live state panel. The
+     * controls return with a selection, the way the payment register's form does.
+     */
+    private void applyInspectorPresence(boolean hasSelection) {
+        conditionPane.setVisible(hasSelection);
+        conditionPane.setManaged(hasSelection);
+        statusPane.setVisible(hasSelection);
+        statusPane.setManaged(hasSelection);
+        actionRow.setVisible(hasSelection);
+        actionRow.setManaged(hasSelection);
+        inspectorEmptyLabel.setVisible(!hasSelection);
+        inspectorEmptyLabel.setManaged(!hasSelection);
     }
 
     private void applyInspectorChange(String what, java.util.function.Consumer<Equipment> change) {
