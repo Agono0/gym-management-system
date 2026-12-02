@@ -37,6 +37,28 @@ class ControlsCssSpecTest {
         }
     }
 
+    // ---- slider track roles (md.comp.slider: active primary, inactive secondary-container) ----
+
+    @Test
+    void sliderTrackUsesBothTrackTokens() {
+        assertEquals(P + "secondary-container", CssBlocks.value(".m3-slider .track", "-fx-background-color"));
+        assertEquals(P + "primary",
+                CssBlocks.value(".m3-slider-active-track", "-fx-background-color"));
+        assertEquals(P + "on-surface-a12",
+                CssBlocks.value(".m3-slider:disabled .m3-slider-active-track", "-fx-background-color"));
+    }
+
+    // ---- button focus indicator (md.comp.button: secondary, 3dp, 2dp offset) ----
+
+    @Test
+    void buttonFocusIndicatorUsesSecondaryAtThreeDp() {
+        assertEquals(P + "secondary",
+                CssBlocks.value(".m3-button:focus-visible .m3-button-focus-ring", "-fx-border-color"));
+        assertEquals("3px", CssBlocks.value(".m3-button-focus-ring", "-fx-border-width"));
+        // The ring node is inset -5px with a 3px border, so it clears the container by 2px.
+        assertEquals("25px", CssBlocks.value(".m3-button-focus-ring", "-fx-border-radius"));
+    }
+
     @Test
     void switchDisabledColors() {
         assertEquals(P + "surface", CssBlocks.value(".m3-switch:selected:disabled .m3-switch-thumb", "-fx-fill"));

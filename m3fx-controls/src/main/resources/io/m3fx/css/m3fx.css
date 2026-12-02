@@ -133,10 +133,18 @@
 }
 .m3-button:disabled .m3-button-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-button:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-button:focus-visible .m3-button-bg {
-  -fx-border-color: -md-sys-color-primary;
-  -fx-border-width: 2px;
+/* md.comp.button focus indicator: md.sys.color.secondary, 3dp thick, 2dp offset from the
+   container. It used to be a 2px primary border on the background, which on a filled button is the
+   container colour itself, so keyboard focus was invisible there; a separate ring node also leaves
+   the outlined variant's 1px outline in place. */
+.m3-button-focus-ring {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-border-width: 3px;
+  -fx-border-radius: 25px;
+  -fx-background-radius: 25px;
 }
+.m3-button:focus-visible .m3-button-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 /* Keyboard-press feedback: pressed state-layer while Space/Enter is held. */
 .m3-button:key-armed .m3-button-state { -fx-opacity: 0.1; }
 
@@ -558,8 +566,16 @@
 .m3-circular-progress { -fx-progress-color: -md-sys-color-primary; -fx-pref-width: 48px; -fx-pref-height: 48px; }
 
 /* ============ sliders ============ */
+/* md.comp.slider track colours: active track md.sys.color.primary, inactive track
+   md.sys.color.secondary-container. The stock single track is the inactive one (it was
+   surface-container-highest, which is not either token); M3SliderSkin paints the active portion. */
+.m3-slider { -fx-skin: "io.m3fx.controls.slider.M3SliderSkin"; }
+.m3-slider-active-track {
+  -fx-background-color: -md-sys-color-primary;
+  -fx-background-radius: 8px;
+}
 .m3-slider .track {
-  -fx-background-color: -md-sys-color-surface-container-highest;
+  -fx-background-color: -md-sys-color-secondary-container;
   -fx-pref-height: 16px;
   -fx-background-radius: 8px;
   -fx-background-insets: 0;
@@ -581,6 +597,7 @@
 .m3-slider:disabled { -fx-opacity: 1; }
 /* Spec (md.comp.slider): disabled handle 0.38, disabled inactive track 0.12, both on-surface. */
 .m3-slider:disabled .track { -fx-background-color: -md-sys-color-on-surface-a12; }
+.m3-slider:disabled .m3-slider-active-track { -fx-background-color: -md-sys-color-on-surface-a12; }
 .m3-slider:disabled .thumb { -fx-background-color: -md-sys-color-on-surface-a38; -fx-background-insets: 0; }
 /* Keyboard focus indicator on the handle (mirrors the pressed layer). */
 .m3-slider:focus-visible .thumb {
