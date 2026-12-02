@@ -62,12 +62,12 @@ reads as a hole.
 **Compact, 600.** These are responsive defects, not empty states, and they are the reason the
 pass was worth running:
 
-| Screen | What 600 px shows |
-|---|---|
-| Staff | The two-column split does not stack. The roster table is squeezed to roughly 230 px and phone numbers wrap mid-number, with the overrides panel crammed beside it |
-| Trainer list | The hero title clips at the right edge, and the stat cards balloon to full width and full height |
-| Equipment | The ledger table clips its right-hand columns (Last Maint.) with no horizontal scroll |
-| Member dossier | "Save Changes" sits tight against the button's edge |
+| Screen | What 600 px shows | Status |
+|---|---|---|
+| Staff | The two-column split does not stack. The roster table is squeezed to roughly 230 px and phone numbers wrap mid-number, with the overrides panel crammed beside it | Fixed. The panes stack below 1100 px, the width where the roster's five columns stop wrapping (clean at 1100, phone number wrapping at 1050). The header role badge also stopped ellipsising to `ROLE: NOT ...`: it keeps its text and the subtitle wraps instead. Renders in `renders/compact-staff/` |
+| Trainer list | The hero title clips at the right edge, and the stat cards balloon to full width and full height | Open |
+| Equipment | The ledger table clips its right-hand columns (Last Maint.) with no horizontal scroll | Open |
+| Member dossier | "Save Changes" sits tight against the button's edge | Open |
 
 None of these were visible at 1280 in either theme, which is exactly the hole the first sweep
-had. They are recorded here rather than fixed in the sweep's PR.
+had. They are recorded here rather than fixed in the sweep's PR, and fixed one per PR after it.

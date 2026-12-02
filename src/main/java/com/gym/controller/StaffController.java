@@ -55,12 +55,22 @@ import java.util.Locale;
  * former staff.fxml: top app bar, roster/workspace split, override side sheet.
  */
 public class StaffController implements ScreenController {
+    /** Below this width the roster and the inspector stack instead of splitting. */
+    /**
+     * Width at which the roster and the override panel stop sharing a row. Measured, not picked:
+     * the roster's five columns (ID, Name, Username, Role, Status, Phone) render clean at 1100 and
+     * wrap the phone number and the name at 1050, so below this the two panes stack.
+     */
+    private static final double COMPACT_BREAKPOINT = 1100;
+
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TextField txtSearchStaff;
     @FXML private M3DataTable<Administrator> staffDataTable;
     @FXML private M3Timeline auditTimeline;
+    /** The roster/inspector split: side by side at desktop width, stacked below it. */
+    @FXML private SplitPane staffSplit;
     @FXML private M3SideSheet overrideSideSheet;
     @FXML private Label lblSideSheetTitle;
     @FXML private VBox sideSheetFormContainer;
@@ -74,6 +84,7 @@ public class StaffController implements ScreenController {
     @FXML private Label lblSelectedStaff;
     /** The viewer badge: real signed-in identity once the shell publishes it. */
     @FXML private Label roleBadge;
+    @FXML private Label lblSubtitle;
     /** Content host around the roster table for the Data.loadAsync loading/error states. */
     @FXML private StackPane rosterHost;
 
@@ -159,6 +170,38 @@ public class StaffController implements ScreenController {
             action.setDisable(true);
             Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
+
+        // Width-class listener (the dashboard's pattern): re-orient on resize instead of
+        // special-casing one width. Deferred so the split is never re-laid out mid-pulse.
+        viewRoot.widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            double w = newWidth.doubleValue();
+            if (w <= 0) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> applyStaffLayout(w));
+        });
+        applyStaffLayout(viewRoot.getWidth());
+    }
+
+    /**
+     * Below COMPACT_BREAKPOINT the roster and the override panel stack instead of splitting the
+     * width: at 600 px a horizontal split squeezed the table to about 230 px and wrapped phone
+     * numbers mid-number. A column that moves beats a number that wraps. The orientation flips
+     * back above the breakpoint, so a wide window keeps the side-by-side layout.
+     */
+    private void applyStaffLayout(double width) {
+        boolean compact = width > 0 && width < COMPACT_BREAKPOINT;
+        javafx.geometry.Orientation wanted = compact
+                ? javafx.geometry.Orientation.VERTICAL : javafx.geometry.Orientation.HORIZONTAL;
+        if (staffSplit.getOrientation() != wanted) {
+            staffSplit.setOrientation(wanted);
+            staffSplit.setDividerPositions(0.55);
+        }
+        // The badge says who is acting, so it keeps its whole text; the subtitle is secondary
+        // copy and takes the squeeze by wrapping. Without this the badge ellipsised to
+        // "ROLE: NOT ..." at 600 px while the subtitle kept its full line.
+        roleBadge.setMinWidth(Region.USE_PREF_SIZE);
+        lblSubtitle.setWrapText(compact);
     }
 
     /** Small label with one style class. */
