@@ -100,6 +100,22 @@ class GlassStylesTest {
     }
 
     @Test
+    void m3GlassEdgeKeepsTheWashAndConfinesOpticsToTheRim() throws Throwable {
+        runOnFx(() -> {
+            M3GlassPane pane = GlassStyles.m3GlassEdge(null, Color.web("#201A1E"));
+            assertEquals(GlassStyles.M3_SURFACE_TINT_ALPHA, pane.getTint().getOpacity(), 1e-6,
+                    "C keeps A's dense wash, which is what keeps body text legible");
+            assertTrue(pane.getRefraction() > 0.0, "C keeps glass optics");
+            assertTrue(pane.getBevelWidth() <= 0.05,
+                    "C's bevel is a rim band, not a lens over the middle of the surface");
+            assertEquals(1.0, pane.getMagnify(), EPS, "C never magnifies what is behind the text");
+            assertEquals(0.0, pane.getAberration(), EPS, "C never splits color");
+            assertEquals(0.0, pane.getNikdelvinStrength(), EPS);
+            assertEquals(GlassStyles.M3_SURFACE_BLUR, pane.getBlurRadius(), EPS);
+        });
+    }
+
+    @Test
     void bothTreatmentsShareShapeSoOnlyTheTreatmentDiffers() throws Throwable {
         runOnFx(() -> {
             M3GlassPane a = GlassStyles.m3Surface(null, null);

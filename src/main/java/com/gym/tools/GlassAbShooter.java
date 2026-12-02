@@ -59,7 +59,7 @@ public final class GlassAbShooter extends Application {
     private static final int WIDTH = 1280;
 
     /** Width the sample content wraps at, so both text scales wrap instead of overflowing. */
-    private static final double CONTENT_WIDTH = 456;
+    private static final double CONTENT_WIDTH = 286;
     private static final int HEIGHT = 800;
 
     /** m3fx type classes and their px sizes in m3fx.css, doubled or kept per pass. */
@@ -163,9 +163,10 @@ public final class GlassAbShooter extends Application {
 
     /** One row holding the two treatments, each labelled, over the shared backdrop. */
     private Node cardRow(Color surfaceContainer) {
-        HBox row = new HBox(48,
-                treatment("A — glass as an M3 surface", GlassStyles.m3Surface(sampleContent(), surfaceContainer)),
-                treatment("B — Liquid Glass layer", GlassStyles.liquidLayer(sampleContent(), surfaceContainer)));
+        HBox row = new HBox(32,
+                treatment("A — M3 surface", GlassStyles.m3Surface(sampleContent(), surfaceContainer)),
+                treatment("B — Liquid Glass", GlassStyles.liquidLayer(sampleContent(), surfaceContainer)),
+                treatment("C — M3 with rim glass", GlassStyles.m3GlassEdge(sampleContent(), surfaceContainer)));
         row.setAlignment(Pos.TOP_CENTER);
         row.setPadding(new Insets(170, 40, 40, 40));
         return row;
@@ -176,33 +177,38 @@ public final class GlassAbShooter extends Application {
         Label label = new Label(caption);
         label.getStyleClass().add("label-large");
         label.setTextFill(Color.web("#FFFFFF", 0.95));
-        label.setWrapText(true);
-        pane.setMinWidth(520);
-        pane.setPrefWidth(520);
-        pane.setMaxWidth(520);
+        pane.setMinWidth(364);
+        pane.setPrefWidth(364);
+        pane.setMaxWidth(364);
         pane.setMinHeight(220);
         VBox column = new VBox(10, label, pane);
         column.setAlignment(Pos.TOP_CENTER);
-        column.setPrefWidth(540);
-        column.setMaxWidth(540);
+        column.setMinWidth(380);
+        column.setPrefWidth(380);
+        column.setMaxWidth(380);
         return column;
     }
 
     /** The same content in both treatments: title, body, an Arabic line, and a filled action. */
     private Node sampleContent() {
-        Label title = new Label("Membership — Gold");
+        Label title = new Label("Gold membership");
         title.getStyleClass().add("title-medium");
         title.setMaxWidth(CONTENT_WIDTH);
+        title.setWrapText(true);
 
-        Label body = new Label("12 sessions left · renews 14 Dec · paid in full");
+        Label body = new Label("12 sessions left · renews 14 Dec");
         body.getStyleClass().add("body-medium");
         body.setWrapText(true);
         body.setMaxWidth(CONTENT_WIDTH);
 
-        Label arabic = new Label("الاشتراك الذهبي، ١٢ حصة متبقية، تجديد ١٤ ديسمبر");
+        Label arabic = new Label("١٢ حصة متبقية");
         arabic.getStyleClass().add("body-medium");
         arabic.setWrapText(true);
         arabic.setMaxWidth(CONTENT_WIDTH);
+        arabic.setPrefWidth(CONTENT_WIDTH);
+        // RTL copy inside an LTR scene needs its own orientation, or the label lays out past the
+        // surface's right edge instead of wrapping inside it.
+        arabic.setNodeOrientation(javafx.geometry.NodeOrientation.RIGHT_TO_LEFT);
 
         Label small = new Label("Body copy sits on the surface, not behind it");
         small.getStyleClass().add("body-small");
