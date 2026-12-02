@@ -67,7 +67,10 @@ tasks.register('runSamples', JavaExec) {
     group = 'application'
     description = 'Runs the M3Samples all-components test window.'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.gym.M3Samples'
+    // AppLauncher, not M3Samples directly: the JavaFX plugin only puts the module path on `run`,
+    // and a main class that extends Application dies on the classpath without it.
+    mainClass = 'com.gym.tools.AppLauncher'
+    args 'com.gym.M3Samples'
     jvmArgs = [
         '-Xms256m',
         '-Xmx1024m',
@@ -81,7 +84,8 @@ tasks.register('runGym', JavaExec) {
     group = 'application'
     description = 'Runs the Gym Management System full app shell.'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.gym.GymApp'
+    mainClass = 'com.gym.tools.AppLauncher'
+    args 'com.gym.GymApp'
     jvmArgs = [
         '-Xms512m',
         '-Xmx2048m',
@@ -95,8 +99,8 @@ tasks.register('screenshots', JavaExec) {
     group = 'application'
     description = 'Snapshots every Java-built screen and the app shell into build/screens PNGs.'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.gym.tools.ScreenShooter'
-    args layout.buildDirectory.dir('screens').get().toString()
+    mainClass = 'com.gym.tools.AppLauncher'
+    args 'com.gym.tools.ScreenShooter', layout.buildDirectory.dir('screens').get().toString()
     jvmArgs = [
         '-Xms512m',
         '-Xmx2048m',
