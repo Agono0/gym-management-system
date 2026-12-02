@@ -45,3 +45,29 @@ labels and values, verified present in `build/resources/main/fxml/workout.fxml` 
 recompile) and the render still ellipsised. A style class is pinning the width or the overrun, so
 the fix belongs in the stylesheet. Do not shorten the copy to fit: a label trimmed to its box is
 how a UI ends up with sentences nobody wrote.
+
+## Coverage: the light-theme and compact-width pass
+
+The first sweep looked at 20 screens at 1280 dark only, which is a sweep with a hole in it: the
+design notes show light mode, and the app runs as narrow as a phone. Both remaining passes were
+run the same way, 20 screens each, 2500 ms settle.
+
+**Light, 1280.** No empty-state defect beyond the ones above. The payment, staff, dossier,
+equipment and workout empty states all read correctly on the light surface, and disabled controls
+are visibly disabled rather than invisible. One note, not a defect: the workout's Musculoskeletal
+glass viewport renders as a pale rounded box in light, because it is glass over a 3D scene the
+software pipeline leaves empty. On a real GPU the scene is there; in a light capture the box
+reads as a hole.
+
+**Compact, 600.** These are responsive defects, not empty states, and they are the reason the
+pass was worth running:
+
+| Screen | What 600 px shows |
+|---|---|
+| Staff | The two-column split does not stack. The roster table is squeezed to roughly 230 px and phone numbers wrap mid-number, with the overrides panel crammed beside it |
+| Trainer list | The hero title clips at the right edge, and the stat cards balloon to full width and full height |
+| Equipment | The ledger table clips its right-hand columns (Last Maint.) with no horizontal scroll |
+| Member dossier | "Save Changes" sits tight against the button's edge |
+
+None of these were visible at 1280 in either theme, which is exactly the hole the first sweep
+had. They are recorded here rather than fixed in the sweep's PR.
