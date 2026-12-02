@@ -55,7 +55,7 @@
                                             GridPane.rowIndex="0">
                                             <children>
                                                 <M3TiltCard3D fx:id="holographicPass"/>
-                                                <M3Card variant="OUTLINED">
+                                                <M3Card fx:id="biometricCard" variant="OUTLINED">
                                                     <content>
                                                         <VBox spacing="12">
                                                             <padding>
@@ -108,6 +108,31 @@
                                                                         <String fx:value="m3-button-tonal"/>
                                                                     </styleClass>
                                                                 </M3Button>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                                <M3Card fx:id="biometricEmpty" variant="OUTLINED" visible="false" managed="false">
+                                                    <content>
+                                                        <VBox spacing="8">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%profile.empty.biometrics.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%profile.empty.biometrics.body" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3Button fx:id="btnOpenRoster" text="%profile.empty.biometrics.action" variant="TONAL"/>
                                                             </children>
                                                         </VBox>
                                                     </content>

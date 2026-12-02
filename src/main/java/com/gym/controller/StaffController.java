@@ -128,7 +128,7 @@ public class StaffController implements ScreenController {
         });
         // B/C7: the audit timeline is an honest empty state — the current data model does not
         // record administrator actions, and none are invented here.
-        auditTimeline.addItem("—", I18n.tr("staff.audit.emptyTitle"),
+        auditTimeline.addItem("", I18n.tr("staff.audit.emptyTitle"),
                 I18n.tr("staff.audit.emptyDetail"),
                 M3Timeline.Status.PENDING);
     }
@@ -154,7 +154,8 @@ public class StaffController implements ScreenController {
         // so the buttons start disabled (the library's disabled styling makes the hint above
         // true) and every button carries a tooltip explaining why.
         for (M3Button action : List.of(btnEditStaffAction, btnResetPasswordAction,
-                btnToggleActiveAction, btnDeleteStaffAction)) {
+                btnToggleActiveAction, btnDeleteStaffAction, btnReassignAction,
+                btnAdjustPaymentAction)) {
             action.setDisable(true);
             Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
@@ -265,6 +266,8 @@ public class StaffController implements ScreenController {
         btnResetPasswordAction.setDisable(!hasSelection);
         btnToggleActiveAction.setDisable(!hasSelection);
         btnDeleteStaffAction.setDisable(!hasSelection);
+        btnReassignAction.setDisable(!hasSelection);
+        btnAdjustPaymentAction.setDisable(!hasSelection);
     }
 
     private static String roleName(Administrator admin) {
