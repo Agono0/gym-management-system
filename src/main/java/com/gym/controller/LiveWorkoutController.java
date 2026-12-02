@@ -92,6 +92,11 @@ public class LiveWorkoutController implements ScreenController {
     @FXML private Label velocityLossLabel;
     @FXML private Label currentBpmLabel;
     @FXML private Label cardiacZoneLabel;
+    @FXML private Label estimatedOneRmLabel;
+    @FXML private Label tonnageLabel;
+    @FXML private Label cadenceTempoLabel;
+    @FXML private Label cadenceEccentricLabel;
+    @FXML private Label cadenceConcentricLabel;
     @FXML private M3RepCounter repCounterDisplay;
     @FXML private HBox cadenceDisplayLabel;
     @FXML private M3SplineChart cadenceSplineChart;
@@ -166,6 +171,26 @@ public class LiveWorkoutController implements ScreenController {
         setTrackerLabel.setId("setTrackerLabel");
         targetLoadLabel.setId("targetLoadLabel");
         elapsedSessionTimerLabel.setId("elapsedSessionTimerLabel");
+        // No velocity or heart-rate source exists yet: the profile screen dashes its VBT tile for
+        // the same reason. These used to hold the FXML literals 0.68 m/s, 0.92 m/s, -14.2 % and
+        // 184 bpm, which are measurements nobody took, shown beside a coach mid-set.
+        meanVelocityLabel.setText("-- m/s");
+        peakVelocityLabel.setText("-- m/s");
+        velocityLossLabel.setText("-- %");
+        currentBpmLabel.setText("--");
+        // The heart-rate strip is a live-vitals widget with no source behind it, and its own
+        // default is 142 bpm, so the honest state is not on the screen at all rather than a dash
+        // inside a bar that still draws zones.
+        heartRateZonesBar.setVisible(false);
+        heartRateZonesBar.setManaged(false);
+        cardiacZoneLabel.setText("--");
+        // Same reason as the four above: 168.5 kg, 11,200 kg and the 3.2s/2.1s/0.9s tempo were
+        // written into the bundle as label values, so they looked like fields rather than claims.
+        estimatedOneRmLabel.setText("Estimated 1RM: -- kg");
+        tonnageLabel.setText("Accumulated Tonnage: -- kg");
+        cadenceTempoLabel.setText("Cadence: --");
+        cadenceEccentricLabel.setText("Ecc: --");
+        cadenceConcentricLabel.setText("Con: --");
         meanVelocityLabel.setId("meanVelocityLabel");
         peakVelocityLabel.setId("peakVelocityLabel");
         velocityLossLabel.setId("velocityLossLabel");

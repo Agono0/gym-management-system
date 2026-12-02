@@ -131,6 +131,22 @@ memberships (10 monthly / 9 quarterly / 5 yearly), 26 payments each linked to ex
 attendance rows for members whose membership was active that day, 64 progress records, 10 medical
 profiles, 14 equipment rows, 168 slots.
 
+## 10. Live workout HUD
+
+**Was:** mean velocity `0.68 m/s`, peak velocity `0.92 m/s`, velocity loss `-14.2 %`, heart rate
+`184` with a `184 BPM · 97 % MAX HR · ZONE 5` strip above the screen, `Estimated 1RM: 168.5 kg`,
+`Accumulated Tonnage: 11,200 kg`, and a `3.2s / 2.1s / 0.9s` tempo. **Now:** every one of them is a
+dash, and the heart-rate strip is not on the screen.
+
+**Cause:** app. `LiveWorkoutController` never wrote any of those labels; they were FXML attributes
+and bundle values, so the screen stated measurements nobody took beside a coach mid-set. The app
+already knew there was no source: the member profile dashes its VBT tile for the same reason.
+
+**Fix:** the controller writes the dashes in one place, so a real velocity or heart-rate source has
+a single seam to fill. The heart-rate strip is hidden rather than dashed because the widget draws
+its own zones and defaults to 142 bpm with no data; a dash inside a zone bar would still claim a
+zone.
+
 ## Still open
 - The medical console empty state contradicting the dossier beside it (unreproduced so far).
 - `MedicalProfileDao` requires a doctor phone even when the member has no doctor, so a profile
