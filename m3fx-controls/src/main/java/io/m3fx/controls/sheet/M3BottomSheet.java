@@ -1,6 +1,7 @@
 package io.m3fx.controls.sheet;
 
 import io.m3fx.controls.internal.MotionUtil;
+import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.overlay.OverlayLayer;
 import io.m3fx.core.token.MotionTokens;
 import javafx.animation.FadeTransition;
@@ -178,11 +179,15 @@ public class M3BottomSheet extends VBox {
                 host = null;
                 animateOut(layer, 0);
             } else {
-                TranslateTransition back = new TranslateTransition(
-                        Duration.millis(MotionTokens.DURATION_MEDIUM_2), this);
-                back.setToY(0);
-                back.setInterpolator(MotionUtil.spring());
-                back.play();
+                // Return to rest on a real spring, carrying the release velocity: a flick snaps
+                // back with momentum and may overshoot, a slow nudge eases home. A fixed-duration
+                // tween threw the measured velocity away and moved a flick and a nudge alike.
+                SpringAnimation.animate(
+                        translateYProperty(),
+                        0,
+                        SpringAnimation.DEFAULT,
+                        velocity[0] * 1000.0,
+                        null);
             }
             e.consume();
         });

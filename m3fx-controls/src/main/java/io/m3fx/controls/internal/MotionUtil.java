@@ -181,21 +181,6 @@ public final class MotionUtil {
     }
 
     /**
-     * Spring interpolator for the active motion scheme: the Expressive default spatial preset, or
-     * the settle-without-bounce standard one under {@link MotionScheme#STANDARD} — built through
-     * the {@code SpringToken.toInterpolator()} bridge, so the scheme switch changes the feel, not
-     * the shape (Expressive's bridge settles noticeably faster than the pre-token hand-tuned
-     * spring this helper returned before; the gallery demo makes the difference visible).
-     *
-     * @return a spring-like interpolator for the active scheme
-     */
-    public static Interpolator spring() {
-        return MotionTokens.getMotionScheme() == MotionScheme.STANDARD
-                ? MotionTokens.SPATIAL_STANDARD_DEFAULT.toInterpolator()
-                : MotionTokens.SPATIAL_EXPRESSIVE_DEFAULT.toInterpolator();
-    }
-
-    /**
      * Apple-style page entrance with default direction ({@link MotionDirection#UP}): fade
      * 0&rarr;1, rise ~14px to rest, scale 0.98&rarr;1, over ~400ms with the Apple sheet ease.
      * Transform-only; any in-flight motion on the node is cancelled first.

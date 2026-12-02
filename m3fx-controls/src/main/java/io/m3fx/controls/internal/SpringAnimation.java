@@ -155,6 +155,29 @@ public final class SpringAnimation {
      */
     public static void animate(
             DoubleProperty property, double toValue, SpringParams params, Runnable onFinished) {
+        animate(property, toValue, params, Double.NaN, onFinished);
+    }
+
+    /**
+     * Animates a property toward a target with spring physics from an explicit starting velocity,
+     * so a gesture's release velocity carries into the animation instead of being discarded.
+     *
+     * <p>This is the entry point for drag-then-release motion (a bottom sheet returning to rest, a
+     * carousel settling after a swipe): a flick continues into the spring and can overshoot, a slow
+     * release eases from near rest. Positive velocity is toward increasing property values.
+     *
+     * @param property the property to drive (must be written on the FX thread)
+     * @param toValue rest value
+     * @param params spring tuning
+     * @param initialVelocity starting velocity in property units per second
+     * @param onFinished optional callback, may be {@code null}
+     */
+    public static void animate(
+            DoubleProperty property,
+            double toValue,
+            SpringParams params,
+            double initialVelocity,
+            Runnable onFinished) {
         requireFxThread("animate");
         SpringParams p = resolveForScheme(params == null ? DEFAULT : params);
         // Reduced motion snaps like the degenerate-spring guard below: no timer ever starts.
@@ -178,8 +201,10 @@ public final class SpringAnimation {
             previous.timer().stop();
         }
 
-        // Preserve velocity from interrupted animation if available
-        double startV = VELOCITIES.getOrDefault(property, 0.0);
+        // An explicit release velocity wins; otherwise carry over an interrupted animation's.
+        double startV = Double.isFinite(initialVelocity)
+                ? initialVelocity
+                : VELOCITIES.getOrDefault(property, 0.0);
         double epsilon = Math.max(1e-4, Math.abs(toValue) * 5e-4);
 
         AnimationTimer timer =
