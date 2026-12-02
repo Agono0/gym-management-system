@@ -215,20 +215,13 @@ public class M3Card extends Control {
                             card, io.m3fx.core.theme.ColorRole.ON_SURFACE));
             hoverListener = (obs, oldV, hover) -> updateElevation();
             variantListener = (obs, oldV, newV) -> updateElevation();
-            clickableListener = (obs, oldV, nowClickable) -> {
-                updateElevation();
-                if (nowClickable) {
-                    io.m3fx.controls.internal.MotionUtil.addPressScale(card);
-                } else {
-                    io.m3fx.controls.internal.MotionUtil.removePressScale(card);
-                }
-            };
+            // No press scale: M3 has no geometric squash on press. .m3-card-*:clickable:hover
+            // and :pressed already paint the on-surface 8%/10% state layer over the variant
+            // surface, and the 0.97 this applied shrank the card's content with it.
+            clickableListener = (obs, oldV, nowClickable) -> updateElevation();
             card.hoverProperty().addListener(hoverListener);
             card.variantProperty().addListener(variantListener);
             card.clickableProperty().addListener(clickableListener);
-            if (card.isClickable()) {
-                io.m3fx.controls.internal.MotionUtil.addPressScale(card);
-            }
             updateElevation();
             clickHandler = e -> {
                 if (card.isClickable()) {

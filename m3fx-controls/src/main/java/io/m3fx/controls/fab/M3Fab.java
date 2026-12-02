@@ -74,7 +74,9 @@ public class M3Fab extends Button {
         textProperty().addListener((obs, oldV, newV) -> deriveAccessibleText());
         deriveAccessibleText();
         setFocusTraversable(true);
-        io.m3fx.controls.internal.MotionUtil.addPressScale(this);
+        // No press scale: M3 has no geometric squash on press. .m3-fab:pressed and
+        // .m3-fab:armed already paint the on-primary-container 10% state layer over the
+        // container, and the 0.97 this applied shrank the icon with it.
     }
 
     /**
