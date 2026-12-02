@@ -4,7 +4,6 @@
 <?import io.m3fx.controls.button.M3SplitButton?>
 <?import io.m3fx.controls.card.M3Card?>
 <?import io.m3fx.controls.chip.M3Chip?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.scene3d.M3AnatomyViewer3D?>
 <?import io.m3fx.controls.textfield.M3TextField?>
 <?import java.lang.String?>
@@ -168,14 +167,13 @@
                                                 <String fx:value="section-header-title"/>
                                             </styleClass>
                                         </Label>
-                                        <M3GlassPane glassShape="RECT" cornerRadius="24" prefHeight="320">
-                                            <content>
+                                        <StackPane prefHeight="320">
                                                 <M3AnatomyViewer3D fx:id="anatomyViewer3D" prefHeight="300" prefWidth="300"/>
-                                            </content>
                                             <styleClass>
+                                                <String fx:value="flat-bar"/>
                                                 <String fx:value="anatomy-glass-viewport"/>
                                             </styleClass>
-                                        </M3GlassPane>
+                                        </StackPane>
                                         <M3Card>
                                             <content>
                                                 <VBox spacing="8">
