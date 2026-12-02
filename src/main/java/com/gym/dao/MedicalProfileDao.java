@@ -165,7 +165,12 @@ public class MedicalProfileDao {
         if (mp.getCustomerId() <= 0 || !customerExists(mp.getCustomerId())) {
             throw new ValidationException("Customer does not exist with id: " + mp.getCustomerId());
         }
-        PhoneUtil.requireValid(mp.getDoctorPhone(), "Doctor phone");
+        // The doctor is optional: a member with a condition but no doctor is a real member, and
+        // requiring the phone meant that member could not have a medical profile at all. The
+        // number is checked when it is there, and left alone when it is not.
+        if (mp.getDoctorPhone() != null && !mp.getDoctorPhone().trim().isEmpty()) {
+            PhoneUtil.requireValid(mp.getDoctorPhone(), "Doctor phone");
+        }
         if (mp.getUpdatedDate() != null && !mp.getUpdatedDate().trim().isEmpty() && !isValidDate(mp.getUpdatedDate())) {
             throw new ValidationException("Updated date must be in yyyy-MM-dd format");
         }
