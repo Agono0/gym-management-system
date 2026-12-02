@@ -13,11 +13,15 @@
 > and a theme CSS (written once by `M3Stylesheets.applyTo`) via **Preview > Scene Style Sheets** paints
 > the theme colors, and **Preview > Internationalization > Set Resource** with `messages.properties` resolves
 > the `%keys`. The hierarchy tree and inspector work, so structure can be browsed, edited and saved.
-> One verified rendering limit: on a GPU-less (software-pipeline) machine, Scene Builder's bundled
-> JavaFX 27 paints nothing below the hero `M3GlassPane`, while the same file renders completely under
-> the app's JavaFX 21 runtime and also under JavaFX 27 when the glass panes are swapped for plain
-> `StackPane`s — a rendering-pipeline interaction, not an FXML defect. Whether the design surface
-> paints fully on a GPU desktop was not verified.
+> A rendering note, corrected: an earlier version of this file said that on a GPU-less
+> (software-pipeline) machine Scene Builder paints nothing below the hero `M3GlassPane`. Re-running
+> the same tool (27.0.0, Xvfb, software pipeline) against `dashboard.fxml`, the design surface painted
+> in full — hierarchy tree down to the `M3Overlay`, cards, charts and labels all drawn, only the
+> `%keys` showing literally because no resource bundle was set in the preview. So the older note is
+> either stale or described a narrower case than it claimed; what is verified today is that a
+> software-pipeline machine does render the surface, with `SCENE3D` and `antiAliasing` warnings in the
+> log because those features are unavailable there. `SCENE_BUILDER.md` in this folder has the exact
+> setup used.
 > Scene Builder rule found by that run: assign a `ToggleGroup` with the nested form
 > (`<toggleGroup><ToggleGroup fx:id="g"/></toggleGroup>`, then `<fx:reference source="g"/>`), never
 > `toggleGroup="$g"` with `<fx:define>`, which Scene Builder fails to refresh.
@@ -142,10 +146,10 @@ runtime.
 | `medical-profile.fxml` | 339 | `StackPane` | `MedicalProfileController` | 29 | Medical & injury clearance form |
 | `progress.fxml` | 332 | `StackPane` | `ProgressController` | 42 | Body-metric trends (VBT-style charts) |
 | `trainer-list.fxml` | 193 | `VBox` | `TrainerListController` | 25 | Coach roster & workload |
-| `trainer-profile.fxml` | 398 | `StackPane` | `TrainerProfileController` | 45 | Coach master profile & certifications |
+| `trainer-profile.fxml` | 426 | `StackPane` | `TrainerProfileController` | 45 | Coach master profile & certifications |
 | `availability.fxml` | 404 | `StackPane` | `AvailabilityController` | 39 | Coach availability matrix |
 | `workout.fxml` | 348 | `StackPane` | `WorkoutController` | 31 | Workout routine builder |
-| `live-workout-hud.fxml` | 498 | `StackPane` | `LiveWorkoutController` | 33 | Live workout telemetry HUD |
+| `live-workout-hud.fxml` | 493 | `StackPane` | `LiveWorkoutController` | 33 | Live workout telemetry HUD |
 | `schedule.fxml` | 246 | `StackPane` | `ScheduleController` | 33 | Master schedule & booking |
 | `equipment.fxml` | 381 | `StackPane` | `EquipmentController` | 33 | Equipment inventory |
 | `gym-floor-map.fxml` | 327 | `StackPane` | `GymFloorMapController` | 28 | Facility blueprint map |

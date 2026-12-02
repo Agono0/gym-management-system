@@ -70,9 +70,7 @@ class SceneBuilderContractTest {
      */
     private static final Map<String, Integer> INLINE_STYLES = Map.of(
             "app-shell", 1,
-            "live-workout-hud", 1,
-            "payment", 1,
-            "trainer-profile", 2);
+            "payment", 1);
 
     @BeforeAll
     static void startToolkit() throws Exception {
