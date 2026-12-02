@@ -347,9 +347,6 @@
                                                     </styleClass>
                                                 </Label>
                                                 <M3Button fx:id="skipRestButton" text="%hud.rest.skip">
-                                                    <styleClass>
-                                                        <String fx:value="hud-secondary-btn"/>
-                                                    </styleClass>
                                                 </M3Button>
                                             </children>
                                         </VBox>
@@ -396,9 +393,6 @@
                                                             </styleClass>
                                                         </M3Button>
                                                         <M3Button text="10">
-                                                            <styleClass>
-                                                                <String fx:value="rpe-btn-red"/>
-                                                            </styleClass>
                                                         </M3Button>
                                                     </children>
                                                 </HBox>

@@ -44,20 +44,11 @@
                     </styleClass>
                     <children>
                         <M3Button fx:id="perspectiveBtn" text="%floor.action.perspective" variant="OUTLINED">
-                            <styleClass>
-                                <String fx:value="outlined-btn"/>
-                            </styleClass>
                         </M3Button>
                         <Region HBox.hgrow="ALWAYS"/>
                         <M3Button fx:id="exportBtn" text="%floor.action.export" variant="TEXT">
-                            <styleClass>
-                                <String fx:value="text-btn"/>
-                            </styleClass>
                         </M3Button>
                         <M3Button fx:id="placePinBtn" disable="true" text="%floor.action.placePin">
-                            <styleClass>
-                                <String fx:value="filled-primary-btn"/>
-                            </styleClass>
                         </M3Button>
                     </children>
                 </HBox>

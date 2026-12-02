@@ -192,9 +192,6 @@
                                                                 <M3Button fx:id="btnFreezeAction" text="%membership.action.freeze" variant="OUTLINED"/>
                                                                 <M3Button fx:id="btnUnfreezeAction" text="%membership.action.unfreeze" variant="OUTLINED"/>
                                                                 <M3Button fx:id="btnCancelAction" text="%membership.action.cancel" variant="TEXT">
-                                                                    <styleClass>
-                                                                        <String fx:value="m3-button-text-danger"/>
-                                                                    </styleClass>
                                                                 </M3Button>
                                                             </children>
                                                         </FlowPane>

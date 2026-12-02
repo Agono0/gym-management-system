@@ -189,9 +189,6 @@
                                             maxWidth="1.7976931348623157E308"
                                             text="%schedule.action.cancel"
                                             variant="TEXT">
-                                            <styleClass>
-                                                <String fx:value="m3-button-text-danger"/>
-                                            </styleClass>
                                         </M3Button>
                                         <M3Button fx:id="btnRunLive" maxWidth="1.7976931348623157E308" text="%schedule.action.runLive"/>
                                     </children>

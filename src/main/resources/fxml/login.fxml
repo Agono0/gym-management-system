@@ -204,7 +204,6 @@
                                                 <M3Button fx:id="forgotPasswordButton" text="%login.action.forgot" variant="TEXT">
                                                     <styleClass>
                                                         <String fx:value="m3-button-text"/>
-                                                        <String fx:value="btn-tertiary-link"/>
                                                     </styleClass>
                                                 </M3Button>
                                             </children>

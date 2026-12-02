@@ -180,9 +180,6 @@
                                             <children>
                                                 <M3Button fx:id="btnShowReceipt" text="%payment.action.receipt" variant="TONAL"/>
                                                 <M3Button fx:id="btnVoidPayment" text="%payment.action.voidPayment" variant="TEXT">
-                                                    <styleClass>
-                                                        <String fx:value="m3-button-text-danger"/>
-                                                    </styleClass>
                                                 </M3Button>
                                             </children>
                                         </HBox>
