@@ -712,7 +712,51 @@ specularLight2.setVisible(false);
             return;
         }
 
-        double maxPullPx = (Math.max(0.0, control.getRefraction()) + Math.max(0.0, control.getBevelDepth()))
+        double[] offsets = new double[2];
+        WritableImage image = captureFrom(captureSource, control, offsets);
+        // A capture can come back fully transparent when the chosen ancestor paints nothing
+        // inside the pane's viewport: a ScrollPane viewport is a Region with a background, so it
+        // wins findCaptureSource, and a snapshot of it yields an empty image while the page
+        // surface is painted by the scene root. An empty backdrop is not cosmetic - the veil then
+        // sits on transparency and the pane reads as a flat grey slab, and nothing is refracted.
+        // Retry once against the scene root, the node that actually paints the page.
+        if (image != null && isEmptyCapture(image)) {
+            Node sceneRoot = control.getScene() == null ? null : control.getScene().getRoot();
+            if (sceneRoot != null && sceneRoot != captureSource) {
+                double[] rootOffsets = new double[2];
+                WritableImage retry = captureFrom(sceneRoot, control, rootOffsets);
+                if (retry != null && !isEmptyCapture(retry)) {
+                    image = retry;
+                    offsets = rootOffsets;
+                }
+            }
+        }
+        if (image == null) {
+            backdropImage = null;
+            refractedImage = null;
+            backdropView.setImage(null);
+            sharpView.setImage(null);
+            return;
+        }
+        backdropImage = image;
+        captureOffsetX = offsets[0];
+        captureOffsetY = offsets[1];
+        renderDirty = true;
+        renderRefractedIfNeeded();
+        placeBackdropViews();
+    }
+
+    /**
+     * Snapshots the padded region behind the pane from one capture source.
+     *
+     * @param captureSource the node to snapshot
+     * @param control the glass pane
+     * @param offsets receives the capture offset x/y (pane origin inside the image)
+     * @return the captured image, or {@code null} when the region is too large to capture
+     */
+    private WritableImage captureFrom(Node captureSource, M3GlassPane control, double[] offsets) {
+        double maxPullPx = (Math.max(0.0, control.getRefraction())
+                + Math.max(0.0, control.getBevelDepth()))
                 * Math.max(control.getWidth(), control.getHeight());
         double pad = maxPullPx + Math.max(0.0, control.getBlurRadius()) + 4.0;
 
@@ -733,13 +777,7 @@ specularLight2.setVisible(false);
         int ih = (int) Math.ceil(Math.max(1.0, vh));
         int maxDim = 4096;
         if (iw > maxDim || ih > maxDim) {
-            // Refused capture: drop the previous backdrop rather than leave a stale, wrongly
-            // sized image painted (every other failure path in this method clears it too).
-            backdropImage = null;
-            refractedImage = null;
-            backdropView.setImage(null);
-            sharpView.setImage(null);
-            return;
+            return null;
         }
         double vx = b.getMinX() - pad;
         double vy = b.getMinY() - pad;
@@ -751,7 +789,8 @@ specularLight2.setVisible(false);
         // backdrop is captured from the wrong side and the pane paints a displaced copy of its
         // own content (the ghost cards on the Arabic HUD).
         double captureX = vx;
-        if (captureSource.getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT) {
+        if (captureSource.getEffectiveNodeOrientation()
+                == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT) {
             captureX = captureSource.getLayoutBounds().getWidth() - (vx + vw);
         }
         params.setViewport(new Rectangle2D(captureX, vy, vw, vh));
@@ -775,12 +814,31 @@ specularLight2.setVisible(false);
             }
             root.setOpacity(previousSkinOpacity);
         }
-        backdropImage = image;
-        captureOffsetX = b.getMinX() - vx;
-        captureOffsetY = b.getMinY() - vy;
-        renderDirty = true;
-        renderRefractedIfNeeded();
-        placeBackdropViews();
+        offsets[0] = b.getMinX() - vx;
+        offsets[1] = b.getMinY() - vy;
+        return image;
+    }
+
+    /**
+     * True when nothing painted in the capture. Sampled on a coarse grid rather than every pixel:
+     * a backdrop that is empty is empty everywhere, and this runs on every capture.
+     *
+     * @param image the captured image
+     * @return whether every sampled pixel is fully transparent
+     */
+    private static boolean isEmptyCapture(WritableImage image) {
+        int w = (int) image.getWidth();
+        int h = (int) image.getHeight();
+        for (int gy = 0; gy < 16; gy++) {
+            for (int gx = 0; gx < 16; gx++) {
+                int x = Math.min(w - 1, (int) ((gx + 0.5) * w / 16.0));
+                int y = Math.min(h - 1, (int) ((gy + 0.5) * h / 16.0));
+                if (((image.getPixelReader().getArgb(x, y) >>> 24) & 0xFF) != 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
