@@ -561,8 +561,13 @@ public class MembershipController implements ScreenController {
                     if (membership != null && membership.getPrice() != null) {
                         double paid = 0;
                         for (com.gym.model.Payment payment : new PaymentDao().findAll()) {
+                            // Payments can be linked to a customer alone, so membershipId is
+                            // nullable; comparing it unboxed threw on the first such row and the
+                            // inspector showed "Could not load the agreement" instead of a summary.
                             if (!payment.isVoided()
-                                    && membership.getId() == payment.getMembershipId()) {
+                                    && payment.getMembershipId() != null
+                                    && payment.getAmount() != null
+                                    && membership.getId() == payment.getMembershipId().intValue()) {
                                 paid += payment.getAmount().doubleValue();
                             }
                         }
