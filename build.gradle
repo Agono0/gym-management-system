@@ -101,6 +101,15 @@ tasks.register('screenshots', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.gym.tools.AppLauncher'
     args 'com.gym.tools.ScreenShooter', layout.buildDirectory.dir('screens').get().toString()
+    // 2500 ms, not 900: the 900 ms pass photographed async screens (payment, customer
+    // profile, staff, equipment) before their Data.loadAsync results landed, which reads as a
+    // false empty. Screens whose content arrives asynchronously need the longer settle.
+    systemProperty 'shooter.settleMs', findProperty('settleMs') ?: '2500'
+    // Extra shooter flags: ./gradlew screenshots -PshooterArgs="--lang=ar --scale=2"
+    def extraShooterArgs = (findProperty('shooterArgs') ?: '').trim()
+    if (extraShooterArgs) {
+        args extraShooterArgs.split('\\s+')
+    }
     jvmArgs = [
         '-Xms512m',
         '-Xmx2048m',
