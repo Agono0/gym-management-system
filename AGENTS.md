@@ -133,6 +133,43 @@ you never merge against stale knowledge.
   re-push. A task is **finished** only when its code is merged into `main` with green checks
   and the working tree is clean.
 
+### Step 6 — Shared files: read every removed line before you merge
+
+A silent revert is worse than a conflict, because a conflict makes you look.
+
+Before merging any branch, compare it with what `main` actually is now, and read every line
+it **removes** in a file more than one lane edits:
+
+```
+git fetch origin
+git diff origin/main...HEAD --stat
+git diff origin/main...HEAD -- src/main/resources/com/gym/i18n/messages.properties \
+                                  src/main/resources/com/gym/i18n/messages_ar.properties
+```
+
+`...` compares against the merge base, which is what a merge would carry forward. A removal
+you did not intend is a revert of someone else's work, and it is the one failure a green
+build on your own branch cannot catch.
+
+Shared files in this repo, one writer at a time:
+
+- `src/main/resources/com/gym/i18n/messages.properties` and `messages_ar.properties`
+- `build.gradle`, `AGENTS.md`, `docs/DECISIONS.md`
+- `src/main/java/com/gym/controller/FxmlSupport.java`
+- any `*.fxml` that more than one screen loads
+
+The bundles are **serial**: only one lane edits them at a time, and a lane that needs a key
+asks whoever holds the file instead of adding it.
+
+Why this rule exists — keep the example, it happened:
+
+> Commit `101ba70` restored both bundles with `git checkout <stash> -- messages.properties`
+> from a branch cut before `#94` had added `coach.emptyTitle`, `coach.emptyBody` and
+> `coach.emptyAction`. A whole-file restore is not a merge, so git had no conflict and
+> nothing to warn about: the keys disappeared while the markup kept using them, and
+> `SceneBuilderContractTest` went red on `main` two commits later. One `git diff
+> origin/main...HEAD` would have shown three removed lines per bundle, in ten seconds.
+
 ## 4. Build & run commands
 
 | Command | Purpose |
