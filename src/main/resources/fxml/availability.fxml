@@ -6,7 +6,6 @@
 <?import io.m3fx.controls.card.M3Card?>
 <?import io.m3fx.controls.chart.M3ActivityCalendar?>
 <?import io.m3fx.controls.chart.M3Heatmap?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.selection.M3Switch?>
@@ -44,8 +43,8 @@
                         </M3IconButton>
                     </navigationIcon>
                 </M3TopAppBar>
-                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="controlStrip" minHeight="-Infinity" prefHeight="-1">
-                    <content>
+                <StackPane fx:id="controlStrip" minHeight="-Infinity" prefHeight="-1">
+
                         <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8" prefWrapLength="1100" minHeight="-Infinity">
                             <padding>
                                 <Insets top="12" right="24" bottom="12" left="24"/>
@@ -114,11 +113,12 @@
                                 <M3Button fx:id="btnBatchPublish" text="%availability.action.batchPublish"/>
                             </children>
                         </FlowPane>
-                    </content>
+
                     <styleClass>
+                        <String fx:value="flat-bar"/>
                         <String fx:value="control-strip"/>
                     </styleClass>
-                </M3GlassPane>
+                </StackPane>
                 <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
                     <content>
                         <StackPane fx:id="contentHost">
@@ -205,8 +205,8 @@
                         </StackPane>
                     </content>
                 </ScrollPane>
-                <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="bottomCommandBar">
-                    <content>
+                <StackPane fx:id="bottomCommandBar">
+
                             <VBox spacing="12">
                                 <padding>
                                     <Insets top="16" right="24" bottom="16" left="24"/>
@@ -289,11 +289,12 @@
                                     </HBox>
                                 </children>
                             </VBox>
-                    </content>
+
                     <styleClass>
+                        <String fx:value="flat-bar"/>
                         <String fx:value="bottom-command-bar"/>
                     </styleClass>
-                </M3GlassPane>
+                </StackPane>
             </children>
         </VBox>
         <M3BottomSheet fx:id="bottomSheetBatchPublish" visible="false" StackPane.alignment="BOTTOM_CENTER">
