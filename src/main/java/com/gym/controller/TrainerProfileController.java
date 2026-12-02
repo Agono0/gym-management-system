@@ -90,6 +90,10 @@ public class TrainerProfileController implements ScreenController {
     @FXML private StackPane avatarPane;
     @FXML private Label lblAvatarInitials;
     @FXML private VBox gaugeEmptyHint;
+    @FXML private VBox heroEmpty;
+    @FXML private VBox coachDetails;
+    @FXML private M3Button btnOpenRoster;
+    @FXML private M3GlassPane footerBar;
     @FXML private Label lblCoachName;
     @FXML private Label lblSpecialization;
     @FXML private Label lblEmail;
@@ -279,6 +283,7 @@ public class TrainerProfileController implements ScreenController {
         btnSave.setOnAction(e -> onSave());
         btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
         btnPrintMedical.setOnAction(e -> onPrintMedical());
+        btnOpenRoster.setOnAction(e -> onOpenRoster());
 
         lblSpecialization.setText(I18n.tr("coach.specialization", "-"));
         lblEmail.setText(I18n.tr("coach.email", "-"));
@@ -294,6 +299,50 @@ public class TrainerProfileController implements ScreenController {
             rateSupport.setWrapText(true);
         }
         showGaugeEmptyState(true);
+        // Opening the screen directly (no roster handoff) starts in the empty state, so the
+        // dossier is never drawn once with a placeholder in every field before the data arrives.
+        showDossierEmptyState(true);
+    }
+
+    /**
+     * Shows the dossier as one empty state, or as the populated dossier.
+     *
+     * <p>With no coach handed over there is nothing to fill, and a populated card drawn with a
+     * dash in every field reads as disabled rather than empty: the avatar, the contact rows, the
+     * rate field, the capacity gauge and the cohort tabs are all scaffolding for data that does
+     * not exist. The empty state replaces the whole dossier with one statement and one way
+     * forward, and none of that scaffolding is drawn.
+     */
+    private void showDossierEmptyState(boolean empty) {
+        heroEmpty.setVisible(empty);
+        heroEmpty.setManaged(empty);
+        heroGlassPane.setVisible(!empty);
+        heroGlassPane.setManaged(!empty);
+        profileTabs.setVisible(!empty);
+        profileTabs.setManaged(!empty);
+        // The save/cancel bar is scaffolding for a profile that does not exist yet.
+        footerBar.setVisible(!empty);
+        footerBar.setManaged(!empty);
+    }
+
+    /** Opens the roster this dossier is reached from; standalone previews answer in a snackbar. */
+    public void onOpenRoster() {
+        AppShellController shell = shellFromScene();
+        if (shell == null) {
+            feedback.showSnackbar(I18n.tr("coach.emptyBody"));
+            return;
+        }
+        shell.openScreenViaRail("navTrainers", Screen.TRAINER_LIST, null);
+    }
+
+    /** The owning shell, published in the scene-root properties by {@link AppShellController}. */
+    private AppShellController shellFromScene() {
+        if (topAppBar.getScene() == null
+                || !(topAppBar.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
+            return null;
+        }
+        Object shell = sceneRoot.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY);
+        return shell instanceof AppShellController controller ? controller : null;
     }
 
     /** Swaps the capacity gauge for the honest no-coach placeholder (and back). */
@@ -457,6 +506,7 @@ public class TrainerProfileController implements ScreenController {
             return;
         }
         loadedTrainer = trainer;
+        showDossierEmptyState(false);
         showCertifications(trainer);
         showAvatar(trainer.getFullName());
         showGaugeEmptyState(false);
@@ -541,6 +591,7 @@ public class TrainerProfileController implements ScreenController {
     /** The honest standalone state: no coach handoff has happened yet. */
     private void resetToEmptyState() {
         loadedTrainer = null;
+        showDossierEmptyState(true);
         showCertifications(null);
         txtHourlyRate.setText("-");
         showAvatar(null);
