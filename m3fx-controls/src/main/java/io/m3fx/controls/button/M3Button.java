@@ -14,6 +14,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Skin;
@@ -283,6 +284,8 @@ public class M3Button extends PressableControl {
                 javafx.css.PseudoClass.getPseudoClass("key-armed");
 
         private final StackPane root = new StackPane();
+        /** Focus indicator, drawn outside the container: secondary, 3dp, 2dp offset. */
+        private final Region focusRing = new Region();
         private final Region background = new Region();
         private final Region stateLayer = new Region();
         private final HBox content = new HBox(8);
@@ -307,6 +310,13 @@ public class M3Button extends PressableControl {
             super(control);
             background.getStyleClass().add("m3-button-bg");
             background.setMouseTransparent(true);
+            // The ring is its own node rather than a border on the background: a border there
+            // replaced the outlined variant's 1px outline, and it had to be drawn in the fill
+            // colour on filled buttons, which made keyboard focus invisible. A separate node can
+            // sit 2px clear of the container in md.sys.color.secondary on every variant.
+            focusRing.getStyleClass().add("m3-button-focus-ring");
+            focusRing.setMouseTransparent(true);
+            StackPane.setMargin(focusRing, new Insets(-5));
             stateLayer.getStyleClass().add("m3-button-state");
             content.getStyleClass().add("m3-button-content");
             content.setAlignment(Pos.CENTER);
@@ -325,7 +335,7 @@ public class M3Button extends PressableControl {
             content.getChildren().addAll(iconSlot, label);
             // Paint order: background, ripple, content, state layer — the ripple spreads over
             // the container but never covers the text.
-            root.getChildren().addAll(background, ripplePane, content, stateLayer);
+            root.getChildren().addAll(focusRing, background, ripplePane, content, stateLayer);
             getChildren().add(root);
             syncGraphic();
             Rectangle clip = new Rectangle();
