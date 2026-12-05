@@ -280,6 +280,8 @@ public class M3Chip extends ToggleButton {
 
     /** Skin laying out leading icon, chip label and trailing close affordance. */
     static final class ChipSkin extends SkinBase<M3Chip> {
+        /** Focus indicator drawn outside the container: secondary, 3dp, 2dp offset. */
+        private final Region focusRing = new Region();
         private final HBox root = new HBox(6);
         private final StackPane leadingSlot = new StackPane();
         private final Label textLabel = new Label();
@@ -343,7 +345,17 @@ public class M3Chip extends ToggleButton {
             applyWrap(chip.isWrapLabel());
             updateSlots(chip);
             root.getChildren().addAll(leadingSlot, textLabel, closeSlot);
-            getChildren().add(root);
+            focusRing.getStyleClass().add("m3-chip-focus-ring");
+            focusRing.setMouseTransparent(true);
+            focusRing.setManaged(false);
+            getChildren().addAll(focusRing, root);
+        }
+
+        @Override
+        protected void layoutChildren(double x, double y, double w, double h) {
+            super.layoutChildren(x, y, w, h);
+            // Ring sits 2dp off the container edge with a 3dp line: 5dp outside the control bounds.
+            focusRing.resizeRelocate(-5, -5, getSkinnable().getWidth() + 10, getSkinnable().getHeight() + 10);
         }
 
         @Override

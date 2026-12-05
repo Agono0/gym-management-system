@@ -268,6 +268,8 @@ public class M3IconButton extends PressableControl {
                 javafx.css.PseudoClass.getPseudoClass("key-armed");
 
         private final StackPane root = new StackPane();
+        /** Focus indicator drawn outside the container: secondary, 3dp, 2dp offset. */
+        private final Region focusRing = new Region();
         private final Region background = new Region();
         private final Region stateLayer = new Region();
         private final StackPane iconSlot = new StackPane();
@@ -282,6 +284,11 @@ public class M3IconButton extends PressableControl {
 
         IconButtonSkin(M3IconButton control) {
             super(control);
+            focusRing.getStyleClass().add("m3-icon-button-focus-ring");
+            focusRing.setMouseTransparent(true);
+            // Unmanaged so the 5dp overhang on each side never grows the 48dp touch target.
+            focusRing.setManaged(false);
+            focusRing.setPrefSize(CONTAINER_SIZE + 10, CONTAINER_SIZE + 10);
             background.getStyleClass().add("m3-icon-button-bg");
             background.setMouseTransparent(true);
             stateLayer.getStyleClass().add("m3-icon-button-state");
@@ -298,7 +305,8 @@ public class M3IconButton extends PressableControl {
             stateLayer.setPrefSize(CONTAINER_SIZE, CONTAINER_SIZE);
             stateLayer.setMaxSize(CONTAINER_SIZE, CONTAINER_SIZE);
             // Paint order: background, ripple, icon, state layer — ripple never covers the icon.
-            root.getChildren().addAll(background, ripplePane, iconSlot, stateLayer);
+            root.getChildren().addAll(focusRing, background, ripplePane, iconSlot, stateLayer);
+            root.layoutBoundsProperty().addListener((o, ov, nv) -> placeRing(nv.getWidth(), nv.getHeight()));
             getChildren().add(root);
             syncGraphic();
             graphicListener = (obs, oldV, newV) -> syncGraphic();
@@ -360,6 +368,12 @@ public class M3IconButton extends PressableControl {
                 Ripple.detach(control, ripplePane);
             }
             super.dispose();
+        }
+
+        /** Centres the ring on the container: container size plus 2dp gap plus 3dp line per side. */
+        private void placeRing(double w, double h) {
+            double size = CONTAINER_SIZE + 10;
+            focusRing.resizeRelocate((w - size) / 2, (h - size) / 2, size, size);
         }
 
         private void syncGraphic() {
