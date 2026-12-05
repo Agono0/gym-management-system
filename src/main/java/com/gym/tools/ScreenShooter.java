@@ -91,6 +91,15 @@ public final class ScreenShooter extends Application {
     /** Shot-name prefix that marks the gallery capture as gallery, not a gym surface. */
     private static final String GALLERY_SHOT_PREFIX = "gallery-";
 
+    /**
+     * The launch gate (splash and login card). It is not a {@link Screen} either: it is an overlay
+     * the gate controller attaches to the shell's scene root, so it can only be photographed once a
+     * scene exists. Nothing in the capture set covered it, which is how it kept its own hand-timed
+     * motion while every other surface moved onto the shared helpers.
+     */
+    private static final String LAUNCH_GATE_KEY = "launch-gate";
+
+    private com.gym.controller.LaunchGateController pendingGate;
     private final List<String> failures = new ArrayList<>();
     private final List<Path> written = new ArrayList<>();
     private Path outDir = Path.of("build", "screens");
@@ -200,6 +209,7 @@ public final class ScreenShooter extends Application {
         }
         keys.add(SHELL_DASHBOARD_KEY);
         keys.add(ANALYTICS_KEY);
+        keys.add(LAUNCH_GATE_KEY);
 
         for (boolean dark : darkFlags) {
             for (int width : widths) {
@@ -260,6 +270,13 @@ public final class ScreenShooter extends Application {
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
+            if (pendingGate != null) {
+                // The gate needs a live scene root to attach its overlay to, so it goes on after
+                // setScene rather than in buildRoot; the settle pause covers its entry fade.
+                var gate = pendingGate;
+                pendingGate = null;
+                gate.showLoginGate();
+            }
         } catch (Exception ex) {
             failures.add(capture.shot() + " — build failed: " + ex);
             renderNext(stage, captures, index + 1);
@@ -287,6 +304,13 @@ public final class ScreenShooter extends Application {
 
     /** Instantiates the screen controller for a capture key (registry keys or shell-dashboard). */
     private Parent buildRoot(Capture capture) throws Exception {
+        if (LAUNCH_GATE_KEY.equals(capture.key())) {
+            AppShellController shell = new AppShellController();
+            shell.loadScreen(Screen.DASHBOARD);
+            // Attached to the scene root by the settle step, once the scene exists.
+            pendingGate = new com.gym.controller.LaunchGateController(shell);
+            return shell.getRoot();
+        }
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
         }
