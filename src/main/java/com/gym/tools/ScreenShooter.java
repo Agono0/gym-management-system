@@ -29,7 +29,8 @@ import java.util.List;
  * anti-slop checklist without manually clicking through the app.
  *
  * <p>Run with {@code ./gradlew screenshots}; output lands in
- * {@code build/screens/<screen>_<theme>_w<width>.png}. Optional flags:
+ * {@code build/screens/<screen>_<theme>_w<width>.png}, with the gallery page written as
+ * {@code gallery-analytics_<theme>_w<width>.png} because it is not a gym screen. Optional flags:
  * {@code --widths=1280}, {@code --themes=dark,light}, {@code --screens=dashboard,customer-list},
  * {@code --settle=2500}, plus an unprefixed argument to override the output directory.
  *
@@ -87,6 +88,8 @@ public final class ScreenShooter extends Application {
      * charts kept invented numbers for as long as they did.
      */
     private static final String ANALYTICS_KEY = "analytics";
+    /** Shot-name prefix that marks the gallery capture as gallery, not a gym surface. */
+    private static final String GALLERY_SHOT_PREFIX = "gallery-";
 
     private final List<String> failures = new ArrayList<>();
     private final List<Path> written = new ArrayList<>();
@@ -213,7 +216,11 @@ public final class ScreenShooter extends Application {
 
     private String shotName(String key, boolean dark, int width) {
         String scaleSuffix = textScale == 1.0 ? "" : "_s" + Math.round(textScale * 100);
-        return key + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+        // The analytics page is the m3fx gallery, not a gym screen: it ships in the same capture set
+        // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
+        // counted as an app surface by anyone reviewing the output.
+        String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key : key;
+        return shot + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
     }
 
     /** Writes the stylesheet that scales every m3fx type class (same table glassAb uses). */
