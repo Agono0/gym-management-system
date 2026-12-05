@@ -166,20 +166,11 @@
                                 <String fx:value="telemetry-section-title"/>
                             </styleClass>
                         </Label>
-                        <VBox fx:id="zoneCardsBox" spacing="14">
-                            <children>
-                                <VBox alignment="CENTER" spacing="16">
-                                    <children>
-                                        <M3CircularProgress/>
-                                        <Label text="%ui.state.loading">
-                                            <styleClass>
-                                                <String fx:value="m3-list-supporting"/>
-                                            </styleClass>
-                                        </Label>
-                                    </children>
-                                </VBox>
-                            </children>
-                        </VBox>
+                        <!-- No cards here on purpose: GymFloorMapController.rebuildZoneCards
+                             clears this box and adds one card per zone from the loaded equipment
+                             rows. The loading state it used to hold was replaced on the first
+                             load, so it only ever showed in the preview. -->
+                        <VBox fx:id="zoneCardsBox" spacing="14"/>
                         <Region VBox.vgrow="ALWAYS"/>
                         <VBox spacing="8">
                             <styleClass>

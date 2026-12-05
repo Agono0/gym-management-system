@@ -101,18 +101,11 @@
                                                                         </Label>
                                                                     </children>
                                                                 </HBox>
-                                                                <FlowPane fx:id="paneAllergyChips" hgap="8" vgap="8">
-                                                                    <children>
-                                                                        <M3Chip
-                                                                            closable="true"
-                                                                            text="Penicillin"
-                                                                            variant="INPUT"/>
-                                                                        <M3Chip
-                                                                            closable="true"
-                                                                            text="NSAIDs (Mild)"
-                                                                            variant="INPUT"/>
-                                                                    </children>
-                                                                </FlowPane>
+                                                                <!-- No chips here on purpose: MedicalProfileController.applyProfileToFields
+                                                                     clears this pane and adds one chip per allergy on the loaded record, so
+                                                                     anything placed here would be thrown away and would show the preview a
+                                                                     patient history that does not exist. -->
+                                                                <FlowPane fx:id="paneAllergyChips" hgap="8" vgap="8"/>
                                                                 <M3Button fx:id="btnAddAllergy" text="%medical.action.addAllergy" variant="TONAL"/>
                                                             </children>
                                                         </VBox>
