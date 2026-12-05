@@ -90,7 +90,6 @@ public final class ScreenShooter extends Application {
     private static final String ANALYTICS_KEY = "analytics";
     /** Shot-name prefix that marks the gallery capture as gallery, not a gym surface. */
     private static final String GALLERY_SHOT_PREFIX = "gallery-";
-
     /**
      * The launch gate (splash and login card). It is not a {@link Screen} either: it is an overlay
      * the gate controller attaches to the shell's scene root, so it can only be photographed once a
