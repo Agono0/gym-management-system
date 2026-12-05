@@ -151,4 +151,40 @@ class ControlsCssSpecTest {
         assertNull(CssBlocks.value(".m3-button-elevated:hover .m3-button-bg", "-fx-effect"));
         assertFalse(CssBlocks.blocks(".m3-button-elevated .m3-button-bg").isEmpty());
     }
+
+    // ---- focus indicator (md.sys.color.secondary, 3dp) on every control that had primary ----
+
+    @Test
+    void focusIndicatorsUseSecondaryNotPrimary() {
+        // md.comp.<component>.focus.indicator.color -> md.sys.color.secondary
+        String[][] rings = {
+            {".m3-icon-button:focus-visible .m3-icon-button-focus-ring", "-fx-border-color"},
+            {".m3-chip:focus-visible .m3-chip-focus-ring", "-fx-border-color"},
+            {".m3-fab:focus-visible", "-fx-border-color"},
+            {".m3-card:clickable:focus-visible", "-fx-border-color"},
+            {".m3-checkbox:focus-visible .box", "-fx-border-color"},
+            {".m3-switch:focus-visible .m3-switch-track", "-fx-stroke"},
+        };
+        for (String[] ring : rings) {
+            assertEquals(P + "secondary", CssBlocks.value(ring[0], ring[1]), ring[0]);
+        }
+    }
+
+    @Test
+    void focusRingsAreThreeDpAndOutsideTheContainer() {
+        // md.sys.state.focus-indicator.thickness 3dp, outer-offset 2dp: ring nodes for the icon
+        // button and chip, negative border insets for the FAB.
+        for (String sel : new String[] {".m3-icon-button-focus-ring", ".m3-chip-focus-ring"}) {
+            assertEquals("3px", CssBlocks.value(sel, "-fx-border-width"), sel);
+        }
+        assertEquals("3px", CssBlocks.value(".m3-fab:focus-visible", "-fx-border-width"));
+        assertEquals("-5px", CssBlocks.value(".m3-fab:focus-visible", "-fx-border-insets"));
+        assertEquals("3px", CssBlocks.value(".m3-checkbox:focus-visible .box", "-fx-border-width"));
+    }
+
+    @Test
+    void clickableCardFocusKeepsItsBorderWidth() {
+        // A 3px border would resize the card on focus; colour only, width unchanged.
+        assertEquals("2px", CssBlocks.value(".m3-card:clickable:focus-visible", "-fx-border-width"));
+    }
 }

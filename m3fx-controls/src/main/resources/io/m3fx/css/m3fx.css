@@ -205,10 +205,14 @@
 }
 .m3-icon-button:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
 .m3-icon-button-standard:disabled .m3-icon-button-bg { -fx-background-color: transparent; }
-.m3-icon-button:focus-visible .m3-icon-button-bg {
-  -fx-border-color: -md-sys-color-primary;
-  -fx-border-width: 2px;
+.m3-icon-button-focus-ring {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-border-width: 3px;
+  -fx-border-radius: 25px;
+  -fx-background-radius: 25px;
 }
+.m3-icon-button:focus-visible .m3-icon-button-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 /* Keyboard-press feedback for icon buttons while Space/Enter is held. */
 .m3-icon-button:key-armed .m3-icon-button-state { -fx-opacity: 0.1; }
 
@@ -241,7 +245,14 @@
   -fx-cursor: default;
 }
 .m3-fab:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-fab:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-fab:focus-visible {
+  /* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. Negative border
+     insets draw outside the bounds without changing layout. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: -5px;
+  -fx-border-radius: 21px;
+}
 /* Keyboard activation: stock Button arms on Space/Enter; mirror the pressed layer. */
 .m3-fab:armed {
   -fx-background-color: -md-sys-color-on-primary-container-a10, -md-sys-color-primary-container;
@@ -294,7 +305,7 @@
   -fx-background-insets: 0, 0;
   -fx-background-radius: 12, 12;
 }
-.m3-card:clickable:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-card:clickable:focus-visible { -fx-border-color: -md-sys-color-secondary; -fx-border-width: 2px; }
 .m3-card-ripple { -fx-background-color: transparent; }
 .m3-card-content { -fx-spacing: 8px; }
 
@@ -406,7 +417,7 @@
 .m3-checkbox, .m3-radio { -fx-text-fill: -md-sys-color-on-surface; -fx-font-size: 14px; }
 .m3-checkbox:hover .box { -fx-border-color: -md-sys-color-primary; }
 .m3-checkbox:pressed .box { -fx-border-color: -md-sys-color-primary; }
-.m3-checkbox:focus-visible .box { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
+.m3-checkbox:focus-visible .box { -fx-border-color: -md-sys-color-secondary; -fx-border-width: 3px; }
 .m3-radio:hover .radio { -fx-border-color: -md-sys-color-primary; }
 .m3-radio:pressed .radio { -fx-border-color: -md-sys-color-primary; }
 .m3-radio:focus-visible .radio { -fx-border-color: -md-sys-color-primary; }
@@ -451,7 +462,7 @@
    on the state layer and handle, not the outline. */
 .m3-switch:hover .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
 .m3-switch:focused .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
-.m3-switch:focus-visible .m3-switch-track { -fx-stroke: -md-sys-color-primary; }
+.m3-switch:focus-visible .m3-switch-track { -fx-stroke: -md-sys-color-secondary; }
 .m3-switch:selected .m3-switch-track { -fx-fill: -md-sys-color-primary; -fx-stroke: -md-sys-color-primary; }
 .m3-switch-thumb { -fx-fill: -md-sys-color-outline; }
 .m3-switch:selected .m3-switch-thumb { -fx-fill: -md-sys-color-on-primary; }
@@ -548,8 +559,14 @@
   -fx-border-color: transparent;
 }
 .m3-chip:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
-.m3-chip:focus-visible { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
-.m3-chip:selected:focus-visible { -fx-border-color: -md-sys-color-primary; }
+.m3-chip-focus-ring {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-border-width: 3px;
+  -fx-border-radius: 13px;
+  -fx-background-radius: 13px;
+}
+.m3-chip:focus-visible .m3-chip-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 .m3-chip-content { -fx-alignment: CENTER; }
 .m3-chip-text { -fx-text-fill: inherit; -fx-font-size: 14px; -fx-text-overrun: clip; }
 .m3-chip-close { -fx-cursor: hand; -fx-padding: 0 0 0 2px; }
