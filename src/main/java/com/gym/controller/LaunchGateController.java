@@ -15,6 +15,7 @@ import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
+import io.m3fx.core.token.MotionTokens;
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -639,9 +640,9 @@ public class LaunchGateController {
             brandMark.setTranslateX(lastBrandSceneX - now.getMinX());
             brandMark.setTranslateY(lastBrandSceneY - now.getMinY());
             SpringAnimation.animate(brandMark.translateXProperty(), 0,
-                    SpringAnimation.APPLE_SETTLE, null);
+                    MotionTokens.chromeSettle(), null);
             SpringAnimation.animate(brandMark.translateYProperty(), 0,
-                    SpringAnimation.APPLE_SETTLE, null);
+                    MotionTokens.chromeSettle(), null);
         } catch (Throwable t) {
             System.err.println("Launch gates: brand settle skipped (" + t + ")");
         }
