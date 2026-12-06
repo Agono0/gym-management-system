@@ -274,6 +274,9 @@ public class M3DonutChart extends StackPane {
         fitLabel(subtitleLabel, holeDiameter);
     }
 
+    /** Smallest font size a center label may shrink to; below this the text stays readable-sized and the hub is left to clip. */
+    static final double MIN_CENTER_FONT_PX = 10.0;
+
     /** Fits one center label inside the hub hole using its own (CSS-resolved) font. */
     private static void fitLabel(Label label, double holeDiameter) {
         String text = label.getText();
@@ -290,7 +293,7 @@ public class M3DonutChart extends StackPane {
         }
         // Text width scales ~linearly with font size, so the fitted size is independent of
         // which size the measurement ran at, and re-runs of render() are stable (no drift).
-        double fitted = Math.max(8.0, currentSize * available / measuredWidth);
+        double fitted = Math.max(MIN_CENTER_FONT_PX, currentSize * available / measuredWidth);
         label.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;", fitted));
     }
 }
