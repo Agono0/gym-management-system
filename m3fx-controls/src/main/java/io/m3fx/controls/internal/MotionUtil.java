@@ -342,7 +342,7 @@ public final class MotionUtil {
         node.setScaleX(SPLASH_IN_SCALE_FROM);
         node.setScaleY(SPLASH_IN_SCALE_FROM);
 
-        Interpolator ease = MotionTokens.appleSheetEase();
+        Interpolator ease = MotionTokens.containerEase();
         Timeline timeline = new Timeline(new KeyFrame(
                 Duration.millis(MotionTokens.APPLE_SPLASH_DURATION),
                 new KeyValue(node.opacityProperty(), 1.0, ease),
@@ -557,7 +557,7 @@ public final class MotionUtil {
             }
         };
 
-        Interpolator ease = MotionTokens.appleSheetEase();
+        Interpolator ease = MotionTokens.containerEase();
         Timeline timeline = new Timeline(new KeyFrame(
                 Duration.millis(MotionTokens.APPLE_SHEET_DURATION),
                 new KeyValue(node.scaleXProperty(), 1.0, ease),

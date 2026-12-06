@@ -255,7 +255,9 @@ public final class MotionTokens {
      * deceleration tail — never linear, never snappy at the end.
      *
      * @return the Apple sheet easing interpolator
+     * @deprecated not routed through the motion scheme; use {@link #containerEase()} instead.
      */
+    @Deprecated
     public static Interpolator appleSheetEase() {
         return Interpolator.SPLINE(0.32, 0.72, 0, 1);
     }
@@ -280,10 +282,65 @@ public final class MotionTokens {
         return Interpolator.SPLINE(0.42, 0, 0.58, 1);
     }
 
-    /** Apple-style soft settle spring: no visible overshoot, gentle arrival (stiffness 320, damping 0.88). */
+    /** Apple-style soft settle spring: no visible overshoot, gentle arrival (stiffness 320, damping 0.88).
+     *
+     * @deprecated not routed through the motion scheme: a transition built on it keeps the Apple
+     *     curve under {@link MotionScheme#STANDARD} too, so the app bar's scheme switch never
+     *     reaches it. Use {@link #chromeSettle()} instead.
+     */
+    @Deprecated
     public static final SpringToken APPLE_SETTLE = new SpringToken(320, 0.88);
-    /** Apple-style playful spring: slight overshoot, tab-bar morph energy (stiffness 380, damping 0.65). */
+    /** Apple-style playful spring: slight overshoot, tab-bar morph energy (stiffness 380, damping 0.65).
+     *
+     * @deprecated not routed through the motion scheme; use {@link #chromePlayful()} instead.
+     */
+    @Deprecated
     public static final SpringToken APPLE_PLAYFUL = new SpringToken(380, 0.65);
+
+    // ------------------------------------------------------------------
+    // Scheme-routed chrome motion.
+    //
+    // The Apple presets above are a second motion language. They are numerically close to the M3
+    // spatial grid (APPLE_SETTLE 320/0.88 against SPATIAL_EXPRESSIVE_DEFAULT 380/0.8), which is
+    // why the seam is invisible today and would drift silently later. These three accessors are
+    // what the chrome uses instead: each resolves against the live motion scheme at the moment
+    // the transition starts, so the app bar's scheme switch reaches the chrome (nav indicator,
+    // sheet morph, splash handoff, launch gate, glass panes) and not only page content.
+    // ------------------------------------------------------------------
+
+    /**
+     * Chrome settle spring: the arrival the shell chrome uses. Expressive runs on
+     * {@link #SPATIAL_EXPRESSIVE_DEFAULT}, Standard on {@link #SPATIAL_STANDARD_DEFAULT}.
+     *
+     * @return the settle spring for the live motion scheme
+     */
+    public static SpringToken chromeSettle() {
+        return getMotionScheme() == MotionScheme.STANDARD
+                ? SPATIAL_STANDARD_DEFAULT : SPATIAL_EXPRESSIVE_DEFAULT;
+    }
+
+    /**
+     * Chrome playful spring: the deliberate overshoot a morph uses. Expressive runs on
+     * {@link #SPATIAL_EXPRESSIVE_BOUNCY}, Standard on {@link #SPATIAL_STANDARD_DEFAULT}.
+     *
+     * @return the playful spring for the live motion scheme
+     */
+    public static SpringToken chromePlayful() {
+        return getMotionScheme() == MotionScheme.STANDARD
+                ? SPATIAL_STANDARD_DEFAULT : SPATIAL_EXPRESSIVE_BOUNCY;
+    }
+
+    /**
+     * Container-transform easing for the sheet morph and the splash handoff: expressive
+     * decelerate under {@link MotionScheme#EXPRESSIVE}, standard decelerate under
+     * {@link MotionScheme#STANDARD}.
+     *
+     * @return the container easing for the live motion scheme
+     */
+    public static Interpolator containerEase() {
+        return getMotionScheme() == MotionScheme.STANDARD
+                ? standardDecelerate() : emphasizedDecelerate();
+    }
 
     // ------------------------------------------------------------------
     // Reduced motion.

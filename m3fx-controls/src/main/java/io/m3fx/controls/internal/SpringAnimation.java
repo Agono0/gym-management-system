@@ -63,9 +63,17 @@ public final class SpringAnimation {
             SpringParams.fromToken(MotionTokens.SPATIAL_STANDARD_SLOW);
 
     /** Apple-style soft settle: damping 0.88 — arrives gently with no visible overshoot. */
+    /** @deprecated not routed through the motion scheme; use {@code MotionTokens.chromeSettle()}.
+     */
+    @Deprecated
+    @SuppressWarnings("deprecation")
     public static final SpringParams APPLE_SETTLE = SpringParams.fromToken(MotionTokens.APPLE_SETTLE);
 
     /** Apple-style playful: damping 0.65 — slight overshoot, tab-bar highlight morph energy. */
+    /** @deprecated not routed through the motion scheme; use {@code MotionTokens.chromePlayful()}.
+     */
+    @Deprecated
+    @SuppressWarnings("deprecation")
     public static final SpringParams APPLE_PLAYFUL = SpringParams.fromToken(MotionTokens.APPLE_PLAYFUL);
 
     /** One running spring animation: its timer, target and completion callback. */

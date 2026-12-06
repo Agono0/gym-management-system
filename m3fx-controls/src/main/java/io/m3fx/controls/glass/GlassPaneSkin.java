@@ -6,6 +6,7 @@ import java.util.List;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
+import io.m3fx.core.token.MotionTokens;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -271,11 +272,11 @@ specularLight2.setVisible(false);
             if (c == null) return;
             if (c.isButtonMode()) {
                 SpringAnimation.animate(buttonScale, hover ? 1.05 : 1.0,
-                        SpringAnimation.APPLE_PLAYFUL, null);
+                        MotionTokens.chromePlayful(), null);
             }
             if (c.isInteractive() && !hover) {
                 SpringAnimation.animate(c.specularAngleProperty(), baseSpecularAngle,
-                        SpringAnimation.APPLE_SETTLE, null);
+                        MotionTokens.chromeSettle(), null);
             }
         };
         specularAngleListener = (obs, oldV, n) -> {
@@ -309,10 +310,10 @@ specularLight2.setVisible(false);
             M3GlassPane c = getSkinnable();
             if (c == null || c.isDisabled()) return;
             if (c.isButtonMode()) {
-                SpringAnimation.animate(buttonScale, 0.96, SpringAnimation.APPLE_SETTLE, null);
+                SpringAnimation.animate(buttonScale, 0.96, MotionTokens.chromeSettle(), null);
             }
             if (c.isInteractive()) {
-                SpringAnimation.animate(bevelFlatten, 1.0, SpringAnimation.APPLE_SETTLE, null);
+                SpringAnimation.animate(bevelFlatten, 1.0, MotionTokens.chromeSettle(), null);
             }
             if (c.isDraggable()) {
                 isDragging = true;
@@ -320,7 +321,7 @@ specularLight2.setVisible(false);
                 dragStartSceneY = e.getSceneY();
                 nodeStartX = c.getLayoutX();
                 nodeStartY = c.getLayoutY();
-                SpringAnimation.animate(dragElevation, 1.0, SpringAnimation.APPLE_SETTLE, null);
+                SpringAnimation.animate(dragElevation, 1.0, MotionTokens.chromeSettle(), null);
             }
         };
         releaseHandler = e -> {
@@ -328,14 +329,14 @@ specularLight2.setVisible(false);
             if (c == null) return;
             if (c.isButtonMode()) {
                 SpringAnimation.animate(buttonScale, c.isHover() ? 1.05 : 1.0,
-                        SpringAnimation.APPLE_PLAYFUL, null);
+                        MotionTokens.chromePlayful(), null);
             }
             if (c.isInteractive()) {
-                SpringAnimation.animate(bevelFlatten, 0.0, SpringAnimation.APPLE_PLAYFUL, null);
+                SpringAnimation.animate(bevelFlatten, 0.0, MotionTokens.chromePlayful(), null);
             }
             if (isDragging) {
                 isDragging = false;
-                SpringAnimation.animate(dragElevation, 0.0, SpringAnimation.APPLE_PLAYFUL, null);
+                SpringAnimation.animate(dragElevation, 0.0, MotionTokens.chromePlayful(), null);
             }
         };
         dragHandler = e -> {
@@ -392,7 +393,7 @@ specularLight2.setVisible(false);
                     while (delta > 180.0) delta -= 360.0;
                     while (delta < -180.0) delta += 360.0;
                     SpringAnimation.animate(c.specularAngleProperty(), base + delta * HOVER_SHIFT,
-                            SpringAnimation.APPLE_SETTLE, null);
+                            MotionTokens.chromeSettle(), null);
                 }
             }
         };

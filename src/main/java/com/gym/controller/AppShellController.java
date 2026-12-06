@@ -28,6 +28,7 @@ import io.m3fx.controls.nav.M3NavigationBar;
 import io.m3fx.controls.nav.M3NavigationRail;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.selection.M3Switch;
+import io.m3fx.core.token.MotionTokens;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
 import javafx.fxml.FXML;
@@ -812,10 +813,10 @@ public class AppShellController implements ScreenController {
 
         if (animate && pillPlaced) {
             pill.setVisible(true);
-            SpringAnimation.animate(pill.translateXProperty(), x, SpringAnimation.APPLE_SETTLE, null);
-            SpringAnimation.animate(pill.translateYProperty(), y, SpringAnimation.APPLE_SETTLE, null);
-            SpringAnimation.animate(pillWidth, w, SpringAnimation.APPLE_SETTLE, null);
-            SpringAnimation.animate(pillHeight, h, SpringAnimation.APPLE_SETTLE, null);
+            SpringAnimation.animate(pill.translateXProperty(), x, MotionTokens.chromeSettle(), null);
+            SpringAnimation.animate(pill.translateYProperty(), y, MotionTokens.chromeSettle(), null);
+            SpringAnimation.animate(pillWidth, w, MotionTokens.chromeSettle(), null);
+            SpringAnimation.animate(pillHeight, h, MotionTokens.chromeSettle(), null);
         } else {
             SpringAnimation.stop(pill.translateXProperty());
             SpringAnimation.stop(pill.translateYProperty());
