@@ -33,6 +33,18 @@ public class GymApp extends Application {
      */
     public static boolean SHOW_LAUNCH_GATES = false;
 
+    /**
+     * Whether the launch gate prints the seeded demo credentials under the sign-in button.
+     * Off by default, because those are working logins: the seeder writes
+     * {@code admin/admin123}, {@code manager/mgr123} and {@code staff/staff123} into every
+     * empty database, so a gate that prints them tells the first person who opens the app
+     * the administrator's password. A demo run asks for the hint explicitly with
+     * {@code -Dgym.demoCredentials=true}; a real {@code gradlew runGym} sets
+     * {@link #SHOW_LAUNCH_GATES} but not this. Read once at class load.
+     */
+    public static final boolean SHOW_DEMO_CREDENTIALS =
+            Boolean.getBoolean("gym.demoCredentials");
+
     @Override
     public void start(Stage stage) throws Exception {
         // Register active M3 theme upfront so all custom controls resolve colors during view construction
