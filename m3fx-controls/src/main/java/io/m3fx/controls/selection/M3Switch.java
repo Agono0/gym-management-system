@@ -19,6 +19,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -139,6 +140,8 @@ public class M3Switch extends Control {
 
     /** Skin: track rectangle plus sliding thumb with motion-token timing. */
     static final class SwitchSkin extends SkinBase<M3Switch> {
+        /** Focus indicator drawn outside the container: secondary, 3dp, 2dp offset. */
+        private final Region focusRing = new Region();
         private final Rectangle track = new Rectangle(TRACK_WIDTH, TRACK_HEIGHT);
         private final StackPane thumbHolder = new StackPane();
         private final javafx.scene.layout.Region stateLayer = new javafx.scene.layout.Region();
@@ -169,7 +172,10 @@ public class M3Switch extends Control {
             thumbHolder.getChildren().addAll(stateLayer, thumb, iconCheck);
             StackPane root = new StackPane(track, thumbHolder);
             root.getStyleClass().add("m3-switch-root");
-            getChildren().add(root);
+            focusRing.getStyleClass().add("m3-switch-focus-ring");
+            focusRing.setMouseTransparent(true);
+            focusRing.setManaged(false);
+            getChildren().addAll(root, focusRing);
             applyStateLayerColor();
             StateLayer.bind(control, stateLayer);
             layoutThumb(false);
@@ -200,6 +206,14 @@ public class M3Switch extends Control {
             };
             control.addEventHandler(MouseEvent.MOUSE_CLICKED, clickHandler);
             control.addEventHandler(KeyEvent.KEY_PRESSED, keyHandler);
+        }
+
+        @Override
+        protected void layoutChildren(double x, double y, double w, double h) {
+            super.layoutChildren(x, y, w, h);
+            // Ring sits 2dp off the container edge with a 3dp line: 5dp outside the control bounds.
+            focusRing.resizeRelocate(-5, -5,
+                    getSkinnable().getWidth() + 10, getSkinnable().getHeight() + 10);
         }
 
         @Override

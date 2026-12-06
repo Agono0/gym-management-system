@@ -13,6 +13,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.control.SkinBase;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 
@@ -184,6 +185,8 @@ public class M3Card extends Control {
     /** Skin laying out the card content with padding, ripple and hover elevation. */
     static final class CardSkin extends SkinBase<M3Card> {
         private final StackPane root = new StackPane();
+        /** Focus indicator drawn outside the container: secondary, 3dp, 2dp offset. */
+        private final Region focusRing = new Region();
         private final Pane ripplePane = new Pane();
         private io.m3fx.core.token.ElevationLevel currentElevation =
                 io.m3fx.core.token.ElevationLevel.LEVEL1;
@@ -200,7 +203,10 @@ public class M3Card extends Control {
             // Paint order: ripple under content — the card background shows the ripple,
             // the content text stays on top.
             root.getChildren().addAll(ripplePane, card.contentHolder);
-            getChildren().add(root);
+            focusRing.getStyleClass().add("m3-card-focus-ring");
+            focusRing.setMouseTransparent(true);
+            focusRing.setManaged(false);
+            getChildren().addAll(root, focusRing);
             Rectangle clip = new Rectangle();
             // Card shape = medium corner (md.sys.shape.corner-medium, 12dp) — the ShapeTokens
             // lookup agrees with .m3-card's 12px CSS radius.
@@ -239,6 +245,15 @@ public class M3Card extends Control {
             };
             card.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, clickHandler);
             card.addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, keyHandler);
+        }
+
+        @Override
+        protected void layoutChildren(double x, double y, double w, double h) {
+            super.layoutChildren(x, y, w, h);
+            // Ring sits 2dp off the container edge with a 3dp line: 5dp outside the card bounds,
+            // so the card's own size and any parent padding stay exactly as they were.
+            focusRing.resizeRelocate(-5, -5,
+                    getSkinnable().getWidth() + 10, getSkinnable().getHeight() + 10);
         }
 
         @Override

@@ -161,9 +161,10 @@ class ControlsCssSpecTest {
             {".m3-icon-button:focus-visible .m3-icon-button-focus-ring", "-fx-border-color"},
             {".m3-chip:focus-visible .m3-chip-focus-ring", "-fx-border-color"},
             {".m3-fab:focus-visible", "-fx-border-color"},
-            {".m3-card:clickable:focus-visible", "-fx-border-color"},
+            {".m3-card:focus-visible .m3-card-focus-ring", "-fx-border-color"},
             {".m3-checkbox:focus-visible .box", "-fx-border-color"},
-            {".m3-switch:focus-visible .m3-switch-track", "-fx-stroke"},
+            {".m3-radio:focus-visible .radio", "-fx-border-color"},
+            {".m3-switch:focus-visible .m3-switch-focus-ring", "-fx-border-color"},
         };
         for (String[] ring : rings) {
             assertEquals(P + "secondary", CssBlocks.value(ring[0], ring[1]), ring[0]);
@@ -174,17 +175,23 @@ class ControlsCssSpecTest {
     void focusRingsAreThreeDpAndOutsideTheContainer() {
         // md.sys.state.focus-indicator.thickness 3dp, outer-offset 2dp: ring nodes for the icon
         // button and chip, negative border insets for the FAB.
-        for (String sel : new String[] {".m3-icon-button-focus-ring", ".m3-chip-focus-ring"}) {
+        for (String sel : new String[] {".m3-icon-button-focus-ring", ".m3-chip-focus-ring",
+                ".m3-card-focus-ring", ".m3-switch-focus-ring"}) {
             assertEquals("3px", CssBlocks.value(sel, "-fx-border-width"), sel);
         }
         assertEquals("3px", CssBlocks.value(".m3-fab:focus-visible", "-fx-border-width"));
         assertEquals("-5px", CssBlocks.value(".m3-fab:focus-visible", "-fx-border-insets"));
         assertEquals("3px", CssBlocks.value(".m3-checkbox:focus-visible .box", "-fx-border-width"));
+        assertEquals("3px", CssBlocks.value(".m3-radio:focus-visible .radio", "-fx-border-width"));
     }
 
     @Test
-    void clickableCardFocusKeepsItsBorderWidth() {
-        // A 3px border would resize the card on focus; colour only, width unchanged.
-        assertEquals("2px", CssBlocks.value(".m3-card:clickable:focus-visible", "-fx-border-width"));
+    void clickableCardFocusDoesNotResizeTheCard() {
+        // The indicator is its own node 5dp outside the card, so focusing a card changes neither
+        // its border nor its bounds. It used to be a 2px border painted on the card's own edge,
+        // which is why this test used to pin the width at 2px instead.
+        assertEquals("3px", CssBlocks.value(".m3-card-focus-ring", "-fx-border-width"));
+        assertNull(CssBlocks.value(".m3-card:clickable:focus-visible", "-fx-border-width"),
+                "the card itself must not carry a focus border");
     }
 }
