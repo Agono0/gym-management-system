@@ -117,6 +117,16 @@ public class M3Calendar extends Control {
         return firstDayOfWeek;
     }
 
+    /** Returns the day the week grid starts on. */
+    public DayOfWeek getFirstDayOfWeek() {
+        return firstDayOfWeek.get();
+    }
+
+    /** Sets the day the week grid starts on (FXML: {@code firstDayOfWeek="MONDAY"}). */
+    public void setFirstDayOfWeek(DayOfWeek day) {
+        firstDayOfWeek.set(day);
+    }
+
     /** Returns the earliest selectable date, or {@code null} when unrestricted. */
     public LocalDate getMinDate() {
         return minDate.get();
