@@ -68,6 +68,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -634,8 +635,17 @@ public class DashboardController implements ScreenController {
         liveTimeLabel.setText(clockText());
     }
 
+    /**
+     * The hero clock. English keeps the 12-hour form with its {@code AM}/{@code PM} marker;
+     * Arabic reads 24-hour ({@code 15:10}), because a Latin {@code PM} inside an otherwise
+     * Arabic line is the one Latin word the locale cannot localize. Numerals stay Latin in
+     * both, which is the app's money and figure policy (every controller formats with
+     * {@code Locale.ROOT}).
+     */
     private String clockText() {
-        return LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a"));
+        LocalTime now = LocalTime.now();
+        return now.format(DateTimeFormatter.ofPattern(I18n.isRtl() ? "HH:mm" : "h:mm a",
+                Locale.ROOT));
     }
 
     /** Mounts one sparkline inside its KPI card with the given real history. */

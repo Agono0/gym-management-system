@@ -1,5 +1,6 @@
 package com.gym.controller;
 
+import com.gym.GymApp;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import io.m3fx.controls.button.M3Button;
@@ -343,6 +344,11 @@ public class LaunchGateController {
         demoHint.setMaxWidth(CARD_WIDTH - 72);
         demoHint.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-on-surface-variant;"
                 + " -fx-opacity: 0.75;");
+        // The line prints working logins for the seeded demo dataset, so it renders only in a
+        // demo run (-Dgym.demoCredentials=true), never in a build that ships. Hidden and
+        // unmanaged, the same pair errorCaption uses, so the card closes up without it.
+        demoHint.setVisible(GymApp.SHOW_DEMO_CREDENTIALS);
+        demoHint.setManaged(GymApp.SHOW_DEMO_CREDENTIALS);
 
         VBox card = new VBox(10,
                 brandSlot, headline, supporting,
