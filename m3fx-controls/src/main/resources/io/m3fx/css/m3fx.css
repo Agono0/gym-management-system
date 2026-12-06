@@ -693,7 +693,16 @@
 }
 .m3-navigation-item { -fx-background-color: transparent; -fx-background-radius: 16px; -fx-cursor: hand; }
 .m3-navigation-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-navigation-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-navigation-item:focus-visible {
+  -fx-background-color: -md-sys-color-on-surface-a10;
+  /* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The state-layer
+     fill above is the focus *state*; this is the indicator that has to be visible without
+     colour perception, which a 10% fill is not. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: -5px;
+  -fx-border-radius: 21px;
+}
 .m3-navigation-icon { -fx-background-radius: 16px; }
 .m3-navigation-item:selected .m3-navigation-icon { -fx-background-color: -md-sys-color-secondary-container; }
 .m3-navigation-label { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
@@ -742,7 +751,17 @@
 }
 .m3-drawer-item { -fx-background-color: transparent; -fx-background-radius: 28px; -fx-padding: 0 24px 0 16px; -fx-min-height: 56px; -fx-text-fill: -md-sys-color-on-surface-variant; -fx-font-size: 14px; }
 .m3-drawer-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-drawer-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-drawer-item:focus-visible {
+  -fx-background-color: -md-sys-color-on-surface-a10;
+  /* md.sys.state.focus-indicator: secondary, 3dp. The state-layer fill above is the focus
+     *state*; this is the indicator that has to be visible without colour perception, which a
+     10% fill is not. It sits inside the item's bounds rather than 2dp outside because the drawer
+     clips its children and an outside ring is cut off at the drawer's edges. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: 0;
+  -fx-border-radius: 28px;
+}
 .m3-drawer-item:selected { -fx-background-color: -md-sys-color-secondary-container; -fx-text-fill: -md-sys-color-on-secondary-container; }
 .m3-drawer-item:disabled { -fx-text-fill: -md-sys-color-on-surface-a38; -fx-cursor: default; }
 .m3-drawer-item:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
@@ -771,7 +790,23 @@
 .m3-tabs .tab:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:selected { -fx-border-color: transparent transparent -md-sys-color-primary transparent; -fx-border-width: 0 0 3px 0; }
 .m3-tabs .tab:selected .tab-label { -fx-text-fill: -md-sys-color-primary; -fx-font-family: "Roboto Medium"; }
-.m3-tabs .tab:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-tabs .tab:focus-visible {
+  -fx-background-color: -md-sys-color-on-surface-a10;
+  /* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The state-layer
+     fill above is the focus *state*; this is the indicator that has to be visible without
+     colour perception, which a 10% fill is not. */
+  /* The tab header area clips its children, so the indicator is drawn inside the tab. A tab
+     draws its selected underline with a bottom border, so the ring occupies that border too and
+     the rule below keeps the bottom side primary while a selected tab holds focus. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: 0;
+  -fx-border-radius: 3px;
+}
+.m3-tabs .tab:selected:focus-visible {
+  /* The ring occupies the same border, so the underline keeps its colour on the bottom side. */
+  -fx-border-color: -md-sys-color-secondary -md-sys-color-secondary -md-sys-color-primary -md-sys-color-secondary;
+}
 .m3-tabs .tab:disabled .tab-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-tabs > .tab-content-area {
   -fx-background-color: -md-sys-color-surface;
@@ -876,7 +911,16 @@
 .m3-list-item:three-lines { -fx-min-height: 88px; }
 .m3-list-item:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
 .m3-list-item:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
-.m3-list-item:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-list-item:focus-visible {
+  -fx-background-color: -md-sys-color-on-surface-a10;
+  /* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The state-layer
+     fill above is the focus *state*; this is the indicator that has to be visible without
+     colour perception, which a 10% fill is not. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: -5px;
+  -fx-border-radius: 5px;
+}
 .m3-list-item:disabled .m3-list-headline,
 .m3-list-item:disabled .m3-list-supporting,
 .m3-list-item:disabled .m3-list-overline { -fx-text-fill: -md-sys-color-on-surface-a38; }
@@ -1086,7 +1130,20 @@
 .m3-segmented-last:selected { -fx-background-radius: 0 19 19 0; }
 .m3-segmented-segment:selected .m3-icon-svg { -fx-fill: -md-sys-color-on-secondary-container; }
 .m3-segmented-segment:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
-.m3-segmented-segment:focus-visible { -fx-background-color: -md-sys-color-on-surface-a10; }
+.m3-segmented-segment:focus-visible {
+  -fx-background-color: -md-sys-color-on-surface-a10;
+  /* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The state-layer
+     fill above is the focus *state*; this is the indicator that has to be visible without
+     colour perception, which a 10% fill is not. */
+  /* Drawn inside the segment and inset from its bounds: the segmented control has an outline
+     stroke of its own, and a ring on the segment's edge crosses it at the first and last segment.
+     The segment's trailing divider is a border too, so the indicator replaces it for the focused
+     segment; the ring closes the shape the divider would otherwise open. */
+  -fx-border-color: -md-sys-color-secondary;
+  -fx-border-width: 3px;
+  -fx-border-insets: 4px;
+  -fx-border-radius: 3px;
+}
 .m3-segmented-segment:selected:hover {
   -fx-background-color: -md-sys-color-on-secondary-container-a08, -md-sys-color-secondary-container;
   -fx-background-insets: 0, 0;
