@@ -5,6 +5,7 @@ import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.menu.M3Menu;
+import java.util.Locale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -93,7 +94,7 @@ public class M3SplitButton extends HBox {
      */
     public M3SplitButton(String text, ButtonVariant variant, M3Menu menu) {
         ButtonVariant safeVariant = variant == null ? ButtonVariant.FILLED : variant;
-        getStyleClass().addAll("m3-split-button", "m3-split-button-" + safeVariant.name().toLowerCase());
+        getStyleClass().addAll("m3-split-button", "m3-split-button-" + safeVariant.name().toLowerCase(Locale.ROOT));
         setAlignment(Pos.CENTER_LEFT);
         setSpacing(0);
         setMinWidth(Region.USE_PREF_SIZE);
@@ -118,8 +119,8 @@ public class M3SplitButton extends HBox {
 
         leadingIcon.addListener((obs, oldV, newV) -> leadingButton.setGraphic(newV));
         this.variant.addListener((obs, oldV, newV) -> {
-            getStyleClass().remove("m3-split-button-" + oldV.name().toLowerCase());
-            getStyleClass().add("m3-split-button-" + newV.name().toLowerCase());
+            getStyleClass().remove("m3-split-button-" + oldV.name().toLowerCase(Locale.ROOT));
+            getStyleClass().add("m3-split-button-" + newV.name().toLowerCase(Locale.ROOT));
             leadingButton.setVariant(newV);
             trailingButton.setVariant(toIconButtonVariant(newV));
         });

@@ -8,6 +8,7 @@ import io.m3fx.controls.internal.StateLayer;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.core.theme.ColorRole;
+import java.util.Locale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -251,10 +252,10 @@ public class M3IconButton extends PressableControl {
 
     private void updateStyleClass(IconButtonVariant oldV, IconButtonVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-icon-button-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-icon-button-" + oldV.name().toLowerCase(Locale.ROOT));
         }
-        if (newV != null && !getStyleClass().contains("m3-icon-button-" + newV.name().toLowerCase())) {
-            getStyleClass().add("m3-icon-button-" + newV.name().toLowerCase());
+        if (newV != null && !getStyleClass().contains("m3-icon-button-" + newV.name().toLowerCase(Locale.ROOT))) {
+            getStyleClass().add("m3-icon-button-" + newV.name().toLowerCase(Locale.ROOT));
         }
     }
 

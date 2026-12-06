@@ -1,5 +1,6 @@
 package io.m3fx.controls.card;
 
+import java.util.Locale;
 import javafx.beans.DefaultProperty;
 import io.m3fx.core.token.ShapeTokens;
 import javafx.beans.property.BooleanProperty;
@@ -165,14 +166,14 @@ public class M3Card extends Control {
 
     private void updateStyleClass(CardVariant oldV, CardVariant newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-card-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-card-" + oldV.name().toLowerCase(Locale.ROOT));
             if (oldV == CardVariant.GLASS) {
                 getStyleClass().remove("glass-card");
             }
         }
         if (newV != null) {
-            if (!getStyleClass().contains("m3-card-" + newV.name().toLowerCase())) {
-                getStyleClass().add("m3-card-" + newV.name().toLowerCase());
+            if (!getStyleClass().contains("m3-card-" + newV.name().toLowerCase(Locale.ROOT))) {
+                getStyleClass().add("m3-card-" + newV.name().toLowerCase(Locale.ROOT));
             }
             if (newV == CardVariant.GLASS && !getStyleClass().contains("glass-card")) {
                 getStyleClass().add("glass-card");

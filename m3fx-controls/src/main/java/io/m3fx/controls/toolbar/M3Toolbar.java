@@ -3,6 +3,7 @@ package io.m3fx.controls.toolbar;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.ElevationLevel;
 import io.m3fx.controls.internal.ThemeColors;
+import java.util.Locale;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -197,9 +198,9 @@ public class M3Toolbar extends Pane {
 
     private void updateStyles() {
         getStyleClass().removeIf(s -> s.startsWith("m3-toolbar-"));
-        getStyleClass().add("m3-toolbar-" + getVariant().name().toLowerCase());
-        getStyleClass().add("m3-toolbar-" + getToolbarStyle().name().toLowerCase());
-        getStyleClass().add("m3-toolbar-" + getOrientation().name().toLowerCase());
+        getStyleClass().add("m3-toolbar-" + getVariant().name().toLowerCase(Locale.ROOT));
+        getStyleClass().add("m3-toolbar-" + getToolbarStyle().name().toLowerCase(Locale.ROOT));
+        getStyleClass().add("m3-toolbar-" + getOrientation().name().toLowerCase(Locale.ROOT));
 
         if (getToolbarStyle() == ToolbarStyle.GLASS) {
             if (!getStyleClass().contains("glass-panel")) {

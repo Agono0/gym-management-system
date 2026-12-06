@@ -1,5 +1,6 @@
 package io.m3fx.controls.fab;
 
+import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -156,10 +157,10 @@ public class M3Fab extends Button {
 
     private void applySize(FabSize oldV, FabSize newV) {
         if (oldV != null) {
-            getStyleClass().remove("m3-fab-" + oldV.name().toLowerCase());
+            getStyleClass().remove("m3-fab-" + oldV.name().toLowerCase(Locale.ROOT));
         }
-        if (newV != null && !getStyleClass().contains("m3-fab-" + newV.name().toLowerCase())) {
-            getStyleClass().add("m3-fab-" + newV.name().toLowerCase());
+        if (newV != null && !getStyleClass().contains("m3-fab-" + newV.name().toLowerCase(Locale.ROOT))) {
+            getStyleClass().add("m3-fab-" + newV.name().toLowerCase(Locale.ROOT));
         }
         if (isExtended()) {
             setMinSize(EXTENDED_MIN_WIDTH, EXTENDED_HEIGHT);
