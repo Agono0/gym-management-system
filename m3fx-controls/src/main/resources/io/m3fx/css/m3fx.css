@@ -271,7 +271,10 @@
 .m3-card-filled { -fx-background-color: -md-sys-color-surface-container-highest; }
 .m3-card-outlined {
   -fx-background-color: -md-sys-color-surface;
-  -fx-border-color: -md-sys-color-outline-variant;
+  /* The edge is the only thing separating an outlined card from the page it sits on, so it
+     uses outline (4.26:1 against surface) rather than outline-variant (1.62:1), which is the
+     token for the decorative dividers inside a card, not for the card's own boundary. */
+  -fx-border-color: -md-sys-color-outline;
   -fx-border-width: 1px;
 }
 .m3-card:clickable { -fx-cursor: hand; }
