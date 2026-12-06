@@ -461,11 +461,20 @@
   -fx-border-color: -md-sys-color-primary;
 }
 .m3-checkbox:selected .mark { -fx-background-color: -md-sys-color-on-primary; }
+/* md.comp.radio-button: the container is a 20dp circle. The radii are set here because the
+   stylesheet that ships with this library replaces the platform one, so nothing else supplies
+   them and the container rendered as a square. */
 .m3-radio .radio {
   -fx-background-color: transparent;
   -fx-border-color: -md-sys-color-on-surface-variant;
   -fx-border-width: 2px;
   -fx-pref-width: 20px; -fx-pref-height: 20px;
+  -fx-border-radius: 10px;
+  -fx-background-radius: 10px;
+}
+.m3-radio .dot {
+  -fx-pref-width: 8px; -fx-pref-height: 8px;
+  -fx-background-radius: 4px;
 }
 .m3-radio:selected .radio { -fx-border-color: -md-sys-color-primary; }
 .m3-radio:selected .dot { -fx-background-color: -md-sys-color-primary; }
