@@ -305,7 +305,17 @@
   -fx-background-insets: 0, 0;
   -fx-background-radius: 12, 12;
 }
-.m3-card:clickable:focus-visible { -fx-border-color: -md-sys-color-secondary; -fx-border-width: 2px; }
+/* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The ring is its own
+   node 5dp outside the card (2dp offset plus a 3dp line), so the card's own bounds, radius and
+   any parent padding stay exactly as they were; it used to be a 2px border on the card's edge. */
+.m3-card-focus-ring {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-border-width: 3px;
+  -fx-border-radius: 17px;
+  -fx-background-radius: 17px;
+}
+.m3-card:focus-visible .m3-card-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 .m3-card-ripple { -fx-background-color: transparent; }
 .m3-card-content { -fx-spacing: 8px; }
 
@@ -420,7 +430,10 @@
 .m3-checkbox:focus-visible .box { -fx-border-color: -md-sys-color-secondary; -fx-border-width: 3px; }
 .m3-radio:hover .radio { -fx-border-color: -md-sys-color-primary; }
 .m3-radio:pressed .radio { -fx-border-color: -md-sys-color-primary; }
-.m3-radio:focus-visible .radio { -fx-border-color: -md-sys-color-primary; }
+/* md.sys.state.focus-indicator: secondary, 3dp. The radio ring was primary, the selection
+   colour, so a focused radio and a selected one spoke the same token; the checkbox beside it
+   already used the indicator tokens and this matches it. */
+.m3-radio:focus-visible .radio { -fx-border-color: -md-sys-color-secondary; -fx-border-width: 3px; }
 /* Disabled (md.comp.checkbox/radio disabled tokens: on-surface at 38%). */
 .m3-checkbox:disabled, .m3-radio:disabled { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-checkbox:disabled .box, .m3-radio:disabled .radio {
@@ -462,7 +475,17 @@
    on the state layer and handle, not the outline. */
 .m3-switch:hover .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
 .m3-switch:focused .m3-switch-track { -fx-stroke: -md-sys-color-outline; }
-.m3-switch:focus-visible .m3-switch-track { -fx-stroke: -md-sys-color-secondary; }
+/* md.sys.state.focus-indicator: secondary, 3dp, 2dp outside the container. The ring is a node
+   5dp outside the track (2dp offset plus a 3dp line); it used to be a 2px stroke on the track
+   itself, which paints the indicator on the shape it is meant to sit outside of. */
+.m3-switch-focus-ring {
+  -fx-background-color: transparent;
+  -fx-border-color: transparent;
+  -fx-border-width: 3px;
+  -fx-border-radius: 21px;
+  -fx-background-radius: 21px;
+}
+.m3-switch:focus-visible .m3-switch-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 .m3-switch:selected .m3-switch-track { -fx-fill: -md-sys-color-primary; -fx-stroke: -md-sys-color-primary; }
 .m3-switch-thumb { -fx-fill: -md-sys-color-outline; }
 .m3-switch:selected .m3-switch-thumb { -fx-fill: -md-sys-color-on-primary; }
