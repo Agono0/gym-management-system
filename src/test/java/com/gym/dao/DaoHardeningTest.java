@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gym.exception.InvalidFieldException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;
 import com.gym.model.Attendance;
@@ -78,11 +79,11 @@ class DaoHardeningTest {
 
     @Test
     void equipmentPurchaseDateCannotBeInTheFuture() {
-        EquipmentDao dao = new EquipmentDao();
-        Equipment future = new Equipment(0, "Time Machine Treadmill", "Cardio",
-                LocalDate.now().plusDays(3).toString(), EquipmentCondition.NEW,
-                EquipmentStatus.AVAILABLE, null);
-        assertThrows(ValidationException.class, () -> dao.insert(future));
+        InvalidFieldException refused = assertThrows(InvalidFieldException.class,
+                () -> new Equipment(0, "Time Machine Treadmill", "Cardio",
+                        LocalDate.now().plusDays(3).toString(), EquipmentCondition.NEW,
+                        EquipmentStatus.AVAILABLE, null));
+        assertTrue(refused.getMessage().contains("future"), refused.getMessage());
     }
 
     @Test
@@ -112,15 +113,14 @@ class DaoHardeningTest {
 
     @Test
     void progressRecordRejectsNaNAndInfiniteWeights() throws Exception {
-        ProgressRecordDao dao = new ProgressRecordDao();
         int customerId = firstCustomerId();
         String date = LocalDate.now().toString();
-        ProgressRecord nan = new ProgressRecord(0, customerId, date, Double.NaN, 20.0, null, null, null);
-        assertThrows(ValidationException.class, () -> dao.insert(nan));
-        ProgressRecord inf = new ProgressRecord(0, customerId, date, Double.POSITIVE_INFINITY, 20.0, null, null, null);
-        assertThrows(ValidationException.class, () -> dao.insert(inf));
-        ProgressRecord nanTarget = new ProgressRecord(0, customerId, date, 80.0, 20.0, null, Double.NaN, null);
-        assertThrows(ValidationException.class, () -> dao.insert(nanTarget));
+        assertThrows(InvalidFieldException.class,
+                () -> new ProgressRecord(0, customerId, date, Double.NaN, 20.0, null, null, null));
+        assertThrows(InvalidFieldException.class,
+                () -> new ProgressRecord(0, customerId, date, Double.POSITIVE_INFINITY, 20.0, null, null, null));
+        assertThrows(InvalidFieldException.class,
+                () -> new ProgressRecord(0, customerId, date, 80.0, 20.0, null, Double.NaN, null));
     }
 
     @Test
