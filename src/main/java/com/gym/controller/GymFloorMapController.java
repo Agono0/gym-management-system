@@ -18,7 +18,6 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
-import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.core.theme.ColorRole;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -46,11 +45,17 @@ import java.util.Map;
  * (AttendanceDao, today's check-ins without a check-out) and today's CONFIRMED sessions; the
  * zone telemetry cards derive from EquipmentDao per the documented zone→category mapping —
  * never invented percentages, and a zone without equipment rows shows an honest "no data"
- * state. Layer toggles: machine pins hide/show the map's equipment list; heatmap/zones/sensors
- * are disabled with explanatory tooltips because M3GymFloorMap does not expose those layers
- * (component gap flagged for lane B). "Place Equipment Pin" is disabled for the same reason
- * the honest way: the Equipment model has no floor-location fields, so there is nothing to
- * place.
+ * state.
+ *
+ * <p>No machine pin is drawn. {@code M3GymFloorMap} fabricates twelve pins in its constructor
+ * (invented machine names, occupants and minutes remaining) and {@link Equipment} carries no
+ * floor position, so not one of them could stand for a real row: the list is emptied at load.
+ * The component's four demo zones are hidden for the same reason, so the canvas holds the grid
+ * and one notice that says what is not drawn and why: no machine pin without a floor position,
+ * no heatmap or sensor layer because the component has neither, and the demo zone rectangles
+ * hidden on purpose. The layer chips and "Place Equipment Pin" are disabled rather than faked,
+ * and the screen carries no perspective toggle and no DXF/PDF export button, because neither
+ * exists.
  *
  * <p>The node tree lives in {@code /fxml/gym-floor-map.fxml} (standard FXML: it loads with a
  * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
@@ -88,8 +93,6 @@ public class GymFloorMapController implements ScreenController {
     @FXML private M3IconButton closeInspectBtn;
     @FXML private M3Button markMaintenanceBtn;
     @FXML private M3Button fullAssetBtn;
-    @FXML private M3Button perspectiveBtn;
-    @FXML private M3Button exportBtn;
     @FXML private M3Button placePinBtn;
     @FXML private Circle legendAvailableDot;
     @FXML private Circle legendOccupiedDot;
@@ -97,6 +100,8 @@ public class GymFloorMapController implements ScreenController {
 
     private boolean pinsShown = true;
     private List<M3GymFloorMap.EquipmentNode> savedPins = List.of();
+    /** The honest state over the blueprint: no machine pin can stand for a stored row. */
+    private VBox mapNotice;
     /** The pin currently shown in the inspection card (presentational; map-local state). */
     private M3GymFloorMap.EquipmentNode inspectedNode;
 
@@ -121,6 +126,22 @@ public class GymFloorMapController implements ScreenController {
         mapScale.pivotYProperty().bind(gymFloorMap.heightProperty().divide(2));
         gymFloorMap.getTransforms().add(mapScale);
 
+        // M3GymFloorMap fabricates twelve pins in its constructor (invented machines, occupants
+        // and minutes remaining). Equipment rows have no floor position, so none of them can
+        // stand for a real machine: drop them and say what the map is, instead of drawing a
+        // floor that no record backs.
+        gymFloorMap.getEquipmentList().clear();
+        // The component's four zones are fixed demo geometry with English names, not this gym's
+        // layout, so the blueprint shows the grid and nothing invented.
+        gymFloorMap.setZonesVisible(false);
+        mapNotice = UiKit.emptyState(I18n.tr("floor.map.noPins"), null, null);
+        mapNotice.setMouseTransparent(true);
+        mapNotice.setMaxWidth(420);
+        mapNotice.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane.setAlignment(mapNotice, Pos.BOTTOM_CENTER);
+        StackPane.setMargin(mapNotice, new Insets(0, 24, 20, 24));
+        canvasStackPane.getChildren().add(1, mapNotice);
+
         wireView();
         // One-click 3D inspection: open the floating card for the tapped machine pin.
         gymFloorMap.setOnInspect3D(this::showInspectionCard);
@@ -129,31 +150,25 @@ public class GymFloorMapController implements ScreenController {
 
     /**
      * Wires behavior onto the nodes loaded from {@code gym-floor-map.fxml}: the button and
-     * chip handlers, the honest-disabled tooltips, and the legend dot fills (theme roles are
-     * runtime values markup cannot express).
+     * chip handlers and the legend dot fills (theme roles are runtime values markup cannot
+     * express). No tooltip is installed on a disabled control: a disabled node receives no
+     * mouse events, so the tooltip would never appear and the reason would stay invisible.
      */
     private void wireView() {
         zoomOutBtn.setOnAction(e -> onZoomOut());
         zoomInBtn.setOnAction(e -> onZoomIn());
         resetViewBtn.setOnAction(e -> onResetView());
-        perspectiveBtn.setOnAction(e -> onTogglePerspective());
-        exportBtn.setOnAction(e -> onExportBlueprint());
         closeInspectBtn.setOnAction(e -> onCloseInspection());
         markMaintenanceBtn.setOnAction(e -> onScheduleServiceFromMap());
         fullAssetBtn.setOnAction(e -> onOpenFullAssetDetails());
+        // The pins chip is disabled in the layer strip because there is no pin to show, so this
+        // handler cannot fire today; it stays wired for when equipment records carry a floor
+        // position and a real pin becomes possible.
         layerPinsChip.setOnAction(e -> onTogglePinsLayer());
-        // M3GymFloorMap exposes no heatmap/zone-boundary/sensor layer visibility (component
-        // gap, flagged for lane B) - the honest UI states that instead of fake toggles.
-        M3Tooltip.installIfAbsent(layerHeatmapChip,
-                I18n.tr("floor.tooltip.noHeatmap"));
-        M3Tooltip.installIfAbsent(layerZonesChip,
-                I18n.tr("floor.tooltip.noZones"));
-        M3Tooltip.installIfAbsent(layerSensorsChip,
-                I18n.tr("floor.tooltip.noSensors"));
-        // The Equipment model has no floor-location fields, so there is nothing to place -
-        // the honest answer is a disabled button with the reason (C5 contract).
-        M3Tooltip.installIfAbsent(placePinBtn,
-                I18n.tr("floor.tooltip.noPinPlacement"));
+        // The zoom readout is a formatted number, never a baked-in "100%".
+        zoomPercentLabel.setText(I18n.tr("ui.value.percent", 100));
+        // Why the layer chips and Place Equipment Pin are disabled lives in the canvas notice
+        // (floor.map.noPins), the one place on this screen a reader actually looks.
         // Semantic role mapping, no hardcoded hex: available = success → the tertiary accent
         // (green family under this seed), occupied/live = the error role, maintenance/service =
         // the neutral secondary accent.
@@ -264,7 +279,7 @@ public class GymFloorMapController implements ScreenController {
         card.getStyleClass().add("zone-stat-card");
         VBox content = new VBox(8);
         content.getStyleClass().add("zone-stat-box");
-        content.setPadding(new javafx.geometry.Insets(12, 14, 12, 14));
+        content.setPadding(new Insets(12, 14, 12, 14));
         // Name stacked above the value: side by side, the name ellipsized in the 300px rail
         // ("Functional ... 1 of 1 operati...") because both labels competed for one line.
         Label nameLabel = styledLabel(zoneName(zone), "zone-name");
@@ -293,28 +308,6 @@ public class GymFloorMapController implements ScreenController {
         VBox row = new VBox(2, nameLabel, valueLabel);
         M3LinearProgress bar = new M3LinearProgress(ratio);
         bar.getStyleClass().add(ratio < 0.6 ? "progress-warn" : "progress-normal");
-        content.getChildren().addAll(row, bar);
-        card.setContent(content);
-        return card;
-    }
-
-    /** One zone congestion card (name, percentage label, linear progress). */
-    private static M3Card zoneCard(String zone, String value, String valueStyle,
-                                   double progress, String progressStyle) {
-        M3Card card = new M3Card(CardVariant.ELEVATED);
-        card.getStyleClass().add("zone-stat-card");
-        VBox content = new VBox(8);
-        content.getStyleClass().add("zone-stat-box");
-        content.setPadding(new Insets(12, 14, 12, 14));
-        // Name above value: side by side they ellipsized in the 300px rail ("Free Weights ...").
-        Label valueLabel = new Label(value);
-        valueLabel.getStyleClass().add(valueStyle);
-        valueLabel.setWrapText(true);
-        Label nameLabel = styledLabel(zone, "zone-name");
-        nameLabel.setWrapText(true);
-        VBox row = new VBox(2, nameLabel, valueLabel);
-        M3LinearProgress bar = new M3LinearProgress(progress);
-        bar.getStyleClass().add(progressStyle);
         content.getChildren().addAll(row, bar);
         card.setContent(content);
         return card;
@@ -373,7 +366,7 @@ public class GymFloorMapController implements ScreenController {
                 javafx.application.ConditionalFeature.SCENE3D);
         inspectModelViewer3D.setVisible(canDraw3d);
         inspectModelViewer3D.setManaged(canDraw3d);
-        inspect3dPlaceholder.setText("3D preview needs hardware rendering on this display");
+        inspect3dPlaceholder.setText(I18n.tr("floor.inspect.no3d"));
         inspect3dPlaceholder.setVisible(!canDraw3d);
         inspect3dPlaceholder.setManaged(!canDraw3d);
         // With the viewport hidden the card would keep its 440px height and leave a blank half.
@@ -385,7 +378,8 @@ public class GymFloorMapController implements ScreenController {
      * Opens the inspection card on the first pin. The card is the one surface in the app that sits
      * above something a person can see through, so it is the surface a capture of the glass
      * treatment needs; without this the card is {@code visible="false"} and the capture is of an
-     * empty map.
+     * empty map. No pin is drawn today (see the class comment), so this is a no-op until
+     * equipment rows carry a floor position.
      */
     public void inspectFirstPin() {
         var nodes = gymFloorMap.getEquipmentList();
@@ -398,7 +392,7 @@ public class GymFloorMapController implements ScreenController {
         double zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, mapScale.getX() * factor));
         mapScale.setX(zoom);
         mapScale.setY(zoom);
-        zoomPercentLabel.setText(Math.round(zoom * 100) + "%");
+        zoomPercentLabel.setText(I18n.tr("ui.value.percent", Math.round(zoom * 100)));
     }
 
     public void onZoomIn() {
@@ -434,7 +428,7 @@ public class GymFloorMapController implements ScreenController {
 
     /** Forces a map redraw through the public API (re-attaching fires the scene listener). */
     private void refreshMapCanvas() {
-        canvasStackPane.getChildren().setAll(gymFloorMap, inspectionGlassCard);
+        canvasStackPane.getChildren().setAll(gymFloorMap, mapNotice, inspectionGlassCard);
     }
 
     public void onToggleHeatmapLayer() {
@@ -492,11 +486,4 @@ public class GymFloorMapController implements ScreenController {
         return shell instanceof AppShellController controller ? controller : null;
     }
 
-    public void onTogglePerspective() {
-        // No-op toggle perspective handler
-    }
-
-    public void onExportBlueprint() {
-        // No-op export blueprint handler
-    }
 }
