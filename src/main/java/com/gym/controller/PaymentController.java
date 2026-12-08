@@ -5,6 +5,8 @@ import com.gym.dao.MembershipDao;
 import com.gym.dao.PaymentDao;
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerSubscriptionDao;
+import com.gym.exception.DatabaseException;
+import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
@@ -46,6 +48,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,10 +61,13 @@ import java.util.Map;
  *
  * <p>Data contract (DECISIONS.md 77/78, task C6): the ledger, the KPIs and the balance lookup
  * run on real {@code PaymentDao} rows through one {@link Data#loadAsync} snapshot, with the
- * rule-6 outstanding balance mirrored exactly from the CLI's {@code GymRulesHelper
- * .computeOutstandingBalance} (non-CANCELLED memberships/subscriptions priced minus their
- * non-voided payments, non-cancelled non-subscription sessions with a positive price, voided
- * money never counting). Record inserts through {@code PaymentDao} with rule 12 (exactly one
+ * rule-6 outstanding balance computed in one place here ({@link #outstandingTotal}), from the same
+ * per-item split the record flow needs, in {@code BigDecimal}. It is not taken from the CLI's
+ * {@code GymRulesHelper.computeOutstandingBalance} because DECISIONS.md 100 keeps
+ * {@code com.gym.cli} out of the GUI; the two agree because both are price minus non-voided
+ * payments per item, and moving rule 6 into the DAO layer (the shape DECISIONS.md 96 uses) would
+ * leave one copy for both entry points.
+ * Record inserts through {@code PaymentDao} with rule 12 (exactly one
  * linked item; the DAO surfaces any customer-match refusal); the target item is the
  * customer's oldest unpaid item of the selected type, resolved by the balance lookup. Void
  * follows rule 19 — void fields on the row (previous amount, reason, date), no hard delete —
@@ -87,7 +93,7 @@ public class PaymentController implements ScreenController {
     @FXML private M3Chip chipMethodTransfer;
     @FXML private M3TextField txtPaymentAmount;
     @FXML private M3SplitButton actionSplitButton;
-    @FXML private M3DataTable<String> paymentDataTable;
+    @FXML private M3DataTable<LedgerRow> paymentDataTable;
     @FXML private M3StatCard statRevenueCard;
     @FXML private M3StatCard statUnpaidCard;
     @FXML private M3Button btnShowReceipt;
@@ -97,7 +103,6 @@ public class PaymentController implements ScreenController {
     @FXML private M3Button tender50;
     @FXML private M3Button tender100;
     @FXML private M3Button tenderExact;
-    @FXML private M3Button previewBtn;
     @FXML private M3Button closeBtn;
     /** The liquid glass chrome around the receipt drawer, placed by the FXML. */
     @FXML private M3GlassPane receiptGlass;
@@ -106,8 +111,8 @@ public class PaymentController implements ScreenController {
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
-    /** Most recent ledger row activated by a click — the Void button's first target. */
-    private String selectedPaymentRow;
+    /** Most recent ledger row activated by a click — the Void button's only target. */
+    private LedgerRow selectedPaymentRow;
 
     /** Exclusive single-selection group behind the three tender-method chips. */
     private ToggleGroup methodGroup;
@@ -156,8 +161,6 @@ public class PaymentController implements ScreenController {
     /** Current window width class driving the top-bar, balance and workspace swaps. */
     private WindowSizeClass billingWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Rows of the current snapshot in table order; the payment id travels in column 5. */
-    private final Map<String, Integer> rowPaymentIds = new HashMap<>();
     /** Customers of the current snapshot, kept for the lookup flow. */
     private final List<Customer> customerDirectory = new ArrayList<>();
     /** The customer resolved by the last balance lookup, or null. */
@@ -166,12 +169,34 @@ public class PaymentController implements ScreenController {
     private final Map<String, List<UnpaidItem>> unpaidByType = new HashMap<>();
 
     /** One unpaid rule-6 item (the record-payment target). */
-    private record UnpaidItem(String type, int itemId, double outstanding) {
+    private record UnpaidItem(String type, int itemId, BigDecimal outstanding) {
+    }
+
+    /**
+     * One ledger row, typed. The payment id is a field of the row, never a cell of a joined
+     * string: a member name containing a pipe used to shift every value after it.
+     */
+    private record LedgerRow(String date, Integer customerId, String customerName,
+                             PaymentMethod method, BigDecimal amount, boolean voided,
+                             int paymentId) {
+    }
+
+    /** One customer resolved by the balance lookup: the row, their rule-6 balance, their items. */
+    private record LookupResult(Customer customer, BigDecimal outstanding,
+                                Map<String, List<UnpaidItem>> unpaid) {
+    }
+
+    /** How many times a record retries when another insert takes the receipt number first. */
+    private static final int RECEIPT_ATTEMPTS = 3;
+
+    /** Builds one payment once its receipt number is known (the retry loop re-invokes it). */
+    private interface ReceiptedPayment {
+        Payment withReceipt(String receiptNo);
     }
 
     /** The immutable result of one background snapshot. */
-    private record PaymentSnapshot(List<String> ledgerRows, Map<String, Integer> rowIds,
-                                   double revenueToday, double totalOutstanding) {
+    private record PaymentSnapshot(List<LedgerRow> ledgerRows, BigDecimal revenueToday,
+                                   BigDecimal totalOutstanding) {
     }
 
     /**
@@ -234,7 +259,6 @@ public class PaymentController implements ScreenController {
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
-        previewBtn.setOnAction(e -> onShowReceiptClick());
         closeBtn.setOnAction(e -> onCloseReceiptClick());
 
         // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
@@ -315,20 +339,57 @@ public class PaymentController implements ScreenController {
     }
 
 
-    /** Wires the ledger columns once; the fifth (off-width) column carries the payment id. */
+    /**
+     * Wires the ledger columns once. Every cell reads a field of the typed {@link LedgerRow}, so a
+     * value can never slide into its neighbour's column, and the tender type and the money go
+     * through the same helpers the receipt uses.
+     */
     private void wireLedgerColumns() {
         paymentDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>(I18n.tr("payment.column.date"), r -> rowField(r, 0), 88),
-                new M3DataTable.Column<>(I18n.tr("payment.column.member"), r -> rowField(r, 1), 150),
-                new M3DataTable.Column<>(I18n.tr("payment.column.method"), r -> rowField(r, 2), 90),
-                new M3DataTable.Column<>(I18n.tr("payment.column.amount"), r -> rowField(r, 3), 80),
-                new M3DataTable.Column<>(I18n.tr("payment.column.status"), r -> rowField(r, 4), 72)));
+                new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.date"),
+                        r -> orEmpty(r.date()), 88),
+                new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.member"),
+                        this::memberLabel, 150),
+                new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.method"),
+                        r -> methodLabel(r.method()), 120),
+                new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.amount"),
+                        r -> money(r.amount()), 96),
+                new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.status"),
+                        r -> statusLabel(r.voided()), 72)));
     }
 
-    /** One pipe-separated ledger field (the hidden 5th field carries the payment id). */
-    private static String rowField(String row, int index) {
-        String[] parts = row.split("\\|", -1);
-        return index < parts.length ? parts[index] : "";
+    /** The member's name, or the id-based fallback when their row is gone. */
+    private String memberLabel(LedgerRow row) {
+        return row.customerName() != null
+                ? row.customerName()
+                : I18n.tr("payment.customer.fallback", row.customerId());
+    }
+
+    /** The tender type in the reader's language; "-" only when the row carries none. */
+    private static String methodLabel(PaymentMethod method) {
+        if (method == null) {
+            return "-";
+        }
+        return switch (method) {
+            case CASH -> I18n.tr("payment.method.cash");
+            case TRANSFER -> I18n.tr("payment.method.transfer");
+            default -> I18n.tr("payment.method.card");
+        };
+    }
+
+    /** PAID / VOIDED in the reader's language. */
+    private static String statusLabel(boolean voided) {
+        return I18n.tr(voided ? "payment.status.voided" : "payment.status.paid");
+    }
+
+    /** Money as the screen shows it: the one place the symbol and the grouping are decided. */
+    private static String money(BigDecimal value) {
+        return String.format(Locale.ROOT, "$%,.2f", value == null ? BigDecimal.ZERO : value);
+    }
+
+    /** Money without a symbol, for copy whose i18n key already carries one. */
+    private static String amountText(BigDecimal value) {
+        return String.format(Locale.ROOT, "%.2f", value == null ? BigDecimal.ZERO : value);
     }
 
     /**
@@ -377,89 +438,34 @@ public class PaymentController implements ScreenController {
             customerNames.put(customer.getId(), customer.getFullName());
         }
 
-        // Ledger rows, newest first; the payment id travels in the hidden 5th column.
-        List<String> rows = new ArrayList<>();
-        Map<String, Integer> rowIds = new HashMap<>();
-        double revenueToday = 0;
+        // Ledger rows, newest first, typed: the payment id is a field of the row, not a cell.
+        List<LedgerRow> rows = new ArrayList<>();
+        BigDecimal revenueToday = BigDecimal.ZERO;
         for (int i = payments.size() - 1; i >= 0; i--) {
             Payment payment = payments.get(i);
-            String statusLabel = payment.isVoided()
-                    ? I18n.tr("payment.status.voided") : I18n.tr("payment.status.paid");
             if (!payment.isVoided() && today.toString().equals(payment.getDate())) {
-                revenueToday += payment.getAmount().doubleValue();
+                revenueToday = revenueToday.add(
+                        payment.getAmount() == null ? BigDecimal.ZERO : payment.getAmount());
             }
-            String row = orEmpty(payment.getDate()) + "|"
-                    + customerNames.getOrDefault(payment.getCustomerId(),
-                            I18n.tr("payment.customer.fallback", payment.getCustomerId())) + "|"
-                    + (payment.getMethod() == null ? "-" : payment.getMethod().name()) + "|"
-                    + String.format(Locale.ROOT, "%.2f",
-                            payment.getAmount() == null ? 0 : payment.getAmount().doubleValue())
-                    + "|" + statusLabel + "|" + payment.getId();
-            rowIds.put(row, payment.getId());
-            rows.add(row);
+            rows.add(new LedgerRow(payment.getDate(), payment.getCustomerId(),
+                    customerNames.get(payment.getCustomerId()), payment.getMethod(),
+                    payment.getAmount(), payment.isVoided(), payment.getId()));
         }
 
-        // Rule 6, mirrored from the CLI: unpaid = price - non-voided payments, per item,
-        // across memberships, subscriptions and non-subscription sessions.
-        double totalOutstanding = 0;
+        // Rule 6's total is the sum of the same per-item split the record flow uses, so the KPI
+        // and the balance on the register cannot disagree about what a member owes.
+        BigDecimal totalOutstanding = BigDecimal.ZERO;
         for (Customer customer : customers) {
-            totalOutstanding += computeOutstandingBalance(customer.getId(), payments,
-                    memberships, subscriptions, sessions);
+            totalOutstanding = totalOutstanding.add(outstandingTotal(customer.getId(), payments,
+                    memberships, subscriptions, sessions));
         }
 
-        return new PaymentSnapshot(rows, rowIds, revenueToday, totalOutstanding);
+        return new PaymentSnapshot(rows, revenueToday, totalOutstanding);
     }
 
-    /**
-     * Rule 6 outstanding balance for one customer — mirrors the CLI's
-     * {@code GymRulesHelper.computeOutstandingBalance}: non-CANCELLED memberships and
-     * subscriptions owed their price minus non-voided payments; non-cancelled,
-     * non-subscription-covered sessions with a positive price owed the same; voided payments
-     * never count.
-     */
-    private static double computeOutstandingBalance(int customerId, List<Payment> payments,
-                                                   List<Membership> memberships,
-                                                   List<TrainerSubscription> subscriptions,
-                                                   List<Session> sessions) {
-        double total = 0;
-        for (Membership membership : memberships) {
-            if (membership.getCustomerId() != customerId
-                    || membership.getStatus() == MembershipStatus.CANCELLED
-                    || membership.getPrice() == null) {
-                continue;
-            }
-            double owed = membership.getPrice().doubleValue()
-                    - sumNonVoidedForItem(payments, "membership", membership.getId());
-            total += Math.max(0, owed);
-        }
-        for (TrainerSubscription subscription : subscriptions) {
-            if (subscription.getCustomerId() != customerId
-                    || subscription.getStatus() == SubscriptionStatus.CANCELLED
-                    || subscription.getRatePerPeriod() == null) {
-                continue;
-            }
-            double owed = subscription.getRatePerPeriod().doubleValue()
-                    - sumNonVoidedForItem(payments, "subscription", subscription.getId());
-            total += Math.max(0, owed);
-        }
-        for (Session session : sessions) {
-            if (session.getCustomerId() != customerId
-                    || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
-                    || session.getStatus() == SessionStatus.CANCELLED
-                    || session.getPrice() == null
-                    || session.getPrice().doubleValue() <= 0) {
-                continue;
-            }
-            double owed = session.getPrice().doubleValue()
-                    - sumNonVoidedForItem(payments, "session", session.getId());
-            total += Math.max(0, owed);
-        }
-        return total;
-    }
-
-    /** Sums the non-voided payments linked to one item (rule 12 target types). */
-    private static double sumNonVoidedForItem(List<Payment> payments, String type, int itemId) {
-        double sum = 0;
+    /** Sums the non-voided payments linked to one item (rule 12 target types), in BigDecimal. */
+    private static BigDecimal sumNonVoidedForItem(List<Payment> payments, String type, int itemId) {
+        BigDecimal sum = BigDecimal.ZERO;
         for (Payment payment : payments) {
             if (payment.isVoided()) {
                 continue;
@@ -469,8 +475,8 @@ public class PaymentController implements ScreenController {
                 case "subscription" -> payment.getSubscriptionId();
                 default -> payment.getSessionId();
             };
-            if (target != null && target == itemId) {
-                sum += payment.getAmount().doubleValue();
+            if (target != null && target == itemId && payment.getAmount() != null) {
+                sum = sum.add(payment.getAmount());
             }
         }
         return sum;
@@ -491,9 +497,9 @@ public class PaymentController implements ScreenController {
                     || membership.getPrice() == null) {
                 continue;
             }
-            double outstanding = membership.getPrice().doubleValue()
-                    - sumNonVoidedForItem(payments, "membership", membership.getId());
-            if (outstanding > 0.005) {
+            BigDecimal outstanding = membership.getPrice()
+                    .subtract(sumNonVoidedForItem(payments, "membership", membership.getId()));
+            if (outstanding.compareTo(BigDecimal.ZERO) > 0) {
                 unpaid.get("membership").add(new UnpaidItem("membership",
                         membership.getId(), outstanding));
             }
@@ -504,9 +510,9 @@ public class PaymentController implements ScreenController {
                     || subscription.getRatePerPeriod() == null) {
                 continue;
             }
-            double outstanding = subscription.getRatePerPeriod().doubleValue()
-                    - sumNonVoidedForItem(payments, "subscription", subscription.getId());
-            if (outstanding > 0.005) {
+            BigDecimal outstanding = subscription.getRatePerPeriod()
+                    .subtract(sumNonVoidedForItem(payments, "subscription", subscription.getId()));
+            if (outstanding.compareTo(BigDecimal.ZERO) > 0) {
                 unpaid.get("subscription").add(new UnpaidItem("subscription",
                         subscription.getId(), outstanding));
             }
@@ -516,12 +522,12 @@ public class PaymentController implements ScreenController {
                     || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
                     || session.getStatus() == SessionStatus.CANCELLED
                     || session.getPrice() == null
-                    || session.getPrice().doubleValue() <= 0) {
+                    || session.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            double outstanding = session.getPrice().doubleValue()
-                    - sumNonVoidedForItem(payments, "session", session.getId());
-            if (outstanding > 0.005) {
+            BigDecimal outstanding = session.getPrice()
+                    .subtract(sumNonVoidedForItem(payments, "session", session.getId()));
+            if (outstanding.compareTo(BigDecimal.ZERO) > 0) {
                 unpaid.get("session").add(new UnpaidItem("session",
                         session.getId(), outstanding));
             }
@@ -529,15 +535,34 @@ public class PaymentController implements ScreenController {
         return unpaid;
     }
 
-    /** Applies a finished snapshot: ledger rows and KPI values. */
+    /**
+     * Rule 6's total for one customer: the sum of the unpaid items {@link #unpaidItemsFor} returns.
+     * It is the same arithmetic the CLI's {@code GymRulesHelper.computeOutstandingBalance} does
+     * (price minus non-voided payments, per item, voided money never counting), kept in one place
+     * here instead of a second copy, and the screen may not call the CLI class (DECISIONS.md 100).
+     */
+    private BigDecimal outstandingTotal(int customerId, List<Payment> payments,
+                                        List<Membership> memberships,
+                                        List<TrainerSubscription> subscriptions,
+                                        List<Session> sessions) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (List<UnpaidItem> items : unpaidItemsFor(customerId, payments, memberships,
+                subscriptions, sessions).values()) {
+            for (UnpaidItem item : items) {
+                total = total.add(item.outstanding());
+            }
+        }
+        return total;
+    }
+
+    /** Applies a finished snapshot: ledger rows and KPI values, formatted here at the label. */
     private void applySnapshot(PaymentSnapshot snapshot) {
-        rowPaymentIds.clear();
-        rowPaymentIds.putAll(snapshot.rowIds());
         paymentDataTable.getItems().setAll(snapshot.ledgerRows());
-        statRevenueCard.setValue(String.format(Locale.ROOT, "$%,.2f",
-                snapshot.revenueToday()));
-        statUnpaidCard.setValue(String.format(Locale.ROOT, "$%,.2f",
-                snapshot.totalOutstanding()));
+        // A reload replaces every row object, so the previous selection is no longer a row of
+        // this table: drop it instead of letting Void act on a target nobody can see.
+        selectedPaymentRow = null;
+        statRevenueCard.setValue(money(snapshot.revenueToday()));
+        statUnpaidCard.setValue(money(snapshot.totalOutstanding()));
     }
 
     /** Puts the three payment-method chips in one ToggleGroup so exactly one tender type is active. */
@@ -590,24 +615,22 @@ public class PaymentController implements ScreenController {
                         }
                     }
                     if (hit == null) {
-                        return new Object[] {null, 0.0, new HashMap<String, List<UnpaidItem>>()};
+                        return new LookupResult(null, BigDecimal.ZERO, Map.of());
                     }
                     List<Payment> payments = new PaymentDao().findAll();
                     List<Membership> memberships = new MembershipDao().findAll();
                     List<TrainerSubscription> subscriptions = new TrainerSubscriptionDao().findAll();
                     List<Session> sessions = new SessionDao().findAll();
-                    double outstanding = computeOutstandingBalance(hit.getId(), payments,
+                    BigDecimal outstanding = outstandingTotal(hit.getId(), payments,
                             memberships, subscriptions, sessions);
                     Map<String, List<UnpaidItem>> unpaid =
                             unpaidItemsFor(hit.getId(), payments, memberships, subscriptions, sessions);
-                    return new Object[] {hit, outstanding, unpaid};
+                    return new LookupResult(hit, outstanding, unpaid);
                 },
-                read -> {
-                    Customer hit = (Customer) read[0];
-                    double outstanding = (Double) read[1];
-                    @SuppressWarnings("unchecked")
-                    Map<String, List<UnpaidItem>> unpaid =
-                            (Map<String, List<UnpaidItem>>) read[2];
+                result -> {
+                    Customer hit = result.customer();
+                    BigDecimal outstanding = result.outstanding();
+                    Map<String, List<UnpaidItem>> unpaid = result.unpaid();
                     if (hit == null) {
                         resolvedCustomer = null;
                         unpaidByType.clear();
@@ -623,10 +646,10 @@ public class PaymentController implements ScreenController {
                     lblCustomerName.setText(I18n.tr("payment.customer.found", hit.getFullName(),
                             String.format("%04d", hit.getId())));
                     lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
-                            String.format(Locale.ROOT, "%.2f", outstanding)));
+                            amountText(outstanding)));
                     applyAthletePresence(true);
                     feedback.showSnackbar(I18n.tr("payment.snackbar.balance", hit.getFullName(),
-                            String.format(Locale.ROOT, "%.2f", outstanding)));
+                            amountText(outstanding)));
                 },
                 error -> feedback.showSnackbar(I18n.tr("payment.snackbar.lookupFailed",
                         error.getMessage())));
@@ -643,8 +666,8 @@ public class PaymentController implements ScreenController {
             feedback.showSnackbar(I18n.tr("payment.snackbar.needLookup"));
             return;
         }
-        double amount = parseAmount(txtPaymentAmount.getText());
-        if (amount <= 0) {
+        BigDecimal amount = parseAmount(txtPaymentAmount.getText());
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             txtPaymentAmount.setError(true);
             txtPaymentAmount.setSupportingText(I18n.tr("payment.amount.helperError"));
             feedback.showSnackbar(I18n.tr("payment.snackbar.fixAmount"));
@@ -664,24 +687,17 @@ public class PaymentController implements ScreenController {
         PaymentMethod method = selectedMethod();
 
         Data.submit(
-                () -> {
-                    String receiptNo = nextReceiptNumber(new PaymentDao().findAll());
-                    Payment payment = switch (type) {
-                        case "membership" -> Payment.forMembership(resolvedCustomer.getId(),
-                                item.itemId(), java.math.BigDecimal.valueOf(amount), method,
-                                LocalDate.now().toString(), receiptNo);
-                        case "subscription" -> Payment.forSubscription(resolvedCustomer.getId(),
-                                item.itemId(), java.math.BigDecimal.valueOf(amount), method,
-                                LocalDate.now().toString(), receiptNo);
-                        default -> Payment.forSession(resolvedCustomer.getId(),
-                                item.itemId(), java.math.BigDecimal.valueOf(amount), method,
-                                LocalDate.now().toString(), receiptNo);
-                    };
-                    return new PaymentDao().insert(payment);
-                },
+                () -> recordWithFreshReceipt(receiptNo -> switch (type) {
+                    case "membership" -> Payment.forMembership(resolvedCustomer.getId(),
+                            item.itemId(), amount, method, LocalDate.now().toString(), receiptNo);
+                    case "subscription" -> Payment.forSubscription(resolvedCustomer.getId(),
+                            item.itemId(), amount, method, LocalDate.now().toString(), receiptNo);
+                    default -> Payment.forSession(resolvedCustomer.getId(),
+                            item.itemId(), amount, method, LocalDate.now().toString(), receiptNo);
+                }),
                 recorded -> {
                     feedback.showSnackbar(I18n.tr("payment.snackbar.recorded",
-                            chargeTypeLabel(type), String.format(Locale.ROOT, "%.2f", amount),
+                            chargeTypeLabel(type), amountText(amount),
                             method, resolvedCustomer.getFullName(), recorded.getReceiptNo()));
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
@@ -692,6 +708,38 @@ public class PaymentController implements ScreenController {
                     loadPayments();
                 },
                 error -> feedback.showSnackbar(I18n.tr("payment.snackbar.recordFailed", error.getMessage())));
+    }
+
+    /**
+     * Inserts a payment whose receipt number this screen allocates. {@code payments.receipt_no} is
+     * {@code TEXT UNIQUE NOT NULL}, so the schema is what actually forbids a duplicate: when a
+     * concurrent insert takes the number this loop picked, the DAO reports a duplicate receipt and
+     * the loop allocates again instead of failing the cashier's record. Bounded at
+     * {@link #RECEIPT_ATTEMPTS} tries, after which the last refusal is the answer.
+     */
+    private Payment recordWithFreshReceipt(ReceiptedPayment draft)
+            throws DatabaseException, ValidationException {
+        ValidationException lastDuplicate = null;
+        for (int attempt = 1; attempt <= RECEIPT_ATTEMPTS; attempt++) {
+            Payment payment = draft.withReceipt(nextReceiptNumber(new PaymentDao().findAll()));
+            try {
+                return new PaymentDao().insert(payment);
+            } catch (ValidationException refusal) {
+                if (!isDuplicateReceipt(refusal)) {
+                    throw refusal;
+                }
+                lastDuplicate = refusal;
+            }
+        }
+        throw lastDuplicate == null
+                ? new ValidationException("Could not allocate a receipt number")
+                : lastDuplicate;
+    }
+
+    /** True when the DAO refused the row because its receipt number was already taken. */
+    private static boolean isDuplicateReceipt(ValidationException refusal) {
+        String message = refusal.getMessage();
+        return message != null && message.startsWith("Duplicate receipt number");
     }
 
     /** Issues the next unique receipt number from the existing rows (REC-####). */
@@ -712,25 +760,20 @@ public class PaymentController implements ScreenController {
      * payment is offered so receipts reconcile.
      */
     public void onVoidClick() {
-        String row = voidTargetRow();
+        LedgerRow row = voidTargetRow();
         if (row == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.nothingToVoid"));
-            return;
-        }
-        int paymentId = rowPaymentIds.getOrDefault(row, -1);
-        if (paymentId < 0) {
             feedback.showSnackbar(I18n.tr("payment.snackbar.selectRow"));
             return;
         }
-        String[] parts = row.split("\\|", -1);
+        int paymentId = row.paymentId();
         TextField reasonField = new TextField();
         reasonField.setPromptText(I18n.tr("payment.void.prompt"));
         M3Button cancel = M3Button.text(I18n.tr("payment.void.cancel"));
         M3Button voidButton = M3Button.text(I18n.tr("payment.action.voidPayment"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.void.title"),
                 new VBox(10,
-                        new Label(I18n.tr("payment.void.body", parts[1], parts[2],
-                                String.format(Locale.ROOT, "%.2f", parseAmount(parts[3])))),
+                        new Label(I18n.tr("payment.void.body", memberLabel(row),
+                                methodLabel(row.method()), amountText(row.amount()))),
                         reasonField),
                 cancel, voidButton);
         dialog.setDefaultAction(voidButton::activate);
@@ -746,11 +789,11 @@ public class PaymentController implements ScreenController {
                     () -> {
                         Payment current = new PaymentDao().findById(paymentId);
                         if (current == null) {
-                            throw new com.gym.exception.ValidationException(
+                            throw new ValidationException(
                                     I18n.tr("payment.error.gone"));
                         }
                         if (current.isVoided()) {
-                            throw new com.gym.exception.ValidationException(
+                            throw new ValidationException(
                                     I18n.tr("payment.error.alreadyVoided", paymentId));
                         }
                         current.setPreviousAmount(current.getAmount());
@@ -762,9 +805,7 @@ public class PaymentController implements ScreenController {
                     },
                     voided -> {
                         feedback.showSnackbar(I18n.tr("payment.snackbar.voided",
-                                voided.getReceiptNo(), String.format(Locale.ROOT, "%.2f",
-                                        voided.getPreviousAmount() == null
-                                                ? 0 : voided.getPreviousAmount().doubleValue())));
+                                voided.getReceiptNo(), amountText(voided.getPreviousAmount())));
                         offerReplacementPayment(voided);
                         loadPayments();
                     },
@@ -785,23 +826,18 @@ public class PaymentController implements ScreenController {
         M3Button later = M3Button.text(I18n.tr("payment.dialog.notNow"));
         M3Button replace = M3Button.text(I18n.tr("payment.dialog.replace"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.dialog.replaceTitle"),
-                new Label(I18n.tr("payment.dialog.replaceBody", String.format(Locale.ROOT,
-                        "%.2f", voided.getPreviousAmount().doubleValue()))),
+                new Label(I18n.tr("payment.dialog.replaceBody",
+                        amountText(voided.getPreviousAmount()))),
                 later, replace);
         dialog.setDefaultAction(replace::activate);
         later.setOnAction(e -> dialog.hide());
         replace.setOnAction(e -> {
             dialog.hide();
             Data.submit(
-                    () -> {
-                        String receiptNo = nextReceiptNumber(new PaymentDao().findAll());
-                        Payment replacement = new Payment(0, voided.getCustomerId(),
-                                voided.getMembershipId(), voided.getSubscriptionId(),
-                                voided.getSessionId(), voided.getPreviousAmount(),
-                                voided.getMethod(), LocalDate.now().toString(),
-                                receiptNo, false);
-                        return new PaymentDao().insert(replacement);
-                    },
+                    () -> recordWithFreshReceipt(receiptNo -> new Payment(0, voided.getCustomerId(),
+                            voided.getMembershipId(), voided.getSubscriptionId(),
+                            voided.getSessionId(), voided.getPreviousAmount(),
+                            voided.getMethod(), LocalDate.now().toString(), receiptNo, false)),
                     replacement -> {
                         feedback.showSnackbar(I18n.tr("payment.snackbar.replaced",
                                 replacement.getReceiptNo()));
@@ -845,11 +881,7 @@ public class PaymentController implements ScreenController {
             feedback.showSnackbar(I18n.tr("payment.snackbar.selectRowOrReceipt"));
             return;
         }
-        Integer paymentId = rowPaymentIds.get(selectedPaymentRow);
-        if (paymentId == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRow"));
-            return;
-        }
+        int paymentId = selectedPaymentRow.paymentId();
         Data.submit(
                 () -> new PaymentDao().findById(paymentId),
                 payment -> {
@@ -892,17 +924,23 @@ public class PaymentController implements ScreenController {
         }
         String type = selectedChargeItem();
         List<UnpaidItem> candidates = unpaidByType.getOrDefault(type, List.of());
-        double exact = candidates.isEmpty() ? 0 : candidates.get(0).outstanding();
-        txtPaymentAmount.setText(String.format(Locale.ROOT, "%.2f", exact));
+        if (candidates.isEmpty()) {
+            // Nothing owed of this type: filling 0.00 and reporting success invited a record
+            // the DAO then refused.
+            txtPaymentAmount.setError(true);
+            feedback.showSnackbar(I18n.tr("payment.snackbar.noUnpaid", chargeTypeLabel(type),
+                    resolvedCustomer.getFullName()));
+            return;
+        }
+        txtPaymentAmount.setText(amountText(candidates.get(0).outstanding()));
         txtPaymentAmount.setError(false);
         feedback.showSnackbar(I18n.tr("payment.snackbar.exactLoaded", chargeTypeLabel(type)));
     }
 
-    /** Voids the payment row of the given member id (ledger lookup), if present. */
+    /** Voids the payment with this id (ledger lookup), when it is on the table and still voidable. */
     public void onVoid(int paymentId) {
-        for (String row : paymentDataTable.getItems()) {
-            Integer id = rowPaymentIds.get(row);
-            if (id != null && id == paymentId && !I18n.tr("payment.status.voided").equals(rowField(row, 4))) {
+        for (LedgerRow row : paymentDataTable.getItems()) {
+            if (row.paymentId() == paymentId && !row.voided()) {
                 selectedPaymentRow = row;
                 onVoidClick();
                 return;
@@ -916,7 +954,7 @@ public class PaymentController implements ScreenController {
      * receipt number, date, member, method, linked item, amount, status and void fields).
      */
     private String receiptText(Payment payment) {
-        String method = payment.getMethod() == null ? "-" : payment.getMethod().name();
+        String method = methodLabel(payment.getMethod());
         String status = payment.isVoided()
                 ? I18n.tr("payment.receipt.statusVoided") : I18n.tr("payment.receipt.statusPaid");
         String linked = payment.getMembershipId() != null
@@ -931,8 +969,7 @@ public class PaymentController implements ScreenController {
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
                 .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
                 .append(I18n.tr("payment.receipt.method", method)).append('\n')
-                .append(I18n.tr("payment.receipt.amount", String.format(Locale.ROOT, "%.2f",
-                        payment.getAmount() == null ? 0 : payment.getAmount().doubleValue())))
+                .append(I18n.tr("payment.receipt.amount", amountText(payment.getAmount())))
                 .append('\n')
                 .append(I18n.tr("payment.receipt.status", status)).append('\n');
         if (payment.getVoidReason() != null) {
@@ -949,18 +986,19 @@ public class PaymentController implements ScreenController {
         feedback.showSnackbar(message);
     }
 
-    /** The Void target: the activated ledger row, else the most recent voidable row. */
-    private String voidTargetRow() {
-        if (selectedPaymentRow != null && paymentDataTable.getItems().contains(selectedPaymentRow)
-                && !I18n.tr("payment.status.voided").equals(rowField(selectedPaymentRow, 4))) {
-            return selectedPaymentRow;
+    /**
+     * The Void target is the row the cashier activated, and nothing else. The old fallback
+     * picked the newest voidable row, so pressing Void without a selection reversed a payment
+     * nobody had pointed at.
+     */
+    private LedgerRow voidTargetRow() {
+        if (selectedPaymentRow == null || selectedPaymentRow.voided()) {
+            return null;
         }
-        return paymentDataTable.getItems().stream()
-                .filter(r -> !I18n.tr("payment.status.voided").equals(rowField(r, 4)))
-                .findFirst().orElse(null);
+        return paymentDataTable.getItems().contains(selectedPaymentRow) ? selectedPaymentRow : null;
     }
 
-    private void selectPaymentRow(String row) {
+    private void selectPaymentRow(LedgerRow row) {
         selectedPaymentRow = row;
     }
 
@@ -998,16 +1036,17 @@ public class PaymentController implements ScreenController {
         };
     }
 
-    /** Tolerant amount parsing ("45.00" -> 45.0; anything else -> -1). */
+    /** A null-safe display string. */
     private static String orEmpty(String value) {
         return value == null ? "" : value;
     }
 
-    private static double parseAmount(String raw) {
+    /** Tolerant amount parsing ("45.00" -> 45.00; anything else -> -1, which no check accepts). */
+    private static BigDecimal parseAmount(String raw) {
         try {
-            return Double.parseDouble(raw == null ? "" : raw.trim());
+            return new BigDecimal(raw == null ? "" : raw.trim());
         } catch (NumberFormatException e) {
-            return -1;
+            return BigDecimal.valueOf(-1);
         }
     }
 

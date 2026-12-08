@@ -272,7 +272,6 @@
                                 </Label>
                                 <HBox alignment="CENTER_RIGHT" spacing="12">
                                     <children>
-                                        <M3Button fx:id="previewBtn" text="%payment.action.preview"/>
                                         <M3Button fx:id="closeBtn" text="%payment.dialog.close" variant="OUTLINED"/>
                                     </children>
                                 </HBox>
