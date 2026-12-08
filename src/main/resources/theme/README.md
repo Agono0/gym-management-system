@@ -13,9 +13,12 @@ The application needs a look, and the look must change in one place. `theme/` is
 styling lives: the handful of rules that are about *this* window (layout chrome, a login backdrop, a
 section-title class, the width of a settings column) rather than about Material Design 3.
 
-The folder holds `app.css` and nothing else of substance: a handful of rules for app-specific classes
-(`.avatar-container`, `.simulated-badge`, `.hero-empty`), each declaring colour through a
-`-md-sys-color-*` lookup rather than a literal. **The M3 theme itself is still generated at runtime** by
+The folder holds `app.css` and nothing else of substance. It is the app's own class layer: one rule set
+per class the screens name — screen roots, shell chrome, panels and cards, badges and chips, metric text,
+the live HUD, the feedback trays — each declaring colour through a `-md-sys-color-*` lookup, corner radius
+through a `ShapeTokens` step, size through a `TypeScale` step and shadow through an `ElevationLevel` level
+rather than a literal. A rule here styles a class the app itself names; the look of a library component
+stays with the component. **The M3 theme itself is still generated at runtime** by
 the library call `M3Stylesheets.applyTo(scene, theme)` (`DECISIONS.md` 4). There is no checked-in
 `material-theme.css`, and there must not be one — a static file would be a second, silently stale copy of
 the palette. `app.css` is not that file: it names no colour value, only the tokens the theme defines.
@@ -118,7 +121,8 @@ nobody edited.
 
 ### `gym-app.css` — the app's own stylesheet, if and when it is needed
 
-**Status:** planned only if a real need appears (**Open detail — decide + log in `DECISIONS.md`**).
+**Status:** shipped as `app.css` in this folder (attached per screen by `FxmlSupport`), under the name the
+code already uses. It is the app's class layer, not a component restyle.
 **Canonical:** `DECISIONS.md` 4; parent doc §5 naming table.
 
 **What it is.** The single place for chrome rules that are genuinely the app's: the login backdrop, a
