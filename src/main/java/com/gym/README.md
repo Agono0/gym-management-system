@@ -27,7 +27,7 @@ application owns:
 | `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
 | `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 Java-built app screens (`Screen.values()`) and a button that launches the full app shell |
 | `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
-| `GymApp.java` | 166 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when `main()` sets `SHOW_LAUNCH_GATES`) runs splash → login → shell launch gates |
+| `GymApp.java` | 202 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when the launch arguments ask for it, which `main()` arranges) runs splash → login → shell launch gates |
 
 Everything visually inside the shell lives in `controller/` (`Screen`, `ScreenController`,
 `AppShellController`, `LaunchGateController`, and 18 screen controllers), with the shared
@@ -55,7 +55,7 @@ silently without console stack traces.
 | Static entry point | `public static void main(String[] args)` → `launch(args)` | JVM needs `main`; JavaFX starts the toolkit via `launch` | Keep `main` to flag setup and one `launch(args)` call |
 | Composition root (UI) | `GymApp.start` creates `M3Theme`, `AppShellController`, and `Scene` | One class picks the theme, variant, and initial shell | Configure shared setup at the top, not inside individual screens |
 | Encapsulation of window state | `Stage` configuration stays in `GymApp` / `MainApp` | Screens belong inside the shell workspace, not owning OS windows | Keep `Stage` out of screen controllers |
-| Guarded static switch | `GymApp.SHOW_LAUNCH_GATES` | Programmatic/direct calls to `start(Stage)` show the plain shell; `main()` enables the splash/login gates (`DECISIONS.md` 71) | Keep one documented switch written only in `main()` |
+| Launch mode decided once | `GymApp.LAUNCH_GATES_ARG` → `AppShellController(boolean launchGates)` | `main()` appends the flag to the launch arguments; a direct call to `start(Stage)` (tests, the gallery) has no arguments and gets the plain shell (`DECISIONS.md` 71) | Read the argument once in `start`, hand it on as a `final` field, and never expose a writable static |
 | Daemon worker threads | `GymApp.startFreezeWatchdog()` | Monitoring thread must never prevent JVM exit when windows close | Call `setDaemon(true)` and keep reads off the scene graph |
 | Constants | `SEED_PURPLE = Color.web("#6750A4")` | Shared purple seed reused across `GymApp` and `MainApp` presets | Name shared constants once in `public static final` form |
 
@@ -80,8 +80,10 @@ silently without console stack traces.
    AppShellController()`, so custom M3 controls resolve theme colors during construction.
 4. **Maximize before `show()`** on Windows (`stage.setMaximized(true)` before `stage.show()`), so
    the OS computes work-area bounds cleanly.
-5. **`SHOW_LAUNCH_GATES` stays a `main()`-only switch.** Calling `start(Stage)` directly skips launch
-   gates unless `main()` enabled them (`DECISIONS.md` 71).
+5. **The launch mode is an argument, not a switch.** `main()` appends `--launch-gates` to the launch
+   arguments, `start(Stage)` reads it once, and the shell keeps it in a `final` field. Calling
+   `start(Stage)` directly (tests, the m3fx gallery) passes no arguments, so no gates run
+   (`DECISIONS.md` 71).
 6. **The freeze watchdog never touches the scene graph.** It reads CPU metrics and thread stack
    traces only and stays `setDaemon(true)`.
 7. **Database startup belongs at composition boundaries (Milestone 3).** `DatabaseConnection.initializeDatabase()`
@@ -93,8 +95,8 @@ silently without console stack traces.
 
 **Status:** implemented (30 lines). `application { mainClass = 'com.gym.Main' }` in `build.gradle`,
 so `./gradlew run` and a packaged jar both start here. `main(String[])` forwards its arguments to
-`GymApp.main`, which sets `SHOW_LAUNCH_GATES` and calls `launch(args)`; every path out of `Main`
-therefore ends in the GUI shell.
+`GymApp.main`, which appends the `--launch-gates` argument and calls `launch(launched)`; every path
+out of `Main` therefore ends in the GUI shell.
 
 **What it deliberately does not do.** It does not start the terminal console. The console is a whole
 package (`com.gym.cli`, `GymCliApp`) started only by `./gradlew runCli` or `run-cli.bat`, and no
@@ -133,7 +135,8 @@ component showcase directly in Java code:
    `"GYM-OS // Enterprise Gym Management System (2026)"`; min size `1024×700`.
 4. Sets `setOnCloseRequest(e -> Platform.exit())`, `setMaximized(true)`, `stage.show()`, and
    `startFreezeWatchdog()`.
-5. If `SHOW_LAUNCH_GATES` is `true` (set by `main()`), calls `shellController.beginLaunchGates()` for
+5. If the launch arguments contain `--launch-gates` (as `main()` makes them), calls
+   `shellController.beginLaunchGates()` for
    the splash → login → shell morph choreography (`DECISIONS.md` 71; demo login accepts any email +
    4+ character password until Milestone 3).
 
@@ -169,7 +172,7 @@ handlers.
 |---|---|---|
 | Second window closes unexpectedly | `System.exit` added inside `stop()` or a handler | Use `Platform.exit()` and let the launcher finish JVM shutdown |
 | Gallery or shell shows unstyled controls briefly | `setLatestTheme` / `applyTo` called too late | Register `M3Stylesheets.setLatestTheme(theme)` before building controllers and `applyTo(scene, theme)` before `show()` |
-| Splash/login never shows on `./gradlew runGym` | `SHOW_LAUNCH_GATES` accidentally removed from `main()` | Keep `SHOW_LAUNCH_GATES = true` in `GymApp.main` |
+| Splash/login never shows on `./gradlew runGym` | `main()` stopped appending the launch-gate argument | Keep the `LAUNCH_GATES_ARG` append before `launch(launched)` in `GymApp.main` |
 | JVM lingers after window closes | Non-daemon background thread | Always call `setDaemon(true)` on utility/watchdog threads |
 | App screen changes missing in `GymApp` | Edited a legacy `.fxml` instead of Java controller | Edit the Java controller in `com.gym.controller`; `.fxml` files are legacy artifacts |
 
@@ -184,8 +187,9 @@ Checklist for a change here:
 
 1. **Trace the launch.** List the five main steps `GymApp.start(Stage)` executes before showing the
    launch gates, and explain why `M3Stylesheets.setLatestTheme(theme)` comes first.
-2. **Explain `SHOW_LAUNCH_GATES`.** Why does `GymApp` keep a static boolean set inside `main()` instead
-   of showing launch gates unconditionally in `start(Stage)`?
+2. **Explain the launch-gate argument.** Why does `GymApp` decide the launch mode from the launch
+   arguments and keep it in a `final` field on the shell, instead of showing launch gates
+   unconditionally in `start(Stage)` or flipping a `public static` boolean from `main()`?
 3. **Daemon thread purpose.** Why does `startFreezeWatchdog()` call `watchdog.setDaemon(true)` before
    `watchdog.start()`?
 4. **Single-JVM launch.** Inside `MainApp`, clicking "Launch Full Application Shell Window" calls
@@ -201,9 +205,10 @@ Checklist for a change here:
    `getRoot()` → build `Scene(root, 1280, 800)` + `M3Stylesheets.applyTo` → configure stage title,
    min dimensions, close request, maximize → `stage.show()` + `startFreezeWatchdog()`. Theme comes
    first so custom M3 controls resolve theme colors as `AppShellController` builds them.
-2. Launching via `main()` sets `SHOW_LAUNCH_GATES = true` for the real user flow (splash + login),
-   while direct programmatic invocations of `start(Stage)` receive the immediate shell without a
-   blocking overlay.
+2. Launching via `main()` appends `--launch-gates` for the real user flow (splash + login), while
+   direct programmatic invocations of `start(Stage)` receive the immediate shell without a blocking
+   overlay. Because the answer is read once and stored in a `final` field on the shell, nothing can
+   turn the choreography on or off after startup.
 3. Non-daemon threads block JVM termination even after every JavaFX `Stage` closes. Setting daemon
    `true` ensures the watchdog dies cleanly when the application exits.
 4. Both `MainApp` and `GymApp` share the same JVM process; `System.exit(0)` would force-terminate the

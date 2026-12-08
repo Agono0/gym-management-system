@@ -19,7 +19,7 @@ androidx.compose.material3 source. Verify the current state of the spec before e
 - **Gym app UI spine:** All 19 screens + `AppShellController` were converted from FXML to pure Java
   views implementing [`ScreenController`](src/main/java/com/gym/controller/ScreenController.java) and
   dispatched via [`Screen`](src/main/java/com/gym/controller/Screen.java) (`javafx.fxml` was removed
-  from `build.gradle`). Screens still hold demo data and demo sign-in (`SHOW_LAUNCH_GATES`). Legacy
+  from `build.gradle`). Screens still hold demo data and demo sign-in (the `--launch-gates` argument asks for the gate). Legacy
   `.fxml` files stay on disk as reference artifacts only.
 - **Gym app Milestone 2 backend (shipped, beginner scope per `docs/DECISIONS.md` 77):** Implemented
   COMP 301 (Lectures 1–6) backend packages: `com.gym.model` (13 `Serializable` entities + 11 enums),

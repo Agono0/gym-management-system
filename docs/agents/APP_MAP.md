@@ -14,7 +14,7 @@ target architecture is **controller → DAO directly, background `Task`s off the
   registry (create → ScrollPane wrap → applyCss → MotionUtil.enter), `openScreenViaRail(key,
   screen, setup)` for detail handoffs (customer/trainer profile), command palette (Ctrl+K),
   dark-mode toggle (re-seeds theme), manual rail collapse (220↔80px spring).
-- `LaunchGateController` (825 ln, `SHOW_LAUNCH_GATES`): splash beats → prewarm dashboard →
+- `LaunchGateController` (825 ln, launch-gate argument): splash beats → prewarm dashboard →
   login card ("any email + 4+ char password" — demo auth) → morph into shell.
 - Responsive: **none**. Theme: seed purple, dark default.
 

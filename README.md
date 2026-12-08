@@ -20,7 +20,7 @@ trainers, and managers running the app on a Windows/Linux/macOS desktop.
 > **Honest scope (read this first).** The project sits at **Milestone 2** of a three-milestone track:
 > - **UI demo (`com.gym`, `com.gym.controller`):** All 19 screens + the shell (`GymApp` → `AppShellController`
 >   and the `Screen` enum implementing `ScreenController`) are built in pure Java and run on demo data +
->   demo sign-in (`SHOW_LAUNCH_GATES`). Legacy `.fxml` files in `src/main/resources/fxml/` are retained as
+>   demo sign-in (`GymApp` launch gates). Legacy `.fxml` files in `src/main/resources/fxml/` are retained as
 >   reference artifacts only (`javafx.fxml` is not part of the build).
 > - **Persistence backend (shipped, COMP 301 Lectures 1–6 beginner scope per `docs/DECISIONS.md` 77):**
 >   `com.gym.model` (13 `Serializable` entities + 11 enums), `com.gym.dao` (13 concrete SQLite DAOs using

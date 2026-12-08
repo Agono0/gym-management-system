@@ -123,7 +123,7 @@ Milestone 3 DAO wiring.
 
 - [x] `MainApp` flagship M3 gallery (interactive showcase, seed picker, light/dark, 9 variants, contrast, spring playground, 19 Java-built screen viewer)
 - [x] `GymApp` standalone desktop application launcher (`./gradlew runGym`) — theme pre-registered, maximized-before-show, `Platform.exit()`-only shutdown, daemon freeze watchdog
-- [x] Launch gates (splash → glass login → morph into the shell) via `LaunchGateController`, shown when `main()` sets `SHOW_LAUNCH_GATES=true`
+- [x] Launch gates (splash → glass login → morph into the shell) via `LaunchGateController`, shown when the launch arguments ask for it (`GymApp.main` appends `--launch-gates`)
 - [x] All 19 Java-built UI screens implemented in `src/main/java/com/gym/controller/` and registered in `Screen.java`
 - [x] All 20 controllers in `src/main/java/com/gym/controller/` (`AppShellController` + 18 screen controllers implementing `ScreenController`, plus `LaunchGateController`)
 - [x] Wired UI demo flows across screens (trainer list → trainer profile, customer list → customer profile, dashboard end-shift → login gate, payment record, attendance check-in)
