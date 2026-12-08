@@ -112,10 +112,10 @@ component showcase directly in Java code:
 
 - `M3Overlay` overlay layer, `M3CommandPalette` (`Ctrl/Cmd+K`), and an `M3NavigationDrawer` with
   17 destinations covering M3 tokens, controls, pickers, overlays, spring physics, charts, 3D viewers,
-  effects, live workout HUD, gym floorplan, and **"Gym App Screens (19 Java-Built)"**.
+  effects, live workout HUD, gym floorplan, and **"Gym App Screens (19 FXML)"**.
 - Top theme strip with seed preset dots (`GymApp.SEED_PURPLE` plus 5 presets), `ColorPicker`,
   `ThemeVariant` selector, contrast selector, and physics toggle.
-- The "Gym App Screens (19 Java-Built)" page iterates `Screen.values()`, instantiates any screen via
+- The "Gym App Screens (19 FXML)" page iterates `Screen.values()`, instantiates any screen via
   `screen.create().getRoot()`, and offers buttons to launch `new GymApp().start(new Stage())` or a
   standalone `Screen.LOGIN` window.
 - Scene `1220×840`, themed via `M3Stylesheets.applyTo`, title `"m3fx — Material Design 3 & Expressive Showcase"`.
