@@ -2,6 +2,7 @@ package io.m3fx.controls.chart;
 
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -385,7 +386,7 @@ public class M3ScatterPlot extends Region {
             gc.setLineWidth(1.0);
             gc.setLineDashes(4.0, 4.0);
             gc.setFill(textColor);
-            gc.setFont(Font.font(10));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, 10));
 
             int lastYTick = yTicks.length - 1;
             for (int i = 0; i <= lastYTick; i++) {
@@ -407,7 +408,7 @@ public class M3ScatterPlot extends Region {
 
         // Axis Titles
         gc.setFill(textColor);
-        gc.setFont(Font.font("System", FontWeight.BOLD, 11));
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 11));
         gc.fillText(getXAxisTitle(), padLeft + plotW / 2.0 - 40, padTop + plotH + 34);
 
         gc.save();
@@ -438,7 +439,7 @@ public class M3ScatterPlot extends Region {
             gc.setLineDashes(null);
 
             gc.setFill(Color.color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), 0.45));
-            Font captionFont = Font.font("System", FontWeight.NORMAL, 9);
+            Font captionFont = M3Fonts.face(this, FontWeight.NORMAL, 9);
             gc.setFont(captionFont);
             String q1 = M3ChartText.text("chart.scatter.quadrant.q1", "Q1 (High Vel / High Load)");
             String q2 = M3ChartText.text("chart.scatter.quadrant.q2", "Q2 (High Vel / Low Load)");
@@ -553,7 +554,7 @@ public class M3ScatterPlot extends Region {
             gc.setLineWidth(0.8);
             gc.strokeRoundRect(badgeX, badgeY, badgeW, badgeH, 6, 6);
 
-            gc.setFont(Font.font("System", FontWeight.BOLD, 9));
+            gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 9));
             for (int i = 0; i < trendlineStatsList.size(); i++) {
                 gc.setFill(textColor);
                 gc.fillText(trendlineStatsList.get(i), badgeX + 8, badgeY + 12 + i * 14);
@@ -576,8 +577,8 @@ public class M3ScatterPlot extends Region {
     }
 
     private void drawTooltip(GraphicsContext gc, double px, double py, M3ScatterPoint pt, M3ScatterSeries series) {
-        Font titleFont = Font.font("System", FontWeight.BOLD, 10);
-        Font lineFont = Font.font("System", FontWeight.NORMAL, 10);
+        Font titleFont = M3Fonts.face(this, FontWeight.BOLD, 10);
+        Font lineFont = M3Fonts.face(this, FontWeight.NORMAL, 10);
         String title = pt.getLabel().isEmpty() ? series.getName() : pt.getLabel();
         String xLine = M3ChartText.text("chart.scatter.tooltip.x", "X: {0} {1}",
                 String.format("%.2f", pt.getX()), getXUnit());

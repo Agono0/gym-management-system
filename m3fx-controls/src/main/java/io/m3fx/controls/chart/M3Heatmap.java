@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.canvas.Canvas;
@@ -212,7 +213,7 @@ public class M3Heatmap extends Region {
         // The row-label gutter is measured from the widest label at its own font instead of
         // being pinned at 40px: Arabic day names are wider than the Latin three-letter forms
         // and were being clipped by the first column.
-        Font rowLabelFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        Font rowLabelFont = M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
         double padLeft = Math.max(40.0, measuredRowLabelWidth(rowLabelFont) + 12.0);
         double padTop = 16.0;
         double padBottom = 28.0;
@@ -337,10 +338,10 @@ public class M3Heatmap extends Region {
 
         gc.setFill(text);
         // Tooltip text: 10px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
         gc.fillText(rowName + " " + colName, tipX + 8, tipY + 16);
 
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
         String desc = val > 0.8 ? ChartA11y.t("chart.heatmap.level.peak", "Peak occupancy")
                 : (val > 0.5 ? ChartA11y.t("chart.heatmap.level.moderate", "Moderate")
                         : ChartA11y.t("chart.heatmap.level.light", "Light / idle"));

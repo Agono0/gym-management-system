@@ -13,7 +13,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.Box;
 import javafx.scene.transform.Rotate;
-import javafx.scene.transform.Translate;
 
 /**
  * Hardware-accelerated M3 3D Viewport featuring orbit camera controls, ambient and specular
@@ -46,7 +45,6 @@ public class M3Scene3D extends Region {
 
     private final Rotate rotateX = new Rotate(0, Rotate.X_AXIS);
     private final Rotate rotateY = new Rotate(0, Rotate.Y_AXIS);
-    private final Translate cameraTranslate = new Translate(0, 0, 0);
 
     private final AmbientLight ambientLight = new AmbientLight();
     private final PointLight pointLight = new PointLight();

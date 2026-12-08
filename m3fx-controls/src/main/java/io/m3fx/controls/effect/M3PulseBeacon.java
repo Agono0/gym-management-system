@@ -2,7 +2,6 @@ package io.m3fx.controls.effect;
 
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
-import io.m3fx.core.token.TypeScale;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.*;
 import javafx.geometry.Pos;
@@ -11,8 +10,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 /**
  * Real-time Telemetry Status Beacon featuring concentric pulsing sonar ripple waves
@@ -74,9 +71,9 @@ public class M3PulseBeacon extends HBox {
         setAlignment(Pos.CENTER_LEFT);
         setSpacing(8);
 
-        label.getStyleClass().add("m3-pulse-beacon-label");
-        // Beacon label: M3 label-medium (12sp) — exact match for the previous 12px Roboto font.
-        label.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_MEDIUM.size()));
+        // Beacon label: M3 label-medium-emphasized (12sp, 700) — the role the old 12px bold
+        // Roboto font was standing in for. The role carries the face, so RTL repoints it.
+        label.getStyleClass().addAll("m3-pulse-beacon-label", "label-medium-emphasized");
         label.textProperty().bind(labelText);
 
         getChildren().add(canvas);

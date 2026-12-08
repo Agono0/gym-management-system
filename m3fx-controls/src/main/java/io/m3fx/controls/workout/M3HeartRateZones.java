@@ -16,8 +16,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import io.m3fx.core.token.TypeScale;
-import javafx.scene.text.Font;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
@@ -59,7 +58,6 @@ public class M3HeartRateZones extends VBox {
 
     /** Smallest legible label size (10px floor from the controls audit). */
     private static final double MIN_LABEL_PX = 10.0;
-    private static final Font ZONE_LABEL_FONT = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, MIN_LABEL_PX);
 
     private final IntegerProperty currentBpm = new SimpleIntegerProperty(this, "currentBpm", 142);
     private final IntegerProperty maxHr = new SimpleIntegerProperty(this, "maxHr", 190);
@@ -87,7 +85,7 @@ public class M3HeartRateZones extends VBox {
         setMaxHr(maxHeartRate);
 
         readoutLabel.getStyleClass().add("m3-heart-rate-readout");
-        readoutLabel.setFont(Font.font("Roboto", FontWeight.BOLD, 15));
+        readoutLabel.getStyleClass().add("title-medium-emphasized");
         // Wrap instead of ellipsizing on narrow hosts: the readout is the primary HR data.
         readoutLabel.setWrapText(true);
         HBox.setHgrow(readoutLabel, Priority.ALWAYS);
@@ -191,7 +189,7 @@ public class M3HeartRateZones extends VBox {
 
             // Subtitle label underneath
             gc.setFill(labelColor);
-            gc.setFont(ZONE_LABEL_FONT);
+            gc.setFont(M3Fonts.face(this, FontWeight.BOLD, MIN_LABEL_PX));
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.TOP);
             gc.fillText(M3WorkoutText.text("workout.zone.short", "Z{0}", String.valueOf(i + 1)) + " "

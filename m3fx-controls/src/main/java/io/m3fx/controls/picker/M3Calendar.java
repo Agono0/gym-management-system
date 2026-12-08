@@ -1,5 +1,6 @@
 package io.m3fx.controls.picker;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import java.time.DayOfWeek;
@@ -260,13 +261,14 @@ public class M3Calendar extends Control {
             monthLabel.getStyleClass().add("m3-calendar-month");
             prev = new M3IconButton(M3Icon.symbol("back"), null);
             prev.getStyleClass().add("m3-calendar-nav");
-            prev.setAccessibleText("Previous month");
+            prev.setAccessibleText(
+                    M3ControlText.text("control.calendar.previousMonth", "Previous month"));
             prev.setOnAction(e -> control.previousMonth());
             M3Icon nextIcon = M3Icon.symbol("back");
             nextIcon.setRotate(180);
             next = new M3IconButton(nextIcon, null);
             next.getStyleClass().add("m3-calendar-nav");
-            next.setAccessibleText("Next month");
+            next.setAccessibleText(M3ControlText.text("control.calendar.nextMonth", "Next month"));
             next.setOnAction(e -> control.nextMonth());
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);

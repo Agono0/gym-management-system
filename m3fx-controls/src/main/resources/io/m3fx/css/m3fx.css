@@ -163,20 +163,18 @@
 
 /* Compact button variants used in toolbar / cards / floor-map / workout */
 .filled-btn-compact, .tonal-btn-compact, .outlined-btn-compact, .text-btn-compact,
-.filled-button-compact, .tonal-button-compact, .outlined-button-compact, .text-button-compact {
+.outlined-button-compact, .text-button-compact {
   -fx-min-height: 32px;
   -fx-pref-height: 32px;
 }
 .filled-btn-compact .m3-button-content, .tonal-btn-compact .m3-button-content,
 .outlined-btn-compact .m3-button-content, .text-btn-compact .m3-button-content,
-.filled-button-compact .m3-button-content, .tonal-button-compact .m3-button-content,
 .outlined-button-compact .m3-button-content, .text-button-compact .m3-button-content {
   -fx-padding: 0 12px 0 12px;
   -fx-spacing: 4px;
 }
 .filled-btn-compact .m3-button-label, .tonal-btn-compact .m3-button-label,
 .outlined-btn-compact .m3-button-label, .text-btn-compact .m3-button-label,
-.filled-button-compact .m3-button-label, .tonal-button-compact .m3-button-label,
 .outlined-button-compact .m3-button-label, .text-button-compact .m3-button-label {
   -fx-font-size: 12px;
   -fx-text-overrun: clip;
@@ -1885,6 +1883,9 @@
   -fx-border-radius: 16px;
   -fx-border-width: 1px;
 }
+/* The HUD exercise heading: size and face come from the title-medium-emphasized role the
+ * label also carries; only the colour is HUD-specific. */
+.m3-workout-hud-title { -fx-text-fill: -md-sys-color-primary; }
 
 .m3-gym-floor-map {
   -fx-background-color: -md-sys-color-surface-container-lowest;
@@ -2173,14 +2174,29 @@
   -fx-stroke-width: 2px;
 }
 
+/* Glass button label: the bold face is named here rather than in Java (M3GlassPane.button
+ * used to set it inline), so the RTL block below can re-point it at the Arabic bold face. */
+.liquid-glass-button .label {
+  -fx-font-family: "Roboto Bold";
+  -fx-text-fill: -md-sys-color-on-surface;
+}
+
 /* ============ right-to-left faces ============
  * The faces above are Latin. Arabic text needs the bundled Noto Sans Arabic faces or it
  * falls back to a system Arabic font whose advance widths do not match what the label
  * measured. The app puts the "rtl" style class on the scene root when the language is
  * Arabic (I18n.applyFontFamily), and these rules re-point the same selectors at the Arabic
- * faces. Bold roles need no entry: the family default plus -fx-font-weight: bold already
- * resolves to NotoSansArabic-Bold. TypeScaleCssTest asserts every Latin-pinned selector and
- * every 500-weight selector has its counterpart here. */
+ * faces. Bold roles have their own group at the end of this block: the sheet names faces
+ * instead of weights (see the type-scale note at the top), so a bold role cannot ride the
+ * family default. TypeScaleCssTest asserts every Latin-pinned selector, every 500-weight
+ * selector and this base family have their counterpart here. */
+.root.rtl {
+  /* The base family. Without it, text that carries no type role keeps .root's Latin face and
+   * Arabic falls back to a per-machine system font. An inline family set by the app still
+   * wins over this rule. */
+  -fx-font-family: "Noto Sans Arabic";
+}
+
 .root.rtl .banner-title,
     .root.rtl .body-large,
     .root.rtl .body-medium,
@@ -2253,6 +2269,7 @@
 
 .root.rtl .label-large-emphasized,
     .root.rtl .label-medium-emphasized,
+    .root.rtl .liquid-glass-button .label,
     .root.rtl .label-small-emphasized,
     .root.rtl .title-medium-emphasized,
     .root.rtl .title-small-emphasized {

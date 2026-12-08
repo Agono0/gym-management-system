@@ -7,7 +7,6 @@ import io.m3fx.controls.overlay.OverlayHost;
 import io.m3fx.core.token.StateOpacity;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
-import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;

@@ -1,6 +1,5 @@
 package io.m3fx.controls.sheet;
 
-import io.m3fx.controls.internal.MotionUtil;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.overlay.OverlayLayer;
 import io.m3fx.core.token.MotionTokens;

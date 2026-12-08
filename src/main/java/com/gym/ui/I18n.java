@@ -152,6 +152,9 @@ public final class I18n {
             String pattern = tr(key);
             return pattern.equals(key) ? null : MessageFormat.format(pattern, args);
         });
+        // The library's own copy (status words, empty states, accessible names) resolves in the
+        // app language too, so a key the app bundle does not carry still comes out Arabic.
+        io.m3fx.controls.common.M3Messages.setLocale(locale.get());
         io.m3fx.controls.chart.M3ChartText.setLocale(locale.get());
         io.m3fx.controls.chart.M3ChartText.setTranslator((key, args) -> {
             String pattern = tr(key);

@@ -71,15 +71,6 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
     private static final double PRESS_FLATTEN = 0.40;
     private static final double HOVER_SHIFT = 0.35;
 
-    private static final double SHADOW_ALPHA = 0.30;
-    private static final double SHADOW_RADIUS = 10.0;
-    private static final double SHADOW_OFFSET_Y = 1.0;
-    private static final double SHADOW_DEEPEN_ALPHA = 0.12;
-    private static final double SHADOW_DEEPEN_RADIUS = 4.0;
-    private static final double SHADOW_DEEPEN_OFFSET = 2.0;
-
-    private static final double EDGE_STROKE_ALPHA = 0.45;
-
     private final StackPane root = new StackPane();
     private final Pane glassLayers = new Pane();
     private final ImageView backdropView = new ImageView();
@@ -94,7 +85,6 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
 
     private final DisplacementMap displacementMap = new DisplacementMap();
     private final ColorAdjust saturationAdjust = new ColorAdjust();
-    private final DropShadow dropShadow = new DropShadow();
 
     private final Rotate rotateX = new Rotate(0, Rotate.X_AXIS);
     private final Rotate rotateY = new Rotate(0, Rotate.Y_AXIS);
@@ -916,12 +906,6 @@ specularLight2.setVisible(false);
         backdropView.setFitWidth(w);
         backdropView.setFitHeight(h);
         sharpView.setVisible(false);
-    }
-
-    private double sharpInset() {
-        M3GlassPane control = getSkinnable();
-        double halfMin = Math.min(control.getWidth(), control.getHeight()) / 2.0;
-        return Math.max(0.0, Math.min(effectiveRadius() + Math.max(0.0, control.getBlurRadius()), halfMin - 0.5));
     }
 
     private double effectiveRadius() {

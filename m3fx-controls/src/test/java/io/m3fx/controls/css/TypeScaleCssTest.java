@@ -112,7 +112,9 @@ class TypeScaleCssTest {
     void everyLatinFaceHasAnArabicCounterpart() {
         for (String selector : CssBlocks.selectors()) {
             if (selector.equals(".root")) {
-                continue; // the base family; I18n sets the RTL root family inline
+                // The base family pairs with .root.rtl itself, not with ".root.rtl .root";
+                // rootRepointsTheBaseFamily covers it.
+                continue;
             }
             String latin = face(selector);
             String arabic = latin == null ? null : ARABIC.get(latin);
@@ -122,6 +124,16 @@ class TypeScaleCssTest {
             assertEquals(arabic, face(".root.rtl " + selector),
                     selector + " names a Latin face, so RTL needs .root.rtl " + selector);
         }
+    }
+
+    @Test
+    void rootRepointsTheBaseFamily() {
+        // The "rtl" class has to fix the base family on its own: text that carries no type role
+        // keeps .root's Latin face, and Arabic then falls back to a per-machine system font whose
+        // advance widths do not match what the label measured. An inline family set by the app
+        // still wins over this rule, so this cannot override a host that styles its own root.
+        assertEquals(M3Fonts.ARABIC_REGULAR, face(".root.rtl"),
+                ".root.rtl must name the Arabic Regular face");
     }
 
     @Test

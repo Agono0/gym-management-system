@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -259,11 +260,11 @@ public class M3FunnelChart extends Region {
             // Left Stage Label
             gc.setFill(isTierHovered ? textColor : textVariant);
             // Stage label: M3 label-small (11sp) — exact match for the previous 11px font.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
+            gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
             gc.fillText(stage.getName(), padLeft, y + tierH * 0.45);
 
             // Stage subtext: 10px mapped to M3 label-small (11sp), the nearest type role.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
             gc.setFill(textVariant);
             String subtext = stage.getValue() > 0
                     ? ChartA11y.t("chart.funnel.unitsWithValue", "{0} units • ${1}",
@@ -325,7 +326,7 @@ public class M3FunnelChart extends Region {
 
                 gc.setFill(textColor);
                 // Conversion chip: 10px mapped to M3 label-small (11sp), the nearest type role.
-                gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
+                gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
                 gc.fillText(String.format("%.1f%%", overallConv), chipX + 8, chipY + chipH * 0.70);
             }
 
@@ -339,7 +340,7 @@ public class M3FunnelChart extends Region {
                     double dropY = y + tierH + (spacing / 2.0);
                     gc.setFill(Color.color(errorColor.getRed(), errorColor.getGreen(), errorColor.getBlue(), 0.70));
                     // Drop-off indicator: 8.5px mapped to M3 label-small (11sp), the nearest type role.
-                    gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+                    gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
                     String dropStr = ChartA11y.t("chart.funnel.dropOff", "▼ -{0}% (-{1})",
                             ChartA11y.num(dropPct), ChartA11y.num(dropCount));
                     gc.fillText(dropStr, padLeft + leftColW + centerW + 16.0, dropY + 3.0);
@@ -378,8 +379,8 @@ public class M3FunnelChart extends Region {
 
         // Size the box to the measured lines: translated strings (e.g. Arabic) run wider than
         // the English fallback, and a fixed width clipped their leading characters.
-        Font titleFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
-        Font bodyFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        Font titleFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+        Font bodyFont = M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
         double tipW = Math.max(140.0, 16.0 + Math.max(measureWidth(title, titleFont),
                 Math.max(measureWidth(line1, bodyFont),
                         Math.max(measureWidth(line2, bodyFont), measureWidth(line3, bodyFont)))));

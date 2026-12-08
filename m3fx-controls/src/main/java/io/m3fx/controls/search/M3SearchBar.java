@@ -193,7 +193,8 @@ public class M3SearchBar extends VBox {
         if (query != null && !query.isEmpty()) {
             displayedSuggestions.setAll(
                     masterSuggestions.stream()
-                            .filter(s -> s.toLowerCase().contains(query.toLowerCase()))
+                            .filter(s -> s.toLowerCase(java.util.Locale.ROOT)
+                                    .contains(query.toLowerCase(java.util.Locale.ROOT)))
                             .toList());
         } else {
             displayedSuggestions.setAll(masterSuggestions);

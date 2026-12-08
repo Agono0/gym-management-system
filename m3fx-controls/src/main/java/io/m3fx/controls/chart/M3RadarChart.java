@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.MotionTokens;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -207,7 +208,7 @@ public class M3RadarChart extends Region {
             gc.setFill(ThemeColors.resolve(this, ColorRole.OUTLINE));
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.CENTER);
-            gc.setFont(Font.font("Roboto", FontWeight.NORMAL, 13));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, 13));
             gc.fillText("Define at least 3 axes for Radar Chart", w / 2.0, h / 2.0);
             return;
         }
@@ -257,7 +258,7 @@ public class M3RadarChart extends Region {
         // so long axis names stay readable inside a small card.
         if (isShowLabels() && !axes.isEmpty()) {
             int count = Math.min(nAxes, axes.size());
-            Font labelFont = Font.font("Roboto", FontWeight.BOLD, 11.5);
+            Font labelFont = M3Fonts.face(this, FontWeight.BOLD, 11.5);
             double labelH = 11.5 * 1.4;
             double[] lx = new double[count];
             double[] ly = new double[count];

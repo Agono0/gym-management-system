@@ -1,6 +1,5 @@
 package io.m3fx.controls.common;
 
-import java.text.MessageFormat;
 import java.util.function.BiFunction;
 
 /**
@@ -29,7 +28,7 @@ public final class M3ControlText {
                 return translated;
             }
         }
-        return args.length == 0 ? fallback : MessageFormat.format(fallback, args);
+        return M3Messages.text(key, fallback, args);
     }
 
     /** Installs (or, with null, removes) the translator. */
