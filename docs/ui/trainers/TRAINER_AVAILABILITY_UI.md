@@ -162,10 +162,10 @@ here rather than described as behaviour. Each line says what the screen does ins
 | `src/main/resources/fxml/trainer_availability.fxml` | `src/main/resources/fxml/availability.fxml` |
 | Annual activity calendar described as a booking matrix | The grid is a one-cell-per-day year view of CONFIRMED sessions: `populateActivityCalendar()` fills it from the per-date counts the load task already read, capped at the control's nine-step scale. It is not a booking matrix and shows no slot-level occupancy |
 
-Two copy strings still carry demo names or numbers from that spec: `availability.coach.placeholder`
-(`Elena Rostova (#101)`, shown until the first roster load lands) and `availability.banner.placeholder`
-(`Confirmed Sessions: 38 / 52 …`). Both are replaced by real values on the first render, and both are
-recorded here rather than left to be mistaken for data.
+One copy string still carries a demo number from that spec: `availability.banner.placeholder`
+(`Confirmed Sessions: 38 / 52 …`). It is replaced by real values on the first render and is recorded
+here rather than left to be mistaken for data. `availability.coach.placeholder` used to name a demo
+coach (`Elena Rostova (#101)`) and now asks the user to choose one.
 
 ---
 
