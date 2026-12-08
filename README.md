@@ -47,7 +47,8 @@ The `m3fx-core` + `m3fx-controls` Gradle modules are a **separate, reusable M3 l
   `implementation(project(':m3fx-core'))` / `implementation(project(':m3fx-controls'))`, then call
   `M3Stylesheets.applyTo(scene, M3Theme.baseline(false))` once. Full docs: `docs/SPEC_NOTES/`.
 
-Run the component showcase: `.\gradlew.bat run` (POSIX: `./gradlew run`) — `MainApp` builds the
+Run the application: `.\gradlew.bat run` (POSIX: `./gradlew run`) — `com.gym.Main` starts the GUI
+shell in `GymApp`. The component showcase moved behind `runSamples`: `MainApp` builds the
 gallery in code (seed picker, light/dark, spring playground, 3D/effects pages, plus a **"Gym App
 Screens (19 Java-Built)"** viewer that instantiates all 19 `Screen` enum entries directly via
 `Screen.create().getRoot()`). `src/main/resources/fxml/main.fxml` is a legacy declaration artifact;

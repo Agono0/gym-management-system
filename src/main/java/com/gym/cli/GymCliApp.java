@@ -7,6 +7,7 @@ import com.gym.dao.MembershipDao;
 import com.gym.dao.PaymentDao;
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerDao;
+import com.gym.data.SampleDataSeeder;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;

@@ -3,6 +3,8 @@
 > **Status note.** This package hosts the three JavaFX launcher classes plus the Java-built UI
 > runtime spine (`Screen`, `ScreenController`, `AppShellController`, `LaunchGateController`), alongside
 > the companion **Terminal Workflow Console (`com.gym.cli`, `GymCliApp`)** added per `docs/DECISIONS.md` 78.
+> The application itself starts at **`Main`** (`gradlew run`), which opens the GUI shell in `GymApp`;
+> the console is a separate package reached only through `gradlew runCli` (`docs/DECISIONS.md` 100).
 > The Milestone 2 backend packages (`model/`, `dao/`, `util/`, `exception/`) are shipped with SQLite
 > persistence (`gym.db`) and binary serialization (`SerializationUtil`). The separate service layer
 > (`service/`) was removed per `docs/DECISIONS.md` 77 to fit COMP 301 Lectures 1–6 beginner scope.
@@ -22,6 +24,7 @@ application owns:
 
 | Class | Lines | What it is |
 |---|---|---|
+| `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
 | `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 Java-built app screens (`Screen.values()`) and a button that launches the full app shell |
 | `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
 | `GymApp.java` | 166 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when `main()` sets `SHOW_LAUNCH_GATES`) runs splash → login → shell launch gates |
@@ -86,7 +89,19 @@ silently without console stack traces.
 
 ## 5. The files in this package
 
-### `MainApp.java` — the m3fx gallery (entry point of `gradlew run`)
+### `Main.java` — the application entry point
+
+**Status:** implemented (30 lines). `application { mainClass = 'com.gym.Main' }` in `build.gradle`,
+so `./gradlew run` and a packaged jar both start here. `main(String[])` forwards its arguments to
+`GymApp.main`, which sets `SHOW_LAUNCH_GATES` and calls `launch(args)`; every path out of `Main`
+therefore ends in the GUI shell.
+
+**What it deliberately does not do.** It does not start the terminal console. The console is a whole
+package (`com.gym.cli`, `GymCliApp`) started only by `./gradlew runCli` or `run-cli.bat`, and no
+production file outside that package imports it (`docs/DECISIONS.md` 100). The m3fx gallery is a
+development showcase, not the application, and stays behind `./gradlew runSamples`.
+
+### `MainApp.java` — the m3fx gallery (entry point of `gradlew runSamples`)
 
 **Status:** implemented (~2 100 lines). **What it is.** `MainApp extends Application` builds the
 component showcase directly in Java code:
@@ -137,10 +152,11 @@ busy above 60% for 4 consecutive seconds (`DECISIONS.md` 70).
 
 | Class | Calls / starts | Called by |
 |---|---|---|
-| `MainApp` | m3fx gallery pages, `M3Stylesheets`, `M3Overlay`, `M3CommandPalette`, `Screen.values()`, `new GymApp()` | JVM (`main`), Gradle `run` task |
+| `Main` | `GymApp.main` | JVM (`main`), Gradle `run` task, a packaged jar |
+| `MainApp` | m3fx gallery pages, `M3Stylesheets`, `M3Overlay`, `M3CommandPalette`, `Screen.values()`, `new GymApp()` | JVM (`main`), Gradle `runSamples` task |
 | `GymApp` | `AppShellController`, `LaunchGateController`, `M3Stylesheets` | JVM (`main`), Gradle `runGym` task, `MainApp` shell launch button |
 | `M3Samples` | `MainApp.main` | JVM, Gradle `runSamples` task |
-| `cli.GymCliApp` | Interactive CMD menus (`com.gym.cli.*`), `GymRulesHelper`, `SampleDataSeeder`, all 13 `com.gym.dao.*`, `SerializationUtil` | JVM (`main`), Gradle `runCli` task, `run-cli.bat` (`cli/README.md`) |
+| `cli.GymCliApp` | Interactive CMD menus (`com.gym.cli.*`), `GymRulesHelper`, `com.gym.data.SampleDataSeeder`, all 13 `com.gym.dao.*`, `SerializationUtil` | JVM (`main`), Gradle `runCli` task, `run-cli.bat` (`cli/README.md`) |
 
 **Milestone 3 planned wiring:** At startup (or in `GymApp.start`), calling
 `DatabaseConnection.initializeDatabase()` prepares `gym.db`, and screen controllers instantiate and call
@@ -208,7 +224,7 @@ Checklist for a change here:
 
 ### Definition of done for a change in this package
 
-- [ ] `./gradlew build` passes with zero errors (`./gradlew run` opens `MainApp`, `./gradlew runGym` opens `GymApp`).
+- [ ] `./gradlew build` passes with zero errors (`./gradlew run` opens the GUI shell through `com.gym.Main`, `./gradlew runSamples` opens `MainApp`).
 - [ ] Window closes cleanly without leaving background threads alive and without calling `System.exit`.
 - [ ] Theme applies from the very first visible frame.
 - [ ] Documentation matches actual code in `src/main/java/com/gym/`.

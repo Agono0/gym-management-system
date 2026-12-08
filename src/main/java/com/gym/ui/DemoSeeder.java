@@ -1,6 +1,6 @@
 package com.gym.ui;
 
-import com.gym.cli.SampleDataSeeder;
+import com.gym.data.SampleDataSeeder;
 import com.gym.dao.AttendanceDao;
 import com.gym.dao.CustomerDao;
 import com.gym.dao.MembershipDao;
@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * First-run demo dataset for the GUI: extends the CLI's {@link SampleDataSeeder} base
+ * First-run demo dataset for the GUI: extends the shared {@link SampleDataSeeder} base
  * (4 administrators, 3 trainers, 5 customers and one row set per remaining table) up to the
  * volume the screens need — 6 trainers, ~20 customers with valid Egyptian phones
  * ({@link PhoneUtil}), memberships across all {@link PlanType} values, sessions this week,
