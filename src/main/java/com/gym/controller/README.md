@@ -1756,9 +1756,7 @@ the screen's check is the *affordance*, not the permission.
 | `onNoShow(int sessionId)` | a row action | Marks a confirmed session as a no-show | `SchedulingService.markNoShow(int)` |
 | `onReserve()` | the "Reserve (admin)" action | **ADMIN only** override that ignores slot rules | `SessionContext.requireRole(ADMIN)`, `SchedulingService.adminReserve(int, int, String, String)` |
 | `onCancel()` | a row action | Cancels with a reason | `SchedulingService.cancelSession(int, String)` |
-| `onSubscribe()` | the "Subscribe to trainer" action | Creates a period engagement at the trainer's rate | `SchedulingService.subscribe(int, int, String, String)` |
-| `onRenewSubscription()` | a subscription row action | Extends the engagement period | `SchedulingService.renewSubscription(int, String)` |
-| `onCancelSubscription()` | a subscription row action | Cancels the engagement | `SchedulingService.cancelSubscription(int)` |
+| `onSubscribe()` / `onRenewSubscription()` / `onCancelSubscription()` | retired | These were snackbar-only demo stubs with no entry point; period engagements are created and ended on the trainer dossier and the payment console, both through `TrainerSubscriptionDao` | n/a |
 | `showAvailableTrainers()` | opening the booking dialog | Lists the trainers who can be booked — data source OD‑20 | — (see OD‑20) |
 | `showTrainerSlots(int trainerId)` | choosing a trainer | Lists that trainer's open slots for the chosen date | `SchedulingService.getAvailableSlots(int, String)` |
 

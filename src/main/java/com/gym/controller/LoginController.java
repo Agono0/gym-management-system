@@ -1,5 +1,6 @@
 package com.gym.controller;
 
+import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -39,22 +40,20 @@ import javafx.scene.layout.VBox;
 
 /**
  * Controller for the in-gallery Authentication &amp; Security Portal — the
- * "Authentication Vault" screen the shell loads when the Apple-style launch gates are disabled
- * (tests, standalone previews, the legacy sign-out path) or picked from the command palette.
- * It is <b>not</b> the real sign-in gate: {@link LaunchGateController} owns the splash → login
- * → morph choreography. This gallery screen is demo-only — any non-empty staff identifier /
- * email plus a 4+ character password signs in; validation answers with inline field errors and
- * a snackbar, and success navigates the shell to the dashboard via the pinned
- * {@code navDashboard} rail button. Pure UI: strictly no backend, DAO, or database logic.
+ * "Authentication Vault" screen the shell loads on the sign-out path when the Apple-style
+ * launch gates are disabled (tests, standalone previews) or when it is picked from the command
+ * palette. {@link LaunchGateController} owns the splash → login → morph choreography; this
+ * screen is the same sign-in in place. The identifier and password go to the real credential
+ * check ({@link com.gym.ui.Data#authenticate} → {@code AdministratorDao} + {@code Passwords},
+ * rule 16): a successful sign-in publishes the account's name and role to the shell chrome and
+ * opens the dashboard, and each failure (wrong credentials, inactive account, database down)
+ * answers with its own copy. No client-side password rule stands in for the database check.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former login.fxml: same layers (ambient particles → acrylic blur canopy → split workspace →
- * toast host), same fx:id-named fields, same handlers.
+ * <p>The node tree lives in {@code /fxml/login.fxml} (openable in Scene Builder): loading it
+ * injects every {@code @FXML} field below, and the constructor wires what markup cannot express
+ * (the masked-password swap, the eye toggle, the feedback overlay).
  */
 public class LoginController implements ScreenController {
-
-    /** Demo password rule, matching the launch gate's rule (LaunchGateController). */
-    private static final int MIN_PASSWORD_LENGTH = 4;
 
     // ---- View fields (the former fx:id injections, now built by buildView) ----
     @FXML private StackPane rootPane;
@@ -90,6 +89,8 @@ public class LoginController implements ScreenController {
 
     /** Whether the plain input is currently on screen (masked PasswordField by default). */
     private boolean passwordRevealed;
+    /** One credential check at a time: the button is disabled while the database answers. */
+    private boolean signingIn;
     /** Re-entrancy guard for the masked ↔ revealed text sync. */
     private boolean syncingPasswordText;
 
@@ -128,12 +129,33 @@ public class LoginController implements ScreenController {
         return rootPane;
     }
 
+    /** Test and diagnostic access: the identifier field, read-only use. */
+    M3TextField getUsernameField() {
+        return usernameField;
+    }
+
+    /** Test and diagnostic access: the password wrapper, read-only use. */
+    M3TextField getPasswordField() {
+        return passwordField;
+    }
+
+    /** True while a credential check is in flight (the button is disabled then). */
+    boolean isSigningIn() {
+        return signingIn;
+    }
+
     /**
-     * Demo sign-in (same rules as the launch gate): non-empty identifier, 4+ character
-     * password. Problems get inline field errors plus a snackbar; success navigates the shell
-     * to the dashboard via {@code navDashboard}.
+     * Real sign-in (rule 16). Only empty fields are refused here, because the password rule
+     * lives in the account row, not in the screen. The credential check runs off the FX thread
+     * through {@link com.gym.ui.Data#submit} → {@link com.gym.ui.Data#authenticate}: success
+     * publishes the signed-in identity to the shell and opens the dashboard, and each failure
+     * kind answers with its own copy (wrong credentials highlight the identifier, an inactive
+     * account blames nobody, a database failure says sign-in is unavailable).
      */
     public void onLogin() {
+        if (signingIn) {
+            return;
+        }
         String identifier = usernameField.getText() == null ? "" : usernameField.getText().trim();
         String password = passwordField.getInput().getText() == null
                 ? "" : passwordField.getInput().getText();
@@ -144,17 +166,46 @@ public class LoginController implements ScreenController {
         if (!identifierOk) {
             usernameField.setSupportingText(I18n.tr("login.error.staffIdRequired"));
         }
-
-        boolean passwordOk = password.length() >= MIN_PASSWORD_LENGTH;
+        boolean passwordOk = !password.isEmpty();
         if (!passwordOk) {
-            showFeedback(I18n.tr("login.error.passwordLength", MIN_PASSWORD_LENGTH));
+            showFeedback(I18n.tr("login.error.passwordRequired"));
         }
-
         if (!identifierOk || !passwordOk) {
             feedback.showSnackbar(I18n.tr("login.error.blocked"));
             return;
         }
-        navigateToDashboard();
+
+        setBusy(true);
+        Data.submit(
+                () -> Data.authenticate(identifier, password),
+                result -> {
+                    setBusy(false);
+                    if (result.kind() == Data.AuthResult.Status.OK) {
+                        publishSignedIn(result.fullName(), result.role());
+                        navigateToDashboard();
+                        return;
+                    }
+                    boolean wrongCredentials =
+                            result.kind() == Data.AuthResult.Status.INVALID_CREDENTIALS;
+                    usernameField.setError(wrongCredentials);
+                    showFeedback(I18n.tr(wrongCredentials
+                            ? "login.error.invalid" : "login.error.inactive"));
+                    feedback.showSnackbar(I18n.tr("login.error.blocked"));
+                },
+                error -> {
+                    setBusy(false);
+                    showFeedback(I18n.tr("login.error.unavailable"));
+                    feedback.showSnackbar(I18n.tr("login.error.blocked"));
+                });
+    }
+
+    /** Busy beat: one check at a time, the button says what is happening, the spinner turns. */
+    private void setBusy(boolean busy) {
+        signingIn = busy;
+        loginButton.setDisable(busy);
+        loginButton.setText(I18n.tr(busy ? "login.action.verifying" : "login.action.submit"));
+        loginSpinner.setVisible(busy);
+        loginSpinner.setManaged(busy);
     }
 
     /** Demo answer for the reset link: resets are handled by the administrator — a real dialog. */
@@ -197,7 +248,7 @@ public class LoginController implements ScreenController {
     }
 
     // ------------------------------------------------------------------
-    // Demo auth helpers
+    // Shell handoff
     // ------------------------------------------------------------------
 
     /**
@@ -207,18 +258,30 @@ public class LoginController implements ScreenController {
      * {@link AppShellController#SHELL_CONTROLLER_KEY}). Standalone previews answer via snackbar.
      */
     private void navigateToDashboard() {
-        String standaloneAnswer = I18n.tr("login.snackbar.signedIn");
+        AppShellController shell = shellController();
+        if (shell == null) {
+            feedback.showSnackbar(I18n.tr("login.snackbar.signedIn"));
+            return;
+        }
+        shell.onNavDashboard();
+    }
+
+    /** Publishes the authenticated account to the shell chrome (the user chip: name + role). */
+    private void publishSignedIn(String fullName, com.gym.model.StaffRole role) {
+        AppShellController shell = shellController();
+        if (shell != null) {
+            shell.setSignedInUser(fullName, role);
+        }
+    }
+
+    /** The shell controller hosting this screen, or null in standalone previews and tests. */
+    private AppShellController shellController() {
         if (rootPane.getScene() == null
                 || !(rootPane.getScene().getRoot() instanceof Parent sceneRoot)) {
-            feedback.showSnackbar(standaloneAnswer);
-            return;
+            return null;
         }
         Object shell = sceneRoot.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY);
-        if (shell instanceof AppShellController controller) {
-            controller.onNavDashboard();
-            return;
-        }
-        feedback.showSnackbar(standaloneAnswer);
+        return shell instanceof AppShellController controller ? controller : null;
     }
 
     /**

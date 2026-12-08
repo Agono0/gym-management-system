@@ -163,7 +163,7 @@ public class ScheduleController implements ScreenController {
     /** Rule-1 booking candidates (ACTIVE customers), refreshed with every snapshot. */
     private final List<Customer> bookableCustomers = new ArrayList<>();
 
-    /** Demo session cards currently on the agenda grid, in placement order. */
+    /** The agenda's session cards for the rendered week, in placement order. */
     private final List<M3Card> agendaCards = new ArrayList<>();
 
     /** The session currently loaded into the inspector, or null before the first click. */
@@ -1084,18 +1084,6 @@ public class ScheduleController implements ScreenController {
                             I18n.tr("schedule.snackbar.cancelError", error.getMessage())));
         });
         feedback.showDialog(dialog);
-    }
-
-    public void onSubscribe() {
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.subscribeDemo"));
-    }
-
-    public void onRenewSubscription() {
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.renewDemo"));
-    }
-
-    public void onCancelSubscription() {
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.cancelSubDemo"));
     }
 
     /**

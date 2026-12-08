@@ -452,7 +452,7 @@ public class MedicalProfileController implements ScreenController {
     }
 
     // ------------------------------------------------------------------
-    // Demo record, chips and layout swaps
+    // Chips, stepper copy and layout swaps
     // ------------------------------------------------------------------
 
     /** Localizes the clearance stepper titles. */
