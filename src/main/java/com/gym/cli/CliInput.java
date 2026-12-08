@@ -97,7 +97,11 @@ public class CliInput {
                 return defaultValue;
             }
             try {
-                return Double.parseDouble(raw);
+                double parsed = Double.parseDouble(raw);
+                if (Double.isFinite(parsed)) {
+                    return parsed;
+                }
+                System.out.println("[!] Enter a real number, not " + raw + ".");
             } catch (NumberFormatException e) {
                 System.out.println("[!] Invalid decimal number. Example: 72.5");
             }
@@ -115,7 +119,11 @@ public class CliInput {
                 return null;
             }
             try {
-                return Double.parseDouble(raw);
+                double parsed = Double.parseDouble(raw);
+                if (Double.isFinite(parsed)) {
+                    return parsed;
+                }
+                System.out.println("[!] Enter a real number, not " + raw + ".");
             } catch (NumberFormatException e) {
                 System.out.println("[!] Invalid decimal number. Example: 68.0 (or '-' to clear).");
             }

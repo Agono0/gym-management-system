@@ -5,6 +5,7 @@ import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
 import com.gym.dao.TrainerSubscriptionDao;
 import com.gym.exception.DatabaseException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.exception.ValidationException;
 import com.gym.model.AvailabilityStatus;
 import com.gym.model.Customer;
@@ -121,10 +122,12 @@ public class TrainerCliMenu {
         String hireDate = input.readIsoDate("Hire Date", LocalDate.now().toString());
         BigDecimal rate = input.readBigDecimal("Hourly Rate (>=0)", new BigDecimal("50.00"));
 
-        Trainer t = new Trainer(0, name, phone, email, spec, exp, certs, hireDate, rate);
         try {
+            Trainer t = new Trainer(0, name, phone, email, spec, exp, certs, hireDate, rate);
             Trainer saved = trainerDao.insert(t);
             CliTheme.printSuccess("Added Coach #" + saved.getId() + ": " + saved.getFullName());
+        } catch (InvalidFieldException e) {
+            CliTheme.printValidationError(e.getMessage());
         } catch (ValidationException e) {
             CliTheme.printValidationError(e.getMessage());
         } catch (DatabaseException e) {
@@ -205,6 +208,9 @@ public class TrainerCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -311,6 +317,9 @@ public class TrainerCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -416,6 +425,9 @@ public class TrainerCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();

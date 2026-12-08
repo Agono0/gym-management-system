@@ -5,6 +5,7 @@ import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.WorkoutProgramDao;
 import com.gym.exception.DatabaseException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Equipment;
 import com.gym.model.Session;
@@ -123,6 +124,9 @@ public class ScheduleWorkoutCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -238,6 +242,9 @@ public class ScheduleWorkoutCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();

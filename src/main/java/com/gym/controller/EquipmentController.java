@@ -4,6 +4,7 @@ import com.gym.model.Equipment;
 import com.gym.model.EquipmentCondition;
 import com.gym.model.EquipmentStatus;
 import com.gym.dao.EquipmentDao;
+import com.gym.exception.ValidationException;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
@@ -427,12 +428,20 @@ public class EquipmentController implements ScreenController {
 
     /** Applies a condition change to the selected equipment through the DAO. */
     public void applyCondition(EquipmentCondition condition) {
-        applyInspectorChange(I18n.tr("equipment.noun.condition"), item -> item.setCondition(condition));
+        Equipment item = selected.get();
+        EquipmentCondition previous = item == null ? null : item.getCondition();
+        applyInspectorChange(I18n.tr("equipment.noun.condition"),
+                row -> row.setCondition(condition),
+                row -> row.setCondition(previous));
     }
 
     /** Applies a status change to the selected equipment through the DAO. */
     public void applyStatus(EquipmentStatus status) {
-        applyInspectorChange(I18n.tr("equipment.noun.status"), item -> item.setStatus(status));
+        Equipment item = selected.get();
+        EquipmentStatus previous = item == null ? null : item.getStatus();
+        applyInspectorChange(I18n.tr("equipment.noun.status"),
+                row -> row.setStatus(status),
+                row -> row.setStatus(previous));
     }
 
 
@@ -452,7 +461,14 @@ public class EquipmentController implements ScreenController {
         inspectorEmptyLabel.setManaged(!hasSelection);
     }
 
-    private void applyInspectorChange(String what, java.util.function.Consumer<Equipment> change) {
+    /**
+     * Applies one inspector change to the selected row. {@code revert} puts the row back the way
+     * it was when the write is refused: the row is the object the ledger table draws, so a value
+     * that never reached the database must not stay on screen as if it had.
+     */
+    private void applyInspectorChange(String what,
+                                      java.util.function.Consumer<Equipment> change,
+                                      java.util.function.Consumer<Equipment> revert) {
         Equipment item = selected.get();
         if (item == null) {
             overlay.showStatus(I18n.tr("equipment.tooltip.selectRow"));
@@ -476,8 +492,15 @@ public class EquipmentController implements ScreenController {
                     selectEquipment(updated);
                 },
                 error -> {
-                    // Surface the DAO's verdict verbatim and re-derive the chips from the
-                    // in-memory row (which still holds the pre-write state).
+                    // Surface the DAO's verdict verbatim, then put the row back: it used to be
+                    // re-selected still carrying the refused value, so a rejected write looked
+                    // applied in the table, the chips and the 3D twin.
+                    applyingSelection = true;
+                    try {
+                        revert.accept(item);
+                    } finally {
+                        applyingSelection = false;
+                    }
                     overlay.showStatus(I18n.tr("equipment.status.updateFailed", what, error.getMessage()));
                     selectEquipment(item);
                 });
@@ -548,18 +571,31 @@ public class EquipmentController implements ScreenController {
             overlay.showStatus(I18n.tr("equipment.tooltip.selectRow"));
             return;
         }
+        final int equipmentId = item.getId();
+        final String today = LocalDate.now().toString();
         EquipmentDao dao = new EquipmentDao();
         Data.submit(
                 () -> {
-                    item.setStatus(EquipmentStatus.IN_MAINTENANCE);
-                    item.setLastMaintenance(LocalDate.now().toString());
-                    dao.update(item);
-                    return item;
+                    // The row this update is built on is read inside the task, so the ledger's
+                    // own object keeps the values the database still holds until the write is
+                    // accepted. It used to be mutated first, which left a refused maintenance
+                    // log reading IN_MAINTENANCE in the table with no date written.
+                    Equipment fresh = dao.findById(equipmentId);
+                    if (fresh == null) {
+                        throw new ValidationException("Equipment #" + equipmentId
+                                + " no longer exists");
+                    }
+                    fresh.setStatus(EquipmentStatus.IN_MAINTENANCE);
+                    fresh.setLastMaintenance(today);
+                    dao.update(fresh);
+                    return fresh;
                 },
                 updated -> {
+                    item.setStatus(updated.getStatus());
+                    item.setLastMaintenance(updated.getLastMaintenance());
                     overlay.showStatus(I18n.tr("equipment.status.maintLogged",
-                            updated.getName(), LocalDate.now()));
-                    selectEquipment(updated);
+                            updated.getName(), today));
+                    selectEquipment(item);
                 },
                 error -> overlay.showStatus(
                         I18n.tr("equipment.status.maintFailed", error.getMessage())));

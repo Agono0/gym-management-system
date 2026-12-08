@@ -301,6 +301,40 @@ public class PaymentDao {
         }
     }
 
+    /**
+     * Rule 6 for one membership, as a read: its price minus every live payment linked to it,
+     * floored at zero, in {@link BigDecimal}. A cancelled membership owes nothing, and a
+     * membership with no price owes nothing - the same reading {@link #requireWithinRemaining}
+     * enforces when a payment is recorded. The membership inspector asks this instead of adding
+     * the payments up itself in {@code double}, so the balance a screen shows and the balance the
+     * write guard enforces cannot disagree.
+     */
+    public BigDecimal outstandingForMembership(int membershipId) throws DatabaseException {
+        String sql = "SELECT m.price, m.status, "
+                + "COALESCE((SELECT SUM(p.amount) FROM payments p "
+                + "WHERE p.membership_id = m.id AND p.voided = 0), 0) AS paid "
+                + "FROM memberships m WHERE m.id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, membershipId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal price = rs.getBigDecimal(1);
+                String status = rs.getString(2);
+                BigDecimal paid = rs.getBigDecimal(3);
+                if (price == null || "CANCELLED".equals(status)) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal remaining = price.subtract(paid == null ? BigDecimal.ZERO : paid);
+                return remaining.compareTo(BigDecimal.ZERO) > 0 ? remaining : BigDecimal.ZERO;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to total the payments for membership #" + membershipId, e);
+        }
+    }
+
     // Rule 6, ported from the submission snapshot: refuses a live payment for a
     // cancelled/unconfirmed item, or one larger than what is still owed. ignorePaymentId is
     // left out of the "already paid" total (the payment itself, or one about to be voided).

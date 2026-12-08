@@ -3,6 +3,7 @@ package com.gym.cli;
 import com.gym.dao.MembershipDao;
 import com.gym.dao.PaymentDao;
 import com.gym.exception.DatabaseException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
@@ -121,6 +122,9 @@ public class MembershipBillingCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -217,6 +221,9 @@ public class MembershipBillingCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -234,14 +241,24 @@ public class MembershipBillingCliMenu {
         }
         System.out.println("  Plan Types: [1] MONTHLY ($60 / 30d)  [2] QUARTERLY ($150 / 90d)  [3] YEARLY ($500 / 365d)");
         String pChoice = input.readLine("Select Plan Type [1-3]: ");
-        PlanType plan = PlanType.MONTHLY;
-        BigDecimal defPrice = new BigDecimal("60.00");
-        if ("2".equals(pChoice)) {
+        String planChoice = pChoice == null ? "" : pChoice.trim();
+        PlanType plan;
+        BigDecimal defPrice;
+        if (planChoice.isEmpty() || "1".equals(planChoice)) {
+            plan = PlanType.MONTHLY;
+            defPrice = new BigDecimal("60.00");
+        } else if ("2".equals(planChoice)) {
             plan = PlanType.QUARTERLY;
             defPrice = new BigDecimal("150.00");
-        } else if ("3".equals(pChoice)) {
+        } else if ("3".equals(planChoice)) {
             plan = PlanType.YEARLY;
             defPrice = new BigDecimal("500.00");
+        } else {
+            // The prompt offers 1-3; any other entry used to fall through to MONTHLY and sell a
+            // 30-day plan at $60 for a typo. Nothing is sold until the choice is one of the three.
+            CliTheme.printValidationError("Plan type must be 1, 2 or 3 (got: '" + planChoice
+                    + "'). Nothing was sold.");
+            return;
         }
         BigDecimal price = input.readBigDecimal("Price", defPrice);
         String start = input.readIsoDate("Start Date", LocalDate.now().toString());

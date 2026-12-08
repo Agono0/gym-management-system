@@ -554,23 +554,10 @@ public class MembershipController implements ScreenController {
                 () -> {
                     Data.ensureReady();
                     Membership membership = new MembershipDao().findById(id);
-                    double outstanding = 0;
-                    if (membership != null && membership.getPrice() != null) {
-                        double paid = 0;
-                        for (com.gym.model.Payment payment : new PaymentDao().findAll()) {
-                            // Payments can be linked to a customer alone, so membershipId is
-                            // nullable; comparing it unboxed threw on the first such row and the
-                            // inspector showed "Could not load the agreement" instead of a summary.
-                            if (!payment.isVoided()
-                                    && payment.getMembershipId() != null
-                                    && payment.getAmount() != null
-                                    && membership.getId() == payment.getMembershipId().intValue()) {
-                                paid += payment.getAmount().doubleValue();
-                            }
-                        }
-                        outstanding = Math.max(0,
-                                membership.getPrice().doubleValue() - paid);
-                    }
+                    // Rule 6 is answered by PaymentDao: the inspector used to add the payments
+                    // up a third time, in double, over every payment in the database.
+                    BigDecimal outstanding = membership == null ? BigDecimal.ZERO
+                            : new PaymentDao().outstandingForMembership(membership.getId());
                     String customerName = null;
                     if (membership != null) {
                         Customer customer = new CustomerDao().findById(membership.getCustomerId());
@@ -580,7 +567,7 @@ public class MembershipController implements ScreenController {
                 },
                 read -> {
                     Membership membership = (Membership) read[0];
-                    double outstanding = (Double) read[1];
+                    BigDecimal outstanding = (BigDecimal) read[1];
                     String customerName = (String) read[2];
                     if (membership == null) {
                         lblInspectorCustomer.setText(I18n.tr("membership.inspector.customerGone"));

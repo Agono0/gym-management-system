@@ -156,7 +156,6 @@ public class MainApp extends Application {
     private M3Theme theme = M3Theme.baseline(false);
     private Scene scene;
     private M3Overlay overlay;
-    private boolean expressivePhysics = true;
     private Label motionStateLabel;
 
     private M3NavigationDrawer sidebar;
@@ -368,7 +367,10 @@ public class MainApp extends Application {
         M3Switch physicsSwitch = new M3Switch(true);
         physicsSwitch.setShowIcon(true);
         Label physicsLabel = new Label("Expressive Physics");
-        physicsSwitch.selectedProperty().addListener((obs, oldV, isExp) -> expressivePhysics = isExp);
+        // The switch is the global motion setting the motion lab also exposes: it used to write a
+        // field nothing read, so flipping it changed nothing on screen.
+        physicsSwitch.selectedProperty().addListener((obs, oldV, isExp) ->
+                MotionTokens.setMotionScheme(isExp ? MotionScheme.EXPRESSIVE : MotionScheme.STANDARD));
 
         HBox physicsBox = new HBox(6, physicsSwitch, physicsLabel);
         physicsBox.setAlignment(Pos.CENTER_LEFT);
