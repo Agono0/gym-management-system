@@ -11,7 +11,8 @@ Written before the change, per the multi-agent protocol. Scope: `m3fx-controls` 
   `NavigationBarTokens.kt`, `PrimaryNavigationTabTokens.kt`, `SecondaryNavigationTabTokens.kt`,
   `ChipsTokens.kt` (+ the four chip variants), `OutlinedSegmentedButtonTokens.kt`,
   `ListTokens.kt`, `DialogTokens.kt`, `SnackbarTokens.kt`, `PlainTooltipTokens.kt`,
-  `RichTooltipTokens.kt`, `BadgeTokens.kt`, `SearchBarTokens.kt`, `SearchViewTokens.kt`.
+  `RichTooltipTokens.kt`, `BadgeTokens.kt`, `SearchBarTokens.kt`, `SearchViewTokens.kt`,
+  `DatePickerModalTokens.kt`.
 - `androidx.compose.material3` component sources for the two roles that have no typography
   token of their own: `Menu.kt` (`ProvideTextStyle(MaterialTheme.typography.labelLarge)` for
   menu content).
@@ -53,6 +54,7 @@ a compile or a layout test.
 | `.m3-badge` | `BadgeTokens.LargeLabelTextFont` | label-small | 11 / regular | 11 / medium |
 | `.m3-search-input` | `SearchBarTokens.TextFont` | body-large | 16 / regular | unchanged |
 | `.m3-search-suggestions .list-cell` | `SearchViewTokens.TextFont` | body-large | **14** | **16** |
+| `.m3-calendar-weekday` | `DatePickerModalTokens.WeekdaysLabelTextFont` | body-large | **12**, on-surface-variant | **16**, on-surface |
 
 Every newly named face also has its `.root.rtl` counterpart in the Arabic block, which
 `TypeScaleCssTest.everyLatinFaceHasAnArabicCounterpart` enforces.

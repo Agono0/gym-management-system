@@ -1414,7 +1414,8 @@
 .m3-calendar-month { -fx-font-size: 16px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-calendar-nav { -fx-min-width: 40px; -fx-min-height: 40px; -fx-pref-width: 40px; -fx-pref-height: 40px; }
 .m3-calendar-weekdays { -fx-alignment: center; -fx-spacing: 0; }
-.m3-calendar-weekday { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; -fx-alignment: center; }
+/* DatePickerModalTokens.WeekdaysLabelTextFont is body-large on on-surface. */
+.m3-calendar-weekday { -fx-font-size: 16px; -fx-text-fill: -md-sys-color-on-surface; -fx-alignment: center; }
 .m3-calendar-days { -fx-alignment: center; -fx-hgap: 2px; -fx-vgap: 2px; }
 .m3-calendar-day {
   -fx-background-color: transparent;

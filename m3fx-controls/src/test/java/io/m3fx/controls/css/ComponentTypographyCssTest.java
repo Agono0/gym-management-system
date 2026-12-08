@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
  *       content body-medium.
  *   <li>{@code BadgeTokens.LargeLabelTextFont} = label-small.
  *   <li>{@code SearchBarTokens}/{@code SearchViewTokens} text = body-large.
+ *   <li>{@code DatePickerModalTokens.WeekdaysLabelTextFont} = body-large.
  * </ul>
  */
 class ComponentTypographyCssTest {
@@ -66,6 +67,7 @@ class ComponentTypographyCssTest {
         map.put(".m3-badge", TypeScale.LABEL_SMALL);
         map.put(".m3-search-input", TypeScale.BODY_LARGE);
         map.put(".m3-search-suggestions .list-cell", TypeScale.BODY_LARGE);
+        map.put(".m3-calendar-weekday", TypeScale.BODY_LARGE);
         return map;
     }
 
