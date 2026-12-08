@@ -138,7 +138,7 @@ and binary object serialization (`SerializationUtil`). The UI controllers load t
 
 ## Real-data app pass (Nov 2026) — Milestone 3 DAO wiring (C0-C10)
 
-All 18 screens + shell render and mutate live SQLite data (`gym.db`) through the
+All 19 screens + shell render and mutate live SQLite data (`gym.db`) through the
 `com.gym.ui.Data` snapshot/submit plumbing and `UiKit` shared helpers (`DECISIONS.md` 80-82).
 Rule coverage per batch (UML.md rules 1-19):
 

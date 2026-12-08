@@ -194,6 +194,26 @@ no extra `@FXML` fields, so the binding contract stays stable.
 `GymAppFullInteractiveAuditTest` drive the real shell headlessly; `AllScreensScrollHeightTest`
 pins every screen's scroll height inside `contentArea`.
 
+### `settings.fxml` — the settings screen
+
+**Status:** implemented (Dec 2026). **Controller:** `com.gym.controller.SettingsController`, registered
+as `Screen.SETTINGS` and reachable from the rail's Settings destination and the compact overflow menu.
+
+**What it is.** A `StackPane` root (`styleClass="settings-root"`) holding a scrollable, centred column:
+the screen title and its one line, then the appearance card with one `M3RadioButton` per theme from
+`com.gym.ui.AppTheme`, the line under each that says what the theme is for, and the state line naming
+the theme in force (`lblThemeState`). All four ids are the controller's `@FXML` fields; the radio group
+is the nested `<toggleGroup>` form Scene Builder can round-trip.
+
+**Wiring.** The radios carry an `AppTheme` as user data and the controller translates a pick into
+`ThemeManager.select(...)`; there is no handler in the XML. The card and the two text roles are
+`settings-card`, `settings-theme-detail` and `settings-theme-state` in `theme/app.css`, so the screen
+repaints with the theme it switches.
+
+**Verify.** `SettingsControllerTest` loads the screen, switches the theme both ways (a radio pick, and a
+change made outside the screen) and checks the stored preference; `SceneBuilderContractTest` walks the
+file like the editor does.
+
 ### `login.fxml` — the authentication screen
 
 **Status:** implemented (was "planned" in older revisions of this file). **Controller:**

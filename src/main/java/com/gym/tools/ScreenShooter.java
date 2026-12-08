@@ -1,11 +1,12 @@
 package com.gym.tools;
 
-import com.gym.GymApp;
 import com.gym.controller.AppShellController;
 import com.gym.controller.Screen;
+import com.gym.ui.AppTheme;
+import com.gym.ui.ThemeManager;
+import com.gym.ui.ThemePreferences;
 import io.m3fx.controls.M3Stylesheets;
 import io.m3fx.core.theme.M3Theme;
-import io.m3fx.core.theme.ThemeVariant;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.animation.PauseTransition;
@@ -137,6 +138,10 @@ public final class ScreenShooter extends Application {
         // easing, which is what makes two runs of the same build byte-identical.
         io.m3fx.core.token.MotionTokens.setReducedMotion(true);
         Files.createDirectories(outDir);
+        // ThemeManager remembers the chosen theme on disk. Point it at a throwaway file for the
+        // run: photographing a theme must never rewrite the developer's own saved choice.
+        ThemeManager.install(new ThemePreferences(
+                Files.createTempFile("screenshooter-preferences-", ".properties")));
 
         List<Capture> captures = buildCaptures();
         System.out.println("[ScreenShooter] rendering " + captures.size()
@@ -253,8 +258,11 @@ public final class ScreenShooter extends Application {
         }
         Capture capture = captures.get(index);
         try {
-            M3Theme theme = M3Theme.fromSeed(GymApp.SEED_PURPLE, ThemeVariant.TONAL_SPOT, capture.dark());
-            M3Stylesheets.setLatestTheme(theme);
+            // A screen that shows the theme in force (Settings) reads ThemeManager, so the
+            // harness selects the theme it is photographing instead of only painting it on.
+            AppTheme captureTheme = capture.dark() ? AppTheme.DARK : AppTheme.LIGHT;
+            ThemeManager.select(captureTheme);
+            M3Theme theme = captureTheme.resolve();
 
             Parent root = buildRoot(capture);
             Scene scene = new Scene(root, capture.width(), heightFor(capture.width()));

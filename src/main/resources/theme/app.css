@@ -56,7 +56,8 @@
 .floor-map-root,
 .billing-root,
 .staff-root,
-.workout-builder-root {
+.workout-builder-root,
+.settings-root {
     -fx-background-color: -md-sys-color-surface;
 }
 
@@ -612,6 +613,30 @@
     -fx-border-color: -md-sys-color-outline-variant;
     -fx-border-radius: 28px;
     -fx-border-width: 1px;
+}
+
+/* ============ settings ============
+ * The Settings screen's one panel and its two supporting lines. The panel is a card like the
+ * other panels (tonal container, one hairline, the large corner) so the theme it switches reaches
+ * it through the same look-ups as everything else; the two text roles are the muted reference
+ * line under a theme's name and the state line that names the theme in force. No geometry here:
+ * the padding and spacing are in settings.fxml. */
+.settings-card {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 28px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 28px;
+    -fx-border-width: 1px;
+}
+
+.settings-theme-detail {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.settings-theme-state {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-primary;
 }
 
 /* ============ overlays ============ */

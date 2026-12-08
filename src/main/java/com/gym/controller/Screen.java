@@ -30,7 +30,8 @@ public enum Screen {
     ATTENDANCE("attendance", AttendanceController::new),
     MEMBERSHIP("membership", MembershipController::new),
     PAYMENT("payment", PaymentController::new),
-    STAFF("staff", StaffController::new);
+    STAFF("staff", StaffController::new),
+    SETTINGS("settings", SettingsController::new);
 
     private String key;
     private Supplier<? extends ScreenController> factory;

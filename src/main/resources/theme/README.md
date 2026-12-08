@@ -66,7 +66,7 @@ runtime (resources inside the jar are read-only — see the parent doc §1).
 |---|---|---|---|
 | **Design tokens** (role names) | `-md-sys-color-*`, shape/type classes | The vocabulary between design and code | Token names invented per screen ("myBlue") destroy the shared vocabulary |
 | **Facade** | `M3Stylesheets.applyTo(scene, theme)` | One call hides stylesheet generation and ordering | Calling the theme API per node instead of per scene |
-| **Strategy (at the theme level)** | light/dark + seed chosen at runtime | Swapping the theme is passing a different object | A `ThemeManager` singleton that mutates global CSS |
+| **Strategy (at the theme level)** | `AppTheme` (the catalogue) + `ThemeManager` (the choice) | Swapping the theme is passing a different value | A manager that builds CSS of its own instead of delegating to `M3Stylesheets.applyTo` |
 | **DRY at the rule level** | One `gym-app.css`, one class per repeated rule | Repeated inline styles drift | Copy-pasting a 5-line inline style into 16 screens |
 | **Do not do: static theme file** | — | It is a cache, and caches go stale | `material-theme.css` in git |
 
@@ -76,10 +76,11 @@ runtime (resources inside the jar are read-only — see the parent doc §1).
    *Prevents:* a screen that is unreadable in dark mode (rule 2 above).
 2. **An app stylesheet may reference only `-md-sys-color-*` look-ups** and app layout properties.
    *Prevents:* a second palette that no theme switch can reach.
-3. **The theme is applied once per scene, by `MainApp`, before `stage.show()`.** *Prevents:* an unstyled
-   first frame and popups that miss the look-ups (`../fxml/README.md`).
-4. **Light/dark and the seed colour are runtime values**, not files and not a restart. *Prevents:* a
-   toggle that lies to the user.
+3. **The theme is applied once per scene, by `ThemeManager.applyTo(scene)`, before `stage.show()`.**
+   *Prevents:* an unstyled first frame and popups that miss the look-ups (`../fxml/README.md`).
+4. **Light/dark and the seed colour are runtime values**, not files and not a restart, and the user's
+   pick is a stored preference (`ThemePreferences`), not a rebuild of the app. *Prevents:* a toggle
+   that lies to the user, and a choice that is forgotten on the next launch.
 5. **Component-level styling is not written here** (button padding, field underline, ripple).
    *Prevents:* fighting the library's CSS and breaking on its next update.
 6. **Never commit generated CSS or a palette export.** *Prevents:* drift plus a file nobody can edit
@@ -93,8 +94,37 @@ runtime (resources inside the jar are read-only — see the parent doc §1).
 
 ## 5. The files in this folder
 
-Write order: nothing to write today. If the app ever needs chrome rules, the order is
-`gym-app.css` first (loaded last), then any further app stylesheet.
+The app's class layer is `app.css`. The themes themselves are not files here: they are the token
+values `com.gym.ui.AppTheme` resolves through the library (see §5.1). If the app ever needs a second
+chrome stylesheet, the order is `app.css` first (loaded last), then any further app stylesheet.
+
+### 5.1 The theme catalogue — `AppTheme`, `ThemeManager`, `ThemePreferences`
+
+**Status:** shipped (Dec 2026, `DECISIONS.md` 105). The Java lives in `src/main/java/com/gym/ui/`, not
+in this folder.
+
+**What it is.** A theme is a set of token values, and three small classes hold the catalogue and the
+choice:
+
+| Class | Owns | Never does |
+|---|---|---|
+| `com.gym.ui.AppTheme` | one enum constant per theme: the seed, variant, dark flag and contrast level the palette is resolved from, plus the two bundle keys it is labelled with | name a colour, a role or a component rule |
+| `com.gym.ui.ThemeManager` | which theme is in force; paints it onto a scene through `M3Stylesheets.applyTo`; repaints live scenes when it changes; publishes it for controls that resolve a role in Java (`UiKit.themeRole`) | generate CSS, hold a palette, or keep a second copy of the current theme |
+| `com.gym.ui.ThemePreferences` | the one stored property (`appearance.theme`) in `~/.gym-os/preferences.properties` (`-Dgym.preferences` overrides the path) | throw on a missing, damaged or unknown file |
+
+**Why it is designed this way.** The palette is a function of four inputs, so a theme is a value, not a
+file (rule 6 above). One place knowing the value is what keeps the two controls that change it, the
+Settings radios and the shell's quick switch, from disagreeing: neither keeps state of its own, both
+read `ThemeManager.currentThemeProperty()`.
+
+**How to add a theme.** One constant in `AppTheme` (id, two bundle keys, dark flag, contrast), one radio
+row in `fxml/settings.fxml`, and the two values in the English and Arabic bundles. Nothing else: the
+token values come from the library, and `AppThemeTest` fails until every role and every token the
+stylesheets look up is defined for the new theme.
+
+**What ships today.** `LIGHT` (the default, so a fresh install opens light) and `DARK`, the same
+TonalSpot palette read against each background. A high-contrast theme was considered and left out: it
+trades the calm look for contrast nobody asked for, and it is one constant away.
 
 ### `.gitkeep` — the placeholder that keeps the folder in git
 
@@ -181,19 +211,20 @@ to load the file (or loading it *before* the theme, so its look-ups resolve to n
 
 ## 6. How this folder connects to the others
 
-1. `MainApp.start(Stage)` builds the scene → calls `M3Stylesheets.applyTo(scene, theme)` (generated
-   stylesheet) → optionally adds `gym-app.css` → then `stage.show()`. The order is the contract
-   (`docs/UML.md` §2 step 1).
+1. `GymApp.start(Stage)` installs the stored theme (`ThemeManager.install`) → builds the scene →
+   calls `ThemeManager.applyTo(scene)`, which writes the generated stylesheet onto the scene through
+   `M3Stylesheets.applyTo` → then `stage.show()`. The order is the contract (`docs/UML.md` §2 step 1).
 2. `fxml/*.fxml` names classes (`styleClass="login-root"`) and never colours
    ([`../fxml/README.md`](../fxml/README.md)).
-3. Controllers switch the theme at runtime (a toggle calls `applyTo` with a new `M3Theme`) and never
-   touch CSS files (`../../../java/com/gym/controller/README.md`).
+3. Controls switch the theme at runtime by calling `ThemeManager.select(theme)` (the Settings radios
+   and the shell's quick switch) and never touch CSS files or build an `M3Theme` of their own
+   (`../../../java/com/gym/controller/README.md`).
 4. Theme resources are packaged into the jar like every other resource; there is no writable theme folder
    at runtime (parent doc §1).
 
 | This folder depends on | Who depends on this folder |
 |---|---|
-| The library's public theming API (`M3Theme`, `M3Stylesheets.applyTo`) | `MainApp` (loads it), every FXML file (uses its class names) |
+| The library's public theming API (`M3Theme`, `M3Stylesheets.applyTo`) | `ThemeManager` (calls it once per scene), every FXML file (uses its class names) |
 | The parent doc's naming table | Reviewers (they check the table, not the file) |
 
 ## 7. Common mistakes and review checklist
@@ -247,9 +278,9 @@ to load the file (or loading it *before* the theme, so its look-ups resolve to n
 | Task | Owner | Status |
 |------|-------|--------|
 | Folder created with `.gitkeep` | Abdelrhman | Done |
-| M3 theme wiring via `M3Stylesheets.applyTo(scene, theme)` in `MainApp` (Week 1, foundation) | Abdelrhman | To Do (blocked only by the overlay entry point, `DECISIONS.md` 35 — the theme call itself is not blocked) |
-| Decide whether an app-level `gym-app.css` is needed at all, and log the answer | Abdelrhman | To Do |
-| Document the light/dark + seed switch as a runtime preference | Abdelrhman | To Do |
+| Theme catalogue, the Settings picker and the stored preference (`AppTheme`, `ThemeManager`, `ThemePreferences`) | Abdelrhman | Done (Dec 2026, §5.1 and `DECISIONS.md` 105) |
+| Decide whether an app-level `gym-app.css` is needed at all, and log the answer | Abdelrhman | Done (it is `app.css`, attached by `FxmlSupport`) |
+| Document the light/dark switch as a runtime preference | Abdelrhman | Done (§5.1; `DECISIONS.md` 105) |
 | Add every new style class to the parent README's naming table | each owner | Ongoing |
 
 ### Definition of done for a file in this folder

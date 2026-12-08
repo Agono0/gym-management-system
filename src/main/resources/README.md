@@ -258,7 +258,7 @@ The call flow, in the order it happens at startup:
 |---|---|---|
 | `fxml/` | `src/main/java/com/gym/controller/` (class names in `fx:controller`), the theme's colour names | `MainApp` and every screen switch in `FxUtils` |
 | `db/` | `docs/UML.md` §1 entity fields, §3 DAO queries | `SqliteDbConnection.initializeSchema()` and every DAO |
-| `theme/` | the external library's public theming API | `MainApp` only (theme is applied once per scene) |
+| `theme/` | the external library's public theming API | `ThemeManager` (applies the theme once per scene), `GymApp` at startup, `FxmlSupport` (attaches `app.css`) |
 | `images/` | nothing (assets are self-contained) | controllers that render a logo/avatar/icon |
 
 **The seam.** Every file here is reached by *name* through the classpath, so the seam is the name.
