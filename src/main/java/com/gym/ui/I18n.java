@@ -13,7 +13,7 @@ import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 
 /**
- * App-wide text localization: every user-visible string on the 19 screens reads through
+ * App-wide text localization: every user-visible string on the 18 screens reads through
  * {@link #tr(String)} from the bundle family {@code com/gym/i18n/messages[_ar].properties}
  * (UTF-8). The locale is a live property — switching it reloads the bundle and fires the
  * listeners the shell uses to re-render the current screen and flip the scene orientation.

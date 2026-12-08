@@ -59,7 +59,7 @@ class SceneBuilderContractTest {
     /** The bundle the app resolves {@code %keys} from; Scene Builder's Preview > Set Resource. */
     private static final String BUNDLE = "com.gym.i18n.messages";
 
-    /** Every shipped file: the 19 registered screens plus the controller-free showcase. */
+    /** Every shipped file: the 18 registered screens plus the controller-free showcase. */
     private static Stream<String> fxmlFiles() {
         return Stream.concat(Stream.of("main"), Stream.of(Screen.values()).map(Screen::key));
     }

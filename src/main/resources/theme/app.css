@@ -56,8 +56,7 @@
 .floor-map-root,
 .billing-root,
 .staff-root,
-.workout-builder-root,
-.live-hud-root {
+.workout-builder-root {
     -fx-background-color: -md-sys-color-surface;
 }
 
@@ -72,7 +71,6 @@
 .billing-base-pane,
 .staff-base-pane,
 .bento-command-grid,
-.hud-bento-grid,
 .agenda-grid-container,
 .calendar-matrix-pane,
 .filter-chip-deck,
@@ -82,10 +80,6 @@
 .header-row,
 .top-bar-box,
 .app-bar-container,
-.hud-top-container,
-.hud-center-deck,
-.telemetry-column,
-.center-cockpit-column,
 .staging-arena,
 .pipeline-card-stack,
 .template-preset-box,
@@ -102,7 +96,6 @@
 .model-3d-glass-container,
 .telemetry-metrics-box,
 .popover-inner-box,
-.hud-card-padded,
 .gyro-wrapper,
 .hero-container {
     -fx-background-color: transparent;
@@ -140,7 +133,6 @@
 
 /* Docks: a tonal bar along the bottom edge with a hairline on top. */
 .contextual-action-dock,
-.hud-bottom-action-dock,
 .blueprint-bottom-dock {
     -fx-background-color: -md-sys-color-surface-container;
     -fx-border-color: -md-sys-color-outline-variant transparent transparent transparent;
@@ -455,26 +447,6 @@
     -fx-border-width: 1px;
 }
 
-/* The cardiac zone pill is the one place a reading is allowed to shout: error is the only
- * "above the line" role the scheme has. */
-.hud-zone-pill-red {
-    -fx-background-color: -md-sys-color-error-container;
-    -fx-text-fill: -md-sys-color-on-error-container;
-    -fx-font-size: 11px;
-    -fx-font-family: "Roboto Medium";
-    -fx-background-radius: 8px;
-    -fx-padding: 2px 8px 2px 8px;
-}
-
-/* The "simulated data" marker on the live HUD: an outline in the tertiary family so it reads as
- * a label on the numbers rather than as another number. */
-.simulated-badge {
-    -fx-text-fill: -md-sys-color-tertiary;
-    -fx-border-color: -md-sys-color-tertiary;
-    -fx-border-radius: 8px;
-    -fx-padding: 2px 6px 2px 6px;
-}
-
 /* ============ chips ============
  * m3fx picks a chip's variant in FXML, and the category deck, the condition/status deck and the
  * version chip name only an app class, so they fall back to the library's elevated assist
@@ -536,46 +508,32 @@
     -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 
-/* ============ metric text (workout builder, HUD, trainer dossier) ============
+/* ============ metric text (workout builder, trainer dossier) ============
  * The same three levels everywhere: what the number is (label), the number (value), and how it
  * is trending (subtext). Values take the accent families: primary for a good reading, error for
  * a warning, tertiary for the figure the screen is about. */
-.metric-label,
-.hud-metric-label,
-.hud-meta-label,
-.hud-cadence-caption {
+.metric-label {
     -fx-font-size: 11px;
     -fx-font-family: "Roboto Medium";
     -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 
-.metric-value,
-.hud-metric-value,
-.hud-meta-value {
+.metric-value {
     -fx-font-size: 22px;
     -fx-font-family: "Roboto Medium";
     -fx-text-fill: -md-sys-color-on-surface;
 }
 
-.metric-value-accent,
-.hud-meta-value-accent {
+.metric-value-accent {
     -fx-font-size: 22px;
     -fx-font-family: "Roboto Medium";
     -fx-text-fill: -md-sys-color-tertiary;
 }
 
-.metric-value-warning,
-.hud-metric-value-warning {
+.metric-value-warning {
     -fx-font-size: 22px;
     -fx-font-family: "Roboto Medium";
     -fx-text-fill: -md-sys-color-error;
-}
-
-/* Positive reads follow the library's own convention (.m3-stat-delta.positive is primary). */
-.hud-metric-value-green {
-    -fx-font-size: 22px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-primary;
 }
 
 .meta-label {
@@ -583,73 +541,10 @@
     -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 
-.meta-value-bold,
-.hud-meta-value-bold {
+.meta-value-bold {
     -fx-font-size: 14px;
     -fx-font-family: "Roboto Bold";
     -fx-text-fill: -md-sys-color-on-surface;
-}
-
-.hud-metric-subtext {
-    -fx-font-size: 12px;
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-/* ============ live workout HUD ============ */
-.hud-card-header {
-    -fx-font-size: 14px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-.hud-cockpit-subhead {
-    -fx-font-size: 11px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-/* The heart-rate read is the HUD's display number: the largest role that still fits the tile. */
-.hud-bpm-large {
-    -fx-font-size: 36px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-on-surface;
-}
-
-.hud-bpm-unit {
-    -fx-font-size: 12px;
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-/* The session clock is a reference figure, not the headline: one step below the values. */
-.hud-clock-label {
-    -fx-font-size: 16px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-/* The meta strip above the tiles separates from them with a hairline, not a panel. */
-.hud-meta-header {
-    -fx-border-color: transparent transparent -md-sys-color-outline-variant transparent;
-    -fx-border-width: 0 0 1px 0;
-}
-
-.hud-rep-pill-text {
-    -fx-font-size: 24px;
-    -fx-font-family: "Roboto Medium";
-    -fx-text-fill: -md-sys-color-on-surface;
-}
-
-/* The rep stepper is the HUD's primary control pair: large enough to hit mid-set. */
-.hud-rep-pill-btn {
-    -fx-min-width: 56px;
-    -fx-min-height: 56px;
-    -fx-pref-width: 56px;
-    -fx-pref-height: 56px;
-}
-
-/* RPE is a one-of-four choice, so the buttons are even and the chosen one is a container. */
-.rpe-btn {
-    -fx-min-width: 56px;
 }
 
 /* ============ inputs ============
@@ -708,7 +603,7 @@
 }
 
 /* ============ flat stand-ins for the glass bars ============
- * Availability, the trainer filter card and the HUD tiles used to be glass; the app now renders
+ * Availability and the trainer filter card used to be glass; the app now renders
  * the same silhouette in a solid surface. The corner is the extra-large step, and the hairline
  * is what keeps a solid bar legible on the surface behind it. */
 .flat-bar {
@@ -730,52 +625,16 @@
  * class that names an intent the library does not have has to paint the three layers the button
  * skin draws: container, state layer, label. These are the only rules in this file that reach
  * inside a component, and they are here because there is no variant to name instead. */
-.danger-text-btn .m3-button-bg,
-.hud-danger-btn .m3-button-bg {
+.danger-text-btn .m3-button-bg {
     -fx-background-color: -md-sys-color-error;
 }
 
-.danger-text-btn .m3-button-state,
-.hud-danger-btn .m3-button-state {
+.danger-text-btn .m3-button-state {
     -fx-background-color: -md-sys-color-on-error;
 }
 
-.danger-text-btn .m3-button-label,
-.hud-danger-btn .m3-button-label {
+.danger-text-btn .m3-button-label {
     -fx-text-fill: -md-sys-color-on-error;
-}
-
-/* "Neutral" means "not the primary action": the tonal layer, one step down from filled. */
-.hud-neutral-btn .m3-button-bg {
-    -fx-background-color: -md-sys-color-surface-container-highest;
-}
-
-.hud-neutral-btn .m3-button-state {
-    -fx-background-color: -md-sys-color-on-surface;
-}
-
-.hud-neutral-btn .m3-button-label {
-    -fx-text-fill: -md-sys-color-on-surface;
-}
-
-/* The active RPE score is a selection, and the library's own selection layer is the
- * secondary container. */
-.rpe-btn-active .m3-button-bg {
-    -fx-background-color: -md-sys-color-secondary-container;
-}
-
-.rpe-btn-active .m3-button-state {
-    -fx-background-color: -md-sys-color-on-secondary-container;
-}
-
-.rpe-btn-active .m3-button-label {
-    -fx-text-fill: -md-sys-color-on-secondary-container;
-}
-
-/* Completing a set is the HUD's commit action: the largest control size the scale allows. */
-.hud-complete-set-btn {
-    -fx-min-height: 56px;
-    -fx-pref-height: 56px;
 }
 
 /* ============ right-to-left faces ============
@@ -783,8 +642,7 @@
  * that label renders in a face with no Arabic glyphs. The families are the bundled Noto Sans
  * Arabic faces (M3Fonts), the same three the library's own .root.rtl block uses. */
 .root.rtl .avatar-initials,
-.root.rtl .meta-value-bold,
-.root.rtl .hud-meta-value-bold {
+.root.rtl .meta-value-bold {
     -fx-font-family: "Noto Sans Arabic Bold";
 }
 
@@ -798,20 +656,6 @@
 .root.rtl .dock-label,
 .root.rtl .error-message-label,
 .root.rtl .greeting-title,
-.root.rtl .hud-bpm-large,
-.root.rtl .hud-card-header,
-.root.rtl .hud-cadence-caption,
-.root.rtl .hud-clock-label,
-.root.rtl .hud-cockpit-subhead,
-.root.rtl .hud-meta-label,
-.root.rtl .hud-metric-label,
-.root.rtl .hud-metric-value,
-.root.rtl .hud-metric-value-green,
-.root.rtl .hud-metric-value-warning,
-.root.rtl .hud-meta-value,
-.root.rtl .hud-meta-value-accent,
-.root.rtl .hud-rep-pill-text,
-.root.rtl .hud-zone-pill-red,
 .root.rtl .layer-label,
 .root.rtl .legend-header,
 .root.rtl .metric-label,

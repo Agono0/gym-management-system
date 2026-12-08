@@ -24,7 +24,6 @@ public enum Screen {
     TRAINER_PROFILE("trainer-profile", TrainerProfileController::new),
     AVAILABILITY("availability", AvailabilityController::new),
     WORKOUT("workout", WorkoutController::new),
-    LIVE_WORKOUT_HUD("live-workout-hud", LiveWorkoutController::new),
     SCHEDULE("schedule", ScheduleController::new),
     EQUIPMENT("equipment", EquipmentController::new),
     GYM_FLOOR_MAP("gym-floor-map", GymFloorMapController::new),

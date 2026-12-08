@@ -1,6 +1,6 @@
 # `ui` — shared real-data layer for the screen controllers (Milestone 3)
 
-> Added per `docs/DECISIONS.md` 80-82 (tasks C0-C10). Three classes own everything the 19 screen
+> Added per `docs/DECISIONS.md` 80-82 (tasks C0-C10). Three classes own everything the 18 screen
 > controllers share when talking to the DAO layer — so no screen keeps its own copy of the
 > threading contract, the state builders or the seed. The per-screen pattern and the state
 > policy below are binding for new screens; the controller-layer README documents how each
