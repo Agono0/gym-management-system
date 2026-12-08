@@ -11,11 +11,25 @@ import java.sql.Statement;
 public class DatabaseConnection {
 
     private static final String DEFAULT_DB_URL = "jdbc:sqlite:gym.db";
-    private static String dbUrl = DEFAULT_DB_URL;
+
+    /**
+     * The one URL the whole process reads. Only the bootstrap and the test suite point it at
+     * another file: the running application reads it through {@link #getConnection()} and never
+     * repoints it, so a menu or a screen cannot silently move every later query to a different
+     * database. A one-off connection elsewhere goes through {@link #probeConnection(String)},
+     * which leaves this value alone.
+     */
+    private static volatile String dbUrl = DEFAULT_DB_URL;
 
     private DatabaseConnection() {
     }
 
+    /**
+     * Test, bootstrap and demo-harness seam: the DAO and CLI tests point the process at a
+     * temporary database here and restore it with {@link #resetDbUrl()}, and the TA showcase
+     * runner does the same while its sandbox suite runs. No screen or menu of the running
+     * application calls it any more.
+     */
     public static void setDbUrl(String newUrl) {
         dbUrl = newUrl;
     }
@@ -26,6 +40,20 @@ public class DatabaseConnection {
 
     public static String getDbUrl() {
         return dbUrl;
+    }
+
+    /**
+     * Opens, uses and closes one connection to the given URL without touching the process-wide
+     * one. This is how a caller proves that an unreachable database raises a
+     * {@link DatabaseException}: the connection is scoped to the call, so a failed probe cannot
+     * leave the application pointed at the bad path.
+     */
+    public static void probeConnection(String url) throws DatabaseException {
+        try (Connection conn = DriverManager.getConnection(url)) {
+            conn.getMetaData();
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not connect to SQLite database: " + url, e);
+        }
     }
 
     public static Connection getConnection() throws DatabaseException {

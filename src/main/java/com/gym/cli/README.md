@@ -112,21 +112,26 @@ public boolean shouldStopSubMenu() {
 
 **Status:** done.
 **Canonical:** holds concrete `ArrayList` copies of all 13 `Serializable` entities (`docs/UML.md` §1).
-**What it is.** A `Serializable` POJO (`serialVersionUID = 1L`) containing `createdAt`, `createdBy`, and one `ArrayList<...>` field per entity table, plus `totalRecordsCount()`.
-**Why it is designed this way.** Using concrete `ArrayList<...>` field types instead of `java.util.List<...>` satisfies Java's `-Xlint:serial` compiler lint (since `List` does not extend `Serializable`).
-**How to write it.** Implement `Serializable`, declare `serialVersionUID = 1L`, add private `ArrayList` fields and JavaBean accessors, and sum sizes safely (null-checked) in `totalRecordsCount()`.
+**What it is.** An immutable `Serializable` container (`serialVersionUID = 1L`) with `createdAt`, `createdBy` and one `final ArrayList<...>` field per entity table, plus `totalRecordsCount()`. It is assembled through `GymBackupSnapshot.builder()`, and every getter hands back an unmodifiable copy.
+**Why it is designed this way.** Using concrete `ArrayList<...>` field types instead of `java.util.List<...>` satisfies Java's `-Xlint:serial` compiler lint (since `List` does not extend `Serializable`). The fields are `final` and the getters copy because the snapshot *is* the backup: a caller that could add to or clear one of its lists would corrupt what the `.ser` file holds, and the next restore would write the damaged snapshot back over the database.
+**How to write it.** Implement `Serializable`, declare `serialVersionUID = 1L`, keep every collection field `private final ArrayList<...>`, copy each list in the constructor, return `Collections.unmodifiableList(new ArrayList<>(field))` from every getter, and sum sizes safely (null-checked) in `totalRecordsCount()`.
 **Sketch.**
 ```java
 // Sketch — concrete ArrayList preserves Serializable contract under -Xlint:serial
 public class GymBackupSnapshot implements Serializable {
     private static final long serialVersionUID = 1L;
-    private ArrayList<Customer> customers;
+    private final ArrayList<Customer> customers;
+
+    public List<Customer> getCustomers() {
+        return Collections.unmodifiableList(new ArrayList<>(customers));
+    }
 }
 ```
-**How to know it is right.** Compile with `-Xlint:all,-processing` (0 serial warnings) and export/reload `.ser` in Menu `[10]`.
+**How to know it is right.** Compile with `-Xlint:all,-processing` (0 serial warnings), export/reload `.ser` in Menu `[10]`, and confirm that `snap.getCustomers().add(...)` throws `UnsupportedOperationException`.
 **Common mistakes.**
 - Declaring fields as `List<Customer>` → 13 `[serial]` javac warnings → declare `ArrayList<Customer>`.
 - Omitting `serialVersionUID = 1L` → class edits invalidate existing `.ser` backups (`InvalidClassException`).
+- Returning the field itself from a getter → a caller mutates the snapshot in place and the next restore writes the mutation.
 - Calling `.size()` without `!= null` in `totalRecordsCount()` → NPE on partial snapshots.
 
 ### `SampleDataSeeder` — repeatable gym seed & reset utility (lives in `com.gym.data`)
