@@ -468,14 +468,22 @@ public class AppShellController implements ScreenController {
      * the 4 primary destinations plus "More", whose menu holds the remaining 5 — every rail
      * destination stays reachable at compact width.
      */
-    private void buildCompactNavBar() {
+    /**
+     * The compact bar's destinations, read from the bundle. A destination carries its own label,
+     * so this is also what a language switch rebuilds the bar from.
+     */
+    private List<M3NavDestination> compactDestinations() {
         List<M3NavDestination> destinations = new ArrayList<>();
         destinations.add(M3NavDestination.of(I18n.tr("shell.rail.dashboard"), "home"));
         destinations.add(M3NavDestination.of(I18n.tr("shell.rail.members"), "group"));
         destinations.add(M3NavDestination.of(I18n.tr("shell.rail.trainers"), "person"));
         destinations.add(M3NavDestination.of(I18n.tr("shell.rail.schedule"), "calendar"));
         destinations.add(M3NavDestination.of(I18n.tr("shell.rail.more"), "more"));
-        navBar = new M3NavigationBar(destinations);
+        return destinations;
+    }
+
+    private void buildCompactNavBar() {
+        navBar = new M3NavigationBar(compactDestinations());
         navBar.setId("navBar");
         navBar.selectedIndexProperty().addListener((obs, oldIndex, index) ->
                 onCompactNavSelected(index.intValue()));
@@ -1242,10 +1250,9 @@ public class AppShellController implements ScreenController {
         com.gym.ui.I18n.applyFontFamily(rootShellPane);
         langChip.setText(I18n.tr("shell.lang.target"));
         // The chrome's own copy is built once, from the bundle that was loaded at startup: the
-        // rail buttons, the app-bar title and the user chip kept the previous language after a
-        // switch while the screen itself re-read every string. They are re-set from the same keys
-        // the markup uses. (The compact bottom bar's destinations are fixed at build time and
-        // still need a rebuild; see the audit report.)
+        // rail buttons, the app-bar title, the user chip and the compact bar's destinations kept
+        // the previous language after a switch while the screen itself re-read every string. They
+        // are re-set from the same keys the markup uses.
         navDashboard.setText(I18n.tr("shell.rail.dashboard"));
         navCustomers.setText(I18n.tr("shell.rail.members"));
         navTrainers.setText(I18n.tr("shell.rail.trainers"));
@@ -1256,6 +1263,12 @@ public class AppShellController implements ScreenController {
         navPayments.setText(I18n.tr("shell.rail.finance"));
         navStaff.setText(I18n.tr("shell.rail.staff"));
         navHelp.setText(I18n.tr("shell.rail.help"));
+        // The compact bar's labels travel with its destinations, so the bar is rebuilt from the
+        // bundle. setDestinations rebuilds the buttons in place and keeps the selected index, so
+        // the same node stays where the layout put it and its selection listener stays attached.
+        if (navBar != null) {
+            navBar.setDestinations(compactDestinations());
+        }
         renderTopBarTitle();
         renderSignedInUser();
         if (currentScreen != null) {
