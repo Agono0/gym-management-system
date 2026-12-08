@@ -422,8 +422,12 @@
     when this decision was taken, and since the FXML round-trip from `launch-gate.fxml` like every
     other screen, loaded through `FxmlSupport` in its constructor and wired in `wireView()`; the gate
     stays outside the `Screen` registry because the shell owns it as an overlay, not a routed
-    destination. `GymApp` shows the gates only when `main()` sets `SHOW_LAUNCH_GATES=true`, so tests
-    driving `start()` directly get the pre-gate shell unchanged. Choreography: splash blooms in →
+    destination. `GymApp` decides the launch mode once, from the launch arguments: `main()` appends
+    `--launch-gates`, `start(Stage)` reads the arguments a single time and hands the answer to
+    `AppShellController` as an immutable value, so tests and the m3fx gallery that call `start()`
+    directly get the pre-gate shell unchanged and nothing can flip the choreography while the app is
+    running; the writable `SHOW_LAUNCH_GATES` static this entry used to name is gone.
+    Choreography: splash blooms in →
     progress fills while the dashboard prewarms → text dissolves while the brand mark reparents
     into the login card and springs into place (shared-element morph) → valid sign-in captures
     the card's scene bounds and the whole shell morphs out of that footprint (`morphFromBounds`)
