@@ -85,7 +85,7 @@
                                                 <Region HBox.hgrow="ALWAYS"/>
                                                 <M3IconButton fx:id="closeInspectBtn" accessibleText="%floor.inspect.closeAccessible">
                                                     <graphic>
-                                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                                        <M3Icon accessibleText="%floor.inspect.closeAccessible" symbolName="close"/>
                                                     </graphic>
                                                     <styleClass>
                                                         <String fx:value="popover-close-btn"/>
@@ -242,9 +242,9 @@
                                     </styleClass>
                                 </M3Chip>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <M3IconButton fx:id="zoomOutBtn" accessibleText="Remove">
+                                <M3IconButton fx:id="zoomOutBtn" accessibleText="%floor.a11y.zoomOut">
                                     <graphic>
-                                        <M3Icon accessibleText="remove" symbolName="remove"/>
+                                        <M3Icon accessibleText="%floor.a11y.zoomOut" symbolName="remove"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="zoom-btn"/>
@@ -253,15 +253,14 @@
                                 <Label
                                     fx:id="zoomPercentLabel"
                                     alignment="CENTER"
-                                    minWidth="44"
-                                    text="100%">
+                                    minWidth="44">
                                     <styleClass>
                                         <String fx:value="zoom-label"/>
                                     </styleClass>
                                 </Label>
-                                <M3IconButton fx:id="zoomInBtn" accessibleText="Add">
+                                <M3IconButton fx:id="zoomInBtn" accessibleText="%floor.a11y.zoomIn">
                                     <graphic>
-                                        <M3Icon accessibleText="add" symbolName="add"/>
+                                        <M3Icon accessibleText="%floor.a11y.zoomIn" symbolName="add"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="zoom-btn"/>
@@ -285,9 +284,12 @@
                                         <String fx:value="layer-label"/>
                                     </styleClass>
                                 </Label>
+                                <!-- Disabled: no machine pin can stand for a stored row (equipment records
+                                     carry no floor position), so there is no pin layer to toggle. The canvas
+                                     says so in words. -->
                                 <M3Chip
                                     fx:id="layerPinsChip"
-                                    selected="true"
+                                    disable="true"
                                     text="%floor.layer.pins"
                                     variant="FILTER"/>
                                 <M3Chip
