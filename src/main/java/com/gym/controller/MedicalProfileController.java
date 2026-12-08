@@ -25,6 +25,7 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
+import com.gym.util.PhoneUtil;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
@@ -33,6 +34,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.StackPane;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -99,7 +102,17 @@ public class MedicalProfileController implements ScreenController {
     // ---- Loaded state (C9) ----
     @FXML private StackPane mainStateHost;
     private List<Customer> customers = List.of();
-    private Map<Integer, MedicalProfile> profileByCustomer = Map.of();
+    /**
+     * The loaded records by member id. A delete removes its entry, so the console cannot show a
+     * record that no longer exists and Save cannot update a row that is gone.
+     */
+    private Map<Integer, MedicalProfile> profileByCustomer = new HashMap<>();
+    /**
+     * The designed rule-3 empty state exactly as the FXML built it. The container is also the
+     * host for the error, restricted and no-members states, so the designed children are kept
+     * here and put back whenever a member with no record is selected again.
+     */
+    private final List<Node> designedEmptyState = new ArrayList<>();
     private Customer selectedCustomer;
     /** The loaded record for the selected customer; {@code null} = rule-3 empty. */
     private MedicalProfile currentProfile;
@@ -112,6 +125,7 @@ public class MedicalProfileController implements ScreenController {
     public MedicalProfileController() {
         // The node tree lives in /fxml/medical-profile.fxml; loading it injects every @FXML field.
         rootPane = FxmlSupport.load(this, "medical-profile");
+        designedEmptyState.addAll(emptyStateContainer.getChildren());
         wireView();
         // Former build order, kept for parity: the step index clamps to 0 while the stepper
         // has no titles, so the titles must be added after this call.
@@ -200,7 +214,17 @@ public class MedicalProfileController implements ScreenController {
                 },
                 snapshot -> {
                     customers = snapshot.customers();
-                    profileByCustomer = snapshot.profiles();
+                    profileByCustomer = new HashMap<>(snapshot.profiles());
+                    if (customers.isEmpty()) {
+                        // Rule 3 needs a member: with an empty roster there is no profile to
+                        // create, so the screen says so instead of offering Create.
+                        selectedCustomer = null;
+                        currentProfile = null;
+                        btnCustomerPicker.setText(I18n.tr("medical.picker.empty"));
+                        resetEmergencyCards();
+                        showNoMembers();
+                        return;
+                    }
                     if (selectedCustomer != null) {
                         Customer kept = customers.stream()
                                 .filter(c -> c.getId() == selectedCustomer.getId())
@@ -213,11 +237,7 @@ public class MedicalProfileController implements ScreenController {
                             ? null : customers.get(customers.size() - 1);
                     selectCustomer(defaultCustomer);
                 },
-                error -> {
-                    swapToEmptyState();
-                    emptyStateContainer.getChildren().setAll(
-                            UiKit.errorState(error.getMessage(), this::loadMedical));
-                });
+                error -> showState(UiKit.errorState(causeOf(error), this::loadMedical)));
     }
 
     /** One load's worth of DAO data. */
@@ -232,13 +252,15 @@ public class MedicalProfileController implements ScreenController {
                 ? I18n.tr("medical.picker.select")
                 : I18n.tr("medical.picker.selected", customer.getFullName()));
         if (customer == null) {
-            swapToEmptyState();
+            resetEmergencyCards();
+            showDesignedEmptyState();
             return;
         }
         currentProfile = profileByCustomer.get(customer.getId());
         if (currentProfile == null) {
             clearDossierFields();
-            swapToEmptyState();
+            resetEmergencyCards();
+            showDesignedEmptyState();
             return;
         }
         restoreConsole();
@@ -304,6 +326,21 @@ public class MedicalProfileController implements ScreenController {
         }
     }
 
+    /**
+     * The neutral HUD for a member with no record, or for no member at all: no blood type, no
+     * physician, an ONLINE beacon and the "no injury notes" line. Nothing here is a guess and
+     * nothing is carried over from the member selected before.
+     */
+    private void resetEmergencyCards() {
+        statBloodType.setValue("—");
+        statBloodType.setDeltaText(I18n.tr("medical.stat.notRecorded"));
+        statPhysician.setValue("—");
+        statPhysician.setDeltaText("");
+        beaconAllergyAlert.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
+        beaconAllergyAlert.setAccessibleText(I18n.tr("medical.a11y.allergyNormal"));
+        lblActiveInjuryDetail.setText(I18n.tr("medical.anatomy.noInjury"));
+    }
+
     /** Splits the record's comma-separated allergy field into clean tag strings. */
     private static List<String> splitAllergies(String allergies) {
         if (allergies == null || allergies.isBlank()
@@ -352,7 +389,10 @@ public class MedicalProfileController implements ScreenController {
                         return doomed;
                     },
                     deleted -> {
-                        swapToEmptyState();
+                        profileByCustomer.remove(deleted.getCustomerId());
+                        currentProfile = null;
+                        resetEmergencyCards();
+                        showDesignedEmptyState();
                         overlay.showSnackbar(
                                 I18n.tr("medical.snackbar.deleted"),
                                 I18n.tr("medical.action.undo"), () -> {
@@ -360,6 +400,8 @@ public class MedicalProfileController implements ScreenController {
                                     Data.submit(
                                             () -> restoreDao.insert(deleted, operator),
                                             restored -> {
+                                                profileByCustomer.put(
+                                                        restored.getCustomerId(), restored);
                                                 selectCustomer(selectedCustomer);
                                                 overlay.showSnackbar(
                                                         I18n.tr("medical.snackbar.undone"));
@@ -391,12 +433,13 @@ public class MedicalProfileController implements ScreenController {
         String doctorPhone = txtDoctorPhone.getText() == null
                 ? "" : txtDoctorPhone.getText().trim();
         boolean bloodOk = bloodType.matches("(A|B|AB|O)[+-]");
-        boolean doctorOk = !doctor.isEmpty();
-        boolean phoneOk = !doctorPhone.isEmpty();
+        // The physician is optional, as MedicalProfileDao.validate says: a member with a
+        // condition but no doctor is a real member. The number is checked only when given.
+        boolean phoneOk = doctorPhone.isEmpty() || PhoneUtil.isValid(doctorPhone);
         txtBloodType.setError(!bloodOk);
-        txtDoctorName.setError(!doctorOk);
+        txtDoctorName.setError(false);
         txtDoctorPhone.setError(!phoneOk);
-        if (!bloodOk || !doctorOk || !phoneOk) {
+        if (!bloodOk || !phoneOk) {
             overlay.showSnackbar(I18n.tr("medical.snackbar.fixFields"));
             return;
         }
@@ -477,6 +520,9 @@ public class MedicalProfileController implements ScreenController {
     /** Rule 3: profile is created on demand — swap the empty state for the console. */
     public void onCreateOnDemand() {
         clearDossierFields();
+        // A profile that does not exist yet has no blood type, no physician and no allergy
+        // alert, so the HUD starts neutral instead of keeping the last member's values.
+        resetEmergencyCards();
         restoreConsole();
         overlay.showSnackbar(I18n.tr("medical.snackbar.initialized", memberLabel()));
     }
@@ -524,6 +570,33 @@ public class MedicalProfileController implements ScreenController {
         mainLayout.setManaged(false);
     }
 
+    /** Puts the designed rule-3 empty state back into the state host. */
+    private void showDesignedEmptyState() {
+        swapToEmptyState();
+        emptyStateContainer.getChildren().setAll(designedEmptyState);
+    }
+
+    /** Replaces the state host's content with a built state: an error, a refusal, no members. */
+    private void showState(Node state) {
+        swapToEmptyState();
+        emptyStateContainer.getChildren().setAll(state);
+    }
+
+    /**
+     * No members on file. A medical profile belongs to a member (rule 3), so there is nothing to
+     * create from here and no Create action to offer: the roster is where a member is added.
+     */
+    private void showNoMembers() {
+        showState(UiKit.emptyState(I18n.tr("medical.empty.noMembers"), null, null));
+    }
+
+    /** The failure text for the error state; a null message would render as an empty line. */
+    private static String causeOf(Throwable error) {
+        String message = error.getMessage();
+        return message == null || message.isBlank()
+                ? error.getClass().getSimpleName() : message;
+    }
+
     /**
      * Rule 15: answers a denied viewer with the restricted state instead of the console. Nothing
      * is loaded — the profiles never leave the database — and the dossier, the picker and the
@@ -531,8 +604,7 @@ public class MedicalProfileController implements ScreenController {
      */
     private void showRestricted() {
         StaffRole operator = SessionContext.role();
-        swapToEmptyState();
-        emptyStateContainer.getChildren().setAll(UiKit.restrictedState(
+        showState(UiKit.restrictedState(
                 I18n.tr("medical.restricted.title"),
                 I18n.tr("medical.restricted.body", operator == null
                         ? I18n.tr("medical.restricted.noSession") : operator.toString())));
