@@ -185,9 +185,9 @@ javafx {
 
 | Module | Brings | The app uses it for |
 |---|---|---|
-| `javafx.controls` | `Button`, `Label`, `TableView`, `Control`/`Skin` bases (and transitively `javafx.base` + `javafx.graphics`) | every Java-built screen and every `M3*` control (`ScreenController`) |
+| `javafx.controls` | `Button`, `Label`, `TableView`, `Control`/`Skin` bases (and transitively `javafx.base` + `javafx.graphics`) | every screen and every `M3*` control (`ScreenController`) |
 
-All 19 Gym-OS screens were converted from FXML to pure Java constructors in commit `fb3486d` (`Screen.java`, `ScreenController.java`), so `javafx.fxml` is no longer needed in `build.gradle`. Legacy `.fxml` files remain in `src/main/resources/fxml/` as architectural reference artifacts only.
+All 19 Gym-OS screens load their node trees from the `.fxml` files in `src/main/resources/fxml/`, each controller through `FxmlSupport.load(this, "<name>")`, which wraps `FXMLLoader`. `javafx.fxml` is therefore a declared module in `build.gradle` (`javafx { modules = ['javafx.controls', 'javafx.fxml'] }`). `main.fxml` is the one file nothing loads at runtime: it stays as the declaration artifact.
 
 **What the plugin fixes.** Start a JavaFX `Application` subclass from a plain classpath and the JVM refuses:
 
@@ -235,7 +235,7 @@ Run everything from the **repository root** (the folder with `gradlew.bat`). In 
 Notes that save time:
 
 - The first `build` resolves dependencies from mavenCentral, so it needs internet; later builds are incremental.
-- `gradlew build` runs `test` too. In the root app, `:test` reports `NO-SOURCE` because the gym app contains no `src/test` files (`DECISIONS.md` 77). The `:m3fx-core` and `:m3fx-controls` modules still run their JUnit 5 suites.
+- `gradlew build` runs `test` too. The root app's own suites under `src/test/java/com/gym/` (`cli/`, `controller/`, `dao/`, `ui/`, `util/`) run alongside the `:m3fx-core` and `:m3fx-controls` JUnit 5 suites.
 - `gradlew run` and `gradlew runGym` **block** while the window is open; closing the window ends the task. Run them in one terminal and use Git in another.
 
 ### 5.1 What `build/` contains, and why Git ignores it
@@ -243,7 +243,7 @@ Notes that save time:
 | Path | Contents |
 |---|---|
 | `build/classes/java/main` | compiled app classes (`com/gym/GymApp.class`, `model/*`, `dao/*`, `util/*`, `exception/*`, `controller/*`) |
-| `build/resources/main` | everything copied from `src/main/resources` (`images/`, legacy `fxml/`, …) |
+| `build/resources/main` | everything copied from `src/main/resources` (`images/`, `fxml/`, …) |
 | `build/libs` | `gym-management-system-javafx-1.0.0.jar` |
 | `build/distributions` | `…-1.0.0.zip` and `…-1.0.0.tar` (the app plus runtime jars including `sqlite-jdbc`) |
 | `build/reports`, `build/tmp`, `build/generated`, `build/scripts` | test reports, intermediate files, generated start scripts |
@@ -358,7 +358,7 @@ Use this when you want an IntelliJ-native config with program arguments or a cus
 | Layer | JavaFX branch (`main`) | `swing` port |
 |---|---|---|
 | `model`, `dao`, `util`, `exception` | written here (`Done` in Milestone 2) | **reused unchanged** — zero JavaFX imports |
-| `controller` (19 screens + shell) | Java-built JavaFX `ScreenController`s | **rewritten** as Swing panels |
+| `controller` (19 screens + shell) | JavaFX `ScreenController`s, each loading its own FXML | **rewritten** as Swing panels |
 | `m3fx-core` / `m3fx-controls` | theme and Material 3 controls | not used by the Swing branch |
 
 ---
@@ -367,13 +367,13 @@ Use this when you want an IntelliJ-native config with program arguments or a cus
 
 | # | Check | How | Passes when |
 |---|---|---|---|
-| 1 | build green on all three projects | `.\gradlew.bat build` | `BUILD SUCCESSFUL` (root compiles warning-free in `cli/` and `dao/`; `:m3fx-core:test` and `:m3fx-controls:test` pass; root `:test` is `NO-SOURCE`) |
+| 1 | build green on all three projects | `.\gradlew.bat build` | `BUILD SUCCESSFUL` (root compiles warning-free in `cli/` and `dao/`; `:test` passes in the root app, `:m3fx-core` and `:m3fx-controls`) |
 | 2 | app window & gallery open cleanly | `.\gradlew.bat runGym` and `.\gradlew.bat run` | windows appear themed in dark/light with zero console exceptions |
 | 3 | CMD Terminal UI & 22-scenario suite | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) → `[T]` → `[1]` | interactive menus work in CMD (`gym.db`), `.ser` snapshots export/load, and `[T]` sandbox suite prints `SCOREBOARD: 22 / 22 verification checks PASSED.` |
 | 4 | nothing unwanted reached Git | `git status --short` | no `build/`, no `gym.db`, no `gym_ta_showcase.db`, no `.ser`, no log files |
 
 **Honest status today:**
-- **Shipped (UI demo mode):** `MainApp`, `GymApp`, and all 20 Java-built controllers run cleanly (`Screen` registry, no runtime FXML loading).
+- **Shipped (UI):** `MainApp`, `GymApp`, and all 20 controllers run cleanly (`Screen` registry; every screen loads its own FXML through `FxmlSupport`).
 - **Shipped (Milestone 2 backend + Decision 78 CMD Terminal UI):** All 13 `Serializable` entities, 11 enums, `GymException`/`ValidationException`/`DatabaseException`, `DatabaseConnection` (13 SQLite tables), `SerializationUtil`, 13 validation-enforced concrete DAOs, and the 13-class `com.gym.cli` CMD console + 22-scenario TA suite (`runCli` / `run-cli.bat`) run live cleanly.
 - **Pending (Milestone 3):** JavaFX controllers (`com.gym.controller`) currently show demo data and are ready to wire directly to the shipped DAOs and `SerializationUtil`.
 
