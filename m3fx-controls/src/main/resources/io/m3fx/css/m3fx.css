@@ -653,11 +653,13 @@
   -fx-min-height: 32px;
   -fx-cursor: hand;
 }
+/* Suggestion chips are the elevated variant too: SuggestionChipTokens.ElevatedContainerColor is
+   surface-container-low at elevation level 1, and the label is on-surface-variant. */
 .m3-chip-suggestion {
-  -fx-background-color: transparent;
-  -fx-border-color: -md-sys-color-outline;
-  -fx-border-width: 1px;
-  -fx-text-fill: -md-sys-color-on-surface;
+  -fx-background-color: -md-sys-color-surface-container-low;
+  -fx-border-color: transparent;
+  -fx-text-fill: -md-sys-color-on-surface-variant;
+  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a10, 2, 0, 0, 1);
 }
 /* Assist chips are the elevated variant (md.comp.assist-chip.elevated). */
 .m3-chip-assist {
@@ -672,8 +674,11 @@
   -fx-border-width: 1px;
   -fx-text-fill: -md-sys-color-on-surface-variant;
 }
+/* Elevated suggestion chip keeps its container color under the hover state layer. */
 .m3-chip-suggestion:hover {
-  -fx-background-color: -md-sys-color-on-surface-a08;
+  -fx-background-color: -md-sys-color-on-surface-a08, -md-sys-color-surface-container-low;
+  -fx-background-insets: 0, 0;
+  -fx-background-radius: 8, 8;
 }
 /* Elevated assist chip keeps its container color under the hover state layer. */
 .m3-chip-assist:hover {
@@ -730,7 +735,9 @@
 }
 .m3-chip:focus-visible .m3-chip-focus-ring { -fx-border-color: -md-sys-color-secondary; }
 .m3-chip-content { -fx-alignment: CENTER; }
-.m3-chip-text { -fx-text-fill: inherit; -fx-font-size: 14px; -fx-text-overrun: clip; }
+/* ChipsTokens / AssistChipTokens / FilterChipTokens / InputChipTokens / SuggestionChipTokens all
+   set the chip label to label-large (14sp at medium weight); the sheet was dropping the weight. */
+.m3-chip-text { -fx-text-fill: inherit; -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-text-overrun: clip; }
 .m3-chip-close { -fx-cursor: hand; -fx-padding: 0 0 0 2px; }
 .m3-chip-close .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-variant; }
 .m3-chip-close:hover .m3-icon-svg { -fx-fill: -md-sys-color-on-surface; }
@@ -742,12 +749,17 @@
 .m3-badge {
   -fx-background-color: -md-sys-color-error;
   -fx-text-fill: -md-sys-color-on-error;
+  /* BadgeTokens.LargeLabelTextFont is label-small: 11sp at medium weight. */
   -fx-font-size: 11px;
+  -fx-font-family: "Roboto Medium";
   -fx-background-radius: 8px;
   -fx-padding: 0 4px 0 4px;
   -fx-min-width: 16px; -fx-min-height: 16px;
 }
 .m3-badge:dot { -fx-min-width: 6px; -fx-min-height: 6px; -fx-pref-width: 6px; -fx-pref-height: 6px; }
+/* Text badge: the large badge holding a short label - same 16dp container, a little more side
+   padding so a word such as "v3" does not touch the pill edge. */
+.m3-badge:text { -fx-padding: 0 6px 0 6px; -fx-min-width: 16px; -fx-min-height: 16px; }
 .m3-tooltip {
   -fx-background-color: -md-sys-color-inverse-surface;
   -fx-text-fill: -md-sys-color-inverse-on-surface;
@@ -817,8 +829,10 @@
 .m3-top-app-bar-row { -fx-spacing: 8px; -fx-alignment: center-left; -fx-min-height: 64px; }
 .m3-top-app-bar-title { -fx-font-size: 22px; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-top-app-bar-center-aligned .m3-top-app-bar-title { -fx-font-size: 22px; }
-.m3-top-app-bar-medium .m3-top-app-bar-headline { -fx-font-size: 28px; -fx-text-fill: -md-sys-color-on-surface; }
-.m3-top-app-bar-large .m3-top-app-bar-headline { -fx-font-size: 32px; -fx-text-fill: -md-sys-color-on-surface; }
+/* Expanded headline rows: AppBarMediumTokens.HeadlineFont is headline-small (24sp) and
+   AppBarLargeTokens.HeadlineFont is headline-medium (28sp). Both were one step too large. */
+.m3-top-app-bar-medium .m3-top-app-bar-headline { -fx-font-size: 24px; -fx-text-fill: -md-sys-color-on-surface; }
+.m3-top-app-bar-large .m3-top-app-bar-headline { -fx-font-size: 28px; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-top-app-bar-medium .m3-top-app-bar-row, .m3-top-app-bar-large .m3-top-app-bar-row { -fx-min-height: 64px; }
 
 /* ============ navigation ============ */
@@ -841,8 +855,11 @@
 }
 .m3-navigation-icon { -fx-background-radius: 16px; }
 .m3-navigation-item:selected .m3-navigation-icon { -fx-background-color: -md-sys-color-secondary-container; }
-.m3-navigation-label { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-family: "Roboto Medium"; }
+/* NavigationBar label is label-medium (12sp at medium weight) in both states; only the colour
+   changes with selection, so the weight belongs on the base rule. */
+.m3-navigation-label { -fx-font-size: 12px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
+/* NavigationBarTokens.ItemActiveLabelTextColor is secondary; inactive stays on-surface-variant. */
+.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-secondary; -fx-font-family: "Roboto Medium"; }
 .m3-navigation-item:disabled { -fx-cursor: default; }
 .m3-navigation-item:disabled .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-navigation-item:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
@@ -921,7 +938,7 @@
   -fx-focus-color: transparent;
   -fx-faint-focus-color: transparent;
 }
-.m3-tabs .tab-label { -fx-text-fill: -md-sys-color-on-surface-variant; -fx-font-size: 14px; }
+.m3-tabs .tab-label { -fx-text-fill: -md-sys-color-on-surface-variant; -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; }
 .m3-tabs .tab:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
 .m3-tabs .tab:pressed { -fx-background-color: -md-sys-color-on-surface-a10; }
 .m3-tabs .tab:selected { -fx-border-color: transparent transparent -md-sys-color-primary transparent; -fx-border-width: 0 0 3px 0; }
@@ -949,7 +966,7 @@
   -fx-border-color: transparent;
   -fx-padding: 16px 0 0 0;
 }
-.m3-tabs-secondary .tab { -fx-font-size: 14px; -fx-padding: 0 12px 0 12px; }
+.m3-tabs-secondary .tab { -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; -fx-padding: 0 12px 0 12px; }
 .m3-tabs-secondary { -fx-tab-min-height: 48px; -fx-tab-max-height: 48px; }
 .m3-tabs-secondary .tab:selected { -fx-border-width: 0 0 2px 0; }
 
@@ -1010,7 +1027,9 @@
 .m3-menu { -fx-background-color: -md-sys-color-surface-container; -fx-background-radius: 4px; -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 6, 0, 0, 2); /* ElevationLevel.LEVEL2 (md.comp.menu: level2) */ }
 /* Menu list items: container-height 48, item space 6 top/bottom, 12 leading/trailing. */
 .m3-menu .menu-item { -fx-min-height: 48px; -fx-padding: 6px 12px 6px 12px; }
-.m3-menu-item .label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-size: 14px; }
+/* Menu content text style is label-large (14sp, medium weight) - Menu.kt wraps menu content in
+   ProvideTextStyle(MaterialTheme.typography.labelLarge); the sheet was dropping the medium weight. */
+.m3-menu-item .label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-size: 14px; -fx-font-family: "Roboto Medium"; }
 .m3-menu-item:focused { -fx-background-color: -md-sys-color-secondary-container; }
 .m3-menu-item:focused .label { -fx-text-fill: -md-sys-color-on-secondary-container; }
 .m3-menu-item:disabled .label { -fx-text-fill: -md-sys-color-on-surface-a38; }
@@ -1060,7 +1079,8 @@
 .m3-list-item:disabled .m3-list-headline,
 .m3-list-item:disabled .m3-list-supporting,
 .m3-list-item:disabled .m3-list-overline { -fx-text-fill: -md-sys-color-on-surface-a38; }
-.m3-list-overline { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; }
+/* ListTokens.ItemOverlineFont is label-small (11sp), not body-small. */
+.m3-list-overline { -fx-font-size: 11px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
 .m3-list-headline { -fx-font-size: 16px; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-list-supporting { -fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant; }
 .m3-list-leading, .m3-list-trailing { -fx-spacing: 8px; -fx-alignment: center; }
@@ -1173,7 +1193,8 @@
 }
 .m3-search-suggestions .list-cell, .combo-box-popup > .list-view .list-cell {
   -fx-text-fill: -md-sys-color-on-surface;
-  -fx-font-size: 14px;
+  /* SearchBarTokens.TextFont and SearchViewTokens.TextFont are body-large (16sp). */
+  -fx-font-size: 16px;
   -fx-padding: 12px 16px 12px 16px;
 }
 .m3-search-suggestions .list-cell:selected, .combo-box-popup > .list-view .list-cell:selected {
@@ -1238,6 +1259,7 @@
   -fx-background-color: transparent;
   -fx-text-fill: -md-sys-color-on-surface;
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
   -fx-background-radius: 0;
   -fx-border-color: transparent -md-sys-color-outline transparent transparent;
   -fx-border-width: 0 1px 0 0;
@@ -1376,6 +1398,7 @@
   -fx-background-color: -md-sys-color-surface-container-high;
   -fx-text-fill: -md-sys-color-on-surface;
   -fx-font-size: 14px;
+  -fx-font-family: "Roboto Medium";
   -fx-background-radius: 4px;
   -fx-padding: 4px 8px 4px 8px;
   -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 4, 0, 0, 1);
@@ -1396,7 +1419,8 @@
 .m3-calendar-month { -fx-font-size: 16px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface; }
 .m3-calendar-nav { -fx-min-width: 40px; -fx-min-height: 40px; -fx-pref-width: 40px; -fx-pref-height: 40px; }
 .m3-calendar-weekdays { -fx-alignment: center; -fx-spacing: 0; }
-.m3-calendar-weekday { -fx-font-size: 12px; -fx-text-fill: -md-sys-color-on-surface-variant; -fx-alignment: center; }
+/* DatePickerModalTokens.WeekdaysLabelTextFont is body-large on on-surface. */
+.m3-calendar-weekday { -fx-font-size: 16px; -fx-text-fill: -md-sys-color-on-surface; -fx-alignment: center; }
 .m3-calendar-days { -fx-alignment: center; -fx-hgap: 2px; -fx-vgap: 2px; }
 .m3-calendar-day {
   -fx-background-color: transparent;
@@ -2120,6 +2144,7 @@
     .root.rtl .label-large,
     .root.rtl .label-medium,
     .root.rtl .label-small,
+    .root.rtl .m3-badge,
     .root.rtl .m3-button-label,
     .root.rtl .m3-button-size-m .m3-button-label,
     .root.rtl .m3-button-size-s .m3-button-label,
@@ -2127,14 +2152,20 @@
     .root.rtl .m3-calendar-day:selected:today,
     .root.rtl .m3-calendar-day:today,
     .root.rtl .m3-calendar-month,
+    .root.rtl .m3-chip-text,
     .root.rtl .m3-command-palette-badge,
     .root.rtl .m3-command-palette-cat-header,
     .root.rtl .m3-command-palette-title,
     .root.rtl .m3-data-table-header-label,
     .root.rtl .m3-donut-headline,
     .root.rtl .m3-fab,
+    .root.rtl .m3-fab-menu-label,
     .root.rtl .m3-hologram-badge,
+    .root.rtl .m3-list-overline,
+    .root.rtl .m3-menu-item .label,
     .root.rtl .m3-navigation-item:selected .m3-navigation-label,
+    .root.rtl .m3-navigation-label,
+    .root.rtl .m3-segmented-segment,
     .root.rtl .m3-snackbar-action,
     .root.rtl .side-nav-rail .m3-navigation-item,
     .root.rtl .m3-stat-delta,
@@ -2143,7 +2174,9 @@
     .root.rtl .m3-stepper-num-active,
     .root.rtl .m3-stepper-num-error,
     .root.rtl .m3-stepper-title.active,
+    .root.rtl .m3-tabs .tab-label,
     .root.rtl .m3-tabs .tab:selected .tab-label,
+    .root.rtl .m3-tabs-secondary .tab,
     .root.rtl .m3-timeline-title,
     .root.rtl .m3-tooltip-rich-title,
     .root.rtl .title-large-emphasized,

@@ -91,6 +91,44 @@ class M3BadgeDividerTest {
     }
 
     @Test
+    void badgeTextLabelRendersInsteadOfTheCount() throws Throwable {
+        onFx(() -> {
+            PseudoClass dot = PseudoClass.getPseudoClass("dot");
+            PseudoClass text = PseudoClass.getPseudoClass("text");
+            M3Badge b = new M3Badge("v3");
+            assertEquals("v3", b.getText());
+            assertTrue(b.getPseudoClassStates().contains(text));
+            assertFalse(b.getPseudoClassStates().contains(dot), "a text badge is never a dot");
+            assertEquals("v3", b.getAccessibleText());
+
+            // A count change must not overwrite the label.
+            b.setCount(4);
+            assertEquals("v3", b.getText());
+
+            // Clearing the label returns the badge to count mode.
+            b.setLabel("");
+            assertEquals("4", b.getText());
+            assertFalse(b.getPseudoClassStates().contains(text));
+
+            // A blank label on a zero count falls back to the dot.
+            b.setCount(0);
+            assertTrue(b.getPseudoClassStates().contains(dot));
+        });
+    }
+
+    @Test
+    void badgeLabelTrimsAndTreatsNullAsCleared() throws Throwable {
+        onFx(() -> {
+            M3Badge b = new M3Badge();
+            b.setLabel("  v12  ");
+            assertEquals("v12", b.getLabel());
+            b.setLabel(null);
+            assertEquals("", b.getLabel());
+            assertTrue(b.getPseudoClassStates().contains(PseudoClass.getPseudoClass("dot")));
+        });
+    }
+
+    @Test
     void dividerVerticalStyleClassFollowsOrientation() throws Throwable {
         onFx(() -> {
             M3Divider d = new M3Divider();

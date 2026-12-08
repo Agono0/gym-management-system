@@ -105,6 +105,21 @@ class ControlsCssSpecTest {
         assertNotNull(CssBlocks.value(".m3-chip-assist", "-fx-effect"));
     }
 
+    @Test
+    void suggestionChipIsTheElevatedVariantAndActiveNavLabelIsSecondary() {
+        // SuggestionChipTokens: ElevatedContainerColor surface-container-low, elevation level 1,
+        // LabelTextColor on-surface-variant.
+        assertEquals(P + "surface-container-low",
+                CssBlocks.value(".m3-chip-suggestion", "-fx-background-color"));
+        assertEquals(P + "on-surface-variant",
+                CssBlocks.value(".m3-chip-suggestion", "-fx-text-fill"));
+        assertEquals("transparent", CssBlocks.value(".m3-chip-suggestion", "-fx-border-color"));
+        assertNotNull(CssBlocks.value(".m3-chip-suggestion", "-fx-effect"));
+        // NavigationBarTokens.ItemActiveLabelTextColor is secondary.
+        assertEquals(P + "secondary",
+                CssBlocks.value(".m3-navigation-item:selected .m3-navigation-label", "-fx-text-fill"));
+    }
+
     // ---- slider ----
 
     @Test
