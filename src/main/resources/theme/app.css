@@ -753,3 +753,11 @@
     -fx-text-fill: -md-sys-color-on-surface-variant;
     -fx-opacity: 0.75;
 }
+
+/* ============ flat containers ============
+ * The payment receipt sheet hands its surface to the card inside it. The rule lives here rather
+ * than in an inline style= on the node, because an inline style beats the theme stylesheet and
+ * freezes one theme's value into the screen. */
+.flat-sheet {
+    -fx-background-color: transparent;
+}

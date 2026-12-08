@@ -134,8 +134,10 @@ public class CustomerProfileController implements ScreenController {
     @FXML private javafx.scene.Node cockpitDossier;
     /** Desktop cockpit grid: the three zones in 28/44/28 percent columns. */
     @FXML private GridPane cockpitGrid;
-    /** Compact counterpart of the cockpit: the SAME zones stacked full-width. Starts EMPTY. */
-    private VBox cockpitStack;
+    /** Compact counterpart of the cockpit: the SAME zones stacked full-width. Declared empty in
+     * {@code customer-profile.fxml} and filled by {@link #applyCockpitLayout()} on the first
+     * compact swap, so the file shows every container of the screen. */
+    @FXML private VBox cockpitStack;
     /** Current window width class driving the cockpit swap. */
     private WindowSizeClass cockpitWidthClass = WindowSizeClass.EXPANDED;
     /** The customer currently loaded from the database, or null before the first handoff. */
@@ -240,8 +242,7 @@ public class CustomerProfileController implements ScreenController {
         // (a 28% column cannot fit a 600dp window). Starts EMPTY, filling it here would
         // steal the zones out of the desktop grid; applyCockpitLayout moves the nodes on
         // the first class swap.
-        cockpitStack = new VBox(16);
-        cockpitStack.setPadding(new javafx.geometry.Insets(20, 24, 64, 24));
+        // cockpitStack and its padding come from customer-profile.fxml.
 
         resetToEmptyState();
         populateCapacityRadar();

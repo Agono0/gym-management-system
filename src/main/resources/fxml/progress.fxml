@@ -23,6 +23,8 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -325,5 +327,15 @@
             </styleClass>
         </StackPane>
         <M3Overlay fx:id="overlay"/>
+        <!-- Compact counterpart of the stat ribbon: the same four KPI cards in a 2x2 grid.
+             Declared here, empty, so the file carries every container of the screen;
+             applyHeaderLayout() fills it and puts it at the top of the workspace below the
+             expanded width class, and leaves it unmanaged and invisible otherwise. -->
+        <GridPane fx:id="telemetryGrid" hgap="16" vgap="16">
+            <columnConstraints>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+            </columnConstraints>
+        </GridPane>
     </children>
 </StackPane>

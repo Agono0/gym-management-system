@@ -106,7 +106,10 @@ public class EquipmentController implements ScreenController {
 
     /** Compact counterpart of the workspace: the SAME panes stacked full-width. Starts EMPTY;
      * created in code because it holds no nodes until the first compact swap. */
-    private VBox compactWorkspace;
+    /** Compact counterpart of the workspace: the SAME panes stacked full-width. Declared empty in
+     * {@code equipment.fxml} and filled by {@link #applyEquipmentLayout()} on the first compact
+     * swap, so the file shows every container of the screen. */
+    @FXML private VBox compactWorkspace;
     /** Current window width class driving the workspace swap. */
     private WindowSizeClass equipmentWidthClass = WindowSizeClass.EXPANDED;
 
@@ -124,7 +127,6 @@ public class EquipmentController implements ScreenController {
     public EquipmentController() {
         // The node tree lives in /fxml/equipment.fxml; loading it injects every @FXML field.
         viewRoot = FxmlSupport.load(this, "equipment");
-        compactWorkspace = new VBox(16);
         populateEquipmentColumns();
         wireView();
         // Width-class listener (library breakpoints, same pattern as the dashboard's

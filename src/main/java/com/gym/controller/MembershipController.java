@@ -111,13 +111,13 @@ public class MembershipController implements ScreenController {
     /** Desktop split: agreement funnel and roster side by side (38/62 percent columns). */
     @FXML private GridPane splitGrid;
     /** Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY. */
-    private VBox splitStack;
+    @FXML private VBox splitStack;
     /** Desktop top row: title, spacer, search and the sell action share one line. */
     @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
-    private VBox topStack;
+    @FXML private VBox topStack;
     /** The search/sell controls row of the compact top stack. */
-    private HBox controlsRow;
+    @FXML private HBox controlsRow;
     /** The wrapping title label, shared by both top-bar layouts. */
     @FXML private Label screenTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
@@ -150,10 +150,6 @@ public class MembershipController implements ScreenController {
         // The compact-layout counterparts stay code-created: they start EMPTY and are filled
         // by applyMembershipLayout on the first width-class swap (filling them up front would
         // steal the panes out of the desktop split).
-        topStack = new VBox(12);
-        controlsRow = new HBox(16);
-        topStack.setPadding(new javafx.geometry.Insets(16, 24, 16, 24));
-        splitStack = new VBox(16);
         workspaceView = workspace;
         wireView();
         wireRosterColumns();

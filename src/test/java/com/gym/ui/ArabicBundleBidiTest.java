@@ -259,7 +259,10 @@ class ArabicBundleBidiTest {
             "schedule.dialog.dateHint",    // "YYYY-MM-DD"
             "trainers.domain.hiit",        // "HIIT"
             "trainers.stat.slotsValue",    // "{0} / {1}"
-            "chart.a11y.funnel.stage");    // "{0} {1}"
+            "chart.a11y.funnel.stage",    // "{0} {1}"
+            "payment.tender.20",           // "$20" quick-tender amount
+            "payment.tender.50",           // "$50" quick-tender amount
+            "payment.tender.100");         // "$100" quick-tender amount
 
     @Test
     void arabicValuesAreTranslatedUnlessTheyAreNeutralTokens() throws Exception {

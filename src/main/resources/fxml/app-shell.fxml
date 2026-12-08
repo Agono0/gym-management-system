@@ -56,7 +56,10 @@
                                 <M3SplitButton fx:id="globalActionSplitBtn" maxWidth="Infinity" text="%shell.action.fastcheckin"/>
                             </children>
                         </VBox>
-                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background-color: transparent; -fx-padding: 0;" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                            <padding>
+                                <Insets bottom="0" left="0" right="0" top="0"/>
+                            </padding>
                             <styleClass>
                                 <String fx:value="rail-scroll-pane"/>
                             </styleClass>
