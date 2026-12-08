@@ -7,53 +7,44 @@ import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
-import io.m3fx.controls.button.ButtonVariant;
+import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.chart.M3SplineChart;
-import io.m3fx.controls.effect.M3GlassPane;
+import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.overlay.M3Overlay;
-import io.m3fx.controls.workout.M3HeartRateZones;
 import io.m3fx.controls.workout.M3IntervalTimer;
 import io.m3fx.controls.workout.M3RepCounter;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.geometry.HPos;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
-import javafx.geometry.Pos;
-import javafx.scene.layout.RowConstraints;
-import javafx.application.Platform;
-import javafx.scene.layout.Pane;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
-import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import io.m3fx.controls.dialog.M3Dialog;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
 
 /**
  * Controller for Live Workout HUD &amp; Kinetic Cockpit screen.
@@ -62,26 +53,32 @@ import java.time.LocalTime;
  *
  * <p>Data contract (DECISIONS.md 77/78, task C4): the HUD runs a real CONFIRMED session —
  * handed off from the schedule ({@link #startSession}) or picked automatically (the first
- * CONFIRMED session from today onward). COMPLETE SESSION transitions the session to COMPLETED
- * through {@code SessionDao.update} (rule 18); ABORT cancels it with a recorded reason (rule
- * 18 transition, rule-10 notice copy mirrored from the CLI). The performance telemetry
- * (velocities, BPM, cadence) stays simulated and is LABELED as simulated — no fake sensor
- * claims — while everything that touches the session record is real.
+ * CONFIRMED session dated today or later). COMPLETE SESSION transitions the session to
+ * COMPLETED through {@code SessionDao.update} (rule 18); ABORT cancels it with a recorded
+ * reason (rule 18 transition, rule-10 notice copy mirrored from the CLI).
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former live-workout-hud.fxml: cardiac zone bar, telemetry cockpit grid, action dock.
+ * <p>What the screen measures: the session record, the athlete's name and the elapsed clock.
+ * What it does not: no sensor feeds velocity, heart rate, cadence, set count or target load,
+ * so those fields keep the dash their bundle entry declares and the cardiac strip is not on
+ * the screen at all. The clocks start with a session and stop without one, so an empty HUD
+ * cannot read as a workout in progress.
+ *
+ * <p>The node tree is declared in {@code live-workout-hud.fxml} and loaded by
+ * {@link FxmlSupport}, which injects every field below; the screen keeps no node it cannot
+ * also see in Scene Builder.
  */
 public class LiveWorkoutController implements ScreenController {
 
-    /**
-     * The single simulated heart-rate source value: the zone bar readout and the cardiac
-     * stream both render THIS value, so the HUD can never show two different BPMs.
-     */
-    private static final int SIMULATED_BPM = 184;
+    /** The dash a field shows while nothing has measured it. */
+    private static final String NO_VALUE = "—";
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
+    /** The elapsed clock's zero reading (the same text the markup declares). */
+    private static final String ELAPSED_ZERO = "00:00:00";
+
+    // ---- View fields (injected from live-workout-hud.fxml) ----
     @FXML private StackPane viewRoot;
-    @FXML private M3HeartRateZones heartRateZonesBar;
+    /** The content region: the telemetry cockpit, or the empty/error state that replaces it. */
+    @FXML private StackPane contentHost;
     @FXML private Label athleteNameLabel;
     @FXML private Label exerciseTitleLabel;
     @FXML private Label setTrackerLabel;
@@ -111,7 +108,7 @@ public class LiveWorkoutController implements ScreenController {
     @FXML private M3IconButton incrementButton;
     @FXML private Label sessionStatusLabel;
 
-    /** FX-thread ticker driving the elapsed session clock; never touches the scene graph off-thread. */
+    /** FX-thread ticker driving the elapsed session clock; created stopped, run by the session. */
     private Timeline sessionClock;
     private long elapsedSeconds;
 
@@ -138,9 +135,9 @@ public class LiveWorkoutController implements ScreenController {
     @FXML private HBox actionDock;
     private FlowPane actionDockFlow;
     /** Canonical content of the meta header — the swap source of truth (never drained). */
-    private final java.util.List<Node> metaHeaderNodes = new java.util.ArrayList<>();
+    private final List<Node> metaHeaderNodes = new ArrayList<>();
     /** Canonical content of the action dock — the swap source of truth (never drained). */
-    private final java.util.List<Node> actionDockNodes = new java.util.ArrayList<>();
+    private final List<Node> actionDockNodes = new ArrayList<>();
     /** The meta header's grow spacer (re-constrained on the expanded swap). */
     @FXML private Region metaSpacer;
     /** The action dock's grow spacer (re-constrained on the expanded swap). */
@@ -149,48 +146,36 @@ public class LiveWorkoutController implements ScreenController {
     private WindowSizeClass hudWidthClass = WindowSizeClass.EXPANDED;
 
     /**
-     * Builds the complete Live Workout HUD and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
+     * Builds the Live Workout HUD and starts the first real load. Same ordering semantics the
+     * FXMLLoader used to provide: the node tree exists and every field is assigned before the
+     * former {@code initialize()} work runs.
      */
     public LiveWorkoutController() {
         viewRoot = FxmlSupport.load(this, "live-workout-hud");
+        applyViewIds();
         wireView();
+        initSessionClock();
+        // Nothing is loaded yet: the clocks stay stopped and the session actions stay off, so
+        // the screen cannot read as a workout in progress before the first read lands.
+        stopInstruments();
+        installFeedbackLayer(viewRoot);
+        loadDefaultSession();
+    }
 
-        // Match the configured rest window announced in the HUD ("Target Rest: 180s")
-        // and start the rest countdown; M3IntervalTimer animates via its own FX AnimationTimer.
-        intervalCountdownTimer.setRestSeconds(180);
-        intervalCountdownTimer.start();
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        heartRateZonesBar.setId("heartRateZonesBar");
+    /**
+     * Keeps the JavaFX ids the rest of the app looks up on the nodes the markup declares. The
+     * no-reading state itself lives in the markup and the bundle, so nothing here states a
+     * value.
+     */
+    private void applyViewIds() {
+        // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
+        // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
+        // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
         athleteNameLabel.setId("athleteNameLabel");
         exerciseTitleLabel.setId("exerciseTitleLabel");
         setTrackerLabel.setId("setTrackerLabel");
         targetLoadLabel.setId("targetLoadLabel");
         elapsedSessionTimerLabel.setId("elapsedSessionTimerLabel");
-        // No velocity or heart-rate source exists yet: the profile screen dashes its VBT tile for
-        // the same reason. These used to hold the FXML literals 0.68 m/s, 0.92 m/s, -14.2 % and
-        // 184 bpm, which are measurements nobody took, shown beside a coach mid-set.
-        meanVelocityLabel.setText("-- m/s");
-        peakVelocityLabel.setText("-- m/s");
-        velocityLossLabel.setText("-- %");
-        currentBpmLabel.setText("--");
-        // The heart-rate strip is a live-vitals widget with no source behind it, and its own
-        // default is 142 bpm, so the honest state is not on the screen at all rather than a dash
-        // inside a bar that still draws zones.
-        heartRateZonesBar.setVisible(false);
-        heartRateZonesBar.setManaged(false);
-        cardiacZoneLabel.setText("--");
-        // Same reason as the four above: 168.5 kg, 11,200 kg and the 3.2s/2.1s/0.9s tempo were
-        // written into the bundle as label values, so they looked like fields rather than claims.
-        estimatedOneRmLabel.setText("Estimated 1RM: -- kg");
-        tonnageLabel.setText("Accumulated Tonnage: -- kg");
-        cadenceTempoLabel.setText("Cadence: --");
-        cadenceEccentricLabel.setText("Ecc: --");
-        cadenceConcentricLabel.setText("Con: --");
         meanVelocityLabel.setId("meanVelocityLabel");
         peakVelocityLabel.setId("peakVelocityLabel");
         velocityLossLabel.setId("velocityLossLabel");
@@ -202,9 +187,6 @@ public class LiveWorkoutController implements ScreenController {
         intervalCountdownTimer.setId("intervalCountdownTimer");
         timerStateLabel.setId("timerStateLabel");
         completeSetButton.setId("completeSetButton");
-        startSessionClock();
-        installFeedbackLayer(viewRoot);
-        loadDefaultSession();
     }
 
     /** Shows a snackbar through the HUD's feedback overlay (attached once a scene exists). */
@@ -230,8 +212,9 @@ public class LiveWorkoutController implements ScreenController {
     }
 
     /**
-     * Constructs the whole node tree (the programmatic replacement for live-workout-hud.fxml)
-     * and wires every handler.
+     * Wires behavior onto the nodes loaded from {@code live-workout-hud.fxml}: every button
+     * handler, the compact counterparts of the grid, header and dock, and the width-class
+     * reflow listener.
      */
     private void wireView() {
         abortButton.setOnAction(e -> onAbortSession());
@@ -292,57 +275,60 @@ public class LiveWorkoutController implements ScreenController {
             // Fill from the CANONICAL lists (never from the sibling container, which a
             // previous swap may already have drained).
             metaHeaderFlow.getChildren().setAll(metaHeaderNodes);
-            ((VBox) shell.getTop()).getChildren().set(1, metaHeaderFlow);
+            showMetaHeader(metaHeaderFlow);
             if (compactColumns.getChildren().isEmpty()) {
                 compactColumns.getChildren().setAll(leftColumnBox, centerColumnBox, rightColumnBox);
             }
-            shell.setCenter(compactColumns);
+            showInContent(compactColumns);
             actionDockFlow.getChildren().setAll(actionDockNodes);
             shell.setBottom(actionDockFlow);
             return;
         }
         metaHeader.getChildren().setAll(metaHeaderNodes);
         HBox.setHgrow(metaSpacer, Priority.ALWAYS);
-        ((VBox) shell.getTop()).getChildren().set(1, metaHeader);
+        showMetaHeader(metaHeader);
         if (bentoGrid.getChildren().isEmpty()) {
             bentoGrid.add(leftColumnBox, 0, 0);
             bentoGrid.add(centerColumnBox, 1, 0);
             bentoGrid.add(rightColumnBox, 2, 0);
         }
-        shell.setCenter(bentoGrid);
+        showInContent(bentoGrid);
         actionDock.getChildren().setAll(actionDockNodes);
         HBox.setHgrow(dockSpacer, Priority.ALWAYS);
         shell.setBottom(actionDock);
     }
 
-    /** One RPE quick-log button (the active one carries {@code rpe-btn-active}). */
-    private M3Button rpeButton(String label, String styleClass) {
-        M3Button button = new M3Button(label, ButtonVariant.FILLED);
-        button.getStyleClass().add(styleClass);
-        button.setOnAction(this::onSelectRpe);
-        return button;
+    /**
+     * Swaps the meta header for its compact counterpart inside the top container, which holds
+     * that header and nothing else.
+     */
+    private void showMetaHeader(Node header) {
+        VBox top = (VBox) ((BorderPane) viewRoot.getChildren().get(0)).getTop();
+        int index = top.getChildren().indexOf(metaHeader);
+        if (index < 0) {
+            index = top.getChildren().indexOf(metaHeaderFlow);
+        }
+        top.getChildren().set(index < 0 ? 0 : index, header);
     }
 
-    /** One metric label/value row; returns the value label so the field keeps a handle. */
-    private static Label metricRow(VBox container, String labelText, String valueText, String valueStyle) {
-        HBox row = new HBox();
-        row.setAlignment(Pos.CENTER_LEFT);
-        Label label = new Label(labelText);
-        label.getStyleClass().add("hud-metric-label");
-        Label value = new Label(valueText);
-        value.getStyleClass().add(valueStyle);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        row.getChildren().addAll(label, spacer, value);
-        container.getChildren().add(row);
-        return value;
+    /**
+     * Puts a cockpit layout in the content region — but only while the cockpit owns it: an
+     * empty or error state keeps the region until a session loads ({@link #showCockpit}).
+     */
+    private void showInContent(Node layout) {
+        Node shown = contentHost.getChildren().isEmpty() ? null : contentHost.getChildren().get(0);
+        if (shown == bentoGrid || shown == compactColumns) {
+            contentHost.getChildren().setAll(layout);
+        }
     }
 
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
+    /** Puts the telemetry cockpit back after an empty or error state pane. */
+    private void showCockpit() {
+        if (!contentHost.getChildren().contains(bentoGrid)
+                && !contentHost.getChildren().contains(compactColumns)) {
+            contentHost.getChildren().setAll(bentoGrid);
+        }
+        applyHudLayout();
     }
 
     @Override
@@ -350,24 +336,70 @@ public class LiveWorkoutController implements ScreenController {
         return viewRoot;
     }
 
-    private void startSessionClock() {
-        if (sessionClock != null) {
-            sessionClock.stop();
-        }
+    /**
+     * Creates the elapsed-session ticker. It starts stopped: a session starts the clocks
+     * ({@link #startInstruments()}), so the screen never counts time for a session that is
+     * not there.
+     */
+    private void initSessionClock() {
         sessionClock = new Timeline(new KeyFrame(Duration.seconds(1), e -> tickSessionClock()));
         sessionClock.setCycleCount(Animation.INDEFINITE);
-        sessionClock.play();
-        // Pause the clock while the HUD is not on screen (screen swap) so no pulse is wasted
+        // Pause the clock while the HUD is not on screen (screen swap) so no pulse is wasted.
         elapsedSessionTimerLabel.sceneProperty().addListener((obs, oldScene, newScene) -> {
-            if (sessionClock == null) {
-                return;
-            }
-            if (newScene != null) {
+            if (newScene != null && sessionIsLive()) {
                 sessionClock.play();
             } else {
                 sessionClock.pause();
             }
         });
+    }
+
+    /** Whether a session is loaded and has not reached a terminal status. */
+    private boolean sessionIsLive() {
+        return activeSession != null && !sessionFinished;
+    }
+
+    /** Starts the clocks and the session actions for a loaded session, from zero. */
+    private void startInstruments() {
+        elapsedSeconds = 0;
+        elapsedSessionTimerLabel.setText(ELAPSED_ZERO);
+        repCounterDisplay.reset();
+        startRestWindow();
+        sessionClock.play();
+        setSessionActionsDisabled(false);
+    }
+
+    /**
+     * Restarts the rest countdown on the window the markup configures
+     * ({@code restSeconds="180"}). The card is a rest timer, so it counts that window rather
+     * than the widget's own 45s work default.
+     */
+    private void startRestWindow() {
+        resetRestWindow();
+        intervalCountdownTimer.start();
+    }
+
+    /** Puts the rest dial back on the configured window, stopped. */
+    private void resetRestWindow() {
+        intervalCountdownTimer.reset();
+        intervalCountdownTimer.setState(M3IntervalTimer.IntervalState.REST);
+        intervalCountdownTimer.setSecondsRemaining(intervalCountdownTimer.getRestSeconds());
+    }
+
+    /** Stops the clocks and takes the session actions off the screen; keeps the elapsed reading. */
+    private void stopInstruments() {
+        sessionClock.stop();
+        resetRestWindow();
+        setSessionActionsDisabled(true);
+    }
+
+    /** One switch for the actions that only mean something while a session runs. */
+    private void setSessionActionsDisabled(boolean disabled) {
+        completeSetButton.setDisable(disabled);
+        abortButton.setDisable(disabled);
+        pauseButton.setDisable(disabled);
+        recalibrateButton.setDisable(disabled);
+        skipRestButton.setDisable(disabled);
     }
 
     private void tickSessionClock() {
@@ -387,26 +419,8 @@ public class LiveWorkoutController implements ScreenController {
     public void onSkipRest() {
         // Skip = restart the rest window from the top (the timer exposes start/pause/reset,
         // not a skip-to-end): the remaining rest is forfeit and the next countdown begins now.
-        intervalCountdownTimer.reset();
-        intervalCountdownTimer.start();
+        startRestWindow();
         timerStateLabel.setText(I18n.tr("hud.rest.restarted"));
-    }
-
-    /** Moves the active highlight to the tapped RPE button. */
-    public void onSelectRpe(ActionEvent event) {
-        if (event.getSource() instanceof M3Button selected) {
-            Node row = selected.getParent();
-            if (row instanceof Parent rowParent) {
-                for (Node child : rowParent.getChildrenUnmodifiable()) {
-                    if (child instanceof M3Button button) {
-                        button.getStyleClass().remove("rpe-btn-active");
-                    }
-                }
-            }
-            if (!selected.getStyleClass().contains("rpe-btn-active")) {
-                selected.getStyleClass().add("rpe-btn-active");
-            }
-        }
     }
 
     public void onAbortSet() {
@@ -492,8 +506,7 @@ public class LiveWorkoutController implements ScreenController {
 
     /**
      * RE-CALIBRATE: a real re-read of the session state — the session row is re-queried from
-     * {@code SessionDao} and the HUD labels re-apply from it, while the simulated instruments
-     * (velocity, BPM, cadence) re-seed to their baseline values.
+     * {@code SessionDao} and the HUD labels re-apply from it.
      */
     public void onRecalibrateSensor() {
         if (activeSession == null) {
@@ -558,22 +571,31 @@ public class LiveWorkoutController implements ScreenController {
     }
 
     /**
-     * Standalone entry (no schedule handoff): runs the first CONFIRMED session from today
-     * onward, or drops to the honest empty state when none is booked.
+     * Standalone entry (no schedule handoff): runs the earliest CONFIRMED session dated today
+     * or later, or drops to the honest empty state when none is booked. The load runs through
+     * {@link Data#loadAsync} so the content region shows the app's own loading, empty and
+     * error states instead of a cockpit of dashes that reads as a session in progress.
      */
-    private void loadDefaultSession() {
-        Data.submit(
+    public void loadDefaultSession() {
+        Data.loadAsync(contentHost,
                 () -> {
                     List<Session> sessions = new SessionDao().findAll();
+                    LocalDate today = LocalDate.now();
                     Session first = null;
+                    LocalDate firstDate = null;
                     for (Session session : sessions) {
                         if (session.getStatus() != SessionStatus.CONFIRMED
                                 || session.getDate() == null) {
                             continue;
                         }
-                        if (first == null
-                                || session.getDate().compareTo(first.getDate()) < 0) {
+                        LocalDate date = parseDate(session.getDate());
+                        if (date == null || date.isBefore(today)) {
+                            continue;
+                        }
+                        if (first == null || date.isBefore(firstDate) || isEarlierSameDay(
+                                first, firstDate, session, date)) {
                             first = session;
+                            firstDate = date;
                         }
                     }
                     String athlete = null;
@@ -587,46 +609,110 @@ public class LiveWorkoutController implements ScreenController {
                     Session first = (Session) read[0];
                     String athlete = (String) read[1];
                     if (first == null) {
-                        sessionStatusLabel.setText(I18n.tr("hud.status.noneBooked"));
-                        notice(I18n.tr("hud.snackbar.noneFound"));
+                        showNoSession();
                         return;
                     }
                     activeSession = first;
                     applySessionLabels(first, athlete);
                 },
-                error -> sessionStatusLabel.setText(I18n.tr("hud.snackbar.loadAllFailed",
-                        error.getMessage())));
+                this::showLoadFailure);
     }
 
-    /** Applies a loaded session to the HUD labels and resets the in-cockpit instruments. */
+    /** Two CONFIRMED sessions on the same day: the earlier start time is the one to run. */
+    private static boolean isEarlierSameDay(Session current, LocalDate currentDate,
+                                           Session candidate, LocalDate candidateDate) {
+        return current != null && currentDate != null && currentDate.equals(candidateDate)
+                && candidate.getStartTime() != null
+                && (current.getStartTime() == null
+                        || candidate.getStartTime().compareTo(current.getStartTime()) < 0);
+    }
+
+    /** Parses a session date ({@code yyyy-MM-dd}), or null when the row holds something else. */
+    private static LocalDate parseDate(String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException malformed) {
+            return null;
+        }
+    }
+
+    /**
+     * Honest empty state: nothing to run, so the clocks stay stopped, the session actions are
+     * off, the fields keep their dashes, and the content region says why in the app's own
+     * empty-state pane with a way to the schedule screen.
+     */
+    private void showNoSession() {
+        activeSession = null;
+        sessionFinished = false;
+        stopInstruments();
+        clearSessionLabels();
+        contentHost.getChildren().setAll(UiKit.emptyState(
+                I18n.tr("hud.status.noneBooked"),
+                I18n.tr("hud.empty.openSchedule"),
+                this::openSchedule));
+    }
+
+    /**
+     * Honest failure state: the app's error pane with a retry, instead of a raw exception
+     * message in the dock label and nothing to do about it.
+     */
+    private void showLoadFailure(Exception error) {
+        activeSession = null;
+        sessionFinished = false;
+        stopInstruments();
+        clearSessionLabels();
+        String cause = error.getMessage() == null || error.getMessage().isBlank()
+                ? error.getClass().getSimpleName() : error.getMessage();
+        contentHost.getChildren().setAll(UiKit.errorState(cause, this::loadDefaultSession));
+    }
+
+    /** Puts the session fields back to the dash state. */
+    private void clearSessionLabels() {
+        athleteNameLabel.setText(I18n.tr("hud.meta.noSession"));
+        exerciseTitleLabel.setText(NO_VALUE);
+        setTrackerLabel.setText(NO_VALUE);
+        targetLoadLabel.setText(I18n.tr("unit.kg.empty"));
+        sessionStatusLabel.setText(I18n.tr("hud.status.idle"));
+    }
+
+    /**
+     * Opens the schedule screen through the shell's own pinned rail button (same pathway as
+     * clicking the rail). Outside the shell — standalone previews and tests — it answers with
+     * a snackbar instead of pretending to navigate.
+     */
+    private void openSchedule() {
+        Node railButton = viewRoot.getScene() == null
+                ? null : UiKit.findById(viewRoot.getScene().getRoot(), "navSchedule");
+        if (railButton instanceof ButtonBase button && !button.isDisabled()) {
+            button.fire();
+            return;
+        }
+        notice(I18n.tr("hud.snackbar.noneFound"));
+    }
+
+    /** Applies a loaded session to the HUD labels and starts the in-cockpit instruments. */
     private void applySessionLabels(Session session, String athleteName) {
         athleteNameLabel.setText(athleteName == null || athleteName.isBlank()
                 ? I18n.tr("hud.member.fallback", session.getCustomerId()) : athleteName);
         exerciseTitleLabel.setText(session.getSessionNotes() == null
                 || session.getSessionNotes().isBlank()
                 ? I18n.tr("hud.exercise.fallback", session.getId()) : session.getSessionNotes());
-        // Training load is a weight, not a price — the simulated instrument starts at its
-        // 0 kg baseline (the session's price was never a load).
-        targetLoadLabel.setText(I18n.tr("unit.kg", "0"));
-        setTrackerLabel.setText(I18n.tr("hud.setTracker", 1, session.getDurationMin()));
+        // The session record carries a price, not a working weight, so the target load is the
+        // app's empty-weight copy rather than a number nobody set.
+        targetLoadLabel.setText(I18n.tr("unit.kg.empty"));
+        // Nothing records sets either: the set tracker keeps its dash until something does.
+        setTrackerLabel.setText(NO_VALUE);
         sessionStatusLabel.setText(I18n.tr("hud.status.session", session.getId(),
                 session.getDate(), session.getStartTime(), statusLabel(session.getStatus())));
         sessionFinished = false;
-        completeSetButton.setDisable(false);
-        abortButton.setDisable(false);
-        elapsedSeconds = 0;
-        repCounterDisplay.reset();
-        intervalCountdownTimer.reset();
-        intervalCountdownTimer.start();
+        startInstruments();
+        showCockpit();
     }
 
-    /** Terminal state: pauses the clocks and disables the lifecycle buttons. */
+    /** Terminal state: stops the clocks and takes the session actions off the screen. */
     private void endSessionLocally(String message) {
         sessionFinished = true;
-        sessionClock.pause();
-        intervalCountdownTimer.pause();
-        completeSetButton.setDisable(true);
-        abortButton.setDisable(true);
+        stopInstruments();
         sessionStatusLabel.setText(message);
         notice(message);
     }
@@ -669,7 +755,6 @@ public class LiveWorkoutController implements ScreenController {
                 error -> notice(I18n.tr("hud.snackbar.completeFailed", error.getMessage())));
     }
 
-    public M3HeartRateZones getHeartRateZonesBar() { return heartRateZonesBar; }
     public Label getAthleteNameLabel() { return athleteNameLabel; }
     public Label getExerciseTitleLabel() { return exerciseTitleLabel; }
     public Label getSetTrackerLabel() { return setTrackerLabel; }

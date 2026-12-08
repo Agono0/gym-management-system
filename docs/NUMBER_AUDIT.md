@@ -134,17 +134,24 @@ profiles, 14 equipment rows, 168 slots.
 
 **Was:** mean velocity `0.68 m/s`, peak velocity `0.92 m/s`, velocity loss `-14.2 %`, heart rate
 `184` with a `184 BPM · 97 % MAX HR · ZONE 5` strip above the screen, `Estimated 1RM: 168.5 kg`,
-`Accumulated Tonnage: 11,200 kg`, and a `3.2s / 2.1s / 0.9s` tempo. **Now:** every one of them is a
-dash, and the heart-rate strip is not on the screen.
+`Accumulated Tonnage: 11,200 kg`, a `3.2s / 2.1s / 0.9s` tempo, a target load of `0 kg`, a set
+tracker reading `Set 1`, and an RPE row with `8.5` pre-selected as if a rating had been logged.
+
+**Now:** every one of those values is a dash in the FXML and in both bundles, the heart-rate strip
+and the RPE row are not on the screen, the set tracker shows the dash and the target load the
+app's empty-weight copy, and the elapsed clock and rest countdown run only while a CONFIRMED
+session is loaded.
 
 **Cause:** app. `LiveWorkoutController` never wrote any of those labels; they were FXML attributes
-and bundle values, so the screen stated measurements nobody took beside a coach mid-set. The app
-already knew there was no source: the member profile dashes its VBT tile for the same reason.
+and bundle values, so the screen stated measurements nobody took beside a coach mid-set, and the
+runtime dash state was English literals written by the controller. The app already knew there was
+no source: the member profile dashes its VBT tile for the same reason.
 
-**Fix:** the controller writes the dashes in one place, so a real velocity or heart-rate source has
-a single seam to fill. The heart-rate strip is hidden rather than dashed because the widget draws
-its own zones and defaults to 142 bpm with no data; a dash inside a zone bar would still claim a
-zone.
+**Fix:** the dashes live in the markup and the bundle, so Scene Builder and a screenshot show the
+same honest state the app shows, in both languages. The heart-rate strip is gone rather than dashed
+because the widget draws its own zones and defaults to 142 bpm with no data; a dash inside a zone
+bar would still claim a zone. The RPE row is gone because nothing stores an RPE: the buttons had no
+handler and the session model has no field for it.
 
 ## 11. A medical profile without a doctor
 

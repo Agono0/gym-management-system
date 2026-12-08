@@ -4,7 +4,6 @@
 <?import io.m3fx.controls.chart.M3SplineChart?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
-<?import io.m3fx.controls.workout.M3HeartRateZones?>
 <?import io.m3fx.controls.workout.M3IntervalTimer?>
 <?import io.m3fx.controls.workout.M3RepCounter?>
 <?import java.lang.String?>
@@ -37,13 +36,13 @@
                         <String fx:value="hud-bottom-action-dock"/>
                     </styleClass>
                     <children>
-                        <Label fx:id="sessionStatusLabel" text="%hud.status.idle">
+                        <Label fx:id="sessionStatusLabel" minWidth="0" text="%hud.status.idle" textOverrun="ELLIPSIS">
                             <styleClass>
                                 <String fx:value="hud-metric-subtext"/>
                             </styleClass>
                         </Label>
                         <Region fx:id="dockSpacer" HBox.hgrow="ALWAYS"/>
-                        <M3Button fx:id="abortButton" text="%hud.action.abort">
+                        <M3Button fx:id="abortButton" disable="true" text="%hud.action.abort">
                             <graphic>
                                 <M3Icon accessibleText="stop" symbolName="stop"/>
                             </graphic>
@@ -67,7 +66,7 @@
                                 <String fx:value="hud-neutral-btn"/>
                             </styleClass>
                         </M3Button>
-                        <M3Button fx:id="completeSetButton" text="%hud.action.complete">
+                        <M3Button fx:id="completeSetButton" disable="true" text="%hud.action.complete">
                             <graphic>
                                 <M3Icon accessibleText="check" symbolName="check"/>
                             </graphic>
@@ -79,6 +78,7 @@
                 </HBox>
             </bottom>
             <center>
+                <StackPane fx:id="contentHost">
                 <GridPane fx:id="bentoGrid" hgap="16" vgap="16">
                     <padding>
                         <Insets topRightBottomLeft="16"/>
@@ -118,7 +118,7 @@
                                                             </styleClass>
                                                         </Label>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <Label fx:id="meanVelocityLabel" text="-- m/s">
+                                                        <Label fx:id="meanVelocityLabel" text="--">
                                                             <styleClass>
                                                                 <String fx:value="hud-metric-value-green"/>
                                                             </styleClass>
@@ -133,7 +133,7 @@
                                                             </styleClass>
                                                         </Label>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <Label fx:id="peakVelocityLabel" text="-- m/s">
+                                                        <Label fx:id="peakVelocityLabel" text="--">
                                                             <styleClass>
                                                                 <String fx:value="hud-metric-value"/>
                                                             </styleClass>
@@ -148,7 +148,7 @@
                                                             </styleClass>
                                                         </Label>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <Label fx:id="velocityLossLabel" text="-- %">
+                                                        <Label fx:id="velocityLossLabel" text="--">
                                                             <styleClass>
                                                                 <String fx:value="hud-metric-value-warning"/>
                                                             </styleClass>
@@ -204,11 +204,7 @@
                                                     fx:id="cardiacZoneLabel"
                                                     alignment="CENTER"
                                                     maxWidth="1.7976931348623157E308"
-                                                    text="%hud.cardiac.zone">
-                                                    <styleClass>
-                                                        <String fx:value="hud-zone-pill-red"/>
-                                                    </styleClass>
-                                                </Label>
+                                                    text="%hud.cardiac.zone"/>
                                             </children>
                                         </VBox>
                                     <styleClass>
@@ -330,9 +326,7 @@
                                                     minWidth="0"
                                                     prefHeight="180"
                                                     prefWidth="180"
-                                                    restSeconds="180"
-                                                    running="true"
-                                                    state="WORK"/>
+                                                    restSeconds="180"/>
                                                 <Label fx:id="timerStateLabel" text="%hud.rest.target">
                                                     <styleClass>
                                                         <String fx:value="hud-metric-subtext"/>
@@ -346,56 +340,11 @@
                                         <String fx:value="flat-bar"/>
                                     </styleClass>
                                 </StackPane>
-                                <StackPane prefHeight="160">
-                                        <VBox spacing="8">
-                                            <padding>
-                                                <Insets topRightBottomLeft="12"/>
-                                            </padding>
-                                            <styleClass>
-                                                <String fx:value="hud-card-padded"/>
-                                            </styleClass>
-                                            <children>
-                                                <Label text="%hud.rpe.title">
-                                                    <styleClass>
-                                                        <String fx:value="hud-card-header"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <HBox alignment="CENTER" spacing="6">
-                                                    <children>
-                                                        <M3Button text="7">
-                                                            <styleClass>
-                                                                <String fx:value="rpe-btn"/>
-                                                            </styleClass>
-                                                        </M3Button>
-                                                        <M3Button text="8">
-                                                            <styleClass>
-                                                                <String fx:value="rpe-btn"/>
-                                                            </styleClass>
-                                                        </M3Button>
-                                                        <M3Button text="8.5">
-                                                            <styleClass>
-                                                                <String fx:value="rpe-btn-active"/>
-                                                            </styleClass>
-                                                        </M3Button>
-                                                        <M3Button text="9">
-                                                            <styleClass>
-                                                                <String fx:value="rpe-btn"/>
-                                                            </styleClass>
-                                                        </M3Button>
-                                                        <M3Button text="10">
-                                                        </M3Button>
-                                                    </children>
-                                                </HBox>
-                                            </children>
-                                        </VBox>
-                                    <styleClass>
-                                        <String fx:value="flat-bar"/>
-                                    </styleClass>
-                                </StackPane>
                             </children>
                         </VBox>
                     </children>
                 </GridPane>
+                </StackPane>
             </center>
             <top>
                 <VBox>
@@ -403,12 +352,6 @@
                         <String fx:value="hud-top-container"/>
                     </styleClass>
                     <children>
-                        <M3HeartRateZones
-                            fx:id="heartRateZonesBar"
-                            currentBpm="184"
-                            maxWidth="1.7976931348623157E308"
-                            minWidth="0"
-                            prefHeight="28"/>
                         <HBox fx:id="metaHeader" alignment="CENTER_LEFT" spacing="20">
                             <padding>
                                 <Insets top="8" right="20" bottom="8" left="20"/>
@@ -422,7 +365,7 @@
                                         <String fx:value="hud-meta-label"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="athleteNameLabel" text="%hud.meta.noSession">
+                                <Label fx:id="athleteNameLabel" minWidth="0" text="%hud.meta.noSession" textOverrun="ELLIPSIS">
                                     <styleClass>
                                         <String fx:value="hud-meta-value"/>
                                     </styleClass>
@@ -433,7 +376,7 @@
                                         <String fx:value="hud-meta-label"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="exerciseTitleLabel" text="—">
+                                <Label fx:id="exerciseTitleLabel" minWidth="0" text="—" textOverrun="ELLIPSIS">
                                     <styleClass>
                                         <String fx:value="hud-meta-value-accent"/>
                                     </styleClass>
@@ -455,7 +398,7 @@
                                         <String fx:value="hud-meta-label"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="targetLoadLabel" text="—">
+                                <Label fx:id="targetLoadLabel" text="%unit.kg.empty">
                                     <styleClass>
                                         <String fx:value="hud-meta-value-bold"/>
                                     </styleClass>
