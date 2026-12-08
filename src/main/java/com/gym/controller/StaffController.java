@@ -52,8 +52,10 @@ import java.util.Locale;
  * never displayed. The audit timeline is an honest empty state: the current data model does
  * not record administrator actions, and none are invented.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former staff.fxml: top app bar, roster/workspace split, override side sheet.
+ * <p>The node tree is {@code /fxml/staff.fxml}: the constructor loads it through
+ * {@link FxmlSupport#load(Object, String)}, which injects the {@code @FXML} fields below, and
+ * {@link #wireView()} adds what markup cannot express. The markup holds the top app bar, the
+ * roster/workspace split and the override side sheet.
  */
 public class StaffController implements ScreenController {
     /** Below this width the roster and the inspector stack instead of splitting. */
@@ -65,7 +67,7 @@ public class StaffController implements ScreenController {
     private static final double COMPACT_BREAKPOINT = 1100;
 
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
+    // ---- View fields, injected from staff.fxml by FxmlSupport.load ----
     @FXML private StackPane viewRoot;
     @FXML private M3TextField txtSearchStaff;
     @FXML private M3DataTable<Administrator> staffDataTable;

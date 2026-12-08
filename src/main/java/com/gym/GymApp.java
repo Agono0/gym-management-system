@@ -18,8 +18,9 @@ import java.util.Arrays;
 /**
  * Dedicated application launcher for the complete Gym Management System.
  * Provides the production 2026 Material Design 3 shell with live navigation across all 19 screens.
- * The shell is a Java-built controller view ({@link AppShellController} constructs its whole
- * node tree) — no FXML resource is loaded anywhere.
+ * The shell's node tree is markup: {@link AppShellController} loads {@code /fxml/app-shell.fxml}
+ * through {@link com.gym.controller.FxmlSupport} in its constructor, and every other screen loads
+ * its own FXML the same way.
  */
 public class GymApp extends Application {
 
@@ -53,7 +54,7 @@ public class GymApp extends Application {
         M3Theme theme = M3Theme.fromSeed(SEED_PURPLE, ThemeVariant.TONAL_SPOT, true);
         M3Stylesheets.setLatestTheme(theme);
 
-        // Java-built shell: the controller constructs its whole node tree in its constructor.
+        // Shell view: AppShellController loads app-shell.fxml in its constructor.
         // The launch mode is decided once, here, from the arguments the app was launched with.
         boolean launchGates = launchGatesRequested();
         AppShellController shellController = new AppShellController(launchGates);

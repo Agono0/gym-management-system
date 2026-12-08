@@ -204,7 +204,7 @@ public class MainApp extends Application {
                 "Enterprise Data & Telemetry",
                 "Live Workout HUD",
                 "Gym Floorplan Map",
-                "Gym App Screens (19 Java-Built)");
+                "Gym App Screens (19 FXML)");
 
         List<M3NavDestination> destinations = List.of(
                 M3NavDestination.of("Overview", "home"),
@@ -294,7 +294,7 @@ public class MainApp extends Application {
         commandPalette.registerAction("Analytics", "Open Peak Hours Heatmap", "Occupancy density matrix", "stats", () -> navigateTo("Cyber Analytics & Charts"));
         commandPalette.registerAction("Themes", "Toggle Dark / Light Mode", "Switch system color scheme", "dark", this::toggleTheme);
         commandPalette.registerAction("Effects", "Open Kinetic Particle Network", "Interactive node physics & shockwaves", "light", () -> navigateTo("Futuristic Visual Effects"));
-        commandPalette.registerAction("Screens", "Open Gym App Screen Gallery", "Interactive viewer for all 19 Java-built screens", "star", () -> navigateTo("Gym App Screens (19 Java-Built)"));
+        commandPalette.registerAction("Screens", "Open Gym App Screen Gallery", "Interactive viewer for all 19 FXML-backed screens", "star", () -> navigateTo("Gym App Screens (19 FXML)"));
         commandPalette.registerAction("Screens", "Launch Full Application Shell Window", "Open the Gym-OS app shell in a full desktop window", "home", () -> {
             try {
                 new GymApp().start(new Stage());
@@ -412,7 +412,7 @@ public class MainApp extends Application {
             case "Enterprise Data & Telemetry" -> telemetryPage();
             case "Live Workout HUD" -> workoutHudPage();
             case "Gym Floorplan Map" -> floorplanPage();
-            case "Gym App Screens (19 Java-Built)" -> gymAppScreensPage();
+            case "Gym App Screens (19 FXML)" -> gymAppScreensPage();
             default -> new Label("Select a section from the navigation drawer.");
         };
     }
@@ -1650,7 +1650,7 @@ public class MainApp extends Application {
     // 14. Enterprise Data & Telemetry
     // ==========================================
     private VBox telemetryPage() {
-        Label desc = new Label("High-density enterprise telemetry components: KPI stat tiles with trend sparklines, real-time searchable data grid with pagination, activity timeline, stepper wizard, and radial speed dial.");
+        Label desc = new Label("High-density enterprise telemetry components: KPI stat tiles with trend sparklines, real-time searchable data grid with pagination, activity timeline, stepper wizard, and radial speed dial. Every figure and every row on this page is sample data for the component demonstration - none of it is read from the database.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
@@ -1751,10 +1751,19 @@ public class MainApp extends Application {
                 new VBox(10, new Label("Radial Speed Dial Wheel"), speedDial));
         stepperAndDialRow.setAlignment(Pos.CENTER_LEFT);
 
+        // The members below are invented rows that show what the grid does, not gym records, so
+        // the table says so on the page rather than in a comment nobody reads (same pattern as the
+        // VBT scatter badge in AnalyticsPage).
+        Label sampleDataBadge = new Label("SAMPLE DATA - invented members and activity for the control demonstration, not gym records");
+        sampleDataBadge.setFont(javafx.scene.text.Font.font("Roboto", javafx.scene.text.FontWeight.BOLD, 12));
+        sampleDataBadge.setStyle("-fx-text-fill: -md-sys-color-on-tertiary-container;"
+                + " -fx-background-color: -md-sys-color-tertiary-container;"
+                + " -fx-padding: 6px 12px; -fx-background-radius: 8px;");
+
         return new VBox(20,
                 section("Enterprise Telemetry & Operations", desc),
-                section("High-Impact Telemetry Stat Cards with Sparklines", kpiRow),
-                section("M3 Data Table (Search, Column Filters, Inline Badges, Pagination)", table),
+                section("High-Impact Telemetry Stat Cards with Sparklines (sample values)", kpiRow),
+                section("M3 Data Table (Search, Column Filters, Inline Badges, Pagination)", sampleDataBadge, table),
                 section("Operational Activity Timeline (Status Pipelines)", timeline),
                 section("Workflow Steppers & Radial Speed Dial", stepperAndDialRow)
         );
@@ -1815,10 +1824,10 @@ public class MainApp extends Application {
     }
 
     // ==========================================
-    // 17. Gym App Screens (19 Java-Built Screen Viewer)
+    // 17. Gym App Screens (19 FXML Screen Viewer)
     // ==========================================
     private VBox gymAppScreensPage() {
-        Label desc = new Label("Live interactive viewer for all 19 production-grade Material Design 3 Gym-OS screens. Every screen is a Java-built controller view (the com.gym.controller.Screen registry) — no FXML is loaded anywhere. Select any screen below to preview its layout, widgets, and controller in real-time.");
+        Label desc = new Label("Live interactive viewer for all 19 production-grade Material Design 3 Gym-OS screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
@@ -1913,7 +1922,7 @@ public class MainApp extends Application {
         loadScreenIntoViewport.accept(com.gym.controller.Screen.LOGIN);
 
         return new VBox(16,
-                section("Gym Management System — 19 Interactive Java-Built Screens", desc),
+                section("Gym Management System — 19 Interactive FXML Screens", desc),
                 topControls,
                 viewportHolder);
     }
