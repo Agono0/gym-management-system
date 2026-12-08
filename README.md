@@ -18,10 +18,11 @@ and are then ported to the `swing` branch. Target users are gym receptionists,
 trainers, and managers running the app on a Windows/Linux/macOS desktop.
 
 > **Honest scope (read this first).** The project sits at **Milestone 2** of a three-milestone track:
-> - **UI demo (`com.gym`, `com.gym.controller`):** All 19 screens + the shell (`GymApp` → `AppShellController`
->   and the `Screen` enum implementing `ScreenController`) are built in pure Java and run on demo data +
->   demo sign-in (`GymApp` launch gates). Legacy `.fxml` files in `src/main/resources/fxml/` are retained as
->   reference artifacts only (`javafx.fxml` is not part of the build).
+> - **UI (`com.gym`, `com.gym.controller`):** All 19 screens + the shell (`GymApp` → `AppShellController`
+>   and the `Screen` enum implementing `ScreenController`) load their node trees from the `.fxml` files in
+>   `src/main/resources/fxml/` through `FxmlSupport`, so `javafx.fxml` is a declared module in `build.gradle`.
+>   They read and write the SQLite database through the DAOs; the database is seeded with demo rows and
+>   sign-in is the demo gate (`GymApp` launch gates).
 > - **Persistence backend (shipped, COMP 301 Lectures 1–6 beginner scope per `docs/DECISIONS.md` 77):**
 >   `com.gym.model` (13 `Serializable` entities + 11 enums), `com.gym.dao` (13 concrete SQLite DAOs using
 >   `PreparedStatement` + `try-with-resources`), `com.gym.util` (`DatabaseConnection` with embedded
@@ -49,16 +50,16 @@ The `m3fx-core` + `m3fx-controls` Gradle modules are a **separate, reusable M3 l
 
 Run the application: `.\gradlew.bat run` (POSIX: `./gradlew run`) — `com.gym.Main` starts the GUI
 shell in `GymApp`. The component showcase moved behind `runSamples`: `MainApp` builds the
-gallery in code (seed picker, light/dark, spring playground, 3D/effects pages, plus a **"Gym App
-Screens (19 Java-Built)"** viewer that instantiates all 19 `Screen` enum entries directly via
-`Screen.create().getRoot()`). `src/main/resources/fxml/main.fxml` is a legacy declaration artifact;
+gallery pages in code (seed picker, light/dark, spring playground, 3D/effects pages, plus a **"Gym App
+Screens (19 FXML)"** viewer that instantiates all 19 `Screen` enum entries directly via
+`Screen.create().getRoot()`, each loading its own `.fxml`). `src/main/resources/fxml/main.fxml` is a legacy declaration artifact;
 no code loads it at runtime.
 
 ## 2. Features
 
-These are the product's feature areas. Each has a matching Java-built screen in the demo today and its
-matching entity + SQLite DAO already built in `com.gym.model` and `com.gym.dao`. Wiring the UI controls
-to live queries and enforcing the 19 business rules in [`docs/UML.md`](docs/UML.md) happens in **Milestone 3**.
+These are the product's feature areas. Each has a matching screen in `com.gym.controller` (FXML-backed)
+and its entity + SQLite DAO in `com.gym.model` / `com.gym.dao`; the screens query and mutate those DAOs.
+The 19 business rules in [`docs/UML.md`](docs/UML.md) are unchanged.
 
 ### Customer management (owner: Abdelrhman)
 - Register / edit / deactivate customers (personal info, contact, emergency contact).
@@ -126,12 +127,12 @@ to live queries and enforcing the 19 business rules in [`docs/UML.md`](docs/UML.
 | Layer      | Technology |
 |------------|------------|
 | Language   | Java 21 bytecode (`options.release = 21` in `build.gradle`, compiled on OpenJDK 27); strict COMP 301 Lectures 1–6 beginner backend style |
-| UI         | JavaFX 21.0.4 (`javafx.controls` — 19 pure Java screens via `Screen`/`ScreenController`; legacy `.fxml` files are archived only) |
+| UI         | JavaFX 21.0.4 (`javafx.controls` + `javafx.fxml` — 19 screens via `Screen`/`ScreenController`, each loading its own `.fxml` through `FxmlSupport`) |
 | Design     | Material Design 3 via the in-repo **m3fx** library (`m3fx-core` + `m3fx-controls`, see §2b); M3 expressive motion where supported |
 | Build      | Gradle 9.8.0 via the committed wrapper (`gradlew`/`gradlew.bat` — never install Gradle by hand; see [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)) + `application` and JavaFX plugins |
-| Database & Binary I/O | **SQLite** via `org.xerial:sqlite-jdbc:3.45.1.0` (`DatabaseConnection.initializeDatabase()` creates all 13 tables in runtime `gym.db`) + `SerializationUtil` (`ObjectOutputStream` / `ObjectInputStream`). UI controllers still use demo data until Milestone 3 wiring |
+| Database & Binary I/O | **SQLite** via `org.xerial:sqlite-jdbc:3.45.1.0` (`DatabaseConnection.initializeDatabase()` creates all 13 tables in runtime `gym.db`) + `SerializationUtil` (`ObjectOutputStream` / `ObjectInputStream`). the screens call those DAOs directly; the rows are the seeded demo dataset |
 | Error handling | Backend checked hierarchy `GymException` → `ValidationException` / `DatabaseException` (`com.gym.exception`); demo screens use inline field errors, snackbars and dialogs (`README` §11) |
-| Testing    | JUnit 5 suites inside `:m3fx-core` and `:m3fx-controls` (`./gradlew test`); the root app has **zero** test files under `src/test/` per `docs/DECISIONS.md` 77 (`:test` reports `NO-SOURCE`) |
+| Testing    | JUnit 5 everywhere: 28 test classes under `src/test/java/com/gym/` (`cli/`, `controller/`, `dao/`, `ui/`, `util/`) plus the `:m3fx-core` and `:m3fx-controls` suites (`./gradlew test`) |
 | IDE        | IntelliJ IDEA (project SDK: `openjdk-27`, see `.idea/misc.xml`) |
 
 ## 4. Project Structure / Files Map
@@ -140,10 +141,10 @@ to live queries and enforcing the 19 business rules in [`docs/UML.md`](docs/UML.
 (build.gradle, settings.gradle — Gradle build)
 src/main/java/com/gym/
   MainApp.java       m3fx gallery entry point (interactive component showcase + Screen viewer)
-  GymApp.java        app entry point: Java-built AppShellController, freeze watchdog, launch gates
+  GymApp.java        app entry point: AppShellController (loads app-shell.fxml), freeze watchdog, launch gates
   M3Samples.java     convenience launcher alias for the gallery (extends MainApp)
   controller/        Screen enum, ScreenController interface, AppShellController, LaunchGateController,
-                     and 18 Java-built screen controllers (demo data today; Milestone 3 connects DAOs)
+                     and 18 screen controllers, each loading its own FXML and calling the DAOs
   model/             shipped — 13 Serializable domain entities + 11 enums (docs/UML.md §1, §1b)
   dao/               shipped — 13 concrete SQLite DAOs with Decision 78 validation guards (docs/UML.md §3)
   cli/               shipped — COMP 301 Terminal Workflow Console + 22-scenario TA suite (`GymCliApp`)
@@ -151,7 +152,8 @@ src/main/java/com/gym/
   exception/         shipped — GymException, ValidationException, DatabaseException
   service/           retired per docs/DECISIONS.md 77 (README only — explains removal)
 src/main/resources/
-  fxml/              20 legacy FXML files retained as reference artifacts only (unused at runtime)
+  fxml/              21 FXML files — the live node tree of every screen, the shell and the launch gate
+                     (`main.fxml` is the one file nothing loads at runtime)
   theme/             theme applied in code — `M3Stylesheets.applyTo(scene, M3Theme)` (no CSS file)
   db/                `.gitkeep` + README only (the 13-table SQL DDL lives in `DatabaseConnection`)
   images/            logo/placeholder conventions + glass textures (`images/glass/*`)
@@ -162,7 +164,7 @@ m3fx-controls/       reusable M3 JavaFX controls + JUnit 5 tests (`m3fx-controls
 Each folder above contains its own `README.md` matching [`docs/DOCS_STANDARD.md`](docs/DOCS_STANDARD.md).
 Backend folders (`model/`, `dao/`, `util/`, `exception/`) reflect the shipped Milestone 2 code;
 `service/` documents why the 11-service tier was retired (`docs/DECISIONS.md` 77); and `controller/`
-describes the pure-Java screens waiting for Milestone 3 DAO wiring. Start from the
+describes the screen controllers, the FXML they load and the DAOs they call. Start from the
 [docs index](docs/README.md) or the [learning guide](docs/LEARNING_GUIDE.md);
 [`docs/COVERAGE.md`](docs/COVERAGE.md) tracks what is built.
 
@@ -179,7 +181,7 @@ git checkout main
 .\gradlew.bat build                        # POSIX: ./gradlew build  (compiles all modules + runs m3fx JUnit suites)
 .\gradlew.bat runCli -q --console=plain    # opens interactive CMD workflow + [T] TA suite (or run-cli.bat)
 .\gradlew.bat run                          # opens the m3fx component gallery (MainApp)
-.\gradlew.bat runGym                       # opens the full Java-built app shell (GymApp → AppShellController, all 19 screens)
+.\gradlew.bat runGym                       # opens the full app shell (GymApp → AppShellController, all 19 screens)
 ```
 
 When the backend persistence layer runs (`DatabaseConnection.initializeDatabase()`), SQLite creates
@@ -189,7 +191,7 @@ When the backend persistence layer runs (`DatabaseConnection.initializeDatabase(
 ## 6. Timeline (7 weeks)
 
 > Status against this plan: **Milestone 2 is complete.** The `m3fx` library (`m3fx-core` + `m3fx-controls`),
-> all 19 Java-built screens + shell, and the beginner SQLite/serialization backend (`model/`, `dao/`, `util/`,
+> all 19 screens + shell, and the beginner SQLite/serialization backend (`model/`, `dao/`, `util/`,
 > `exception/`) are shipped on disk. The 11-service layer was retired (`docs/DECISIONS.md` 77).
 > **Milestone 3 (next):** wiring the 20 UI controllers directly to the concrete DAOs and live admin login.
 
@@ -270,20 +272,19 @@ patterns, rules, per-file explanations, review checklist, and learning exercises
 | `dao/` | [`README`](src/main/java/com/gym/dao/README.md) | **Shipped (Milestone 2 + Decision 78).** 13 concrete SQLite DAOs: JDBC `PreparedStatement`, `try-with-resources`, strict validation, `DatabaseException`, `ValidationException` |
 | `cli/` | [`README`](src/main/java/com/gym/cli/README.md) | **Shipped (Decision 78).** Interactive CMD Terminal Workflow Console + `[T]` 22-scenario TA verification suite (`runCli` / `run-cli.bat`) |
 | `service/` | [`README`](src/main/java/com/gym/service/README.md) | **Retired (`DECISIONS.md` 77).** Explains why the 11-service layer was removed for beginner scope |
-| `controller/` | [`README`](src/main/java/com/gym/controller/README.md) | The 20 Java-built screen/shell controllers + `Screen`/`ScreenController`: event handling, demo data today, Milestone 3 DAO wiring |
+| `controller/` | [`README`](src/main/java/com/gym/controller/README.md) | The 20 screen/shell controllers + `Screen`/`ScreenController`: each loads its FXML through `FxmlSupport` and calls the DAOs |
 | `util/` + `exception/` | [`README`](src/main/java/com/gym/util/README.md) | **Shipped (Milestone 2).** `DatabaseConnection` (13-table DDL), `SerializationUtil` (binary I/O), and `GymException` → `ValidationException` / `DatabaseException` |
-| `resources/` | [`README`](src/main/resources/README.md) | Classpath assets, archived FXML reference files, runtime theming, images — plus sub-docs: [`fxml/`](src/main/resources/fxml/README.md) · [`db/`](src/main/resources/db/README.md) · [`theme/`](src/main/resources/theme/README.md) · [`images/`](src/main/resources/images/README.md) |
+| `resources/` | [`README`](src/main/resources/README.md) | Classpath assets, the screen FXML every controller loads, runtime theming, images — plus sub-docs: [`fxml/`](src/main/resources/fxml/README.md) · [`db/`](src/main/resources/db/README.md) · [`theme/`](src/main/resources/theme/README.md) · [`images/`](src/main/resources/images/README.md) |
 
 > **New to the project?** Read the root README §1–§4, then
 > [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md) for a walkthrough of the shipped classes.
 
 ## 11. Tests & Error-Handling Standard
 
-**Test scope (`docs/DECISIONS.md` 77).** Following the COMP 301 beginner refactor, there are **zero test
-files in the gym app** (`src/test/` was removed, so the root `:test` Gradle task reports `NO-SOURCE`).
-Automated JUnit 5 suites remain active inside the reusable `m3fx` library modules (`m3fx-core/src/test/`
-and `m3fx-controls/src/test/`) and run on `./gradlew test`. Backend persistence and domain serialization
-are verified via live compilation and manual/Milestone 3 integration.
+**Test scope.** The gym app carries 28 JUnit 5 test classes under `src/test/java/com/gym/` (`cli/`,
+`controller/`, `dao/`, `ui/`, `util/`), and the reusable `m3fx` library modules keep their suites
+(`m3fx-core/src/test/`, `m3fx-controls/src/test/`). `./gradlew test` runs all of them; the root
+`build.gradle` declares `junit-jupiter` and `test { useJUnitPlatform() }` for exactly that reason.
 
 **Error handling.** Demo screens show inline validation messages and snackbars — no stack traces reach
 the user. In the shipped Milestone 2 backend:

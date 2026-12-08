@@ -25,7 +25,7 @@ task list + round log). Audit details: `M3FX_AUDIT.md`, `APP_MAP.md`. Open items
 
 - `./gradlew build` green at start commit; `:m3fx-core:test` 8 green; `:m3fx-controls:test`
   158 green. `runGym`/`runSamples` launch with zero exceptions.
-- All 19 screens Java-built, zero FXML loading (20 .fxml archived, never delete).
+- All 19 screens load their node tree from FXML through `FxmlSupport` (21 `.fxml` files, never delete).
 - Theme pipeline seed→scheme→CSS works incl. dark toggle.
 
 ## What's broken / tracked
