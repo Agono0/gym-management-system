@@ -1,5 +1,6 @@
 package io.m3fx.controls.status;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.common.M3Tooltip;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -83,8 +84,9 @@ public class M3StatusStrip extends HBox {
             dismiss();
         });
         close.getStyleClass().add("m3-status-strip-close");
-        close.setAccessibleText("Dismiss");
-        M3Tooltip.installIfAbsent(close, "Dismiss");
+        String dismiss = M3ControlText.text("control.statusStrip.dismiss", "Dismiss");
+        close.setAccessibleText(dismiss);
+        M3Tooltip.installIfAbsent(close, dismiss);
         close.setOnAction(e -> dismiss());
         getChildren().addAll(indicator, message, action, close);
         // Escape only arrives while a control inside the strip has focus (the strip never asks
