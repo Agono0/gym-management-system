@@ -68,18 +68,19 @@ Checked every component container/on- pair in `m3fx.css` against its token: dial
 (`SurfaceContainerHigh`), menu (`SurfaceContainer`), search field (`SurfaceContainerHigh`),
 bottom sheet (`SurfaceContainerLow`), modal side sheet (`SurfaceContainerLow`), plain tooltip
 (`InverseSurface`/`InverseOnSurface`), snackbar (`InverseSurface`), navigation bar
-(`SurfaceContainer`), top app bar (`Surface`), chips and list items. One mismatch:
+(`SurfaceContainer`), top app bar (`Surface`), chips and list items. Three mismatches, all
+fixed:
 
 | Selector | Token | Before | Now |
 |---|---|---|---|
 | `.m3-chip-suggestion` label | `SuggestionChipTokens.LabelTextColor` = on-surface-variant | on-surface | on-surface-variant |
+| `.m3-chip-suggestion` container | `SuggestionChipTokens.ElevatedContainerColor` = surface-container-low at elevation level 1 | transparent with an outline | surface-container-low, no outline, level-1 shadow |
+| `.m3-navigation-item:selected .m3-navigation-label` | `NavigationBarTokens.ItemActiveLabelTextColor` = secondary | on-surface | secondary |
 
-Left as-is, both visible changes that want a look at the gallery first:
-
-- `.m3-chip-suggestion` draws a transparent container with an outline; the token is the
-  elevated suggestion chip (`ElevatedContainerColor` = surface-container-low, elevation 1).
-- `.m3-navigation-item:selected .m3-navigation-label` uses on-surface;
-  `NavigationBarTokens.ItemActiveLabelTextColor` is secondary.
+The last two are visible changes: suggestion chips lose their outline and pick up the elevated
+surface, and the active navigation label turns secondary instead of near-black. Both are the
+token's value, not a taste call; they are easy to revert on request. `ControlsCssSpecTest`
+pins them.
 
 ## Deliberately left alone
 

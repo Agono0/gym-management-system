@@ -653,12 +653,13 @@
   -fx-min-height: 32px;
   -fx-cursor: hand;
 }
+/* Suggestion chips are the elevated variant too: SuggestionChipTokens.ElevatedContainerColor is
+   surface-container-low at elevation level 1, and the label is on-surface-variant. */
 .m3-chip-suggestion {
-  -fx-background-color: transparent;
-  -fx-border-color: -md-sys-color-outline;
-  -fx-border-width: 1px;
-  /* SuggestionChipTokens.LabelTextColor is on-surface-variant (assist chips use on-surface). */
+  -fx-background-color: -md-sys-color-surface-container-low;
+  -fx-border-color: transparent;
   -fx-text-fill: -md-sys-color-on-surface-variant;
+  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a10, 2, 0, 0, 1);
 }
 /* Assist chips are the elevated variant (md.comp.assist-chip.elevated). */
 .m3-chip-assist {
@@ -673,8 +674,11 @@
   -fx-border-width: 1px;
   -fx-text-fill: -md-sys-color-on-surface-variant;
 }
+/* Elevated suggestion chip keeps its container color under the hover state layer. */
 .m3-chip-suggestion:hover {
-  -fx-background-color: -md-sys-color-on-surface-a08;
+  -fx-background-color: -md-sys-color-on-surface-a08, -md-sys-color-surface-container-low;
+  -fx-background-insets: 0, 0;
+  -fx-background-radius: 8, 8;
 }
 /* Elevated assist chip keeps its container color under the hover state layer. */
 .m3-chip-assist:hover {
@@ -854,7 +858,8 @@
 /* NavigationBar label is label-medium (12sp at medium weight) in both states; only the colour
    changes with selection, so the weight belongs on the base rule. */
 .m3-navigation-label { -fx-font-size: 12px; -fx-font-family: "Roboto Medium"; -fx-text-fill: -md-sys-color-on-surface-variant; }
-.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface; -fx-font-family: "Roboto Medium"; }
+/* NavigationBarTokens.ItemActiveLabelTextColor is secondary; inactive stays on-surface-variant. */
+.m3-navigation-item:selected .m3-navigation-label { -fx-text-fill: -md-sys-color-secondary; -fx-font-family: "Roboto Medium"; }
 .m3-navigation-item:disabled { -fx-cursor: default; }
 .m3-navigation-item:disabled .m3-navigation-label { -fx-text-fill: -md-sys-color-on-surface-a38; }
 .m3-navigation-item:disabled .m3-icon-svg { -fx-fill: -md-sys-color-on-surface-a38; }
