@@ -269,7 +269,6 @@ public class WorkoutController implements ScreenController {
                 setGraphic(text);
             }
         });
-        exerciseCatalogListView.setPlaceholder(new Label(I18n.tr("workout.library.noMatch")));
         exerciseCatalogListView.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
                 stageSelectedExercise();

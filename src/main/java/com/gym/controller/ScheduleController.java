@@ -317,7 +317,6 @@ public class ScheduleController implements ScreenController {
 
     /** Wires the coach rail search filter; the rail itself fills from the week snapshot. */
     private void wireCoachRailSearch() {
-        trainerListView.setPlaceholder(new Label(I18n.tr("schedule.rail.empty")));
         searchTrainerField.getInput().textProperty().addListener((obs, o, query) ->
                 applyCoachRail());
     }
