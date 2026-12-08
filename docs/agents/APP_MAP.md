@@ -18,7 +18,7 @@ target architecture is **controller → DAO directly, background `Task`s off the
   login card ("any email + 4+ char password" — demo auth) → morph into shell.
 - Responsive: **none**. Theme: seed purple, dark default.
 
-## Screens (19) — primary task, data target, weak spots
+## Screens (18) — primary task, data target, weak spots
 
 | Screen | Primary task | DAO target (rules) | Current weak spots |
 |---|---|---|---|
@@ -32,7 +32,6 @@ target architecture is **controller → DAO directly, background `Task`s off the
 | TRAINER_PROFILE | Coach dossier + tabs | TrainerDao, TrainerSubscriptionDao (4,11,15) | data doesn't follow selection, identical demo medical for all |
 | AVAILABILITY | Slot matrix + publish | TrainerAvailabilityDao (8) | dead M3Steppers swapped for sliders, no-op setSlots/setSlotCap, no back handler |
 | WORKOUT | Program builder | WorkoutProgramDao (11) | **pure skeleton — all handlers empty**, unwired search/chips |
-| LIVE_WORKOUT_HUD | Run a live session | SessionDao (18) | emoji buttons, no-op skip/recalibrate, label-hack minus button |
 | SCHEDULE | Week agenda + booking | SessionDao, TrainerAvailabilityDao (1,10,17,18) | only Mon–Wed demo columns, week nav is a label swap, hex cyan, stub lifecycle |
 | EQUIPMENT | Inventory + 3D twin | EquipmentDao (4,13) | **skeleton, empty table with fake "84" label**, stock TableView, emoji buttons, no-op handlers |
 | GYM_FLOOR_MAP | Occupancy blueprint | derived: Attendance + Equipment (5) | hardcoded zone %, hex legend, all toggles/pins no-ops |

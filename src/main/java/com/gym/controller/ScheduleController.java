@@ -133,7 +133,6 @@ public class ScheduleController implements ScreenController {
     /** The split hosting the inspector (fx:id in schedule.fxml). */
     @FXML private SplitPane inspectorSplit;
     @FXML private M3IconButton btnCloseInspector;
-    @FXML private M3Button btnRunLive;
 
     /** Start (Monday) of the week shown in the header; refreshed by the navigation buttons. */
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
@@ -225,7 +224,6 @@ public class ScheduleController implements ScreenController {
         btnCompleteAction.setOnAction(e -> onCompleteClick());
         btnNoShowAction.setOnAction(e -> onNoShowClick());
         btnCancelAction.setOnAction(e -> onCancel());
-        btnRunLive.setOnAction(e -> onRunLive());
 
         // The date range never ellipsizes ("Nov 1..." in the 600px shots): its min is its full
         // text, so below expanded the controls row spills instead of squeezing the label.
@@ -836,7 +834,6 @@ public class ScheduleController implements ScreenController {
         btnCompleteAction.setDisable(true);
         btnNoShowAction.setDisable(true);
         btnCancelAction.setDisable(true);
-        btnRunLive.setDisable(true);
     }
 
     /** Sets a label's copy and takes an empty line out of the layout instead of leaving a gap. */
@@ -895,12 +892,11 @@ public class ScheduleController implements ScreenController {
                 session.status() == SessionStatus.COMPLETED
                         ? M3Timeline.Status.COMPLETED : M3Timeline.Status.ACTIVE);
         // Rule 18 drives the lifecycle pair: only REQUESTED confirms; only CONFIRMED
-        // completes, no-shows, cancels or runs live in the HUD.
+        // completes, no-shows or cancels.
         btnConfirmAction.setDisable(session.status() != SessionStatus.REQUESTED);
         btnCompleteAction.setDisable(session.status() != SessionStatus.CONFIRMED);
         btnNoShowAction.setDisable(session.status() != SessionStatus.CONFIRMED);
         btnCancelAction.setDisable(session.status() != SessionStatus.CONFIRMED);
-        btnRunLive.setDisable(session.status() != SessionStatus.CONFIRMED);
         expandInspector();
     }
 
@@ -1331,37 +1327,7 @@ public class ScheduleController implements ScreenController {
         menu.showBelow(anchor);
     }
 
-    /**
-     * Hands the selected CONFIRMED session to the Live Workout HUD through the owning shell
-     * (the same openScreenViaRail pathway as the roster handoff, so the rail selection stays
-     * on Schedule). Standalone previews answer with a snackbar.
-     */
-    public void onRunLive() {
-        if (selectedSession == null) {
-            feedback.showSnackbar(I18n.tr("schedule.snackbar.selectFirst"));
-            return;
-        }
-        int sessionId = selectedSession.sessionId();
-        if (viewRoot.getScene() == null
-                || !(viewRoot.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
-            feedback.showSnackbar(I18n.tr("schedule.snackbar.runLiveWindow"));
-            return;
-        }
-        Object shell = sceneRoot.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY);
-        if (shell instanceof AppShellController controller) {
-            controller.openScreenViaRail("navSchedule", Screen.LIVE_WORKOUT_HUD,
-                    hud -> {
-                        if (hud instanceof LiveWorkoutController liveHud) {
-                            liveHud.startSession(sessionId);
-                        }
-                    });
-            return;
-        }
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.runLiveWindow"));
-    }
-
     public GridPane getAgendaGrid() { return agendaGrid; }
-    public M3Button getBtnRunLive() { return btnRunLive; }
     public M3TextField getSearchTrainerField() { return searchTrainerField; }
     public ListView<String> getTrainerListView() { return trainerListView; }
     public Label getLblInspectorTitle() { return lblInspectorTitle; }

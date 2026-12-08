@@ -1,11 +1,11 @@
 # `fxml` — Declarative Screen Layouts (the live node trees)
 
 > **Status note (updated after the FXML migration).**
-> All 19 screens, the app shell and the launch gate are loaded at runtime from the `.fxml` files in this folder through
+> All 18 screens, the app shell and the launch gate are loaded at runtime from the `.fxml` files in this folder through
 > `FxmlSupport.load(this, "<name>")`; each controller wires behavior in `wireView()`. A screen's `fx:id`
 > nodes are injected into `@FXML` fields, and `FxmlScreensTest` checks every `@FXML` field is set.
-> Verification: all 21 files load through a plain `FXMLLoader` with no pre-made controller, which is the
-> path a design tool takes, and all 20 screens (the 19 registry screens plus the launch gate) open in the official Gluon Scene Builder 27.0.0 without
+> Verification: all 20 files load through a plain `FXMLLoader` with no pre-made controller, which is the
+> path a design tool takes, and all 19 screens (the 18 registry screens plus the launch gate) open in the official Gluon Scene Builder 27.0.0 without
 > errors when the m3fx jars are in its user library. `SceneBuilderContractTest` pins that: it loads every
 > file the tool's way, resolves every import, instantiates the controller the file names, checks every
 > `%key` against the bundle, and rejects the constructs Scene Builder cannot round-trip. The design
@@ -151,7 +151,6 @@ runtime.
 | `trainer-profile.fxml` | 426 | `StackPane` | `TrainerProfileController` | 45 | Coach master profile & certifications |
 | `availability.fxml` | 404 | `StackPane` | `AvailabilityController` | 39 | Coach availability matrix |
 | `workout.fxml` | 348 | `StackPane` | `WorkoutController` | 31 | Workout routine builder |
-| `live-workout-hud.fxml` | 493 | `StackPane` | `LiveWorkoutController` | 33 | Live workout telemetry HUD |
 | `schedule.fxml` | 246 | `StackPane` | `ScheduleController` | 33 | Master schedule & booking |
 | `equipment.fxml` | 381 | `StackPane` | `EquipmentController` | 33 | Equipment inventory |
 | `gym-floor-map.fxml` | 327 | `StackPane` | `GymFloorMapController` | 28 | Facility blueprint map |
@@ -163,11 +162,11 @@ runtime.
 ¹ `main.fxml`'s single `fx:id` (`planGroup`) names the `ToggleGroup` the two radio buttons share, in the
 nested `<toggleGroup>` form. It injects nothing and backs no `@FXML` field.
 
-`main.fxml` is not part of the app's screen count: the "19 screens" are `app-shell` + the 18 app
+`main.fxml` is not part of the app's screen count: the "18 screens" are `app-shell` + the 17 app
 screens above. `launch-gate.fxml` sits outside that count too — the gate is an overlay the shell
-owns, not a destination in the `Screen` registry. `TEST_READY.md` tracks the 19-screen test inventory; `main.fxml` sits outside it.
+owns, not a destination in the `Screen` registry. `TEST_READY.md` tracks the 18-screen test inventory; `main.fxml` sits outside it.
 
-Four worked entries follow (the shell, the login gate's view, and the two newest screens). For the
+Three worked entries follow (the shell, the login gate's view, and the floor plan map). For the
 remaining screens, the per-screen design sketches that used to live in this file described the
 pre-implementation design and have been superseded by the built files — the real `fx:id` contracts
 per screen are pinned by `ControllerBindingContractTest` and documented screen-by-screen in
@@ -220,18 +219,6 @@ validation failures answer with inline field errors in the feedback row — no d
 **Verify.** `FXMLLoader` loads it cleanly (`FxmlIntegrityTest`); `WiredFlowSmokeTest`
 `.dashboardEndShiftLeadsBackToLoginGate()` proves the shell returns to this screen on sign-out.
 
-### `live-workout-hud.fxml` — the live workout telemetry HUD
-
-**Status:** implemented. **Controller:** `com.gym.controller.LiveWorkoutController`.
-
-**What it is.** A `StackPane` assembling the m3fx workout package over an `M3GlassPane` canopy:
-`M3RepCounter` (kinetic spring rep feedback), `M3HeartRateZones` (5-zone cardiac intensity),
-`M3IntervalTimer` (HIIT/Tabata countdown), an `M3SplineChart` for the live trend, plus
-`M3Button`/`M3IconButton` controls and an `M3Icon` glyph set. 17 `fx:id`s.
-
-**Why it exists as a screen.** It exercises the Expressive workout controls in a realistic
-composition — the same controls the gallery demos individually (`Live Workout HUD` page).
-
 ### `gym-floor-map.fxml` — the facility blueprint map
 
 **Status:** implemented. **Controller:** `com.gym.controller.GymFloorMapController`.
@@ -280,7 +267,7 @@ population will render service-returned entities — the FXML files themselves s
 
 | This folder | Depends on | Is used by |
 |---|---|---|
-| `fxml/*.fxml` (the 19 screens) | `src/main/java/com/gym/controller/` (class names in `fx:controller`), m3fx controls, the theme's colour names | `GymApp`, `AppShellController`, `MainApp`'s screen viewer, the test harness |
+| `fxml/*.fxml` (the 18 screens) | `src/main/java/com/gym/controller/` (class names in `fx:controller`), m3fx controls, the theme's colour names | `GymApp`, `AppShellController`, `MainApp`'s screen viewer, the test harness |
 | `fxml/main.fxml` (artifact) | m3fx controls only | nothing at runtime; documentation + parse fixture |
 
 **The seam.** The file name plus `fx:controller` is the whole contract between the shell and a

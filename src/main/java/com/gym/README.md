@@ -25,7 +25,7 @@ application owns:
 | Class | Lines | What it is |
 |---|---|---|
 | `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
-| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 FXML app screens (`Screen.values()`) and a button that launches the full app shell |
+| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 18 FXML app screens (`Screen.values()`) and a button that launches the full app shell |
 | `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
 | `GymApp.java` | 202 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when the launch arguments ask for it, which `main()` arranges) runs splash → login → shell launch gates |
 
@@ -113,10 +113,10 @@ component showcase directly in Java code:
 
 - `M3Overlay` overlay layer, `M3CommandPalette` (`Ctrl/Cmd+K`), and an `M3NavigationDrawer` with
   17 destinations covering M3 tokens, controls, pickers, overlays, spring physics, charts, 3D viewers,
-  effects, live workout HUD, gym floorplan, and **"Gym App Screens (19 FXML)"**.
+  effects, gym floorplan, and **"Gym App Screens (18 FXML)"**.
 - Top theme strip with seed preset dots (`GymApp.SEED_PURPLE` plus 5 presets), `ColorPicker`,
   `ThemeVariant` selector, contrast selector, and physics toggle.
-- The "Gym App Screens (19 FXML)" page iterates `Screen.values()`, instantiates any screen via
+- The "Gym App Screens (18 FXML)" page iterates `Screen.values()`, instantiates any screen via
   `screen.create().getRoot()`, and offers buttons to launch `new GymApp().start(new Stage())` or a
   standalone `Screen.LOGIN` window.
 - Scene `1220×840`, themed via `M3Stylesheets.applyTo`, title `"m3fx — Material Design 3 & Expressive Showcase"`.
@@ -226,7 +226,7 @@ Checklist for a change here:
 
 | File | Responsibility | Owner | Status |
 |---|---|---|---|
-| `MainApp.java` | m3fx gallery: pages, theme bar, command palette, 19-screen viewer | Abdelrhman | Done |
+| `MainApp.java` | m3fx gallery: pages, theme bar, command palette, 18-screen viewer | Abdelrhman | Done |
 | `M3Samples.java` | Gallery alias launcher | Abdelrhman | Done |
 | `GymApp.java` | App shell launcher: theme, window, watchdog, launch gates | Abdelrhman | Done |
 | `com.gym.ui.Data` | `ensureReady()`: schema bootstrap + `DemoSeeder` seed at the first screen load | Abdelrhman | Done |
