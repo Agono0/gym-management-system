@@ -598,11 +598,11 @@ read-only, multi-service, list-binding pattern), then the rest grouped by area e
 screens are used day to day — customers, trainers, then the operational screens, then the record
 screens, then administration.
 
-**Status of the whole folder:** **all 22 Java files in this folder exist and compile** (`Screen.java`,
-`ScreenController.java`, `AppShellController.java`, `LaunchGateController.java`, and 18 screen
-controllers covering all `19` `Screen` enum destinations). All views run on demo data today and will
-be wired to concrete DAOs in **Milestone 3** (`docs/DECISIONS.md` 77; `docs/COVERAGE.md`). Legacy
-`.fxml` files in `src/main/resources/fxml/` are archived reference artifacts and are no longer loaded.
+**Status of the whole folder:** **all 23 Java files in this folder exist and compile** (`Screen.java`,
+`ScreenController.java`, `FxmlSupport.java`, `AppShellController.java`, `LaunchGateController.java`, and
+18 screen controllers covering all `19` `Screen` enum destinations). Every controller loads its node tree
+from `src/main/resources/fxml/` through `FxmlSupport.load(this, "<name>")` and calls the concrete DAOs
+(`docs/DECISIONS.md` 77/78; `docs/COVERAGE.md`); `main.fxml` is the one file nothing loads at runtime.
 
 **What `UML.md` does and does not own here.** §5 owns the class names, the **method list** and the
 `..>` service edges. It does **not** own `fx:id` values, `@FXML` field names, private helpers or node
