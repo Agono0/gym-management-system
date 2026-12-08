@@ -269,16 +269,14 @@ public class GymRulesHelper {
         }
     }
 
-    // Rule 13 & 17: Derived FULL status when CONFIRMED occupancy reaches maxCustomers
+    // Rule 13 & 17: Derived FULL status when CONFIRMED occupancy reaches maxCustomers.
+    // The occupancy test is TrainerAvailability.isFull, so the rule has one implementation.
     public AvailabilityStatus effectiveSlotStatus(TrainerAvailability slot) throws DatabaseException {
         if (slot.getStatus() == AvailabilityStatus.CLOSED) {
             return AvailabilityStatus.CLOSED;
         }
         int booked = countConfirmedInSlot(slot.getId());
-        if (booked >= slot.getMaxCustomers()) {
-            return AvailabilityStatus.FULL;
-        }
-        return AvailabilityStatus.OPEN;
+        return slot.isFull(booked) ? AvailabilityStatus.FULL : AvailabilityStatus.OPEN;
     }
 
     // Rule 1, 11, 13, 17: Book a published OPEN availability slot directly as CONFIRMED
