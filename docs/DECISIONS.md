@@ -821,3 +821,18 @@
     switches on the press frame instead of springing between radii, because animating a
     `-fx-background-radius` in JavaFX means rebuilding the background fill every frame; that is
     recorded as an open item in the same spec note rather than faked with a scale.
+
+103. **A screen's identity never comes from a translated label (Workout Routine Builder, Dec 2026).** The
+    athlete selectors rendered `"{0} (M-{1})"` and parsed the id back out of that display string with
+    `lastIndexOf("(M-")`. Arabic values cannot carry parentheses at all (`ArabicBundleBidiTest` bans them
+    for bidi reasons), so in Arabic every label parsed to -1: Save, both presets, History, Delete and
+    Reassign failed with "select an athlete", and loading a saved version fired the selection listener
+    and cleared the builder it had just filled. Both selectors now carry their `Customer` by roster row
+    (`selectedCustomer()`, `selectedReassignCustomer()`), and the catalog filter chips match a stable
+    catalog id instead of a Latin word inside a localized exercise name, which had emptied the catalog
+    in Arabic. Copy is free to change per language because nothing reads it. The same change stops the
+    screen inventing data: a staged exercise no longer carries a "3 x 10, RPE 7, rest 120s"
+    prescription nobody entered, the header creator label follows the selected athlete instead of
+    roster row 0, Duplicate copies the loaded version instead of opening the versions menu, the anatomy
+    viewer follows the staged exercise, and an empty roster and a failed load get real states.
+
