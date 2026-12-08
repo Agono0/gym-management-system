@@ -10,7 +10,7 @@
 > (`service/`) was removed per `docs/DECISIONS.md` 77 to fit COMP 301 Lectures 1–6 beginner scope.
 > **Milestone 3 has landed** (`docs/DECISIONS.md` 80-82): the JavaFX controllers read and write the
 > live DAOs through the `com.gym.ui.Data`/`UiKit` real-data layer — no service tier was restored,
-> and `src/test/` holds the rule-16 login test (`DataAuthenticateTest`).
+> and `src/test/` holds 28 JUnit 5 test classes, the rule-16 login test (`DataAuthenticateTest`) among them.
 >
 > **Signature authority:** `docs/UML.md` owns the domain model, DAOs, and runtime spine; the
 > launcher and shell details below match the shipped code (`GymApp.java`, `MainApp.java`,
@@ -69,7 +69,7 @@ screen controller that owns it.
 | **Facade over the toolkit** | `M3Stylesheets.applyTo(scene, theme)`, `M3CommandPalette.attachGlobalShortcut(...)` | Application code asks for a themed scene once instead of wiring CSS internals | Duplicating stylesheet setup per screen causes cascade conflicts |
 | **Template method** (framework-defined) | `Application.start` / `Application.stop` | JavaFX controls startup threading and shutdown order | Blocking I/O inside `start` stalls the initial frame |
 | **Watchdog** | `startFreezeWatchdog()` | Samples FX thread CPU time; prints stack traces if busy > 60% for 4 s | Touching scene nodes from a background thread causes FX exceptions or freezes |
-| **Singleton — avoided** | No global `App.getInstance()` | Hidden globals tightly couple screens and survive across runs | Wire dependencies explicitly when Milestone 3 connects DAOs |
+| **Singleton — avoided** | No global `App.getInstance()` | Hidden globals tightly couple screens and survive across runs | Wire dependencies explicitly: a screen reaches its DAOs through `com.gym.ui.Data`, never a global |
 
 ## 4. Rules you must follow (and the bug each rule prevents)
 
@@ -88,8 +88,9 @@ screen controller that owns it.
    (`DECISIONS.md` 71).
 6. **The freeze watchdog never touches the scene graph.** It reads CPU metrics and thread stack
    traces only and stays `setDaemon(true)`.
-7. **Database startup belongs at composition boundaries (Milestone 3).** `DatabaseConnection.initializeDatabase()`
-   creates SQLite tables once when Milestone 3 activates live DAO persistence, never inside draw loops.
+7. **Database startup belongs at composition boundaries.** `Data.ensureReady()` calls
+   `DatabaseConnection.initializeDatabase()` once, on the first screen load, so the tables exist before
+   any query runs; table creation never happens inside a draw loop or a controller constructor.
 
 ## 5. The files in this package
 
@@ -139,8 +140,8 @@ component showcase directly in Java code:
    `startFreezeWatchdog()`.
 5. If the launch arguments contain `--launch-gates` (as `main()` makes them), calls
    `shellController.beginLaunchGates()` for
-   the splash → login → shell morph choreography (`DECISIONS.md` 71; demo login accepts any email +
-   4+ character password until Milestone 3).
+   the splash → login → shell morph choreography (`DECISIONS.md` 71; the login screen checks the
+   credential against `AdministratorDao` through `Data.authenticate`, rule 16 — no client-side bypass).
 
 **The freeze watchdog** (`startFreezeWatchdog`): daemon thread sampling JavaFX Application Thread CPU
 via `ThreadMXBean`; dumps FX and `QuantumRenderer-0` stacks to stderr (at most once every 30 s) if
@@ -163,10 +164,10 @@ busy above 60% for 4 consecutive seconds (`DECISIONS.md` 70).
 | `M3Samples` | `MainApp.main` | JVM, Gradle `runSamples` task |
 | `cli.GymCliApp` | Interactive CMD menus (`com.gym.cli.*`), `GymRulesHelper`, `com.gym.data.SampleDataSeeder`, all 13 `com.gym.dao.*`, `SerializationUtil` | JVM (`main`), Gradle `runCli` task, `run-cli.bat` (`cli/README.md`) |
 
-**Milestone 3 planned wiring:** At startup (or in `GymApp.start`), calling
-`DatabaseConnection.initializeDatabase()` prepares `gym.db`, and screen controllers instantiate and call
-concrete `com.gym.dao.*` classes cleanly wrapped in `ValidationException` / `DatabaseException`
-handlers.
+**Milestone 3 wiring (shipped):** `Data.ensureReady()` runs `DatabaseConnection.initializeDatabase()` and
+the demo seed through the DAOs on the first screen load, and every screen then calls the concrete
+`com.gym.dao.*` classes off the FX thread through `Data.loadAsync` / `Data.submit`, with
+`ValidationException` / `DatabaseException` surfacing verbatim in a snackbar or dialog.
 
 ## 7. Common mistakes and review checklist
 
@@ -196,8 +197,8 @@ Checklist for a change here:
    `watchdog.start()`?
 4. **Single-JVM launch.** Inside `MainApp`, clicking "Launch Full Application Shell Window" calls
    `new GymApp().start(new Stage())`. What bug would appear if `GymApp.stop()` called `System.exit(0)`?
-5. **Milestone 3 connection.** Look at `DatabaseConnection.initializeDatabase()` in `com.gym.util`.
-   Where should startup database table creation happen once Milestone 3 begins, and which checked
+5. **Database startup.** Look at `DatabaseConnection.initializeDatabase()` in `com.gym.util` and at
+   `Data.ensureReady()`. Where does table creation happen in the shipped app, and which checked
    exception must be caught?
 
 <details>
@@ -215,8 +216,9 @@ Checklist for a change here:
    `true` ensures the watchdog dies cleanly when the application exits.
 4. Both `MainApp` and `GymApp` share the same JVM process; `System.exit(0)` would force-terminate the
    entire VM and kill the user's open gallery window.
-5. Call `DatabaseConnection.initializeDatabase()` once before screens query tables (in bootstrap /
-   startup), catching `DatabaseException` cleanly with a readable message instead of crashing silently.
+5. `Data.ensureReady()` calls `DatabaseConnection.initializeDatabase()` once, on the first screen load,
+   before any screen queries a table, catching `DatabaseException` with a readable message instead of
+   crashing silently.
 
 </details>
 
@@ -227,7 +229,7 @@ Checklist for a change here:
 | `MainApp.java` | m3fx gallery: pages, theme bar, command palette, 19-screen viewer | Abdelrhman | Done |
 | `M3Samples.java` | Gallery alias launcher | Abdelrhman | Done |
 | `GymApp.java` | App shell launcher: theme, window, watchdog, launch gates | Abdelrhman | Done |
-| Startup `DatabaseConnection.initializeDatabase()` call (Milestone 3) | Abdelrhman | Planned — Milestone 3 |
+| `com.gym.ui.Data` | `ensureReady()`: schema bootstrap + `DemoSeeder` seed at the first screen load | Abdelrhman | Done |
 
 ### Definition of done for a change in this package
 

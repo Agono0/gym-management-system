@@ -576,8 +576,11 @@
     `DatabaseConnection` (`setDbUrl`, `resetDbUrl`, `getDbUrl`, `getConnection`, `initializeDatabase`) with embedded
     `CREATE TABLE IF NOT EXISTS` DDL bootstrapping all 13 tables in `gym.db`.
     (7) **App Test Suite Removal:** Removed `src/test/java/com/gym/screen/` (and the earlier FXML harness) per
-    project preference so the gym app contains no test files, while keeping the JUnit 5 suites on `:m3fx-core`
-    and `:m3fx-controls`.
+    project preference, while keeping the JUnit 5 suites on `:m3fx-core` and `:m3fx-controls`. The app has
+    since grown its own suites again: 28 JUnit 5 test classes under `src/test/java/com/gym/` (`cli/`,
+    `controller/`, `dao/`, `ui/`, `util/`), which the root `:test` task runs through `useJUnitPlatform()`.
+    So the gym app does contain test files today; this entry records the removal as it was decided, not a
+    standing ban on app tests.
 
 78. **Terminal UI Workflow Console (`com.gym.cli`) & Upgraded DAO Validation (Nov 2026).**
     Added a complete Windows CMD interactive workflow console (`com.gym.cli`, 13 classes) and upgraded all
@@ -619,7 +622,7 @@
     The same class is copied into the standalone `submission/` build so both code trees enforce one rule.
 
 80. **Real-Data GUI Foundation: `com.gym.ui.Data` / `UiKit` (C0, Nov 2026).** Milestone 3 landed:
-    the 19 Java-built screens read and write live SQLite data through the concrete DAOs, with no
+    the 19 FXML-backed screens read and write live SQLite data through the concrete DAOs, with no
     restored service tier (per 77). Two shared classes own the cross-screen contracts:
     `com.gym.ui.Data` — `ensureReady()` (schema bootstrap + `DemoSeeder` seed), `loadAsync`
     (background Task + FX-thread result application with per-host generation counters and
