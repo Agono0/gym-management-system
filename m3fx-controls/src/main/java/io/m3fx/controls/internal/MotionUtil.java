@@ -181,6 +181,45 @@ public final class MotionUtil {
     }
 
     /**
+     * Slides and fades a node in on the motion-scheme springs (used by dialogs and sheets): the
+     * vertical offset closes on the spatial settle spring ({@link SpringAnimation#DEFAULT}, which
+     * resolves to {@code SPATIAL_EXPRESSIVE_DEFAULT} under the expressive scheme and
+     * {@code SPATIAL_STANDARD_DEFAULT} under the standard one) and opacity arrives on the effects
+     * spring ({@link SpringAnimation#GENTLE}, {@code EFFECTS_DEFAULT}). M3 Expressive container
+     * transforms are spring driven, so a modal or sheet settles instead of running a fixed
+     * duration.
+     *
+     * <p>Tracked like {@link #slideIn(Node, double, int)}: in-flight motion on the node is
+     * cancelled first, and the springs are stopped and the transforms reset if the node leaves the
+     * scene mid-flight.
+     *
+     * <p>Under reduced motion: the node appears in place (no translation, opacity 1), matching the
+     * no-spring contract of the other helpers.
+     *
+     * @param node the entering node
+     * @param fromY starting vertical offset in px
+     */
+    public static void slideInSpring(Node node, double fromY) {
+        requireFxThread("slideInSpring");
+        stopTracked(node);
+        SpringAnimation.stopTransforms(node);
+        SpringAnimation.stop(node.opacityProperty());
+        installSceneExitCleanup(node);
+
+        if (MotionTokens.isReducedMotion()) {
+            node.setTranslateY(0);
+            node.setOpacity(1);
+            return;
+        }
+        node.setOpacity(0);
+        node.setTranslateY(fromY);
+        SpringAnimation.animate(
+                node.translateYProperty(), 0, SpringAnimation.DEFAULT, () -> node.setTranslateY(0));
+        SpringAnimation.animate(
+                node.opacityProperty(), 1, SpringAnimation.GENTLE, null);
+    }
+
+    /**
      * Apple-style page entrance with default direction ({@link MotionDirection#UP}): fade
      * 0&rarr;1, rise ~14px to rest, scale 0.98&rarr;1, over ~400ms with the Apple sheet ease.
      * Transform-only; any in-flight motion on the node is cancelled first.
@@ -666,6 +705,7 @@ public final class MotionUtil {
             if (newScene == null) {
                 stopTracked(node);
                 SpringAnimation.stopTransforms(node);
+                SpringAnimation.stop(node.opacityProperty());
                 resetTransforms(node);
             }
         };

@@ -95,7 +95,7 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
         modalLayer.getChildren().setAll(node);
         scrim.setVisible(true);
         scrim.setOnMouseClicked(e -> hideModal());
-        MotionUtil.slideIn(node, 24, MotionTokens.DURATION_MEDIUM_2);
+        MotionUtil.slideInSpring(node, 24);
         node.requestFocus();
     }
 
@@ -134,7 +134,7 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
         if (node instanceof Region region) {
             region.setMaxWidth(Double.MAX_VALUE);
         }
-        MotionUtil.slideIn(node, 48, MotionTokens.DURATION_MEDIUM_2);
+        MotionUtil.slideInSpring(node, 48);
         node.requestFocus();
     }
 
