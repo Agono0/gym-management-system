@@ -803,3 +803,21 @@
     the `submission.rar` archive are deleted; `src/main/java/com/gym/tools/` stays, because six Gradle
     tasks (`runSamples`, `runGym`, `screenshots`, `seedScreens`, `glassAb`, `motionStrip`) run those
     classes and nothing else in the tree does their job.
+101. **The button family carries the five Expressive size steps, and the stylesheet is pinned to the
+    enum (Dec 2026).** `M3Button` and `M3IconButton` only ever rendered one size (40dp) and one
+    shape (round), which is the pre-Expressive button. M3 Expressive replaced that with five size
+    steps, two shapes and three icon-button widths, and each step carries its own height, icon
+    size, side space, icon-to-label gap, label type role, pressed corner and outlined border width
+    (table and sources in `docs/SPEC_NOTES/button-sizes.md`). Those numbers now live in
+    `ButtonSize`, `ButtonShape`, `IconButtonSize`, `IconButtonShape` and `IconButtonWidth`, and the
+    controls expose them as properties that swap a style class, so a caller asks for a step rather
+    than for a height. The stylesheet still owns the radii, padding and label faces, because that
+    is the surface a theme restyles; two homes for one number only stay honest if something
+    compares them, so `ButtonSizeCssTest` fails when the enum and the rule disagree. Two choices
+    are deliberate. Small stays the default, so every screen written before the scale keeps its
+    layout, and the small step now takes the token's 16dp side space instead of the 24dp the
+    library used, which makes existing buttons 16px narrower: the spec number is the point of the
+    change, and `minWidth` still follows the label so nothing truncates. And the pressed corner
+    switches on the press frame instead of springing between radii, because animating a
+    `-fx-background-radius` in JavaFX means rebuilding the background fill every frame; that is
+    recorded as an open item in the same spec note rather than faked with a scale.

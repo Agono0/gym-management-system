@@ -28,8 +28,10 @@ import javafx.scene.shape.Rectangle;
 import java.util.Objects;
 
 /**
- * M3 icon button: a 48x48 touch target with a 40dp container circle and an icon, in
- * standard/filled/tonal/outlined variants, with toggle support.
+ * M3 icon button: a touch target of at least 48dp holding a container of the chosen Expressive
+ * size ({@link IconButtonSize}), width ({@link IconButtonWidth}) and shape
+ * ({@link IconButtonShape}), in standard/filled/tonal/outlined variants, with toggle support.
+ * The default is the 40dp container in a 48dp target this control shipped before the scale.
  *
  * <p>See <a href="https://m3.material.io/components/icon-buttons/overview">M3 icon buttons</a>. A
  * real {@code Control} + {@code Skin} with live ripple, state-layer overlays and spring
@@ -55,6 +57,12 @@ public class M3IconButton extends PressableControl {
     private final ObjectProperty<Node> graphic = new SimpleObjectProperty<>(this, "graphic");
     private final ObjectProperty<IconButtonVariant> variant =
             new SimpleObjectProperty<>(this, "variant", IconButtonVariant.STANDARD);
+    private final ObjectProperty<IconButtonSize> size =
+            new SimpleObjectProperty<>(this, "size", IconButtonSize.SMALL);
+    private final ObjectProperty<IconButtonShape> shape =
+            new SimpleObjectProperty<>(this, "shape", IconButtonShape.ROUND);
+    private final ObjectProperty<IconButtonWidth> width =
+            new SimpleObjectProperty<>(this, "width", IconButtonWidth.DEFAULT);
 
     /** The accessible text this control last derived from its graphic; caller changes win. */
     private String lastDerivedText;
@@ -79,9 +87,23 @@ public class M3IconButton extends PressableControl {
     public M3IconButton(Node graphic, IconButtonVariant variant) {
         super();
         getStyleClass().add("m3-icon-button");
-        setMinSize(TOUCH_TARGET, TOUCH_TARGET);
-        setPrefSize(TOUCH_TARGET, TOUCH_TARGET);
-        setMaxSize(TOUCH_TARGET, TOUCH_TARGET);
+        getStyleClass().add(size.get().styleClass());
+        getStyleClass().add(shape.get().styleClass());
+        getStyleClass().add(width.get().styleClass());
+        size.addListener((obs, oldV, newV) -> {
+            swapStyleClass(oldV == null ? null : oldV.styleClass(),
+                    (newV == null ? IconButtonSize.SMALL : newV).styleClass());
+            applyMetrics();
+        });
+        shape.addListener((obs, oldV, newV) -> swapStyleClass(
+                oldV == null ? null : oldV.styleClass(),
+                (newV == null ? IconButtonShape.ROUND : newV).styleClass()));
+        width.addListener((obs, oldV, newV) -> {
+            swapStyleClass(oldV == null ? null : oldV.styleClass(),
+                    (newV == null ? IconButtonWidth.DEFAULT : newV).styleClass());
+            applyMetrics();
+        });
+        applyMetrics();
         setGraphic(graphic);
         setVariant(variant == null ? IconButtonVariant.STANDARD : variant);
         variantProperty().addListener((obs, oldV, newV) -> updateStyleClass(oldV, newV));
@@ -177,6 +199,104 @@ public class M3IconButton extends PressableControl {
         updateStyleClass(old, this.variant.get());
     }
 
+    /** Returns the size property. */
+    public ObjectProperty<IconButtonSize> sizeProperty() {
+        return size;
+    }
+
+    /**
+     * Returns the Expressive size step.
+     *
+     * @return the size, never {@code null}
+     */
+    public IconButtonSize getSize() {
+        IconButtonSize current = size.get();
+        return current == null ? IconButtonSize.SMALL : current;
+    }
+
+    /**
+     * Sets the Expressive size step.
+     *
+     * @param value the size, {@code null} restores {@link IconButtonSize#SMALL}
+     */
+    public void setSize(IconButtonSize value) {
+        size.set(value == null ? IconButtonSize.SMALL : value);
+    }
+
+    /** Returns the icon-shape property (named apart from {@code Region.shape}). */
+    public ObjectProperty<IconButtonShape> iconShapeProperty() {
+        return shape;
+    }
+
+    /**
+     * Returns the Expressive shape.
+     *
+     * @return the shape, never {@code null}
+     */
+    public IconButtonShape getIconShape() {
+        IconButtonShape current = shape.get();
+        return current == null ? IconButtonShape.ROUND : current;
+    }
+
+    /**
+     * Sets the Expressive shape.
+     *
+     * @param value the shape, {@code null} restores {@link IconButtonShape#ROUND}
+     */
+    public void setIconShape(IconButtonShape value) {
+        shape.set(value == null ? IconButtonShape.ROUND : value);
+    }
+
+    /** Returns the icon-width property (named apart from {@code Region.width}). */
+    public ObjectProperty<IconButtonWidth> iconWidthProperty() {
+        return width;
+    }
+
+    /**
+     * Returns the Expressive width.
+     *
+     * @return the width, never {@code null}
+     */
+    public IconButtonWidth getIconWidth() {
+        IconButtonWidth current = width.get();
+        return current == null ? IconButtonWidth.DEFAULT : current;
+    }
+
+    /**
+     * Sets the Expressive width.
+     *
+     * @param value the width, {@code null} restores {@link IconButtonWidth#DEFAULT}
+     */
+    public void setIconWidth(IconButtonWidth value) {
+        width.set(value == null ? IconButtonWidth.DEFAULT : value);
+    }
+
+    /** Replaces one style class with another, tolerating a {@code null} old class. */
+    private void swapStyleClass(String oldClass, String newClass) {
+        if (oldClass != null) {
+            getStyleClass().remove(oldClass);
+        }
+        if (newClass != null && !getStyleClass().contains(newClass)) {
+            getStyleClass().add(newClass);
+        }
+    }
+
+    /**
+     * Sizes the control so neither side of the touch target drops below 48dp: the height is the
+     * size step (a large container grows the target), and the width is the width step, floored at
+     * 48 rather than at the height, because a narrow container on a tall step is still a legal
+     * target (48dp wide, 56dp tall).
+     */
+    private void applyMetrics() {
+        IconButtonSize s = getSize();
+        double height = Math.max(TOUCH_TARGET, s.containerSize());
+        double width = Math.max(TOUCH_TARGET, s.containerWidth(getIconWidth()));
+        setMinSize(width, height);
+        setPrefSize(width, height);
+        setMaxSize(width, height);
+        requestLayout();
+    }
+
     @Override
     protected Skin<?> createDefaultSkin() {
         return new IconButtonSkin(this);
@@ -261,9 +381,6 @@ public class M3IconButton extends PressableControl {
 
     /** Skin: circular background + state layer + centered icon + clipped ripple. */
     static final class IconButtonSkin extends SkinBase<M3IconButton> {
-        /** Spec container size: a 40dp circle inside the 48dp touch target. */
-        private static final double CONTAINER_SIZE = 40;
-
         /** Keyboard-press feedback: mirrors the pressed state-layer while Space/Enter is held. */
         private static final javafx.css.PseudoClass KEY_ARMED_PC =
                 javafx.css.PseudoClass.getPseudoClass("key-armed");
@@ -282,6 +399,11 @@ public class M3IconButton extends PressableControl {
         private final javafx.event.EventHandler<KeyEvent> keyArmReleased;
         private final javafx.beans.value.ChangeListener<Boolean> keyArmFocusListener;
         private final javafx.beans.value.ChangeListener<Node> graphicListener;
+        private final javafx.beans.value.ChangeListener<IconButtonSize> sizeListener;
+        private final javafx.beans.value.ChangeListener<IconButtonShape> shapeListener;
+        private final javafx.beans.value.ChangeListener<IconButtonWidth> widthListener;
+        /** Clips the ripple to the container's corner radius (round or square, per size). */
+        private final Rectangle clip = new Rectangle();
 
         IconButtonSkin(M3IconButton control) {
             super(control);
@@ -289,7 +411,6 @@ public class M3IconButton extends PressableControl {
             focusRing.setMouseTransparent(true);
             // Unmanaged so the 5dp overhang on each side never grows the 48dp touch target.
             focusRing.setManaged(false);
-            focusRing.setPrefSize(CONTAINER_SIZE + 10, CONTAINER_SIZE + 10);
             background.getStyleClass().add("m3-icon-button-bg");
             background.setMouseTransparent(true);
             stateLayer.getStyleClass().add("m3-icon-button-state");
@@ -298,13 +419,9 @@ public class M3IconButton extends PressableControl {
             iconSlot.setMouseTransparent(true);
             ripplePane.getStyleClass().add("m3-icon-button-ripple");
             root.setAlignment(Pos.CENTER);
-            // Spec: filled/tonal/outlined container is 40dp inside the 48dp touch target. Pref +
-            // max (no min) so composite hosts (e.g. M3SplitButton's smaller trailing half) can
-            // still shrink it below 40.
-            background.setPrefSize(CONTAINER_SIZE, CONTAINER_SIZE);
-            background.setMaxSize(CONTAINER_SIZE, CONTAINER_SIZE);
-            stateLayer.setPrefSize(CONTAINER_SIZE, CONTAINER_SIZE);
-            stateLayer.setMaxSize(CONTAINER_SIZE, CONTAINER_SIZE);
+            // Container metrics come from the size/width step (applyMetrics below). Pref + max
+            // (no min) so composite hosts (e.g. M3SplitButton's smaller trailing half) can still
+            // shrink the container below the token size.
             // Paint order: background, ripple, icon, state layer — ripple never covers the icon.
             root.getChildren().addAll(focusRing, background, ripplePane, iconSlot, stateLayer);
             root.layoutBoundsProperty().addListener((o, ov, nv) -> placeRing(nv.getWidth(), nv.getHeight()));
@@ -312,11 +429,13 @@ public class M3IconButton extends PressableControl {
             syncGraphic();
             graphicListener = (obs, oldV, newV) -> syncGraphic();
             control.graphicProperty().addListener(graphicListener);
-            Rectangle clip = new Rectangle();
-            // Full-corner container: the clip follows half the actual height (20px at the 40dp
-            // container), agreeing with .m3-icon-button-bg's 20px radius.
-            clip.arcWidthProperty().bind(root.heightProperty().divide(2));
-            clip.arcHeightProperty().bind(root.heightProperty().divide(2));
+            sizeListener = (obs, oldV, newV) -> applyMetrics();
+            shapeListener = (obs, oldV, newV) -> applyMetrics();
+            widthListener = (obs, oldV, newV) -> applyMetrics();
+            control.sizeProperty().addListener(sizeListener);
+            control.iconShapeProperty().addListener(shapeListener);
+            control.iconWidthProperty().addListener(widthListener);
+            applyMetrics();
             clip.widthProperty().bind(root.widthProperty());
             clip.heightProperty().bind(root.heightProperty());
             ripplePane.setClip(clip);
@@ -364,6 +483,9 @@ public class M3IconButton extends PressableControl {
                 control.focusedProperty().removeListener(keyArmFocusListener);
                 control.pseudoClassStateChanged(KEY_ARMED_PC, false);
                 control.graphicProperty().removeListener(graphicListener);
+                control.sizeProperty().removeListener(sizeListener);
+                control.iconShapeProperty().removeListener(shapeListener);
+                control.iconWidthProperty().removeListener(widthListener);
                 MotionUtil.removePressScale(control);
                 StateLayer.unbind(control, stateLayer);
                 Ripple.detach(control, ripplePane);
@@ -371,10 +493,44 @@ public class M3IconButton extends PressableControl {
             super.dispose();
         }
 
-        /** Centres the ring on the container: container size plus 2dp gap plus 3dp line per side. */
+        /** Centres the ring on the container: container plus 2dp gap plus 3dp line per side. */
         private void placeRing(double w, double h) {
-            double size = CONTAINER_SIZE + 10;
-            focusRing.resizeRelocate((w - size) / 2, (h - size) / 2, size, size);
+            double ringW = containerWidth() + 10;
+            double ringH = containerHeight() + 10;
+            focusRing.resizeRelocate((w - ringW) / 2, (h - ringH) / 2, ringW, ringH);
+        }
+
+        /** Container height in px: the size step. */
+        private double containerHeight() {
+            return getSkinnable().getSize().containerSize();
+        }
+
+        /** Container width in px: the icon plus the width step's side spaces. */
+        private double containerWidth() {
+            return getSkinnable().getSize().containerWidth(getSkinnable().getIconWidth());
+        }
+
+        /**
+         * Applies the size, width and shape steps to the container, the focus ring, the ripple
+         * clip and an {@code M3Icon} graphic.
+         */
+        private void applyMetrics() {
+            double w = containerWidth();
+            double h = containerHeight();
+            background.setPrefSize(w, h);
+            background.setMaxSize(w, h);
+            stateLayer.setPrefSize(w, h);
+            stateLayer.setMaxSize(w, h);
+            double radius = getSkinnable().getIconShape() == IconButtonShape.SQUARE
+                    ? getSkinnable().getSize().squareCorner()
+                    : h / 2;
+            clip.setArcWidth(radius * 2);
+            clip.setArcHeight(radius * 2);
+            focusRing.setPrefSize(w + 10, h + 10);
+            placeRing(root.getWidth(), root.getHeight());
+            if (getSkinnable().getGraphic() instanceof M3Icon icon) {
+                icon.setSize(getSkinnable().getSize().iconSize());
+            }
         }
 
         private void syncGraphic() {

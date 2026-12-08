@@ -5,6 +5,7 @@ import io.m3fx.controls.internal.MotionUtil;
 import io.m3fx.controls.common.PressableControl;
 import io.m3fx.controls.internal.Ripple;
 import io.m3fx.controls.internal.StateLayer;
+import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.ElevationLevel;
@@ -35,10 +36,11 @@ import javafx.scene.shape.Rectangle;
  * pair (glass, glass-prominent; styles in glass.css), optional icon and toggle support.
  *
  * <p>See <a href="https://m3.material.io/components/buttons/overview">M3 buttons spec</a>. A real
- * {@code Control} + {@code Skin}: container height 40dp, full-corner shape, label-large type, a
- * live ripple on press, state-layer overlays, spring press-scale and animated elevation — all
+ * {@code Control} + {@code Skin}: the five Expressive sizes ({@link ButtonSize}), two shapes
+ * ({@link ButtonShape}), a live ripple on press, state-layer overlays and animated elevation — all
  * colors resolved from the theme (correct in dark mode). Keyboard operable via Space/Enter, with
- * accessible text set from the label.
+ * accessible text set from the label. The default is the 40dp small button with a label-large
+ * pill, which is what this control rendered before the Expressive size scale existed.
  */
 // Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
 // (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
@@ -51,8 +53,13 @@ public class M3Button extends PressableControl {
 
     private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
 
-    /** Minimum interactive height in px (40dp container). */
-    public static final double MIN_HEIGHT = 40;
+    /** Minimum interactive height in px of the default size (40dp container). */
+    public static final double MIN_HEIGHT = ButtonSize.SMALL.height();
+
+    private final ObjectProperty<ButtonSize> size =
+            new SimpleObjectProperty<>(this, "size", ButtonSize.SMALL);
+    private final ObjectProperty<ButtonShape> shape =
+            new SimpleObjectProperty<>(this, "shape", ButtonShape.ROUND);
 
     private final StringProperty text = new SimpleStringProperty(this, "text", "");
     private final ObjectProperty<Node> graphic = new SimpleObjectProperty<>(this, "graphic");
@@ -73,13 +80,34 @@ public class M3Button extends PressableControl {
     public M3Button(String text, ButtonVariant variant) {
         super();
         getStyleClass().add("m3-button");
-        setMinHeight(MIN_HEIGHT);
         setMinWidth(Region.USE_PREF_SIZE);
         setText(text);
         setVariant(variant == null ? ButtonVariant.FILLED : variant);
         variantProperty().addListener((obs, oldV, newV) -> updateStyleClass(oldV, newV));
         accessibleTextProperty().bind(textProperty());
         wrapLabel.addListener((obs, oldV, on) -> setMinWidth(on ? Region.USE_COMPUTED_SIZE : Region.USE_PREF_SIZE));
+        getStyleClass().add(size.get().styleClass());
+        getStyleClass().add(shape.get().styleClass());
+        size.addListener((obs, oldV, newV) -> {
+            ButtonSize next = newV == null ? ButtonSize.SMALL : newV;
+            if (oldV != null) {
+                getStyleClass().remove(oldV.styleClass());
+            }
+            if (!getStyleClass().contains(next.styleClass())) {
+                getStyleClass().add(next.styleClass());
+            }
+            applySize();
+        });
+        shape.addListener((obs, oldV, newV) -> {
+            ButtonShape next = newV == null ? ButtonShape.ROUND : newV;
+            if (oldV != null) {
+                getStyleClass().remove(oldV.styleClass());
+            }
+            if (!getStyleClass().contains(next.styleClass())) {
+                getStyleClass().add(next.styleClass());
+            }
+        });
+        applySize();
     }
 
     /**
@@ -222,6 +250,64 @@ public class M3Button extends PressableControl {
         updateStyleClass(old, this.variant.get());
     }
 
+    /** Returns the size property. */
+    public ObjectProperty<ButtonSize> sizeProperty() {
+        return size;
+    }
+
+    /**
+     * Returns the Expressive size step.
+     *
+     * @return the size, never {@code null}
+     */
+    public ButtonSize getSize() {
+        ButtonSize current = size.get();
+        return current == null ? ButtonSize.SMALL : current;
+    }
+
+    /**
+     * Sets the Expressive size step.
+     *
+     * @param value the size, {@code null} restores {@link ButtonSize#SMALL}
+     */
+    public void setSize(ButtonSize value) {
+        size.set(value == null ? ButtonSize.SMALL : value);
+    }
+
+    /** Returns the button-shape property (named apart from {@code Region.shape}). */
+    public ObjectProperty<ButtonShape> buttonShapeProperty() {
+        return shape;
+    }
+
+    /**
+     * Returns the Expressive button shape.
+     *
+     * @return the shape, never {@code null}
+     */
+    public ButtonShape getButtonShape() {
+        ButtonShape current = shape.get();
+        return current == null ? ButtonShape.ROUND : current;
+    }
+
+    /**
+     * Sets the Expressive button shape.
+     *
+     * @param value the shape, {@code null} restores {@link ButtonShape#ROUND}
+     */
+    public void setButtonShape(ButtonShape value) {
+        shape.set(value == null ? ButtonShape.ROUND : value);
+    }
+
+    /**
+     * Applies the size's container height as the control's minimum height. The stylesheet carries
+     * the same number (pinned by {@code ButtonSizeCssTest}); this keeps the geometry right when a
+     * skin is built before the scene applies CSS.
+     */
+    private void applySize() {
+        setMinHeight(getSize().height());
+        requestLayout();
+    }
+
     @Override
     protected Skin<?> createDefaultSkin() {
         return new ButtonSkin(this);
@@ -306,6 +392,10 @@ public class M3Button extends PressableControl {
         private final javafx.event.EventHandler<KeyEvent> keyArmReleased;
         private final javafx.beans.value.ChangeListener<Boolean> keyArmFocusListener;
         private final javafx.beans.value.ChangeListener<Boolean> wrapListener;
+        private final javafx.beans.value.ChangeListener<ButtonSize> sizeListener;
+        private final javafx.beans.value.ChangeListener<ButtonShape> shapeListener;
+        /** Clips the ripple to the container's corner radius (round or square, per size). */
+        private final Rectangle clip = new Rectangle();
 
         ButtonSkin(M3Button control) {
             super(control);
@@ -339,11 +429,9 @@ public class M3Button extends PressableControl {
             root.getChildren().addAll(focusRing, background, ripplePane, content, stateLayer);
             getChildren().add(root);
             syncGraphic();
-            Rectangle clip = new Rectangle();
-            // Full-corner container: the clip follows half the actual height (20px at the 40dp
-            // container), always agreeing with .m3-button-bg's 20px radius.
-            clip.arcWidthProperty().bind(root.heightProperty().divide(2));
-            clip.arcHeightProperty().bind(root.heightProperty().divide(2));
+            // The ripple is clipped to the container's own corner radius: half the height on a
+            // round button, the size's square corner on a square one (ButtonSizeCssTest pins the
+            // stylesheet to the same numbers).
             clip.widthProperty().bind(root.widthProperty());
             clip.heightProperty().bind(root.heightProperty());
             ripplePane.setClip(clip);
@@ -387,6 +475,14 @@ public class M3Button extends PressableControl {
             wrapListener = (obs, oldV, on) -> applyWrap(on);
             control.wrapLabelProperty().addListener(wrapListener);
             applyWrap(control.isWrapLabel());
+            sizeListener = (obs, oldV, newV) -> {
+                updateClipRadius();
+                applyIconSize();
+            };
+            shapeListener = (obs, oldV, newV) -> updateClipRadius();
+            control.sizeProperty().addListener(sizeListener);
+            control.buttonShapeProperty().addListener(shapeListener);
+            updateClipRadius();
             control.addEventHandler(MouseEvent.MOUSE_PRESSED, pressHandler);
             control.addEventHandler(MouseEvent.MOUSE_RELEASED, releaseHandler);
             control.addEventHandler(KeyEvent.KEY_PRESSED, keyHandler);
@@ -406,6 +502,8 @@ public class M3Button extends PressableControl {
                 control.removeEventHandler(KeyEvent.KEY_RELEASED, keyArmReleased);
                 control.focusedProperty().removeListener(keyArmFocusListener);
                 control.wrapLabelProperty().removeListener(wrapListener);
+                control.sizeProperty().removeListener(sizeListener);
+                control.buttonShapeProperty().removeListener(shapeListener);
                 control.pseudoClassStateChanged(KEY_ARMED_PC, false);
                 control.hoverProperty().removeListener(hoverListener);
                 control.pressedProperty().removeListener(pressedListener);
@@ -434,6 +532,32 @@ public class M3Button extends PressableControl {
             iconSlot.getChildren().setAll(graphic == null ? new Region() : graphic);
             iconSlot.setVisible(graphic != null);
             iconSlot.setManaged(graphic != null);
+            applyIconSize();
+        }
+
+        /**
+         * Sizes the icon slot, and an {@code M3Icon} graphic with it, to the size's token icon
+         * edge. A caller that hands in an {@code M3Icon} is asking this button to lay it out, so
+         * the icon follows the size step instead of keeping whatever size it was built with.
+         */
+        private void applyIconSize() {
+            ButtonSize s = getSkinnable().getSize();
+            double edge = s.iconSize();
+            iconSlot.setMinSize(edge, edge);
+            iconSlot.setPrefSize(edge, edge);
+            iconSlot.setMaxSize(edge, edge);
+            if (getSkinnable().getGraphic() instanceof M3Icon icon) {
+                icon.setSize(edge);
+            }
+        }
+
+        /** Sets the ripple clip to the resting corner radius of the current size and shape. */
+        private void updateClipRadius() {
+            M3Button control = getSkinnable();
+            ButtonSize s = control.getSize();
+            double radius = control.getButtonShape() == ButtonShape.SQUARE ? s.squareCorner() : s.roundCorner();
+            clip.setArcWidth(radius * 2);
+            clip.setArcHeight(radius * 2);
         }
 
         private Color resolveInk() {
@@ -501,13 +625,13 @@ public class M3Button extends PressableControl {
         @Override
         protected double computeMinHeight(
                 double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-            return Math.max(MIN_HEIGHT, root.prefHeight(width) + topInset + bottomInset);
+            return Math.max(getSkinnable().getSize().height(), root.prefHeight(width) + topInset + bottomInset);
         }
 
         @Override
         protected double computePrefHeight(
                 double width, double topInset, double rightInset, double bottomInset, double leftInset) {
-            return Math.max(MIN_HEIGHT, root.prefHeight(width) + topInset + bottomInset);
+            return Math.max(getSkinnable().getSize().height(), root.prefHeight(width) + topInset + bottomInset);
         }
     }
 }
