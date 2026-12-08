@@ -110,16 +110,33 @@ public class WorkoutController implements ScreenController {
             new CatalogItem("bicepsCurl", "Biceps Curl", "workout.library.bicepsCurl", "curl",
                     MuscleGroup.ARMS));
 
-    /** Program template presets for the template buttons (real inserts, honest copy). */
-    private record Preset(String name, String exercises) {
+    /**
+     * A program template: the title it saves under and the catalog exercises it stages. A
+     * preset is a starting pipeline, not a different kind of record — its exercises go through
+     * the same staging path a coach uses, one card each, so the builder shows exactly what the
+     * insert writes and the stored pipeline loads back card for card.
+     */
+    private record Preset(String name, List<CatalogItem> exercises) {
     }
 
-    private static final Preset PRESET_PPL = new Preset("PPL Mesocycle",
-            "Bench Press 4x8 · Overhead Press 4x8 · Barbell Row 4x8 · Lat Pulldown 4x10 · "
-                    + "Back Squat 4x8 · Romanian Deadlift 3x10");
+    private static final Preset PRESET_PPL = preset("PPL Mesocycle",
+            "bench", "overheadPress", "row", "latPulldown", "squat", "rdl");
 
-    private static final Preset PRESET_UPPER_LOWER = new Preset("Upper-Lower Heavy",
-            "Back Squat 5x5 · Bench Press 5x5 · Barbell Row 5x5 · Overhead Press 3x8");
+    private static final Preset PRESET_UPPER_LOWER = preset("Upper-Lower Heavy",
+            "squat", "bench", "row", "overheadPress");
+
+    /** Resolves a preset's catalog ids once, so a wrong id fails at load instead of staging nothing. */
+    private static Preset preset(String name, String... ids) {
+        List<CatalogItem> exercises = new ArrayList<>();
+        for (String id : ids) {
+            CatalogItem item = catalogById(id);
+            if (item == null) {
+                throw new IllegalStateException("unknown catalog id in preset " + name + ": " + id);
+            }
+            exercises.add(item);
+        }
+        return new Preset(name, List.copyOf(exercises));
+    }
 
     // ---- View fields (injected from workout.fxml) ----
     @FXML private StackPane viewRoot;
@@ -432,6 +449,16 @@ public class WorkoutController implements ScreenController {
     private void stageExercise(CatalogItem item) {
         pipelineItems.add(new String[] {item.storedName(), "", ""});
         rebuildPipeline();
+    }
+
+    /** The catalog row with a stable id, or null. */
+    private static CatalogItem catalogById(String id) {
+        for (CatalogItem item : CATALOG) {
+            if (item.id().equals(id)) {
+                return item;
+            }
+        }
+        return null;
     }
 
     /** The catalog row a stored program entry refers to, or null for a name we do not know. */
@@ -933,33 +960,23 @@ public class WorkoutController implements ScreenController {
     }
 
     /**
-     * Template button: REALLY inserts the preset program for the selected athlete through
-     * {@code WorkoutProgramDao.insert} (honest in-app copy says so; requires a selected
-     * athlete with an assigned coach, because the record stores its creator).
+     * Template button: stages the preset's exercises as the same per-exercise cards a coach
+     * builds by hand, then saves them through the same path as Save Routine, so the DAO still
+     * owns the version sequence and the creator check. Nothing is written that the builder is
+     * not showing, and the exercise names stay in their stable stored form while the cards show
+     * the active language.
      */
     public void onTemplate(Preset preset) {
-        try {
-            String[] guard = validateBuilder();
-            int customerId = Integer.parseInt(guard[0]);
-            int creatorId = Integer.parseInt(guard[2]);
-            Data.submit(
-                    () -> {
-                        int version = nextVersion(customerId, preset.name());
-                        WorkoutProgram program = new WorkoutProgram(0, customerId, creatorId,
-                                preset.name(), preset.exercises(), version,
-                                LocalDate.now().toString());
-                        return new WorkoutProgramDao().insert(program);
-                    },
-                    saved -> {
-                        feedback.showSnackbar(I18n.tr("workout.snackbar.presetInserted",
-                                saved.getName(), String.valueOf(saved.getVersion()),
-                                customerLabelById(saved.getCustomerId())));
-                        loadProgramIntoBuilder(saved);
-                    },
-                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.presetFailed",
-                            error.getMessage())));
-        } catch (Exception e) {
-            feedback.showSnackbar(e.getMessage());
+        if (selectedCustomerId() <= 0) {
+            feedback.showSnackbar(I18n.tr("workout.error.selectAthlete"));
+            return;
         }
+        pipelineItems.clear();
+        for (CatalogItem exercise : preset.exercises()) {
+            stageExercise(exercise);
+        }
+        programNameField.setText(preset.name());
+        programNameField.setError(false);
+        onBuild();
     }
 }
