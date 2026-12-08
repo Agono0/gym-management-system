@@ -43,6 +43,25 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Theme screenshots (temporary)
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens screenshots --no-daemon -PshooterArgs="--screens=settings,app-shell,launch-gate,login,dashboard,customer-list --widths=1280 --themes=light,dark" -Dorg.gradle.jvmargs=-Xmx1g
+          '
+
+      - name: Upload theme screenshots (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: theme-screens
+          path: build/screens/*.png
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
