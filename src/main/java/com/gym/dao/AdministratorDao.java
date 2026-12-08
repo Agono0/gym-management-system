@@ -22,6 +22,10 @@ public class AdministratorDao {
 
     public Administrator insert(Administrator admin) throws DatabaseException, ValidationException {
         validate(admin, false);
+        if (admin.getId() != 0) {
+            throw new ValidationException("Administrator #" + admin.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO administrators (full_name, username, password_hash, role, phone, email, active, created_date) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 

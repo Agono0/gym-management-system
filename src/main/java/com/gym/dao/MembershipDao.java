@@ -23,6 +23,10 @@ public class MembershipDao {
 
     public Membership insert(Membership membership) throws DatabaseException, ValidationException {
         validate(membership, false);
+        if (membership.getId() != 0) {
+            throw new ValidationException("Membership #" + membership.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO memberships (customer_id, plan, price, start_date, end_date, status, frozen_days) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
@@ -34,7 +38,7 @@ public class MembershipDao {
             ps.setBigDecimal(3, membership.getPrice());
             ps.setString(4, membership.getStartDate());
             ps.setString(5, membership.getEndDate());
-            ps.setString(6, membership.getStatus() != null ? membership.getStatus().name() : MembershipStatus.ACTIVE.name());
+            ps.setString(6, membership.getStatus().name());
             ps.setInt(7, membership.getFrozenDays());
 
             ps.executeUpdate();
@@ -62,7 +66,7 @@ public class MembershipDao {
             ps.setBigDecimal(3, membership.getPrice());
             ps.setString(4, membership.getStartDate());
             ps.setString(5, membership.getEndDate());
-            ps.setString(6, membership.getStatus() != null ? membership.getStatus().name() : MembershipStatus.ACTIVE.name());
+            ps.setString(6, membership.getStatus().name());
             ps.setInt(7, membership.getFrozenDays());
             ps.setInt(8, membership.getId());
 

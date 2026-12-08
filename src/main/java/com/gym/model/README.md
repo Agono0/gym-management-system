@@ -31,12 +31,12 @@ Concepts follow COMP 301 Lectures 1–6 and [`docs/LEARNING_GUIDE.md`](../../../
 
 | Concept | Where in this folder | Why the project needs it | How to apply it (one line) |
 |---|---|---|---|
-| Encapsulation (Lectures 2–3) | Private fields + public `get`/`set` accessors on all 13 entities | Controls how data is read and modified cleanly without exposing internal storage | Keep fields `private`; expose `public` getters/setters matching `UML.md` §1 |
+| Encapsulation (Lectures 2–3) | Private fields + public `get`/`set` accessors on all 13 entities | Controls how data is read and modified cleanly without exposing internal storage | Keep fields `private`; expose `public` getters/setters matching `UML.md` §1. A setter refuses a value the rules forbid (`setStatus(null)` throws) and `setId` takes one id, once |
 | Constructors & Overloading | No-arg constructor + parameterized constructor on all 13 entities | `mapRow(ResultSet)` uses the no-arg constructor; tests/callers use the full constructor | Always keep both constructors |
 | Serialization (`Lecture 6`) | `implements Serializable` + `serialVersionUID = 1L` | Allows entities to be saved/loaded with `ObjectOutputStream` / `ObjectInputStream` | Keep `serialVersionUID = 1L` across versions |
 | Boxed vs primitive types | `Integer trainerId`, `Double targetWeightKg` vs `int id`, `boolean voided` | Distinguished nullable database columns (`NULL`) from `NOT NULL` columns | Use boxed wrappers only where `UML.md` allows `null` |
 | Exact decimal money (`BigDecimal`) | `Membership.price`, `Trainer.hourlyRate`, `Payment.amount`, `TrainerSubscription.ratePerPeriod` | Avoids binary floating-point rounding error (`0.1 + 0.2 != 0.3`) | Always construct from `String` (`new BigDecimal("45.00")`) |
-| `equals` / `hashCode` / `toString` | Overridden on every entity (`Objects.hash(...)`, readable summaries) | Lets lists/collections compare entities by identity and print useful debug logs | Keep sensitive fields (e.g., `passwordHash`) out of `toString()` |
+| `equals` / `hashCode` / `toString` | Overridden on every entity (id-based `equals`/`hashCode`, readable summaries) | Two objects are the same row only once both are saved; an unsaved entity equals itself alone, so a `Set` cannot collapse every fresh row into one | Keep sensitive fields (e.g., `passwordHash`) out of `toString()`, and keep `hashCode` in step with `equals` |
 | Enums as fixed vocabularies | All 11 enums (`StaffRole`, `PaymentMethod`, `PlanType`, …) | Compile-time safety prevents typos like `"MNTNANCE"` | Store `.name()` in SQLite and parse back with `EnumType.valueOf(...)` |
 | Static factory methods | `Payment.forMembership`, `forSubscription`, `forSession` | Makes mutually exclusive payment links clear at call sites | Call the named factory instead of manually juggling 3 `null`/non-`null` IDs |
 

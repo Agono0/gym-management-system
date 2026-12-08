@@ -23,6 +23,10 @@ public class PaymentDao {
 
     public Payment insert(Payment payment) throws DatabaseException, ValidationException {
         validate(payment, false);
+        if (payment.getId() != 0) {
+            throw new ValidationException("Payment #" + payment.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO payments (customer_id, membership_id, subscription_id, session_id, "
                 + "amount, method, payment_date, receipt_no, voided, void_reason, voided_date, previous_amount) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";

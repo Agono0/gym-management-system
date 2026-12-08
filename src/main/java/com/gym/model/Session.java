@@ -17,7 +17,12 @@ public class Session implements Serializable {
     private String date;
     private String startTime;
     private int durationMin;
-    private SessionStatus status;
+    /**
+     * Never null: a new session starts as REQUESTED, the default the DAO used to invent
+     * at insert time. Owning it here means the object in memory and the row in the
+     * database can no longer disagree about the state of an unsaved record.
+     */
+    private SessionStatus status = SessionStatus.REQUESTED;
     private Integer availabilityId;
     private Integer subscriptionId;
     private BigDecimal price;
@@ -36,7 +41,7 @@ public class Session implements Serializable {
         this.date = date;
         this.startTime = startTime;
         this.durationMin = durationMin;
-        this.status = status;
+        this.status = status == null ? SessionStatus.REQUESTED : status;
         this.availabilityId = availabilityId;
         this.subscriptionId = subscriptionId;
         this.price = price;
@@ -48,7 +53,20 @@ public class Session implements Serializable {
         return id;
     }
 
+    /**
+     * Assigns the row identity, once. An insert hands back the key the database generated and
+     * the object adopts it here; a different id afterwards would make this object describe a
+     * row other than the one that was saved, so the change is refused. An unsaved entity
+     * (id 0) still adopts its key exactly as before.
+     */
     public void setId(int id) {
+        if (this.id == id) {
+            return;
+        }
+        if (this.id != 0) {
+            throw new IllegalStateException("Session id is already " + this.id
+                    + " and cannot be changed to " + id);
+        }
         this.id = id;
     }
 
@@ -97,6 +115,10 @@ public class Session implements Serializable {
     }
 
     public void setStatus(SessionStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Session.status cannot be null; a new "
+                    + "session starts as SessionStatus.REQUESTED");
+        }
         this.status = status;
     }
 
@@ -140,17 +162,27 @@ public class Session implements Serializable {
         this.sessionNotes = sessionNotes;
     }
 
+    /**
+     * Identity equality: two entities are the same row only once both are saved. An unsaved
+     * entity has no key yet, so it equals itself alone - comparing unsaved rows by their
+     * shared id 0 made every new Session equal to every other one, and a Set or Map silently
+     * collapsed them into a single entry.
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Session session = (Session) o;
-        return id == session.id;
+        return id != 0 && id == session.id;
     }
 
+    /**
+     * Matches {@link #equals(Object)}: the saved row's id, and the object's own identity while
+     * it is still unsaved, so an unsaved entity never hashes like every other unsaved one.
+     */
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return id == 0 ? System.identityHashCode(this) : Objects.hash(id);
     }
 
     @Override

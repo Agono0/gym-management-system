@@ -63,6 +63,13 @@ controllers to these DAOs.
 6. **Check enum parsing defensively** (store `.name()`, handle `valueOf` cleanly) — prevents database
    drift from crashing `findAll()`.
 7. **Zero JavaFX imports** — preserves `swing` branch compatibility (`docs/UML.md` §2).
+8. **Never invent a value the model owns.** `insert`/`update` used to turn a missing `status` into
+   `ACTIVE` (and a missing `condition` into `NEW`); the entity now carries that default from its
+   constructors and `setStatus(null)` throws, so the DAO binds `getStatus().name()` and the object in
+   memory and the row in the database always say the same thing.
+9. **Refuse to insert an entity that already has an id.** Every `insert` starts with an id check and
+   throws `ValidationException`, because a loaded row sent back through `insert` would create a
+   duplicate row and then fail on the id assignment.
 
 ## 5. The files in this folder
 

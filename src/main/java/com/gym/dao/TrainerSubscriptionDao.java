@@ -22,6 +22,10 @@ public class TrainerSubscriptionDao {
 
     public TrainerSubscription insert(TrainerSubscription sub) throws DatabaseException, ValidationException {
         validate(sub, false);
+        if (sub.getId() != 0) {
+            throw new ValidationException("TrainerSubscription #" + sub.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainer_subscriptions (customer_id, trainer_id, start_date, end_date, "
                 + "rate_per_period, status) VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -33,7 +37,7 @@ public class TrainerSubscriptionDao {
             ps.setString(3, sub.getStartDate());
             ps.setString(4, sub.getEndDate());
             ps.setBigDecimal(5, sub.getRatePerPeriod());
-            ps.setString(6, sub.getStatus() != null ? sub.getStatus().name() : SubscriptionStatus.ACTIVE.name());
+            ps.setString(6, sub.getStatus().name());
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -60,7 +64,7 @@ public class TrainerSubscriptionDao {
             ps.setString(3, sub.getStartDate());
             ps.setString(4, sub.getEndDate());
             ps.setBigDecimal(5, sub.getRatePerPeriod());
-            ps.setString(6, sub.getStatus() != null ? sub.getStatus().name() : SubscriptionStatus.ACTIVE.name());
+            ps.setString(6, sub.getStatus().name());
             ps.setInt(7, sub.getId());
 
             int rows = ps.executeUpdate();

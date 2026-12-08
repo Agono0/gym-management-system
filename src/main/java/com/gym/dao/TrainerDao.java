@@ -22,6 +22,10 @@ public class TrainerDao {
 
     public Trainer insert(Trainer trainer) throws DatabaseException, ValidationException {
         validate(trainer);
+        if (trainer.getId() != 0) {
+            throw new ValidationException("Trainer #" + trainer.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainers (full_name, phone, email, specialization, experience_years, "
                 + "certifications, hire_date, hourly_rate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 

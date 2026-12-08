@@ -26,6 +26,10 @@ public class AttendanceDao {
 
     public Attendance insert(Attendance attendance) throws DatabaseException, ValidationException {
         validate(attendance, false);
+        if (attendance.getId() != 0) {
+            throw new ValidationException("Attendance #" + attendance.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO attendance (customer_id, attendance_date, check_in, check_out) VALUES (?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();

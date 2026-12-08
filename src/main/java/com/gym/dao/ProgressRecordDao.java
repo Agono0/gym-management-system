@@ -21,6 +21,10 @@ public class ProgressRecordDao {
 
     public ProgressRecord insert(ProgressRecord record) throws DatabaseException, ValidationException {
         validate(record);
+        if (record.getId() != 0) {
+            throw new ValidationException("ProgressRecord #" + record.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO progress_records (customer_id, record_date, weight_kg, body_fat_pct, "
                 + "measurements, target_weight_kg, notes) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
