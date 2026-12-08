@@ -132,12 +132,12 @@
                                                 <Insets topRightBottomLeft="14"/>
                                             </padding>
                                             <children>
-                                                <Label fx:id="lblSessionStatus" text="%schedule.status.confirmed">
+                                                <Label fx:id="lblSessionStatus" managed="false" visible="false">
                                                     <styleClass>
                                                         <String fx:value="badge-confirmed"/>
                                                     </styleClass>
                                                 </Label>
-                                                <Label fx:id="lblAthleteName">
+                                                <Label fx:id="lblAthleteName" text="%schedule.inspector.none">
                                                     <styleClass>
                                                         <String fx:value="m3-list-headline"/>
                                                     </styleClass>
@@ -152,7 +152,12 @@
                                                         <String fx:value="m3-list-supporting"/>
                                                     </styleClass>
                                                 </Label>
-                                                <Label fx:id="lblPriceOrSub" text="%schedule.inspector.pricePlaceholder">
+                                                <Label fx:id="lblPriceOrSub">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblNotes" wrapText="true">
                                                     <styleClass>
                                                         <String fx:value="m3-list-supporting"/>
                                                     </styleClass>
