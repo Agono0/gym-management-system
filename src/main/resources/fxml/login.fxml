@@ -55,7 +55,7 @@
                         <String fx:value="hero-container"/>
                     </styleClass>
                     <children>
-                        <HBox alignment="CENTER_LEFT" spacing="12">
+                        <HBox fx:id="brandRow" alignment="CENTER_LEFT" spacing="12">
                             <children>
                                 <M3Icon accessibleText="stats" symbolName="stats">
                                     <styleClass>
@@ -82,7 +82,7 @@
                                 </M3Scanline>
                             </children>
                         </StackPane>
-                        <HBox alignment="CENTER_LEFT" spacing="16">
+                        <HBox fx:id="telemetryBar" alignment="CENTER_LEFT" spacing="16">
                             <styleClass>
                                 <String fx:value="telemetry-bar"/>
                             </styleClass>
@@ -147,14 +147,14 @@
                                         </VBox>
                                         <VBox spacing="6">
                                             <children>
-                                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                                <HBox fx:id="passwordRow" alignment="CENTER_LEFT" spacing="8">
                                                     <children>
                                                         <M3TextField
                                                             fx:id="passwordField"
                                                             labelText="%login.field.password"
                                                             prefHeight="56"
                                                             HBox.hgrow="ALWAYS"/>
-                                                        <M3IconButton fx:id="passwordToggleBtn" accessibleText="Show password">
+                                                        <M3IconButton fx:id="passwordToggleBtn" accessibleText="%login.a11y.showPassword">
                                                             <graphic>
                                                                 <M3Icon accessibleText="visibility" symbolName="visibility"/>
                                                             </graphic>
@@ -172,7 +172,7 @@
                                                 </Label>
                                             </children>
                                         </VBox>
-                                        <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <HBox fx:id="rememberRow" alignment="CENTER_LEFT" spacing="8">
                                             <children>
                                                 <M3CheckBox fx:id="rememberMeCheckBox" text="%login.action.remember"/>
                                             </children>
@@ -185,7 +185,7 @@
                                                     prefHeight="56"
                                                     text="%login.action.submit">
                                                     <graphic>
-                                                        <M3Icon accessibleText="arrow_forward" symbolName="arrow_forward"/>
+                                                        <M3Icon fx:id="loginArrow" accessibleText="arrow_forward" symbolName="arrow_forward"/>
                                                     </graphic>
                                                     <styleClass>
                                                         <String fx:value="btn-primary-action"/>
@@ -199,6 +199,16 @@
                                                     visible="false"/>
                                             </children>
                                         </StackPane>
+                                        <HBox fx:id="lockoutRow" alignment="CENTER_LEFT" managed="false" spacing="10" visible="false">
+                                            <children>
+                                                <M3CircularProgress fx:id="lockoutRing" prefHeight="20" prefWidth="20" progress="0"/>
+                                                <Label fx:id="lockoutLabel" text="" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="lockout-label"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
                                         <HBox alignment="CENTER">
                                             <children>
                                                 <M3Button fx:id="forgotPasswordButton" text="%login.action.forgot" variant="TEXT">
@@ -222,10 +232,5 @@
                 </StackPane>
             </children>
         </HBox>
-        <StackPane fx:id="authSnackbar" StackPane.alignment="BOTTOM_CENTER">
-            <StackPane.margin>
-                <Insets top="0" right="0" bottom="32" left="0"/>
-            </StackPane.margin>
-        </StackPane>
     </children>
 </StackPane>
