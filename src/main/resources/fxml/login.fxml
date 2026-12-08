@@ -154,7 +154,7 @@
                                                             labelText="%login.field.password"
                                                             prefHeight="56"
                                                             HBox.hgrow="ALWAYS"/>
-                                                        <M3IconButton fx:id="passwordToggleBtn" accessibleText="Show password">
+                                                        <M3IconButton fx:id="passwordToggleBtn" accessibleText="%login.a11y.showPassword">
                                                             <graphic>
                                                                 <M3Icon accessibleText="visibility" symbolName="visibility"/>
                                                             </graphic>
@@ -199,6 +199,16 @@
                                                     visible="false"/>
                                             </children>
                                         </StackPane>
+                                        <HBox fx:id="lockoutRow" alignment="CENTER_LEFT" managed="false" spacing="10" visible="false">
+                                            <children>
+                                                <M3CircularProgress fx:id="lockoutRing" prefHeight="20" prefWidth="20" progress="0"/>
+                                                <Label fx:id="lockoutLabel" text="" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="lockout-label"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
                                         <HBox alignment="CENTER">
                                             <children>
                                                 <M3Button fx:id="forgotPasswordButton" text="%login.action.forgot" variant="TEXT">
@@ -222,10 +232,5 @@
                 </StackPane>
             </children>
         </HBox>
-        <StackPane fx:id="authSnackbar" StackPane.alignment="BOTTOM_CENTER">
-            <StackPane.margin>
-                <Insets top="0" right="0" bottom="32" left="0"/>
-            </StackPane.margin>
-        </StackPane>
     </children>
 </StackPane>
