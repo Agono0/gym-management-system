@@ -3,19 +3,21 @@ package com.gym.controller;
 import javafx.scene.Parent;
 
 /**
- * Contract for Gym-OS screen controllers that build their own UI in Java code.
+ * Contract for Gym-OS screen controllers whose node tree is loaded from an FXML resource.
  *
- * <p>Historically every screen was a pair: an {@code .fxml} markup file describing the node
- * tree plus a controller whose {@code @FXML} fields were injected by {@code FXMLLoader}.
- * Every screen now constructs that node tree programmatically in its constructor instead —
- * same nodes, same styling, same handler wiring, no markup resource — and this interface
- * exposes the finished root so the shell ({@link AppShellController}) and the samples gallery
- * can mount a screen without touching any FXML file.
+ * <p>Every screen is a pair: an {@code .fxml} markup file under {@code /fxml/} describing the
+ * node tree plus a controller whose {@code @FXML} fields are injected by {@code FXMLLoader}.
+ * The controller's constructor loads that markup through
+ * {@link FxmlSupport#load(Object, String)} and hands the loader {@code this}, so the constructor
+ * stays the single entry point ({@link Screen} keeps creating controllers with
+ * {@code Controller::new}) and the same node tree opens in Scene Builder. This interface exposes
+ * the loaded root so the shell ({@link AppShellController}) and the samples gallery can mount a
+ * screen.
  */
 public interface ScreenController {
 
     /**
-     * The fully constructed root node of this screen's UI.
+     * The root node this screen loaded from its FXML resource.
      * Available immediately after the constructor returns; never {@code null}.
      */
     Parent getRoot();

@@ -20,7 +20,8 @@
 Every DAO call opens a JDBC connection and blocks on SQLite I/O, so no DAO call may run on the
 JavaFX Application Thread. The contract, per screen:
 
-1. `buildView()` builds static structure with honest placeholders (`-`, "No X loaded").
+1. The screen's `.fxml` supplies the static structure with honest placeholders (`-`, "No X
+   loaded"); `wireView()` attaches behavior to the injected nodes.
 2. `loadX()` calls `Data.loadAsync(contentHost, work, onSuccess, onError)` — the content host
    swaps to `UiKit.loadingState()`, `work` runs off-thread (queries + immutable snapshot record),
    and the callbacks land on the FX thread with the original content restored.

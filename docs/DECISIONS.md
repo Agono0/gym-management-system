@@ -418,10 +418,12 @@
     `morphFromBounds` uses the verified JavaFX center-pivot scale formula
     `t = startMin − refMin − (1−s)·refSize/2`, probed empirically — JavaFX scales about the layout
     bounds center, not the top-left) + `MotionTokens.APPLE_SPLASH_DURATION`; all locked by
-    `MotionUtilTest`. App: `LaunchGateController` builds the splash and glass login card entirely
-    in code (no FXML/fx:ids/@FXML — the FXML test contracts stay byte-identical); `GymApp`
-    shows the gates only when `main()` sets `SHOW_LAUNCH_GATES=true`, so tests driving
-    `start()` directly get the pre-gate shell unchanged. Choreography: splash blooms in →
+    `MotionUtilTest`. App: `LaunchGateController` builds the splash and glass login card — in code
+    when this decision was taken, and since the FXML round-trip from `launch-gate.fxml` like every
+    other screen, loaded through `FxmlSupport` in its constructor and wired in `wireView()`; the gate
+    stays outside the `Screen` registry because the shell owns it as an overlay, not a routed
+    destination. `GymApp` shows the gates only when `main()` sets `SHOW_LAUNCH_GATES=true`, so tests
+    driving `start()` directly get the pre-gate shell unchanged. Choreography: splash blooms in →
     progress fills while the dashboard prewarms → text dissolves while the brand mark reparents
     into the login card and springs into place (shared-element morph) → valid sign-in captures
     the card's scene bounds and the whole shell morphs out of that footprint (`morphFromBounds`)

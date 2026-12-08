@@ -1,11 +1,11 @@
-# `fxml` — Legacy Declarative Screen Artifacts (Archived Reference)
+# `fxml` — Declarative Screen Layouts (the live node trees)
 
 > **Status note (updated after the FXML migration).**
-> All 19 screens and the app shell are loaded at runtime from the `.fxml` files in this folder through
+> All 19 screens, the app shell and the launch gate are loaded at runtime from the `.fxml` files in this folder through
 > `FxmlSupport.load(this, "<name>")`; each controller wires behavior in `wireView()`. A screen's `fx:id`
 > nodes are injected into `@FXML` fields, and `FxmlScreensTest` checks every `@FXML` field is set.
-> Verification: all 20 files load through a plain `FXMLLoader` with no pre-made controller, which is the
-> path a design tool takes, and all 19 screens open in the official Gluon Scene Builder 27.0.0 without
+> Verification: all 21 files load through a plain `FXMLLoader` with no pre-made controller, which is the
+> path a design tool takes, and all 20 screens (the 19 registry screens plus the launch gate) open in the official Gluon Scene Builder 27.0.0 without
 > errors when the m3fx jars are in its user library. `SceneBuilderContractTest` pins that: it loads every
 > file the tool's way, resolves every import, instantiates the controller the file names, checks every
 > `%key` against the bundle, and rejects the constructs Scene Builder cannot round-trip. The design
@@ -25,8 +25,9 @@
 > Scene Builder rule found by that run: assign a `ToggleGroup` with the nested form
 > (`<toggleGroup><ToggleGroup fx:id="g"/></toggleGroup>`, then `<fx:reference source="g"/>`), never
 > `toggleGroup="$g"` with `<fx:define>`, which Scene Builder fails to refresh.
-> Still code-built: the launch gate (splash and login card, `LaunchGateController`), the last screen
-> assembled in Java; its layout conversion is queued behind the motion pass that owns that file.
+> The launch gate (splash and login card, `LaunchGateController`) was the last screen assembled in Java;
+> it now loads `launch-gate.fxml` like every other screen and stays outside the `Screen` registry because
+> the shell owns it as an overlay rather than a routed destination.
 >
 > Current controller behavior lives in `src/main/java/com/gym/controller/README.md`. The sections below
 > describe the original FXML layer and are partly historical.
@@ -128,18 +129,19 @@ runtime.
     of one of every m3fx control, and `SceneBuilderContractTest` keeps it loadable.
 14. **A password is never rendered by a plain text field.** The library ships no masked control (only
     `M3TextField`), so the password node is JavaFX's own `javafx.scene.control.PasswordField` with a
-    `styleClass` so the theme can style it. Both `login.fxml` and the code-built launch gate follow
+    `styleClass` so the theme can style it. Both `login.fxml` and `launch-gate.fxml` follow
     this; the reveal toggle re-parents text, and no controller logs or stores the value.
 
 ## 5. The files in this folder
 
-**Inventory — all 20 files, all load cleanly** (verified by `SceneBuilderContractTest` in `./gradlew test`):
+**Inventory — all 21 files, all load cleanly** (verified by `SceneBuilderContractTest` in `./gradlew test`):
 
 | File | Lines | Root | Controller (`fx:controller`) | `fx:id`s | Shows |
 |---|---|---|---|---|---|
 | `main.fxml` | 158 | `M3Tabs` | — (deliberately none) | 1 | m3fx component showcase (declaration artifact) |
 | `app-shell.fxml` | 298 | `StackPane` | `AppShellController` | 31 | The application shell: rail, app bar, content area |
 | `login.fxml` | 232 | `StackPane` | `LoginController` | 25 | Glass authentication card |
+| `launch-gate.fxml` | 194 | `StackPane` | `LaunchGateController` | 20 | Splash → login gate → shell morph overlay (not a routed screen) |
 | `dashboard.fxml` | 382 | `StackPane` | `DashboardController` | 40 | KPI cards, charts, end-shift/sign-out |
 | `customer-list.fxml` | 232 | `StackPane` | `CustomerListController` | 27 | Athlete roster table + filters |
 | `customer-profile.fxml` | 476 | `StackPane` | `CustomerProfileController` | 39 | Full member dossier |
@@ -162,7 +164,8 @@ runtime.
 nested `<toggleGroup>` form. It injects nothing and backs no `@FXML` field.
 
 `main.fxml` is not part of the app's screen count: the "19 screens" are `app-shell` + the 18 app
-screens above. `TEST_READY.md` tracks the 19-screen test inventory; `main.fxml` sits outside it.
+screens above. `launch-gate.fxml` sits outside that count too — the gate is an overlay the shell
+owns, not a destination in the `Screen` registry. `TEST_READY.md` tracks the 19-screen test inventory; `main.fxml` sits outside it.
 
 Four worked entries follow (the shell, the login gate's view, and the two newest screens). For the
 remaining screens, the per-screen design sketches that used to live in this file described the

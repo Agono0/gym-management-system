@@ -11,8 +11,10 @@
 >    [`com.gym.ui.UiKit`](../ui/UiKit.java) helpers (loading/empty/error states, confirm dialogs,
 >    theme-role colors) replaced the demo datasets. No service tier was restored (77); every DAO
 >    `ValidationException` surfaces verbatim in a snackbar or dialog, and business rules live only in
->    the DAOs (78). The real-data pattern per screen: `buildView()` wires static structure with
->    honest placeholders -> `loadX()` wraps a content host in `UiKit.loadingState()` -> a
+>    the DAOs (78). The real-data pattern per screen: the screen's `.fxml` (loaded in the
+>    constructor through `FxmlSupport.load`) supplies the static structure with honest
+>    placeholders and `wireView()` attaches behavior -> `loadX()` wraps a content host in
+>    `UiKit.loadingState()` -> a
 >    `Data.loadAsync` snapshot computes immutable display values off the FX thread ->
 >    `applySnapshot` lands them on the FX thread -> actions run through `Data.submit` and re-query.
 > 2b. **i18n:** every user-visible string a screen renders goes through

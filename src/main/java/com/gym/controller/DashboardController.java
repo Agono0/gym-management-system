@@ -86,13 +86,15 @@ import java.util.Map;
  * dial route into the rule-5 check-in, and the destructive END SHIFT action confirms through
  * an {@link M3Dialog} first.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former dashboard.fxml: hero banner, KPI bento, traffic/agenda split, facility diagnostics,
- * floating speed dial and toast host.
+ * <p>The node tree is {@code /fxml/dashboard.fxml}: the constructor loads it through
+ * {@link FxmlSupport#load(Object, String)}, which injects the {@code @FXML} fields below, and
+ * {@link #wireView()} adds what markup cannot express. The markup holds the hero banner, the KPI
+ * bento, the traffic/agenda split, facility diagnostics, the floating speed dial and the toast
+ * host.
  */
 public class DashboardController implements ScreenController {
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
+    // ---- View fields, injected from dashboard.fxml by FxmlSupport.load ----
     @FXML private StackPane dashboardRoot;
     @FXML private M3Card heroBannerCard;
     @FXML private Label welcomeGreetingLabel;

@@ -3,14 +3,13 @@ package com.gym.controller;
 import java.util.function.Supplier;
 
 /**
- * Central registry of the Gym-OS application screens — the FXML replacement.
+ * Central registry of the Gym-OS application screens.
  *
- * <p>Where navigation previously said {@code loadScreen("dashboard.fxml")} and the shell
- * resolved the string to an {@code FXMLLoader} resource, it now says
- * {@code loadScreen(Screen.DASHBOARD)} and this enum instantiates the screen's controller,
- * which builds its whole view in its constructor. One entry per screen; the key keeps the
- * human-readable screen name ({@code "dashboard"} — the old FXML file name minus extension)
- * for logs, tests and diagnostics.
+ * <p>Where navigation previously resolved a hand-written string to an {@code FXMLLoader}
+ * resource, it now says {@code loadScreen(Screen.DASHBOARD)} and this enum instantiates the
+ * screen's controller, whose constructor loads that screen's FXML through
+ * {@link FxmlSupport}. One entry per screen; the key keeps the human-readable screen name
+ * ({@code "dashboard"} — the FXML file name minus extension) for logs, tests and diagnostics.
  */
 public enum Screen {
 
@@ -48,8 +47,8 @@ public enum Screen {
     }
 
     /**
-     * Instantiates the screen's controller. The controller builds its entire node tree in its
-     * constructor, so the returned value is immediately usable via {@link ScreenController#getRoot()}.
+     * Instantiates the screen's controller. The controller loads its FXML in its constructor, so
+     * the returned value is immediately usable via {@link ScreenController#getRoot()}.
      */
     public ScreenController create() {
         return factory.get();
