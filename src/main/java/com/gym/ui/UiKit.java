@@ -125,6 +125,21 @@ public final class UiKit {
     }
 
     /**
+     * Real restricted state for a content region whose data the signed-in operator may not see
+     * (rule 15's medical access): a lock icon, the rule as the headline and the explanation. No
+     * retry action, because retrying cannot change who is signed in.
+     */
+    public static VBox restrictedState(String title, String message) {
+        Label headline = new Label(title);
+        headline.getStyleClass().add("m3-list-headline");
+        headline.setWrapText(true);
+        headline.setTextAlignment(TextAlignment.CENTER);
+        VBox pane = statePane(M3Icon.symbol("lock"), message, null);
+        pane.getChildren().add(1, headline);
+        return pane;
+    }
+
+    /**
      * Real loading state for a content region: an indeterminate circular progress indicator
      * and a "Loading..." caption, centered and sized to fill its container. Uses
      * {@link M3CircularProgress} rather than {@code M3LinearProgress}: the linear skin's

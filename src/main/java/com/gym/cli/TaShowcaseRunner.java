@@ -476,7 +476,7 @@ public class TaShowcaseRunner {
         try {
             // Customer #1 already has MedicalProfile #1
             medDao.insert(new MedicalProfile(0, 1, "A+", "None", "None", "None", "None",
-                    "Dr", "01000000000", "Dup", LocalDate.now().toString()));
+                    "Dr", "01000000000", "Dup", LocalDate.now().toString()), StaffRole.ADMIN);
             return fail("#18", "Second medical profile for same customer should fail (Rule 3)");
         } catch (ValidationException expected) {
             try {

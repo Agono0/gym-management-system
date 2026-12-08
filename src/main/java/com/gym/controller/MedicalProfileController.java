@@ -20,8 +20,10 @@ import com.gym.dao.CustomerDao;
 import com.gym.dao.MedicalProfileDao;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
+import com.gym.model.StaffRole;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
@@ -50,6 +52,11 @@ import javafx.scene.layout.VBox;
  * back on save; the CRITICAL beacon reflects real allergy data; Delete Record confirms and
  * calls the DAO delete with a real Undo (the captured record is re-inserted).
  * The 3D anatomy viewer stays presentational and carries the record's injury notes.
+ *
+ * <p>Rules 15 and 16: the console loads only for an operator the rule lets read medical data, and a
+ * refused viewer gets the restricted state with no profile read at all; Save and Delete Record pass
+ * the signed-in role to the DAO, which owns the gate; Delete Record is absent for a MANAGER because
+ * rule 16 makes deletion an ADMIN action.
  *
  * <p>The node tree lives in {@code /fxml/medical-profile.fxml} (standard FXML: it loads with a
  * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
@@ -111,6 +118,18 @@ public class MedicalProfileController implements ScreenController {
         stepperClearance.setCurrentStep(3);
         labelClearanceStepper();
         makeAllergyChipsRemovable();
+        // Rule 15: the console loads only for an operator the rule lets read medical data. A
+        // denied viewer gets the restricted state and no profile is read from the database.
+        if (!MedicalProfileDao.operatorMayRead(SessionContext.role())) {
+            showRestricted();
+            return;
+        }
+        // Rule 16: only an ADMIN deletes a medical record, so the action is absent for a MANAGER
+        // rather than present and refusing; onDelete enforces the same rule if it is called anyway.
+        if (!MedicalProfileDao.operatorMayDelete(SessionContext.role())) {
+            btnDeleteProfile.setVisible(false);
+            btnDeleteProfile.setManaged(false);
+        }
         loadMedical();
     }
 
@@ -165,13 +184,18 @@ public class MedicalProfileController implements ScreenController {
      * state for them.
      */
     public void loadMedical() {
+        if (!MedicalProfileDao.operatorMayRead(SessionContext.role())) {
+            showRestricted();
+            return;
+        }
         Data.loadAsync(mainStateHost,
                 () -> {
                     Data.ensureReady();
                     List<Customer> loadedCustomers = new CustomerDao().findAll();
-                    Map<Integer, MedicalProfile> profiles = new MedicalProfileDao().findAll()
-                            .stream().collect(Collectors.toMap(
-                                    MedicalProfile::getCustomerId, Function.identity()));
+                    Map<Integer, MedicalProfile> profiles =
+                            new MedicalProfileDao().findAllForOperator(SessionContext.role())
+                                    .stream().collect(Collectors.toMap(
+                                            MedicalProfile::getCustomerId, Function.identity()));
                     return new MedicalSnapshot(loadedCustomers, profiles);
                 },
                 snapshot -> {
@@ -302,6 +326,11 @@ public class MedicalProfileController implements ScreenController {
      * snackbar offers a real Undo (the captured record is re-inserted through the DAO).
      */
     public void onDelete() {
+        StaffRole operator = SessionContext.role();
+        if (!MedicalProfileDao.operatorMayDelete(operator)) {
+            overlay.showSnackbar(I18n.tr("medical.snackbar.deleteAdminOnly"));
+            return;
+        }
         if (currentProfile == null || selectedCustomer == null) {
             overlay.showSnackbar(I18n.tr("medical.snackbar.noRecord"));
             return;
@@ -319,7 +348,7 @@ public class MedicalProfileController implements ScreenController {
             MedicalProfileDao dao = new MedicalProfileDao();
             Data.submit(
                     () -> {
-                        dao.delete(doomed.getId());
+                        dao.delete(doomed.getId(), operator);
                         return doomed;
                     },
                     deleted -> {
@@ -329,7 +358,7 @@ public class MedicalProfileController implements ScreenController {
                                 I18n.tr("medical.action.undo"), () -> {
                                     MedicalProfileDao restoreDao = new MedicalProfileDao();
                                     Data.submit(
-                                            () -> restoreDao.insert(deleted),
+                                            () -> restoreDao.insert(deleted, operator),
                                             restored -> {
                                                 selectCustomer(selectedCustomer);
                                                 overlay.showSnackbar(
@@ -379,6 +408,7 @@ public class MedicalProfileController implements ScreenController {
         }
         boolean inserting = currentProfile == null;
         MedicalProfileDao dao = new MedicalProfileDao();
+        StaffRole operator = SessionContext.role();
         MedicalProfile target = inserting
                 ? new MedicalProfile(0, selectedCustomer.getId(), bloodType,
                         txtConditions.getText().trim(), String.join(", ", allergies),
@@ -400,9 +430,9 @@ public class MedicalProfileController implements ScreenController {
         Data.submit(
                 () -> {
                     if (inserting) {
-                        return dao.insert(target);
+                        return dao.insert(target, operator);
                     }
-                    dao.update(target);
+                    dao.update(target, operator);
                     return target;
                 },
                 saved -> {
@@ -492,6 +522,20 @@ public class MedicalProfileController implements ScreenController {
         emptyStateContainer.setManaged(true);
         mainLayout.setVisible(false);
         mainLayout.setManaged(false);
+    }
+
+    /**
+     * Rule 15: answers a denied viewer with the restricted state instead of the console. Nothing
+     * is loaded — the profiles never leave the database — and the dossier, the picker and the
+     * save/delete actions stay inside the hidden main layout.
+     */
+    private void showRestricted() {
+        StaffRole operator = SessionContext.role();
+        swapToEmptyState();
+        emptyStateContainer.getChildren().setAll(UiKit.restrictedState(
+                I18n.tr("medical.restricted.title"),
+                I18n.tr("medical.restricted.body", operator == null
+                        ? I18n.tr("medical.restricted.noSession") : operator.toString())));
     }
 
     private void restoreConsole() {

@@ -12,10 +12,12 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
 import com.gym.model.ProgressRecord;
+import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
@@ -80,7 +82,7 @@ public class CustomerProfileController implements ScreenController {
      */
     private record ProfileSnapshot(Customer customer, Membership membership,
                                    List<ProgressRecord> progress, Trainer trainer,
-                                   MedicalProfile medicalProfile) {
+                                   MedicalProfile medicalProfile, boolean medicalVisible) {
     }
 
     // ---- View fields (injected from the screen FXML) ----
@@ -345,22 +347,29 @@ public class CustomerProfileController implements ScreenController {
     /**
      * Loads one member's full dossier (customer, latest membership, biometrics, coach, medical
      * profile) on a background task; shows {@link UiKit#loadingState()} while running and
-     * {@link UiKit#errorState()} with retry on failure.
+     * {@link UiKit#errorState()} with retry on failure. Rule 15: the medical profile is part of
+     * the dossier only for an operator the rule lets read it, and the snapshot records that, so
+     * the summary can say "restricted" instead of pretending no profile exists.
      */
     private void loadMember(int customerId) {
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
+                StaffRole operator = SessionContext.role();
+                boolean medicalVisible = MedicalProfileDao.operatorMayRead(operator);
                 Customer customer = new CustomerDao().findById(customerId);
                 if (customer == null) {
-                    return new ProfileSnapshot(null, null, List.of(), null, null);
+                    return new ProfileSnapshot(null, null, List.of(), null, null, medicalVisible);
                 }
                 Membership membership = latestMembership(customerId);
                 List<ProgressRecord> progress = new ProgressRecordDao().findByCustomerId(customerId);
                 Trainer trainer = customer.getTrainerId() == null ? null
                         : new TrainerDao().findById(customer.getTrainerId());
-                MedicalProfile medical = new MedicalProfileDao().findByCustomerId(customerId);
-                return new ProfileSnapshot(customer, membership, progress, trainer, medical);
+                MedicalProfile medical = medicalVisible
+                        ? new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator)
+                        : null;
+                return new ProfileSnapshot(customer, membership, progress, trainer, medical,
+                        medicalVisible);
             },
             snapshot -> {
                 // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
@@ -443,7 +452,8 @@ public class CustomerProfileController implements ScreenController {
 
         MedicalProfile medical = snapshot.medicalProfile();
         if (medical == null) {
-            lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
+            lblMedicalSummary.setText(I18n.tr(snapshot.medicalVisible()
+                    ? "profile.medical.none" : "profile.medical.restricted"));
         } else {
             lblMedicalSummary.setText(I18n.tr("profile.medical.summary",
                     I18n.bloodTypeForDisplay(medical.getBloodType()), orEmpty(medical.getConditions()),
@@ -987,12 +997,18 @@ public class CustomerProfileController implements ScreenController {
         return box;
     }
 
-    /** The medical dialog content: the real profile, or the on-demand rule-3 answer. */
+    /** The medical dialog content: the real profile, the rule-3 answer, or the rule-15 refusal. */
     private VBox medicalSummary() {
         VBox box = new VBox(10);
         box.setPrefWidth(380);
+        StaffRole operator = SessionContext.role();
+        if (!MedicalProfileDao.operatorMayRead(operator)) {
+            box.getChildren().add(listItem("lock", I18n.tr("profile.medical.restrictedTitle"),
+                    I18n.tr("profile.medical.restricted")));
+            return box;
+        }
         MedicalProfile medical = loadedCustomer == null ? null
-                : loadMedicalQuietly(loadedCustomer.getId());
+                : loadMedicalQuietly(loadedCustomer.getId(), operator);
         if (medical == null) {
             box.getChildren().add(listItem("favorite", I18n.tr("profile.medical.noneTitle"),
                     I18n.tr("profile.medical.noneDetail")));
@@ -1009,10 +1025,10 @@ public class CustomerProfileController implements ScreenController {
         return box;
     }
 
-    /** Loads the member's medical profile without letting a failure break the dialog. */
-    private MedicalProfile loadMedicalQuietly(int customerId) {
+    /** Loads the member's medical profile without letting a failure break the dialog (rule 15). */
+    private MedicalProfile loadMedicalQuietly(int customerId, StaffRole operator) {
         try {
-            return new MedicalProfileDao().findByCustomerId(customerId);
+            return new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator);
         } catch (Exception e) {
             return null;
         }

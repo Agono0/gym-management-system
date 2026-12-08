@@ -822,6 +822,34 @@
     `-fx-background-radius` in JavaFX means rebuilding the background fill every frame; that is
     recorded as an open item in the same spec note rather than faked with a scale.
 
+102. **Rule 15 is answered in one place, and every medical screen goes through it (Dec 2026).** Rule 15
+    (`Customer.trainerId` is authoritative for a member's medical access) was enforced in exactly one
+    method, `GymRulesHelper.getMedicalProfileForTrainer`, and only the two CLI menus called it. Every
+    JavaFX read of a medical row went straight to `MedicalProfileDao.findByCustomerId` or `findAll`, so
+    the medical console, the trainer's clinical sheet and the member profile's medical summary showed
+    blood type, conditions and allergies to any signed-in operator with no check at all. `MedicalProfileDao`
+    now owns the rule as three gated reads — `findByCustomerIdForTrainer`, `findByCustomerIdForOperator`
+    and `findAllForOperator` — plus `operatorMayRead(StaffRole)`, the one predicate the screens branch on.
+    The CLI helper delegates to the trainer read, so the CLI's message and behaviour are unchanged and
+    there is one copy of the rule instead of two.
+    Who may read is the rule's, not this change's: the assigned trainer, or an operator whose role is
+    ADMIN or MANAGER, as `docs/ui/members/MEDICAL_PROFILE_UI.md` 6.4 already states for this screen. A
+    STAFF operator, and a session with no operator signed in (a gates-disabled run, a standalone screen
+    preview), reads nothing: the console renders a restricted state and never issues the query. The
+    signed-in operator is published by the shell into `SessionContext`, which `setSignedInUser` fills and
+    `onLogout` clears, so a screen built after sign-out cannot inherit the previous operator's rights.
+    Writes answer the same rule, one level narrower for deletion. `insert(profile, caller)` and
+    `update(profile, caller)` take the caller's role and refuse anyone the read gate refuses
+    (`operatorMayWrite`), because writing is access to the record that gate protects and no rule in this
+    project grants a role the right to read clinical data but not to record it; `delete(id, caller)`
+    requires `StaffRole.ADMIN` (`operatorMayDelete`), which is rule 16 and what the medical screen's 6.4
+    already says about its own Delete Record action. The console hides Delete Record from a MANAGER
+    instead of showing a button that always refuses, and guards `onDelete` anyway. Seeding and the
+    standalone tools pass `StaffRole.ADMIN` because they run as the system, not as an operator at a
+    screen; the CLI's member menu passes the signed-in account's role, so a STAFF login now gets rule
+    15's refusal where it used to edit a medical profile unchecked. If the owner wants STAFF to record
+    medical data, that is one predicate (`operatorMayWrite`), not a rewrite.
+
 103. **A screen's identity never comes from a translated label (Workout Routine Builder, Dec 2026).** The
     athlete selectors rendered `"{0} (M-{1})"` and parsed the id back out of that display string with
     `lastIndexOf("(M-")`. Arabic values cannot carry parentheses at all (`ArabicBundleBidiTest` bans them
@@ -835,4 +863,3 @@
     prescription nobody entered, the header creator label follows the selected athlete instead of
     roster row 0, Duplicate copies the loaded version instead of opening the versions menu, the anatomy
     viewer follows the staged exercise, and an empty roster and a failed load get real states.
-

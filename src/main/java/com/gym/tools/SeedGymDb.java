@@ -528,7 +528,8 @@ public final class SeedGymDb {
             MedicalProfile mp = new MedicalProfile(0, CUSTOMERS.get(i).getId(), r[0], r[1], r[2],
                     r[3], r[4], r[5], r[5].isEmpty() ? "" : "0100777" + (2000 + i), "",
                     LocalDate.now().minusDays(5L + i * 3).format(DATE));
-            attempt("medical profile " + CUSTOMERS.get(i).getFullName(), () -> dao.insert(mp));
+            attempt("medical profile " + CUSTOMERS.get(i).getFullName(),
+                    () -> dao.insert(mp, StaffRole.ADMIN));
         }
     }
 

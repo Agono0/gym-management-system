@@ -309,7 +309,7 @@ public class MemberCliMenu {
                     String notes = input.readOptionalString("Notes", "Cleared for exercise");
                     MedicalProfile created = new MedicalProfile(0, c.getId(), blood, cond,
                             allergies, meds, injuries, doc, docPhone, notes, LocalDate.now().toString());
-                    medicalDao.insert(created);
+                    medicalDao.insert(created, session.getCurrentUser().getRole());
                     CliTheme.printSuccess("Created MedicalProfile #" + created.getId());
                     input.pause();
                 } else if ("2".equals(choice)) {
@@ -321,7 +321,7 @@ public class MemberCliMenu {
                         med.setAllergies(input.readOptionalString("Allergies", med.getAllergies()));
                         med.setInjuries(input.readOptionalString("Injuries", med.getInjuries()));
                         med.setUpdatedDate(LocalDate.now().toString());
-                        medicalDao.update(med);
+                        medicalDao.update(med, session.getCurrentUser().getRole());
                         CliTheme.printSuccess("Updated MedicalProfile #" + med.getId());
                     }
                     input.pause();
@@ -336,7 +336,7 @@ public class MemberCliMenu {
                     input.pause();
                 } else if ("4".equals(choice)) {
                     if (med != null && input.readYesNo("Delete medical profile #" + med.getId() + "?")) {
-                        medicalDao.delete(med.getId());
+                        medicalDao.delete(med.getId(), session.getCurrentUser().getRole());
                         CliTheme.printSuccess("Deleted MedicalProfile #" + med.getId());
                     }
                     input.pause();

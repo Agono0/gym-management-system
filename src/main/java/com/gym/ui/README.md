@@ -13,6 +13,7 @@
 | [`Data`](Data.java) | `ensureReady()` (schema bootstrap + demo seed), `loadAsync` (screen loads), `submit` (writes), `authenticate` (rule-16 login returning an `AuthResult`) | Touch the scene graph; hold SQL; decide business rules |
 | [`UiKit`](UiKit.java) | `findById`, feedback-overlay install, confirm-dialog factory, loading/empty/error builders, form rows, `lookedUpColor`, `themeRole(ColorRole)` | Hold SQL; decide business rules; hardcode hex colors |
 | [`DemoSeeder`](DemoSeeder.java) | First-run demo dataset through the DAOs (every row passes the 78 validation) | Insert rows that bypass a DAO |
+| [`SessionContext`](SessionContext.java) | The operator the login gate signed in (`signedIn`/`signedOut`/`name`/`role`), published by `AppShellController` for the screens that must answer a rule depending on who is looking (rule 15's medical access) | Hold SQL; decide who may read what — the DAO does; survive a logout |
 
 ## 2. The threading contract (the reason `Data` exists)
 

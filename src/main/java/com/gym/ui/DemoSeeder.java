@@ -25,6 +25,7 @@ import com.gym.model.PlanType;
 import com.gym.model.ProgressRecord;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
+import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 
@@ -274,7 +275,7 @@ public final class DemoSeeder {
                 index % 2 == 0 ? "None" : "Peanuts",
                 "None", injuries[index % injuries.length],
                 "Dr. Sherif Kamel", "0110607110" + (1 + index % 9),
-                "Cleared for supervised training", today.toString()));
+                "Cleared for supervised training", today.toString()), StaffRole.ADMIN);
     }
 
     /** Three progress records per flagged candidate: 8 weeks ago, 4 weeks ago, today. */
