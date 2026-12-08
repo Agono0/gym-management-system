@@ -253,6 +253,7 @@ states which document wins when two disagree.
 |----------|------------|
 | [`docs/UML.md`](docs/UML.md) | **The design** — shipped runtime spine (§2), domain model (§1, §1b — 13 entities, 11 enums), 13 concrete DAOs (§3), retired services note (§4), controllers (§5), utilities & exceptions (§6), 19 business rules |
 | [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md) | Study path anchored to COMP 301 Lectures 1–6, OOP concept index, glossary, 20 defence questions |
+| [`docs/CORE_CHANGES.md`](docs/CORE_CHANGES.md) | Every core change and its state (shipped, in review, proposal), the classes each one adds, and how polymorphism and encapsulation are achieved |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why each non-obvious choice was made (78 numbered entries, append-only) |
 | [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md) | `build.gradle`/`settings.gradle` explained, `runCli`/`runGym`/`run` commands, `sqlite-jdbc` + `slf4j-api` classpath note, database paths, troubleshooting |
 | [`docs/DOCS_STANDARD.md`](docs/DOCS_STANDARD.md) | The template and authority rules every folder README follows |
