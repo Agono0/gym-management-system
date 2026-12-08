@@ -820,7 +820,7 @@ public class PaymentController implements ScreenController {
      */
     private void offerReplacementPayment(Payment voided) {
         if (voided.getPreviousAmount() == null
-                || voided.getPreviousAmount().doubleValue() <= 0) {
+                || voided.getPreviousAmount().signum() <= 0) {
             return;
         }
         M3Button later = M3Button.text(I18n.tr("payment.dialog.notNow"));
