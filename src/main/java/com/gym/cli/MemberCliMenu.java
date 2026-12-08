@@ -141,6 +141,8 @@ public class MemberCliMenu {
                     emName, emPhone, CustomerStatus.ACTIVE, LocalDate.now().toString(), trainerId);
             Customer saved = customerDao.insert(c);
             CliTheme.printSuccess("Registered Member #" + saved.getId() + ": " + saved.getFullName());
+        } catch (InvalidFieldException e) {
+            CliTheme.printValidationError(e.getMessage());
         } catch (ValidationException e) {
             CliTheme.printValidationError(e.getMessage());
         } catch (DatabaseException e) {

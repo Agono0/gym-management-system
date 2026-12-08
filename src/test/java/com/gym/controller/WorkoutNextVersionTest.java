@@ -53,13 +53,18 @@ class WorkoutNextVersionTest {
         Trainer trainer = new TrainerDao().findAll().get(0);
         String today = LocalDate.now().toString();
         WorkoutProgramDao dao = new WorkoutProgramDao();
+        // The seed already gives this member programmes, so the versions start from whatever the
+        // member's counter says next rather than from 1.
+        int base = WorkoutController.nextVersion(customer.getId());
         dao.insert(new WorkoutProgram(0, customer.getId(), trainer.getId(),
-                "Strength Block", "Squat 4x8", 1, today));
+                "Strength Block", "Squat 4x8", base, today));
         dao.insert(new WorkoutProgram(0, customer.getId(), trainer.getId(),
-                "Mobility Block", "Hip openers", 2, today));
+                "Mobility Block", "Hip openers", base + 1, today));
 
-        assertEquals(3, WorkoutController.nextVersion(customer.getId()),
+        assertEquals(base + 2, WorkoutController.nextVersion(customer.getId()),
                 "the counter follows the member's highest version, not the programme's");
+        // The version the screen would save for the first programme is one the DAO accepts; with
+        // a per-programme counter it was base + 1, which the member's second programme already used.
         dao.insert(new WorkoutProgram(0, customer.getId(), trainer.getId(),
                 "Strength Block", "Squat 5x5", WorkoutController.nextVersion(customer.getId()), today));
     }
