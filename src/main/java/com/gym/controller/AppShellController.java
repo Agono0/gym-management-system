@@ -1012,6 +1012,17 @@ public class AppShellController implements ScreenController {
         userRoleChip.setText(I18n.tr("shell.user.chip", name, signedInRole));
     }
 
+    /**
+     * Signs the current account out of the shell chrome: the chip returns to its default look
+     * and the stored identity is dropped, so the sign-in screen that follows never sits under
+     * the previous operator's name and role.
+     */
+    public void clearSignedInUser() {
+        signedInName = null;
+        signedInRole = null;
+        userRoleChip.setText(I18n.tr("shell.user.chip.default"));
+    }
+
     /** The signed-in account's full name, or null when no gate sign-in has happened yet. */
     public String getSignedInName() {
         return signedInName;
@@ -1064,6 +1075,9 @@ public class AppShellController implements ScreenController {
     }
 
     public void onLogout() {
+        // Signing out drops the identity either way, so the next sign-in starts from a chrome
+        // that names nobody rather than the account that just left.
+        clearSignedInUser();
         // Real runs: sign out into the Apple-style login gate. Tests / gates-disabled runs keep
         // the original behavior (load the in-shell Authentication Vault screen).
         if (com.gym.GymApp.SHOW_LAUNCH_GATES) {

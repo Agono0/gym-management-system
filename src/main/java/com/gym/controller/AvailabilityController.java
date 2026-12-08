@@ -253,24 +253,18 @@ public class AvailabilityController implements ScreenController {
         loadSchedule();
     }
 
-    /** Wires the per-slot cap caption, the open/closed switch and the save action. */
+    /**
+     * Wires the per-slot cap caption. The open/closed switch is wired in {@link #wireView()} to
+     * {@link #onToggleSlotOpen(boolean)}, which writes the status through
+     * {@code TrainerAvailabilityDao.update} (rule 8) and answers from the saved row — a second
+     * listener that announced the flip as a demo is exactly the stale copy this screen no
+     * longer carries.
+     */
     private void wireSlotControls() {
         lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes",
                 (int) sliderSlotCap.getValue()));
         sliderSlotCap.valueProperty().addListener((obs, o, v) ->
                 lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", v.intValue())));
-        switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) ->
-                feedback.showSnackbar(isOpen
-                        ? I18n.tr("availability.snackbar.openedDemo", currentSlotLabel())
-                        : I18n.tr("availability.snackbar.closedDemo", currentSlotLabel())));
-    }
-
-    /** The demo slot identity shown in the bottom command bar. */
-    private String currentSlotLabel() {
-        return lblSelectedSlotTitle.getText() != null
-                ? lblSelectedSlotTitle.getText().replace(
-                        I18n.tr("availability.slot.selected").replace("{0}", ""), "")
-                : "#SLOT-882";
     }
 
     /**

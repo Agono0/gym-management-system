@@ -683,28 +683,58 @@ public class TrainerProfileController implements ScreenController {
         });
     }
 
-    /** Validates the hourly rate, reports the result inline and confirms with a snackbar. */
+    /**
+     * Validates the hourly rate and SAVES it through {@code TrainerDao.update}: the dossier's
+     * Save writes the row it is showing instead of announcing a change it never made. The write
+     * runs off the FX thread ({@link Data#submit}); the DAO owns the rule that the rate is
+     * positive and that the row still exists, and its refusal surfaces verbatim in the snackbar.
+     */
     private void saveProfile() {
-        String raw = txtHourlyRate.getText() == null ? "" : txtHourlyRate.getText().trim();
-        double rate;
-        try {
-            rate = Double.parseDouble(raw);
-        } catch (NumberFormatException e) {
-            rate = -1;
+        if (loadedTrainer == null) {
+            feedback.showSnackbar(I18n.tr("coach.status.noCoach"));
+            return;
         }
-        if (rate <= 0) {
+        String raw = txtHourlyRate.getText() == null ? "" : txtHourlyRate.getText().trim();
+        double parsed;
+        try {
+            parsed = Double.parseDouble(raw);
+        } catch (NumberFormatException e) {
+            parsed = -1;
+        }
+        if (parsed <= 0) {
             txtHourlyRate.setError(true);
             txtHourlyRate.setSupportingText(I18n.tr("coach.rateError"));
             lblValidationStatus.setText(I18n.tr("coach.status.rateInvalid"));
             return;
         }
+        final java.math.BigDecimal rate =
+                java.math.BigDecimal.valueOf(parsed).setScale(2, java.math.RoundingMode.HALF_UP);
+        final int trainerId = loadedTrainer.getId();
         txtHourlyRate.setError(false);
         txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
-        lblValidationStatus.setText(I18n.tr("coach.status.saved"));
-        feedback.showSnackbar(I18n.tr("coach.snackbar.saved"));
+        Data.submit(
+                () -> {
+                    Trainer current = new TrainerDao().findById(trainerId);
+                    if (current == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("coach.snackbar.gone", trainerId));
+                    }
+                    current.setHourlyRate(rate);
+                    new TrainerDao().update(current);
+                    return current;
+                },
+                saved -> {
+                    loadedTrainer = saved;
+                    txtHourlyRate.setText(String.format(java.util.Locale.ROOT, "%.2f",
+                            saved.getHourlyRate().doubleValue()));
+                    lblValidationStatus.setText(I18n.tr("coach.status.saved"));
+                    feedback.showSnackbar(I18n.tr("coach.snackbar.saved"));
+                },
+                error -> feedback.showSnackbar(I18n.tr("coach.snackbar.saveFailed",
+                        error.getMessage())));
     }
 
-    /** Restores the selected coach's demo rate and clears validation feedback. */
+    /** Restores the selected coach's stored rate and clears validation feedback. */
     private void discardChanges() {
         txtHourlyRate.setText(loadedTrainer != null && loadedTrainer.getHourlyRate() != null
                 ? String.format(java.util.Locale.ROOT, "%.2f",
