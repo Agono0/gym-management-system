@@ -216,10 +216,11 @@ turns into a light rectangle in dark mode; an asset with no licence record.
 
 ### `fxml/main.fxml` — legacy declaration showcase (unloaded)
 
-**Status:** exists (154 lines) as an archived XML declaration artifact. Runtime `MainApp` builds the
+**Status:** exists (154 lines) as a declaration artifact that nothing loads. `MainApp` builds the
 component gallery in Java, and `M3Samples.java` (`extends MainApp`, target of `gradlew runSamples`) is
-checked into `src/main/java/com/gym/M3Samples.java`. Neither `MainApp` nor `GymApp` loads XML files
-via `FXMLLoader`.
+checked into `src/main/java/com/gym/M3Samples.java`; the gallery itself loads no FXML. The screens it
+opens do: every controller loads its `fxml/*.fxml` through `FxmlSupport`, and `AppShellController`
+loads `app-shell.fxml`.
 
 ### Resource naming conventions
 
@@ -341,8 +342,8 @@ before you rename a file.
 |------|-------|--------|
 | Skeleton + sub-folder READMEs | Abdelrhman | Done |
 | 13-table SQLite schema (`DatabaseConnection.initializeDatabase()`) | Abdelrhman | Done (Milestone 2) |
-| M3 theme wiring (`M3Stylesheets.applyTo(scene, theme)`) + Java-built `AppShellController` | Abdelrhman | Done |
-| 19 pure-Java UI screens (`Screen` / `ScreenController`) + glass textures (`images/glass/*`) | Each owner | Done (UI Demo) |
+| M3 theme wiring (`M3Stylesheets.applyTo(scene, theme)`) + `AppShellController` (loads `app-shell.fxml`) | Abdelrhman | Done |
+| 19 FXML-backed UI screens (`Screen` / `ScreenController` + `FxmlSupport`) + glass textures (`images/glass/*`) | Each owner | Done |
 | Logo + placeholder images | Abdel Raouf | To Do |
 
 Rules: no hardcoded colors in UI styles/controllers — reference `-md-sys-color-*` theme lookups;

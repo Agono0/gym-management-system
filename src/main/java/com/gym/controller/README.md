@@ -1,10 +1,10 @@
 # `controller` — JavaFX UI Controllers (JavaFX branch)
 
-> **Status & Architecture Note (Updated for Milestone 2 & Pure-Java Migration):**
+> **Status & Architecture Note (Updated for Milestone 3):**
 > 1. **Shipped UI Spine:** All **19 UI screen controllers + `AppShellController` + `LaunchGateController`**
->    exist in this package today! In commit `fb3486d`, the screens were converted from FXML to pure Java
->    views implementing [`ScreenController`](ScreenController.java) (`getRoot()`) and registered in
->    [`Screen`](Screen.java) (`javafx.fxml` is no longer a project dependency).
+>    exist in this package today. Each implements [`ScreenController`](ScreenController.java) (`getRoot()`),
+>    is registered in [`Screen`](Screen.java), and loads its node tree from `src/main/resources/fxml/`
+>    through `FxmlSupport.load(this, "<name>")` (`javafx.fxml` is a declared module in `build.gradle`).
 > 2. **Real data (Milestone 3 landed, `docs/DECISIONS.md` 80-82):** every screen loads and mutates
 >    live SQLite data through the concrete `com.gym.dao.*` classes on background threads — the shared
 >    [`com.gym.ui.Data`](../ui/Data.java) snapshot/submit plumbing and
@@ -2908,8 +2908,8 @@ its FXML, its controller, its emptiness/error states and its manual verification
 |------|-------|--------|
 | Skeleton + folder README | Abdelrhman | Done |
 | `Screen` + `ScreenController` + `AppShellController` + `LaunchGateController` (screen UI spine) | Abdelrhman | Done (UI Demo) |
-| All 18 screen controllers (`LoginController` … `StaffController`) | Each owner | Done (UI Demo — demo data) |
-| Milestone 3 DAO wiring + error handling (`ValidationException` / `DatabaseException`) | Each owner | Planned (Milestone 3) |
+| All 18 screen controllers (`LoginController` … `StaffController`) | Each owner | Done |
+| Milestone 3 DAO wiring + error handling (`ValidationException` / `DatabaseException`) | Each owner | Done (Milestone 3) |
 
 Port each finished screen to the `swing` branch per vertical slice instead of batching everything
 at the end. That branch uses pure Swing views over the same `model/`, `dao/`, `util/`, and
