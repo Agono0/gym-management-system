@@ -5,6 +5,7 @@ import com.gym.dao.EquipmentDao;
 import com.gym.dao.SessionDao;
 import com.gym.model.Equipment;
 import com.gym.model.EquipmentStatus;
+import com.gym.model.SessionStatus;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
@@ -231,8 +232,10 @@ public class GymFloorMapController implements ScreenController {
                     for (var session : new SessionDao().findAll()) {
                         if (today.equals(session.getDate())) {
                             sessionsToday++;
-                            if (session.getStatus() != null
-                                    && "CONFIRMED".equals(session.getStatus().name())) {
+                            // Rule 17: occupancy counts CONFIRMED sessions only. The test is the
+                            // enum itself: comparing the status's name to a string spelled the rule
+                            // a second time, where a rename would quietly count nothing.
+                            if (session.getStatus() == SessionStatus.CONFIRMED) {
                                 confirmedToday++;
                             }
                         }

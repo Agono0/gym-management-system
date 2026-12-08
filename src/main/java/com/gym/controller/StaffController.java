@@ -9,6 +9,7 @@ import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.ButtonVariant;
@@ -382,6 +383,9 @@ public class StaffController implements ScreenController {
 
     /** Opens the Add Staff dialog (full name, username, password, phone, role). */
     public void onAddStaff() {
+        if (staffActionRefused()) {
+            return;
+        }
         Label title = new Label(I18n.tr("staff.add.intro"));
         title.setWrapText(true);
         M3TextField nameField = new M3TextField(I18n.tr("staff.add.name"),
@@ -488,6 +492,9 @@ public class StaffController implements ScreenController {
 
     /** Opens the edit side sheet for the selected administrator (name/phone/email). */
     public void onEditStaffClick() {
+        if (staffActionRefused()) {
+            return;
+        }
         Administrator admin = requireSelection();
         if (admin == null) {
             return;
@@ -499,6 +506,9 @@ public class StaffController implements ScreenController {
 
     /** Opens the password reset side sheet for the selected administrator. */
     public void onResetPasswordClick() {
+        if (staffActionRefused()) {
+            return;
+        }
         Administrator admin = requireSelection();
         if (admin == null) {
             return;
@@ -510,6 +520,9 @@ public class StaffController implements ScreenController {
 
     /** Disables or enables the selected administrator (rule 16), through the DAO. */
     public void onToggleActiveClick() {
+        if (staffActionRefused()) {
+            return;
+        }
         Administrator admin = requireSelection();
         if (admin == null) {
             return;
@@ -538,6 +551,9 @@ public class StaffController implements ScreenController {
 
     /** Destructive: confirms the delete in an M3Dialog, then removes the account via the DAO. */
     public void onDeleteStaffClick() {
+        if (staffActionRefused()) {
+            return;
+        }
         Administrator admin = requireSelection();
         if (admin == null) {
             return;
@@ -599,6 +615,23 @@ public class StaffController implements ScreenController {
         feedback.showStatus(I18n.tr("staff.status.paymentAdjustHint", paymentId));
     }
 
+    /**
+     * Rule 16: staff management and admin overrides are administrator actions. The screen had no
+     * role check at all, so any signed-in role could create an ADMINISTRATOR, disable one, reset
+     * its password, delete it, or run the reassignment override. An operator the session cannot
+     * name is treated as no access, the same answer every other rule check gives (see
+     * {@link SessionContext}).
+     *
+     * @return true when the action was refused and the caller must stop
+     */
+    private boolean staffActionRefused() {
+        if (SessionContext.role() == StaffRole.ADMIN) {
+            return false;
+        }
+        feedback.showStatus(I18n.tr("rule16.status.adminOnly"));
+        return true;
+    }
+
     /** Requires a selected row; answers with the selection hint when none is active. */
     private Administrator requireSelection() {
         if (selectedAdmin == null) {
@@ -609,6 +642,9 @@ public class StaffController implements ScreenController {
     }
 
     public void onReassign() {
+        if (staffActionRefused()) {
+            return;
+        }
         showOverrideForm(I18n.tr("staff.override.reassignTitle"), I18n.tr("staff.field.athleteId"),
                 "", I18n.tr("staff.field.newCoachId"), "", "reassign");
     }
@@ -727,6 +763,9 @@ public class StaffController implements ScreenController {
 
     /** Destructive override: confirms in an M3Dialog, closes the sheet and answers visibly. */
     public void onExecuteOverride() {
+        if (staffActionRefused()) {
+            return;
+        }
         if (overrideFieldA != null && (overrideFieldA.getText() == null
                 || overrideFieldA.getText().isBlank())) {
             overrideFieldA.setError(true);

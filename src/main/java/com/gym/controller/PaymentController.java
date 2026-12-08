@@ -521,6 +521,10 @@ public class PaymentController implements ScreenController {
             if (session.getCustomerId() != customerId
                     || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
                     || session.getStatus() == SessionStatus.CANCELLED
+                    // A REQUESTED session is not sold yet: PaymentDao refuses a payment for one
+                    // ("confirm it before taking payment"), so counting it as owed showed a
+                    // balance the register could never clear.
+                    || session.getStatus() == SessionStatus.REQUESTED
                     || session.getPrice() == null
                     || session.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
@@ -806,6 +810,14 @@ public class PaymentController implements ScreenController {
                     voided -> {
                         feedback.showStatus(I18n.tr("payment.status.voided",
                                 voided.getReceiptNo(), amountText(voided.getPreviousAmount())));
+                        // A void re-opens whatever the payment covered, so the unpaid items the
+                        // register holds for the resolved athlete are stale now. Drop them rather
+                        // than letting Record charge against a list that no longer matches the DB.
+                        resolvedCustomer = null;
+                        unpaidByType.clear();
+                        lblCustomerName.setText(I18n.tr("payment.customer.notSelected"));
+                        lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                        applyAthletePresence(false);
                         offerReplacementPayment(voided);
                         loadPayments();
                     },

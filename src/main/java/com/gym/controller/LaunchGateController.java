@@ -16,8 +16,10 @@ import io.m3fx.core.token.MotionTokens;
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.fxml.FXML;
@@ -74,6 +76,16 @@ public class LaunchGateController implements ScreenController {
     private static final double BRAND_GLYPH_SCALE = 44.0 / M3Icon.DEFAULT_SIZE;
     private static final double SPLASH_SCRIM_OPACITY = 0.97;
     private static final double SIGNOUT_SCRIM_OPACITY = 0.88;
+    /** Half the brand badge's 96px box: the splash copy hangs this far below the window centre. */
+    private static final double BRAND_MARK_HALF = 48;
+    /** Breathing room between the badge and the splash headline. */
+    private static final double SPLASH_COPY_GAP = 22;
+    /**
+     * How long the splash may hold the window before the gate is shown regardless. Comfortably
+     * longer than the beats (1.4s) plus the dissolve (300ms), so it only ever fires when a beat
+     * or a motion helper failed — and then the user still gets a login form.
+     */
+    private static final double SPLASH_DEADLINE_MILLIS = 2600;
 
     /** The shell that owns this gate; null only in the editor's no-arg construction. */
     private AppShellController shell;
@@ -112,6 +124,12 @@ public class LaunchGateController implements ScreenController {
     private int gateGeneration;
     /** True while any gate overlay is on the scene root — guards against stacking duplicates. */
     private boolean gateShowing;
+    /** True once the splash has handed over to the gate, so no beat or deadline can repeat it. */
+    private boolean splashHandedOff;
+    /** The splash beat timeline, kept so a sign-out or a forced handoff can stop it. */
+    private Timeline splashBeats;
+    /** Fallback timer that shows the gate if the splash beats never reach their last keyframe. */
+    private PauseTransition splashDeadline;
 
     /** The real password, kept in sync between the masked and the revealed input. */
     private final StringProperty realPassword = new SimpleStringProperty("");
@@ -160,9 +178,29 @@ public class LaunchGateController implements ScreenController {
         buildPasswordInput();
         recolorBrandGlyph(brandGlyph, BRAND_GLYPH_SCALE);
         signInButton.setOnAction(e -> attemptSignIn());
+        pinSplashCopyUnderTheBrand();
 
         demoHint.setVisible(GymApp.SHOW_DEMO_CREDENTIALS);
         demoHint.setManaged(GymApp.SHOW_DEMO_CREDENTIALS);
+    }
+
+    /**
+     * Hangs the splash copy under the brand mark. The mark is centred in the window by the
+     * splash layer, so the spacer above the headline is bound to half the window plus half the
+     * badge plus the gap: the title starts just below the badge at any window size. The fixed
+     * 92px the FXML carries only lines up on a 184px-tall window, which left the title, the
+     * tagline, the progress line and the version stranded at the top of a maximised window while
+     * the badge floated in the middle of an empty screen.
+     */
+    private void pinSplashCopyUnderTheBrand() {
+        if (splashText == null || splashText.getChildren().isEmpty()
+                || !(splashText.getChildren().get(0) instanceof Region lead)) {
+            System.err.println("Launch gates: splash copy spacer not found — copy stays where it is.");
+            return;
+        }
+        lead.prefHeightProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.max(0, splashLayer.getHeight() / 2 + BRAND_MARK_HALF + SPLASH_COPY_GAP),
+                splashLayer.heightProperty()));
     }
 
     // =====================================================================================
@@ -181,8 +219,18 @@ public class LaunchGateController implements ScreenController {
             }
             scrim.setOpacity(SPLASH_SCRIM_OPACITY);
             resetGateState();
+            // Put the tree back into its splash state: the same view serves the sign-out flow,
+            // which leaves the splash layer hidden and the brand mark inside the login card.
+            splashHandedOff = false;
+            stopSplashBeats();
+            splashLayer.setVisible(true);
+            splashParticles.setVisible(true);
+            gateLayer.setVisible(false);
+            loginCard.setVisible(true);
+            brandMarkBackIntoTheSplash();
             gateShowing = true;
             MotionUtil.splashIn(gateOverlay);
+            armSplashDeadline();
             Platform.runLater(this::playSplashBeats);
         });
     }
@@ -200,6 +248,11 @@ public class LaunchGateController implements ScreenController {
             if (!ensureOverlayBuilt()) {
                 return;
             }
+            // Whatever the splash was doing, it is over: a pending beat or deadline must not
+            // hide the card or reparent the brand once the gate is on screen.
+            splashHandedOff = true;
+            stopSplashBeats();
+            stopSplashDeadline();
             scrim.setOpacity(SIGNOUT_SCRIM_OPACITY);
             resetGateState();
             splashLayer.setVisible(false);
@@ -386,7 +439,12 @@ public class LaunchGateController implements ScreenController {
 
     /** Determinate 0→1 progress over ~1.4s while the dashboard prewarms between beats. */
     private void playSplashBeats() {
-        if (gateOverlay == null || splashProgress == null) {
+        if (splashHandedOff) {
+            return;
+        }
+        if (gateOverlay == null || splashProgress == null || splashLayer == null) {
+            // No progress line to drive: skip the beats rather than hold the veil for ever.
+            finishSplash();
             return;
         }
         splashProgress.setProgress(0.04);
@@ -401,7 +459,46 @@ public class LaunchGateController implements ScreenController {
                 new KeyFrame(Duration.millis(1400),
                         e -> finishSplash(),
                         new KeyValue(splashProgress.progressProperty(), 1.0)));
+        beats.setOnFinished(e -> splashBeats = null);
+        splashBeats = beats;
         beats.play();
+    }
+
+    /** Stops the splash beats, if they are still running. */
+    private void stopSplashBeats() {
+        Timeline beats = splashBeats;
+        splashBeats = null;
+        if (beats != null) {
+            beats.stop();
+        }
+    }
+
+    /**
+     * Arms the splash's last resort: if the beats never reach their final keyframe (a beat threw,
+     * a motion helper swallowed the dissolve's completion) the gate is still shown, so the
+     * near-opaque scrim can never sit over the app with no way in.
+     */
+    private void armSplashDeadline() {
+        stopSplashDeadline();
+        PauseTransition deadline = new PauseTransition(Duration.millis(SPLASH_DEADLINE_MILLIS));
+        deadline.setOnFinished(e -> {
+            splashDeadline = null;
+            if (!splashHandedOff && splashLayer != null && splashLayer.isVisible()) {
+                System.err.println("Launch gates: splash did not finish — showing the gate directly.");
+                handOffToGate();
+            }
+        });
+        splashDeadline = deadline;
+        deadline.play();
+    }
+
+    /** Stops the fallback timer, if it is still pending. */
+    private void stopSplashDeadline() {
+        PauseTransition deadline = splashDeadline;
+        splashDeadline = null;
+        if (deadline != null) {
+            deadline.stop();
+        }
     }
 
     /** Prewarms the shell's first screen so the post-morph shell paints instantly. */
@@ -419,22 +516,61 @@ public class LaunchGateController implements ScreenController {
      * to its slot as the card blooms around it.
      */
     private void finishSplash() {
-        if (gateOverlay == null || splashText == null) {
+        if (splashHandedOff) {
             return;
         }
-        MotionUtil.splashOut(splashText, () -> {
-            // First statement: hide before splashOut's reset can repaint the dissolved text.
-            splashLayer.setVisible(false);
-            // The ambient particle field's timer gates on the node's own visible flag only,
-            // so a canvas behind a hidden layer would keep burning CPU — stop it explicitly.
-            splashParticles.setVisible(false);
-            handBrandIntoCard();
-            gateLayer.setVisible(true);
-            loginCard.setVisible(true);
-            MotionUtil.splashIn(loginCard);
-            Platform.runLater(this::settleBrandIntoCard);
-            focusUsernameAfterLayout();
-        });
+        if (gateOverlay == null || splashText == null) {
+            handOffToGate();
+            return;
+        }
+        MotionUtil.splashOut(splashText, this::handOffToGate);
+    }
+
+    /**
+     * Splash → gate handoff, exactly once. The text block dissolves via
+     * {@link MotionUtil#splashOut} first; this is the step that then hides the splash, moves the
+     * brand mark into the card and blooms the card. It runs from the dissolve's completion, from
+     * the deadline above, or straight away when the dissolve cannot run at all.
+     */
+    private void handOffToGate() {
+        if (splashHandedOff) {
+            return;
+        }
+        splashHandedOff = true;
+        stopSplashBeats();
+        stopSplashDeadline();
+        // First statement: hide before splashOut's reset can repaint the dissolved text.
+        splashLayer.setVisible(false);
+        // The ambient particle field's timer gates on the node's own visible flag only,
+        // so a canvas behind a hidden layer would keep burning CPU — stop it explicitly.
+        splashParticles.setVisible(false);
+        handBrandIntoCard();
+        gateLayer.setVisible(true);
+        loginCard.setVisible(true);
+        MotionUtil.splashIn(loginCard);
+        Platform.runLater(this::settleBrandIntoCard);
+        focusUsernameAfterLayout();
+    }
+
+    /**
+     * Returns the shared brand mark to the splash, for a second {@link #beginLaunchGates()} on the
+     * same view (the handoff moves it into the login card and never moves it back).
+     */
+    private void brandMarkBackIntoTheSplash() {
+        try {
+            if (brandMark == null || brandHolder == null
+                    || brandMark.getParent() == brandHolder) {
+                return;
+            }
+            if (brandMark.getParent() instanceof Pane oldParent) {
+                oldParent.getChildren().remove(brandMark);
+            }
+            brandMark.setTranslateX(0);
+            brandMark.setTranslateY(0);
+            brandHolder.getChildren().add(brandMark);
+        } catch (Throwable t) {
+            System.err.println("Launch gates: brand mark stayed in the card (" + t + ")");
+        }
     }
 
     /** Scene position of the brand mark, captured just before the splash hands it to the card. */
@@ -604,20 +740,32 @@ public class LaunchGateController implements ScreenController {
                     if (generation != gateGeneration || gateOverlay == null) {
                         return; // gate was reset or removed while the check ran
                     }
-                    if (result.kind() == Data.AuthResult.Status.OK) {
-                        shell.setSignedInUser(result.fullName(), result.role());
-                        completeSignIn();
-                        return;
+                    // The callbacks are the end of the line: an exception thrown here would leave
+                    // the button disabled on "Signing in…" with no way forward, so the gate puts
+                    // itself back into its editable state instead.
+                    try {
+                        if (result.kind() == Data.AuthResult.Status.OK) {
+                            shell.setSignedInUser(result.fullName(), result.role());
+                            completeSignIn();
+                            return;
+                        }
+                        signInFailure(result.error(),
+                                result.kind() == Data.AuthResult.Status.INVALID_CREDENTIALS
+                                        ? passwordField : null);
+                    } catch (Throwable t) {
+                        System.err.println("Launch gates: sign-in handoff failed (" + t + ")");
+                        signInFailure(I18n.tr("gate.error.unavailable"), null);
                     }
-                    signInFailure(result.error(),
-                            result.kind() == Data.AuthResult.Status.INVALID_CREDENTIALS
-                                    ? passwordField : null);
                 },
                 error -> {
                     if (generation != gateGeneration || gateOverlay == null) {
                         return;
                     }
-                    signInFailure(I18n.tr("gate.error.unavailable"), null);
+                    try {
+                        signInFailure(I18n.tr("gate.error.unavailable"), null);
+                    } catch (Throwable t) {
+                        System.err.println("Launch gates: sign-in failure copy failed (" + t + ")");
+                    }
                 });
     }
 
@@ -711,5 +859,15 @@ public class LaunchGateController implements ScreenController {
         }
         gateShowing = false;
         signingIn = false;
+        // The morph's own completion can be skipped (its onDone is not invoked when the node
+        // leaves the scene mid-flight), so the page settle cannot depend on it: a page left
+        // mid-entrance would sit half-faded behind an empty shell with no way to recover.
+        if (shell != null) {
+            try {
+                shell.settleCurrentPage();
+            } catch (Throwable t) {
+                System.err.println("Launch gates: page settle skipped (" + t + ")");
+            }
+        }
     }
 }

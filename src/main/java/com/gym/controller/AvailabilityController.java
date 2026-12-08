@@ -637,13 +637,17 @@ public class AvailabilityController implements ScreenController {
         LocalDate day = selectedSlot != null ? LocalDate.parse(selectedSlot.getDate())
                 : LocalDate.now();
         int cap = dailyCapSlider != null ? (int) dailyCapSlider.getValue() : 4;
+        int trainerId = selectedTrainerId;
         Data.submit(
                 () -> {
+                    // Re-read the coach's slots inside the task: the week list belongs to the FX
+                    // thread, and walking (then mutating) it from this worker raced the UI.
                     int updated = 0;
-                    for (TrainerAvailability slot : sortedWeekSlots()) {
+                    TrainerAvailabilityDao dao = new TrainerAvailabilityDao();
+                    for (TrainerAvailability slot : dao.findByTrainerId(trainerId)) {
                         if (day.toString().equals(slot.getDate())) {
                             slot.setMaxCustomers(cap);
-                            new TrainerAvailabilityDao().update(slot);
+                            dao.update(slot);
                             updated++;
                         }
                     }

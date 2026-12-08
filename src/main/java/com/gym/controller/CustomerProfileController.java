@@ -83,7 +83,7 @@ public class CustomerProfileController implements ScreenController {
     private record ProfileSnapshot(Customer customer, Membership membership,
                                    List<ProgressRecord> progress, Trainer trainer,
                                    MedicalProfile medicalProfile, WorkoutProgram program,
-                                   boolean medicalVisible) {
+                                   boolean medicalVisible, List<Trainer> trainers) {
     }
 
     // ---- View fields (injected from the screen FXML) ----
@@ -362,7 +362,8 @@ public class CustomerProfileController implements ScreenController {
                 boolean medicalVisible = MedicalProfileDao.operatorMayRead(operator);
                 Customer customer = new CustomerDao().findById(customerId);
                 if (customer == null) {
-                    return new ProfileSnapshot(null, null, List.of(), null, null, null, medicalVisible);
+                    return new ProfileSnapshot(null, null, List.of(), null, null, null,
+                            medicalVisible, List.of());
                 }
                 Membership membership = latestMembership(customerId);
                 List<ProgressRecord> progress = new ProgressRecordDao().findByCustomerId(customerId);
@@ -372,8 +373,12 @@ public class CustomerProfileController implements ScreenController {
                         ? new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator)
                         : null;
                 WorkoutProgram program = latestProgram(customerId);
+                // The reassignment picker's roster loads here, on the background thread: it used
+                // to be a TrainerDao read inside the FX callback, where a JDBC round trip blocks
+                // the UI (and a failure was swallowed into an empty menu).
+                List<Trainer> trainers = new TrainerDao().findAll();
                 return new ProfileSnapshot(customer, membership, progress, trainer, medical, program,
-                        medicalVisible);
+                        medicalVisible, trainers);
             },
             snapshot -> {
                 // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
@@ -432,7 +437,7 @@ public class CustomerProfileController implements ScreenController {
             overlay.showStatus(I18n.tr("profile.status.noCustomer", currentMemberId));
             return;
         }
-        trainerRoster = loadTrainersQuietly();
+        trainerRoster = snapshot.trainers();
 
         txtFullName.setText(orEmpty(loadedCustomer.getFullName()));
         txtPhone.setText(orEmpty(loadedCustomer.getPhone()));
@@ -519,15 +524,6 @@ public class CustomerProfileController implements ScreenController {
     private void applyProgramPresence(boolean present) {
         badgeProgramVersion.setVisible(present);
         badgeProgramVersion.setManaged(present);
-    }
-
-    /** Loads the coach roster without letting a failure break the profile load. */
-    private List<Trainer> loadTrainersQuietly() {
-        try {
-            return new TrainerDao().findAll();
-        } catch (Exception e) {
-            return List.of();
-        }
     }
 
     /** Applies one membership (badge, plan copy, dates, and the freeze/unfreeze pair). */

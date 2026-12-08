@@ -22,7 +22,10 @@ import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -130,6 +133,58 @@ class LaunchGateFxmlTest {
                 "launch-gate.fxml must not use <fx:define>: Scene Builder cannot edit it");
         assertEquals(0, xml.split("style=\"", -1).length - 1,
                 "styles belong in theme/app.css (.launch-* classes), not in the file");
+    }
+
+    /**
+     * The splash copy belongs under the brand mark, which the splash layer centres in the window.
+     * The FXML carries a fixed 92px spacer, which only lines up on a 184px-tall window: on a real
+     * one the headline, tagline, progress line and version sit at the top of an empty screen while
+     * the badge floats alone in the middle. This test asserts the property that fixes it - the
+     * spacer's height follows the window through its binding - rather than measured pixels, which
+     * a headless toolkit does not resolve the same way a shown window does.
+     */
+    @Test
+    void theSplashCopyFollowsTheCentredBrandMarkAtAnyWindowSize() throws Exception {
+        CompletableFuture<double[]> measured = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                LaunchGateController controller = new LaunchGateController();
+                Parent root = controller.getRoot();
+                new Scene(root, 1280, 800);
+                Region spacer = (Region) field(controller, "splashText", VBox.class)
+                        .getChildren().get(0);
+                assertTrue(spacer.prefHeightProperty().isBound(),
+                        "the splash spacer must follow the window, not hold a fixed 92px");
+                // A scene root is sized by the scene's layout pass, which a headless run does not
+                // perform, so the window size is applied explicitly before each measurement.
+                root.resize(1280, 800);
+                root.applyCss();
+                root.layout();
+                double atDefault = spacer.getPrefHeight();
+                root.resize(1280, 1000);
+                root.applyCss();
+                root.layout();
+                double atTall = spacer.getPrefHeight();
+                measured.complete(new double[] {atDefault, atTall});
+            } catch (Throwable t) {
+                measured.completeExceptionally(t);
+            }
+        });
+        double[] heights = measured.get(60, TimeUnit.SECONDS);
+        // Half the window, plus half the 96px badge, plus a 22px gap: the copy hangs under the
+        // mark instead of a fixed offset from the top edge.
+        assertEquals(800 / 2 + 48 + 22, heights[0], 1.0,
+                "at an 800px-tall window the spacer must reach the middle, not 92px");
+        assertEquals(1000 / 2 + 48 + 22, heights[1], 1.0,
+                "a taller window moves the copy down with the badge");
+    }
+
+    /** Reads one private view field, the way the loader would have injected it. */
+    private static <T> T field(LaunchGateController controller, String name, Class<T> type)
+            throws Exception {
+        Field field = LaunchGateController.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return type.cast(field.get(controller));
     }
 
     private static String xml() {

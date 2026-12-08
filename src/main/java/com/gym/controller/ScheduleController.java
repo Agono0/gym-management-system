@@ -9,10 +9,12 @@ import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
+import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
@@ -958,8 +960,12 @@ public class ScheduleController implements ScreenController {
                 openSlotPickerMenu(SessionStatus.CONFIRMED, true));
         menu.item(I18n.tr("schedule.menu.requestOutside"), () ->
                 openTrainerPickerMenu(SessionStatus.REQUESTED, false));
-        menu.item(I18n.tr("schedule.menu.reserve"), () ->
-                openTrainerPickerMenu(SessionStatus.CONFIRMED, false));
+        // Rule 16: the override that ignores slot rules is an ADMIN action, so it is not offered
+        // to a MANAGER or STAFF operator at all (the CLI's adminReserve refuses the same way).
+        if (SessionContext.role() == StaffRole.ADMIN) {
+            menu.item(I18n.tr("schedule.menu.reserve"), () ->
+                    openTrainerPickerMenu(SessionStatus.CONFIRMED, false));
+        }
         showMenuBelow(actionSplitButton, menu,
                 I18n.tr("schedule.status.bookingStandalone"));
     }
@@ -1240,6 +1246,10 @@ public class ScheduleController implements ScreenController {
     }
 
     public void onReserve() {
+        if (SessionContext.role() != StaffRole.ADMIN) {
+            feedback.showStatus(I18n.tr("rule16.status.adminOnly"));
+            return;
+        }
         openTrainerPickerMenu(SessionStatus.CONFIRMED, false);
     }
 
