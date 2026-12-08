@@ -97,9 +97,9 @@ public class AttendanceController implements ScreenController {
     /** Desktop top row: title, spacer, date and the report action share one line. */
     @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
-    private VBox topStack;
+    @FXML private VBox topStack;
     /** The date/report controls row of the compact top stack. */
-    private HBox topInfoRow;
+    @FXML private HBox topInfoRow;
     /** The wrapping screen title, shared by both top-bar layouts. */
     @FXML private Label topTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
@@ -109,7 +109,7 @@ public class AttendanceController implements ScreenController {
     /** Desktop bento grid: the four sections in the 42/58 command grid. */
     @FXML private GridPane bentoGrid;
     /** Compact counterpart of the bento grid: the SAME sections stacked full-width. */
-    private VBox compactStack;
+    @FXML private VBox compactStack;
     /** The bento's shared sections, moved between the grid and the compact stack. */
     @FXML private HBox occupancyHud;
     @FXML private VBox heatmapCard;
@@ -193,9 +193,6 @@ public class AttendanceController implements ScreenController {
 
         // Compact counterparts of the desktop row and grid: the SAME nodes stacked. The stack
         // starts empty; applyAttendanceLayout moves the nodes on the first class swap.
-        topStack = new VBox(12);
-        topInfoRow = new HBox(16);
-        compactStack = new VBox(16);
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout). Deferred with Platform.runLater so the children lists are

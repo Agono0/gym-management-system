@@ -281,27 +281,27 @@
                                         <String fx:value="label-small"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorCustomer" text="Customer: -" wrapText="true">
+                                <Label fx:id="lblInspectorCustomer" text="%membership.inspector.placeholder.customer" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorStatus" text="Agreement Status: - · -" wrapText="true">
+                                <Label fx:id="lblInspectorStatus" text="%membership.inspector.placeholder.status" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorFrozen" text="Frozen Days Accrued: -">
+                                <Label fx:id="lblInspectorFrozen" text="%membership.inspector.placeholder.frozen">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorDates" text="Valid: - -&gt; -" wrapText="true">
+                                <Label fx:id="lblInspectorDates" text="%membership.inspector.placeholder.dates" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblInspectorOutstanding" text="Outstanding on this plan: -" wrapText="true">
+                                <Label fx:id="lblInspectorOutstanding" text="%membership.inspector.placeholder.outstanding" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
@@ -312,5 +312,17 @@
                 </VBox>
             </content>
         </M3SideSheet>
+
+        <!-- Responsive counterparts of the desktop top row and the funnel/roster split: the same
+             nodes stacked full width. Declared here, empty, so the file carries every container
+             of the screen; applyMembershipLayout() fills them and mounts them on the first
+             compact swap, and they take no space until then. -->
+        <VBox fx:id="topStack" spacing="12">
+            <padding>
+                <Insets bottom="16" left="24" right="24" top="16"/>
+            </padding>
+        </VBox>
+        <HBox fx:id="controlsRow" spacing="16"/>
+        <VBox fx:id="splitStack" spacing="16"/>
     </children>
 </StackPane>

@@ -89,7 +89,9 @@ public class ProgressController implements ScreenController {
     // ---- workspace reflow nodes (same width-class drive as the header) ----
     @FXML private VBox workspace;
     @FXML private HBox telemetryRibbon;
-    private GridPane telemetryGrid;
+    /** Compact counterpart of the ribbon: the same four KPI cards in a 2x2 grid, declared empty
+     * in {@code progress.fxml} and filled by {@link #applyHeaderLayout()}. */
+    @FXML private GridPane telemetryGrid;
     @FXML private M3Card splineCard;
     @FXML private VBox densityColumn;
     @FXML private M3Card vbtCard;
@@ -204,18 +206,9 @@ public class ProgressController implements ScreenController {
         segTimeHorizon.setSelectedIndex(4);
         txtEntryDate.setText(LocalDate.now().toString());
 
-        // The stat cards move between the ribbon and this grid in applyHeaderLayout() - a
-        // node has exactly one parent, so the grid starts empty and is never in the markup.
-        telemetryGrid = new GridPane();
-        telemetryGrid.setHgap(16);
-        telemetryGrid.setVgap(16);
-        ColumnConstraints halfColumn = new ColumnConstraints();
-        halfColumn.setPercentWidth(50);
-        halfColumn.setHgrow(Priority.ALWAYS);
-        ColumnConstraints halfColumnMirror = new ColumnConstraints();
-        halfColumnMirror.setPercentWidth(50);
-        halfColumnMirror.setHgrow(Priority.ALWAYS);
-        telemetryGrid.getColumnConstraints().addAll(halfColumn, halfColumnMirror);
+        // The stat cards move between the ribbon and the 2x2 telemetryGrid declared in
+        // progress.fxml; a node has exactly one parent, so the grid is filled by
+        // applyHeaderLayout() rather than by the markup.
 
         // The segmented control is an HBox (no onAction property), so the horizon answer is
         // wired through its selection model; the handler stays the single entry point.

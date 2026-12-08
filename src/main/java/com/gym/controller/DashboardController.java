@@ -124,7 +124,7 @@ public class DashboardController implements ScreenController {
     // ---- Responsive layout (width-class reflow, shared nodes — see applyDashboardLayout) ----
     @FXML private VBox bentoGrid;
     @FXML private HBox heroRow;
-    private VBox heroColumn;
+    @FXML private VBox heroColumn;
     @FXML private Region heroSpacer;
     /** Greeting sub-row (beacon + occupancy + clock); its pref height reserves wrap lines. */
     @FXML private HBox statusRow;
@@ -135,11 +135,11 @@ public class DashboardController implements ScreenController {
     @FXML private M3Card donutCard;
     @FXML private M3Card barCard;
     @FXML private HBox kpiRow;
-    private GridPane kpiGrid;
+    @FXML private GridPane kpiGrid;
     @FXML private HBox vizRow;
-    private VBox vizStack;
+    @FXML private VBox vizStack;
     @FXML private HBox diagnosticsRow;
-    private VBox diagnosticsStack;
+    @FXML private VBox diagnosticsStack;
     /** Current window width class driving the hero/bento layout swaps. */
     private WindowSizeClass dashboardWidthClass = WindowSizeClass.EXPANDED;
     /** Last laid-out width; the hero/bento compact rule is width-based below HERO_MIN_WIDTH. */
@@ -257,22 +257,10 @@ public class DashboardController implements ScreenController {
     private void wireView() {
         refreshButton.setOnAction(e -> refreshData());
         logoutButton.setOnAction(e -> onLogout());
-        heroColumn = new VBox(12);
-        heroColumn.setAlignment(Pos.CENTER_LEFT);
-        kpiGrid = new GridPane();
-        kpiGrid.setHgap(16);
-        kpiGrid.setVgap(16);
-        ColumnConstraints kpiColumn = new ColumnConstraints();
-        kpiColumn.setPercentWidth(50);
-        ColumnConstraints kpiColumnRight = new ColumnConstraints();
-        kpiColumnRight.setPercentWidth(50);
-        kpiGrid.getColumnConstraints().addAll(kpiColumn, kpiColumnRight);
         GridPane.setConstraints(statActiveMembers, 0, 0);
         GridPane.setConstraints(statDailyRevenue, 1, 0);
         GridPane.setConstraints(statTodaySessions, 0, 1);
         GridPane.setConstraints(statEquipmentHealth, 1, 1);
-        vizStack = new VBox(16);
-        diagnosticsStack = new VBox(16);
         memberSparkline = new M3Sparkline();
         revenueSparkline = new M3Sparkline();
     }

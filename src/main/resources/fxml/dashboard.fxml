@@ -23,7 +23,9 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<StackPane
+<?import javafx.scene.layout.ColumnConstraints?>
+
+<?import javafx.scene.layout.GridPane?><StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
     fx:controller="com.gym.controller.DashboardController"
@@ -112,7 +114,7 @@
                             <children>
                                 <M3StatCard
                                     fx:id="statActiveMembers"
-                                    deltaText="of the loaded roster"
+                                    deltaText="%dashboard.kpi.activeMembers.delta"
                                     title="%dashboard.kpi.activeMembers.title"
                                     value="-"
                                     HBox.hgrow="ALWAYS">
@@ -179,7 +181,7 @@
                                                             </children>
                                                         </VBox>
                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                        <HBox fx:id="trafficVelocityBox" alignment="CENTER_LEFT" spacing="6">
+                                                        <HBox alignment="CENTER_LEFT" spacing="6">
                                                             <children>
                                                                 <M3Chip fx:id="trafficVelocityChip" accessibleText="%dashboard.chart.traffic.chip" text="%dashboard.chart.traffic.chip"/>
                                                                 <Label fx:id="trafficVelocityValue"/>
@@ -315,6 +317,20 @@
                 <Insets top="0" right="0" bottom="24" left="0"/>
             </StackPane.margin>
         </StackPane>
+
+        <!-- Responsive counterparts of the desktop hero row, KPI row, visualisation row and
+             diagnostics row: the same nodes stacked. Declared here, empty, so the file carries
+             every container of the screen; applyDashboardLayout() fills them and swaps them into
+             the bento grid on the first compact pass, and they take no space until then. -->
+        <VBox fx:id="heroColumn" alignment="CENTER_LEFT" spacing="12"/>
+        <GridPane fx:id="kpiGrid" hgap="16" vgap="16">
+            <columnConstraints>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+            </columnConstraints>
+        </GridPane>
+        <VBox fx:id="vizStack" spacing="16"/>
+        <VBox fx:id="diagnosticsStack" spacing="16"/>
         <M3Overlay fx:id="overlay"/>
     </children>
 </StackPane>

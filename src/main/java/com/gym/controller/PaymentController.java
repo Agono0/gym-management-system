@@ -126,9 +126,9 @@ public class PaymentController implements ScreenController {
     /** Desktop top row: title, spacer, receipt search and the lookup action share one line. */
     @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
-    private VBox topStack;
+    @FXML private VBox topStack;
     /** The receipt search/lookup controls row of the compact top stack. */
-    private HBox topControlsRow;
+    @FXML private HBox topControlsRow;
     /** The wrapping screen title, shared by both top-bar layouts. */
     @FXML private Label topTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
@@ -140,7 +140,7 @@ public class PaymentController implements ScreenController {
     /** The customer name / unpaid balance pair, side by side at desktop widths. */
     @FXML private HBox balanceRow;
     /** Compact counterpart of the balance pair: the SAME labels stacked. Starts EMPTY. */
-    private VBox balanceStack;
+    @FXML private VBox balanceStack;
     /** The desktop balance pair's grow spacer (moved back in on the expanded swap). */
     @FXML private Region balanceSpacer;
     /** The register pane (left of the desktop split; full-width first at compact). */
@@ -153,9 +153,9 @@ public class PaymentController implements ScreenController {
     /** The two financial stat cards, side by side at desktop widths. */
     @FXML private HBox telemetryRow;
     /** Compact counterpart of the telemetry pair: the SAME cards stacked. Starts EMPTY. */
-    private VBox telemetryStack;
+    @FXML private VBox telemetryStack;
     /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
-    private VBox compactWorkspace;
+    @FXML private VBox compactWorkspace;
     /** Desktop workspace split: register left (44%), ledger right. */
     private SplitPane workspaceSplit;
     /** Current window width class driving the top-bar, balance and workspace swaps. */
@@ -269,11 +269,6 @@ public class PaymentController implements ScreenController {
         // Compact counterparts: the SAME nodes are re-parented by applyBillingLayout on the
         // class swap, so these containers start empty.
         workspaceSplit = (SplitPane) workspaceView;
-        topStack = new VBox(12);
-        topControlsRow = new HBox(16);
-        balanceStack = new VBox(4);
-        telemetryStack = new VBox(16);
-        compactWorkspace = new VBox(16);
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout): swaps the top bar, the balance pair and the register/ledger

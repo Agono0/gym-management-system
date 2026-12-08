@@ -52,7 +52,11 @@
                                         <String fx:value="m3-list-overline"/>
                                     </styleClass>
                                 </Label>
-                                <ListView fx:id="trainerListView" VBox.vgrow="ALWAYS"/>
+                                <ListView fx:id="trainerListView" VBox.vgrow="ALWAYS">
+                                    <placeholder>
+                                        <Label text="%schedule.rail.empty"/>
+                                    </placeholder>
+                                </ListView>
                                 <M3Button
                                     fx:id="btnShowAvailableTrainers"
                                     maxWidth="1.7976931348623157E308"
@@ -244,5 +248,16 @@
                 </VBox>
             </top>
         </BorderPane>
+
+        <!-- Responsive counterpart of the desktop time navigation row: the subtitle moves onto a
+             row of its own below it. Declared here, empty, so the file carries the node;
+             applyHeaderLayout() puts the subtitle in it and mounts it below the time row when the
+             window is narrow, and it takes no space until then. -->
+        <Label fx:id="headerSubtitle" text="%schedule.subtitle" wrapText="true"/>
+        <HBox fx:id="subtitleRow" alignment="CENTER_LEFT">
+            <padding>
+                <Insets bottom="0" left="24" right="16" top="4"/>
+            </padding>
+        </HBox>
     </children>
 </StackPane>

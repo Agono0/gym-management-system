@@ -370,5 +370,10 @@
             </styleClass>
         </M3SideSheet>
         <M3Overlay fx:id="overlay"/>
+        <!-- The compact counterpart of the workspace split: the same two panes stacked full
+             width. It is declared here, empty, so the file carries every container of the
+             screen; applyEquipmentLayout() fills it and swaps it into the layout's centre when
+             the window narrows, and leaves it unmanaged and invisible otherwise. -->
+        <VBox fx:id="compactWorkspace" spacing="16"/>
     </children>
 </StackPane>

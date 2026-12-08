@@ -176,7 +176,7 @@ public class WorkoutController implements ScreenController {
     /** Desktop arena split: catalog / staging pipeline / telemetry rails side by side. */
     @FXML private SplitPane arenaSplit;
     /** Compact counterpart of the arena: the SAME rails stacked full-width. Starts EMPTY. */
-    private VBox compactRails;
+    @FXML private VBox compactRails;
     /** The shared rails, moved between the split and the compact stack. */
     @FXML private VBox catalogRail;
     @FXML private VBox stagingArena;
@@ -286,7 +286,6 @@ public class WorkoutController implements ScreenController {
         btnDuplicate.setOnAction(e -> onDuplicate());
         saveSplitButton.setOnAction(e -> onBuild());
         arenaView = arenaSplit;
-        compactRails = new VBox(16);
         applyCatalogFilter("all");
     }
 

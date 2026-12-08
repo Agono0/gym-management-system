@@ -101,8 +101,8 @@ public class ScheduleController implements ScreenController {
     @FXML private GridPane agendaGrid;
     @FXML private VBox topBarContainer;
     @FXML private HBox timeNavRow;
-    private Label headerSubtitle;
-    private HBox subtitleRow;
+    @FXML private Label headerSubtitle;
+    @FXML private HBox subtitleRow;
     /** Current width class of this screen; drives the header and agenda reflow. */
     private WindowSizeClass headerWidthClass = WindowSizeClass.EXPANDED;
     @FXML private M3TextField searchTrainerField;
@@ -236,12 +236,7 @@ public class ScheduleController implements ScreenController {
 
         // Subtitle: starts on its own row (the row is attached by applyHeaderLayout below
         // expanded; the time-nav row takes it back at expanded widths).
-        headerSubtitle = new Label(I18n.tr("schedule.subtitle"));
         headerSubtitle.getStyleClass().add("m3-list-supporting");
-        headerSubtitle.setWrapText(true);
-        subtitleRow = new HBox();
-        subtitleRow.setAlignment(Pos.CENTER_LEFT);
-        subtitleRow.setPadding(new Insets(4, 16, 0, 24));
         subtitleRow.getChildren().add(headerSubtitle);
 
         wireCoachRailSearch();

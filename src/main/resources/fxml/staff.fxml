@@ -154,7 +154,7 @@
                         <String fx:value="top-bar-container"/>
                     </styleClass>
                     <children>
-                        <M3TopAppBar accessibleText="Staff &amp; Access Governance toolbar, 1 navigation item" title="%staff.title">
+                        <M3TopAppBar accessibleText="%staff.appbar.accessible" title="%staff.title">
                             <navigationIcon>
                                 <M3Icon fx:id="navBackIcon" id="m3-appbar-nav" accessibleText="arrow_back" symbolName="arrow_back"/>
                             </navigationIcon>

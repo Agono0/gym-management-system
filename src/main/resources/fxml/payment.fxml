@@ -142,9 +142,9 @@
                                                 </M3TextField>
                                                 <HBox spacing="8">
                                                     <children>
-                                                        <M3Button fx:id="tender20" text="\$20" variant="TONAL"/>
-                                                        <M3Button fx:id="tender50" text="\$50" variant="TONAL"/>
-                                                        <M3Button fx:id="tender100" text="\$100" variant="TONAL"/>
+                                                        <M3Button fx:id="tender20" text="%payment.tender.20" variant="TONAL"/>
+                                                        <M3Button fx:id="tender50" text="%payment.tender.50" variant="TONAL"/>
+                                                        <M3Button fx:id="tender100" text="%payment.tender.100" variant="TONAL"/>
                                                         <M3Button fx:id="tenderExact" text="%payment.tender.exact" variant="OUTLINED"/>
                                                     </children>
                                                 </HBox>
@@ -248,7 +248,7 @@
             <content>
                 <M3BottomSheet
                     fx:id="receiptBottomSheet"
-                    style="-fx-background-color: transparent;"
+                    styleClass="flat-sheet"
                     visible="false"
                     StackPane.alignment="BOTTOM_CENTER">
                     <content>
@@ -281,5 +281,15 @@
                 </M3BottomSheet>
             </content>
         </M3GlassPane>
+
+        <!-- Responsive counterparts of the desktop header row, the athlete/balance row, the
+             telemetry row and the register/ledger split: the same nodes stacked. Declared here,
+             empty, so the file carries every container of the screen; applyBillingLayout() fills
+             them and mounts them on the first compact swap, and they take no space until then. -->
+        <VBox fx:id="topStack" spacing="12"/>
+        <HBox fx:id="topControlsRow" spacing="16"/>
+        <VBox fx:id="balanceStack" spacing="4"/>
+        <VBox fx:id="telemetryStack" spacing="16"/>
+        <VBox fx:id="compactWorkspace" spacing="16"/>
     </children>
 </StackPane>
