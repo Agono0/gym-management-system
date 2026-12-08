@@ -47,6 +47,13 @@ class M3MessagesTest {
         assertEquals(english, arabic, "the two bundles must carry the same keys");
     }
 
+    /**
+     * Keys whose Arabic value is deliberately Latin: a keycap prints the name of the key the user
+     * presses, and that key says ESC on an Arabic keyboard too. Anything else that reaches this
+     * list is an untranslated string hiding behind it.
+     */
+    private static final Set<String> LATIN_BY_DESIGN = Set.of("control.commandPalette.close");
+
     @Test
     void arabicValuesAreTranslatedNotCopied() throws IOException {
         Properties english = load("/io/m3fx/i18n/messages.properties");
@@ -54,6 +61,10 @@ class M3MessagesTest {
         for (String key : english.stringPropertyNames()) {
             String value = arabic.getProperty(key);
             assertNotNull(value, "no Arabic value for " + key);
+            if (LATIN_BY_DESIGN.contains(key)) {
+                assertEquals(english.getProperty(key), value, key + " is Latin by design");
+                continue;
+            }
             assertTrue(value.codePoints().anyMatch(c -> c >= 0x0600 && c <= 0x06FF),
                     key + " has no Arabic script: " + value);
         }
