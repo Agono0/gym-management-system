@@ -18,7 +18,7 @@ and are then ported to the `swing` branch. Target users are gym receptionists,
 trainers, and managers running the app on a Windows/Linux/macOS desktop.
 
 > **Honest scope (read this first).** The project sits at **Milestone 2** of a three-milestone track:
-> - **UI (`com.gym`, `com.gym.controller`):** All 20 screens + the shell (`GymApp` → `AppShellController`
+> - **UI (`com.gym`, `com.gym.controller`):** All 19 screens + the shell (`GymApp` → `AppShellController`
 >   and the `Screen` enum implementing `ScreenController`) load their node trees from the `.fxml` files in
 >   `src/main/resources/fxml/` through `FxmlSupport`, so `javafx.fxml` is a declared module in `build.gradle`.
 >   They read and write the SQLite database through the DAOs; the database is seeded with demo rows and
@@ -127,7 +127,7 @@ The 19 business rules in [`docs/UML.md`](docs/UML.md) are unchanged.
 | Layer      | Technology |
 |------------|------------|
 | Language   | Java 21 bytecode (`options.release = 21` in `build.gradle`, compiled on OpenJDK 27); strict COMP 301 Lectures 1–6 beginner backend style |
-| UI         | JavaFX 21.0.4 (`javafx.controls` + `javafx.fxml` — 20 screens via `Screen`/`ScreenController`, each loading its own `.fxml` through `FxmlSupport`) |
+| UI         | JavaFX 21.0.4 (`javafx.controls` + `javafx.fxml` — 19 screens via `Screen`/`ScreenController`, each loading its own `.fxml` through `FxmlSupport`) |
 | Design     | Material Design 3 via the in-repo **m3fx** library (`m3fx-core` + `m3fx-controls`, see §2b); M3 expressive motion where supported |
 | Build      | Gradle 9.8.0 via the committed wrapper (`gradlew`/`gradlew.bat` — never install Gradle by hand; see [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)) + `application` and JavaFX plugins |
 | Database & Binary I/O | **SQLite** via `org.xerial:sqlite-jdbc:3.45.1.0` (`DatabaseConnection.initializeDatabase()` creates all 13 tables in runtime `gym.db`) + `SerializationUtil` (`ObjectOutputStream` / `ObjectInputStream`). the screens call those DAOs directly; the rows are the seeded demo dataset |
@@ -181,7 +181,7 @@ git checkout main
 .\gradlew.bat build                        # POSIX: ./gradlew build  (compiles all modules + runs m3fx JUnit suites)
 .\gradlew.bat runCli -q --console=plain    # opens interactive CMD workflow + [T] TA suite (or run-cli.bat)
 .\gradlew.bat run                          # opens the m3fx component gallery (MainApp)
-.\gradlew.bat runGym                       # opens the full app shell (GymApp → AppShellController, all 20 screens)
+.\gradlew.bat runGym                       # opens the full app shell (GymApp → AppShellController, all 19 screens)
 ```
 
 When the backend persistence layer runs (`DatabaseConnection.initializeDatabase()`), SQLite creates
@@ -191,7 +191,7 @@ When the backend persistence layer runs (`DatabaseConnection.initializeDatabase(
 ## 6. Timeline (7 weeks)
 
 > Status against this plan: **Milestone 2 is complete.** The `m3fx` library (`m3fx-core` + `m3fx-controls`),
-> all 20 screens + shell, and the beginner SQLite/serialization backend (`model/`, `dao/`, `util/`,
+> all 19 screens + shell, and the beginner SQLite/serialization backend (`model/`, `dao/`, `util/`,
 > `exception/`) are shipped on disk. The 11-service layer was retired (`docs/DECISIONS.md` 77).
 > **Milestone 3 (next):** wiring the 20 UI controllers directly to the concrete DAOs and live admin login.
 

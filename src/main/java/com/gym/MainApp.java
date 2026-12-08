@@ -17,10 +17,6 @@ import io.m3fx.controls.common.M3Badge;
 import io.m3fx.controls.common.M3Divider;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.floorplan.M3GymFloorMap;
-import io.m3fx.controls.workout.M3HeartRateZones;
-import io.m3fx.controls.workout.M3IntervalTimer;
-import io.m3fx.controls.workout.M3RepCounter;
-import io.m3fx.controls.workout.M3WorkoutHUD;
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.fab.FabSize;
 import io.m3fx.controls.fab.M3Fab;
@@ -202,9 +198,8 @@ public class MainApp extends Application {
                 "Futuristic Visual Effects",
                 "Liquid Glass",
                 "Enterprise Data & Telemetry",
-                "Live Workout HUD",
                 "Gym Floorplan Map",
-                "Gym App Screens (19 FXML)");
+                "Gym App Screens (18 FXML)");
 
         List<M3NavDestination> destinations = List.of(
                 M3NavDestination.of("Overview", "home"),
@@ -222,7 +217,6 @@ public class MainApp extends Application {
                 M3NavDestination.of("Visual Effects", "light"),
                 M3NavDestination.of("Liquid Glass", "light"),
                 M3NavDestination.of("Telemetry Data", "calendar"),
-                M3NavDestination.of("Live Workout", "fitness"),
                 M3NavDestination.of("Floorplan", "home"),
                 M3NavDestination.of("Gym App Screens", "star"));
 
@@ -273,8 +267,6 @@ public class MainApp extends Application {
     }
 
     private void initCommandPaletteActions() {
-        commandPalette.registerAction("Workouts", "Start Live Workout Session", "Open kinetic rep counter & heart rate cockpit", "fitness", () -> navigateTo("Live Workout HUD"));
-        commandPalette.registerAction("Workouts", "Launch HIIT Tabata Timer", "45s work / 15s rest interval countdown", "refresh", () -> navigateTo("Live Workout HUD"));
         commandPalette.registerAction("Equipment", "View Gym Floorplan & Occupancy", "Interactive map with live equipment pins", "home", () -> navigateTo("Gym Floorplan Map"));
 
         // All 12 Procedural 3D Gym Equipment Models
@@ -294,7 +286,7 @@ public class MainApp extends Application {
         commandPalette.registerAction("Analytics", "Open Peak Hours Heatmap", "Occupancy density matrix", "stats", () -> navigateTo("Cyber Analytics & Charts"));
         commandPalette.registerAction("Themes", "Toggle Dark / Light Mode", "Switch system color scheme", "dark", this::toggleTheme);
         commandPalette.registerAction("Effects", "Open Kinetic Particle Network", "Interactive node physics & shockwaves", "light", () -> navigateTo("Futuristic Visual Effects"));
-        commandPalette.registerAction("Screens", "Open Gym App Screen Gallery", "Interactive viewer for all 19 FXML-backed screens", "star", () -> navigateTo("Gym App Screens (19 FXML)"));
+        commandPalette.registerAction("Screens", "Open Gym App Screen Gallery", "Interactive viewer for all 18 FXML-backed screens", "star", () -> navigateTo("Gym App Screens (18 FXML)"));
         commandPalette.registerAction("Screens", "Launch Full Application Shell Window", "Open the Gym-OS app shell in a full desktop window", "home", () -> {
             try {
                 new GymApp().start(new Stage());
@@ -410,9 +402,8 @@ public class MainApp extends Application {
             case "Futuristic Visual Effects" -> effectsPage();
             case "Liquid Glass" -> liquidGlassPage();
             case "Enterprise Data & Telemetry" -> telemetryPage();
-            case "Live Workout HUD" -> workoutHudPage();
             case "Gym Floorplan Map" -> floorplanPage();
-            case "Gym App Screens (19 FXML)" -> gymAppScreensPage();
+            case "Gym App Screens (18 FXML)" -> gymAppScreensPage();
             default -> new Label("Select a section from the navigation drawer.");
         };
     }
@@ -1770,24 +1761,7 @@ public class MainApp extends Application {
     }
 
     // ==========================================
-    // 15. Live Workout HUD & Biometrics
-    // ==========================================
-    private VBox workoutHudPage() {
-        Label desc = new Label("Smart Gym Live Workout Cockpit: Kinetic repetition counter with spring physics bounce, rolling cadence velocity (reps/min), 5-zone sports science cardiac intensity bar, and HIIT interval timer.");
-        desc.setWrapText(true);
-        desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
-
-        M3WorkoutHUD hud = new M3WorkoutHUD();
-        hud.setExerciseName("Barbell Bench Press — Hypertrophy Protocol");
-
-        return new VBox(20,
-                section("Live Athletic Telemetry Station", desc),
-                section("Active Session Cockpit", hud)
-        );
-    }
-
-    // ==========================================
-    // 16. Interactive Gym Floorplan Map
+    // 15. Interactive Gym Floorplan Map
     // ==========================================
     private VBox floorplanPage() {
         Label desc = new Label("Interactive 2D/2.5D Gym Facility Blueprint & Equipment Occupancy Map. Displays live equipment availability pins (Available, In Use, Maintenance). Click any equipment pin to inspect real-time specs or seamlessly jump into the 3D procedural model inspector!");
@@ -1824,10 +1798,10 @@ public class MainApp extends Application {
     }
 
     // ==========================================
-    // 17. Gym App Screens (19 FXML Screen Viewer)
+    // 16. Gym App Screens (18 FXML Screen Viewer)
     // ==========================================
     private VBox gymAppScreensPage() {
-        Label desc = new Label("Live interactive viewer for all 19 production-grade Material Design 3 Gym-OS screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
+        Label desc = new Label("Live interactive viewer for all 18 production-grade Material Design 3 Gym-OS screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
@@ -1922,7 +1896,7 @@ public class MainApp extends Application {
         loadScreenIntoViewport.accept(com.gym.controller.Screen.LOGIN);
 
         return new VBox(16,
-                section("Gym Management System — 19 Interactive FXML Screens", desc),
+                section("Gym Management System — 18 Interactive FXML Screens", desc),
                 topControls,
                 viewportHolder);
     }

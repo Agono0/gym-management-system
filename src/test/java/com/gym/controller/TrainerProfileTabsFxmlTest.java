@@ -102,10 +102,10 @@ class TrainerProfileTabsFxmlTest {
                         .getDeclaredField("timelineCertifications");
                 f.setAccessible(true);
                 io.m3fx.controls.data.M3Timeline tl = (io.m3fx.controls.data.M3Timeline) f.get(c);
-                m.invoke(c, new com.gym.model.Trainer(1, "A", "", "", "", 1, "NSCA-CSCS, CPR , ", "", null));
+                m.invoke(c, new com.gym.model.Trainer(1, "A", "01012345678", "", "", 1, "NSCA-CSCS, CPR , ", "", new java.math.BigDecimal("150.00")));
                 StringBuilder titles = new StringBuilder();
                 tl.getItems().forEach(it -> titles.append(it.getTitle()).append('|'));
-                m.invoke(c, new com.gym.model.Trainer(2, "B", "", "", "", 1, "", "", null));
+                m.invoke(c, new com.gym.model.Trainer(2, "B", "01112345678", "", "", 1, "", "", new java.math.BigDecimal("150.00")));
                 out.complete(titles + "#" + tl.getItems().size() + ":" + tl.getItems().get(0).getTitle());
             } catch (Throwable t) {
                 out.completeExceptionally(t);

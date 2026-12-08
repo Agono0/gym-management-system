@@ -215,7 +215,7 @@ Run everything from the **repository root** (the folder with `gradlew.bat`). In 
 
 | What you want | Windows (PowerShell) | POSIX | What it does |
 |---|---|---|---|
-| Run the Gym-OS shell | `.\gradlew.bat runGym` | `./gradlew runGym` | compiles, then starts `com.gym.GymApp` (all 20 screens) |
+| Run the Gym-OS shell | `.\gradlew.bat runGym` | `./gradlew runGym` | compiles, then starts `com.gym.GymApp` (all 19 screens) |
 | Run the CMD Terminal UI | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) | `./gradlew runCli -q --console=plain` | starts `com.gym.cli.GymCliApp` interactive CMD workflow + `[T]` TA Suite |
 | Run the application | `.\gradlew.bat run` | `./gradlew run` | compiles, then starts `com.gym.Main`, which opens the GUI shell (`com.gym.GymApp`) |
 | Run the m3fx gallery | `.\gradlew.bat runSamples` | `./gradlew runSamples` | compiles, then starts `com.gym.MainApp` (component gallery + screen viewer) |
@@ -358,7 +358,7 @@ Use this when you want an IntelliJ-native config with program arguments or a cus
 | Layer | JavaFX branch (`main`) | `swing` port |
 |---|---|---|
 | `model`, `dao`, `util`, `exception` | written here (`Done` in Milestone 2) | **reused unchanged** — zero JavaFX imports |
-| `controller` (20 screens + shell) | JavaFX `ScreenController`s, each loading its own FXML | **rewritten** as Swing panels |
+| `controller` (19 screens + shell) | JavaFX `ScreenController`s, each loading its own FXML | **rewritten** as Swing panels |
 | `m3fx-core` / `m3fx-controls` | theme and Material 3 controls | not used by the Swing branch |
 
 ---

@@ -122,7 +122,7 @@ add a literal only after telling the other three.
 |---|---|---|
 | `util/DatabaseConnection`, `util/SerializationUtil`, `exception/*` (`GymException`, `ValidationException`, `DatabaseException`) | Abdelrhman | Foundation — SQLite DDL bootstrap, binary serialization, checked exceptions (`Done`) |
 | `model`, `dao` for each area (service tier retired per Decision 77) | see the checklist below | One owner per vertical domain slice (`Done` in Milestone 2) |
-| `controller` (20 screens + `LaunchGateController`) | see the checklist below | UI screens loaded from FXML (`Screen`/`ScreenController` + `FxmlSupport`) |
+| `controller` (19 screens + `LaunchGateController`) | see the checklist below | UI screens loaded from FXML (`Screen`/`ScreenController` + `FxmlSupport`) |
 | `MainApp` / `GymApp` shells + m3fx wiring | Abdelrhman | m3fx library + both launchers built |
 
 ## Who does what (checklist)
