@@ -137,6 +137,27 @@ public class MembershipDao {
         }
     }
 
+    /**
+     * The price this plan was last sold at, or {@code null} when the plan has never been sold.
+     * There is no plan-catalogue table: a plan's price lives on the agreements themselves, so the
+     * newest recorded agreement for the plan is the only real source for a new sale's price.
+     * Ordering is by start date (yyyy-MM-dd text, so it sorts as a date) then id, and rows without
+     * a price are skipped.
+     */
+    public BigDecimal latestPriceForPlan(PlanType plan) throws DatabaseException {
+        String sql = "SELECT price FROM memberships WHERE plan = ? AND price IS NOT NULL "
+                + "ORDER BY start_date DESC, id DESC LIMIT 1";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, plan.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getBigDecimal("price") : null;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the recorded price for plan: " + plan, e);
+        }
+    }
+
     private Membership mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Membership m = new Membership();
         m.setId(rs.getInt("id"));

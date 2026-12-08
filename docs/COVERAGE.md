@@ -279,6 +279,24 @@ the note was stale.
       alongside) and `M3Fonts.load()` registers all three, so the type scale no longer depends on
       a system font.
 
+### Expressive size and shape scale (Dec 8)
+
+- [x] `ButtonSize` / `ButtonShape` — the five Expressive button steps (32/40/56/96/136dp) with
+      each step's icon size, side space, icon gap, label role, pressed corner and outlined border
+      width, plus round and square shapes; `M3Button` exposes `size` and `buttonShape` and swaps
+      a style class per step (`docs/SPEC_NOTES/button-sizes.md`).
+- [x] `IconButtonSize` / `IconButtonShape` / `IconButtonWidth` — the same five steps for icon
+      buttons, three widths (narrow/default/wide) whose side space sets the container width, and
+      the 48dp touch target as a floor rather than a fixed size; `M3IconButton` sizes its
+      container, focus ring, ripple clip and `M3Icon` graphic from the step.
+- [x] Pressed shape — `:pressed` / `:key-armed` tighten the container to `PressedContainerShape`
+      on both controls (instant, not spring-animated; recorded in the spec note).
+- [x] `ButtonSizeCssTest` pins every size rule in `m3fx.css` (height, padding, icon gap, label
+      size and face, round/square/pressed corner, outlined width, RTL face) to the enums, and
+      `ButtonSizeTest` pins the enums to the androidx token table.
+- [ ] Pressed-shape spring: the morph between resting and pressed radii is a frame switch, not an
+      animated one.
+
 ### Expressive component coverage (Nov 30)
 
 - [x] `M3LoadingIndicator` — morphing-shape indeterminate loader (`docs/SPEC_NOTES/loading-indicator.md`).
