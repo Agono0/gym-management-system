@@ -5,8 +5,6 @@ import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.effect.M3ParticleCanvas;
-import io.m3fx.controls.glass.GlassEffectParams;
-import io.m3fx.controls.glass.GlassShape;
 import io.m3fx.controls.glass.M3GlassPane;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.M3IconButton;
@@ -14,7 +12,6 @@ import io.m3fx.controls.internal.MotionUtil;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.textfield.M3TextField;
-import io.m3fx.controls.textfield.TextFieldVariant;
 import io.m3fx.core.token.MotionTokens;
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
@@ -23,16 +20,14 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.effect.BlurType;
-import javafx.scene.effect.DropShadow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
@@ -41,7 +36,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
@@ -49,10 +43,14 @@ import javafx.util.Duration;
  * The Apple-style launch experience for GYM-OS: splash screen → login gate → fluid morph into
  * the shell, plus the sign-out flow back to the gate.
  *
- * <p>Every node is built in code with plain private fields (no FXML anywhere in the app):
- * {@link AppShellController} creates exactly one instance and delegates to it; overlays are
- * added as children of the shell's scene root (the {@code app-shell-root} StackPane) and
- * removed again when the morph completes.
+ * <p>The node tree lives in {@code /fxml/launch-gate.fxml} and opens in Scene Builder: loading it
+ * injects every {@code @FXML} field below, and {@link #wireView()} connects what markup cannot
+ * express — the leading icons, the prompt texts and Enter key on the fields' inner inputs, the
+ * masked/plain password swap, the brand glyph's colour and scale, and the demo-credential flag. The overlay is not a
+ * routed screen: {@link AppShellController} creates exactly one instance and delegates to it, and
+ * the overlay is added as a child of the shell's scene root (the {@code app-shell-root} StackPane)
+ * and removed again when the morph completes. The one brand node is declared once, in the splash,
+ * and reparented into the card at the handoff, so the splash and the gate share one object.
  *
  * <p>Motion comes exclusively from the shared helpers ({@link MotionUtil#splashIn},
  * {@link MotionUtil#splashOut}, {@link MotionUtil#shake}, {@link MotionUtil#morphFromBounds},
@@ -61,54 +59,54 @@ import javafx.util.Duration;
  * removed only there; a failed motion helper can never strand the user behind the gate (every
  * choreography step has a plain fade fallback).
  *
- * <p>Surfaces use the real liquid glass (Apple iOS 26 material, {@code io.m3fx.controls.glass}):
- * the splash brand panel is a CLEAR glass pane floating over an ambient {@link M3ParticleCanvas}
- * backdrop, and the login card is a REGULAR interactive glass pane (RECT, 28px corners). Glass is
- * reserved for these two floating chrome surfaces — the choreography around them
- * (splashOut dissolve, brand handoff, shell morph via {@code MotionUtil.morphFromBounds}) is
- * untouched, so a glass failure can no more strand the gate than a motion failure could.
+ * <p>Surfaces use the real liquid glass (Apple iOS 26 material, {@code io.m3fx.controls.glass}),
+ * declared in the FXML: the splash brand panel is a CLEAR glass pane floating over an ambient
+ * {@link M3ParticleCanvas} backdrop, and the login card is a REGULAR interactive glass pane (RECT,
+ * 28px corners). Glass is reserved for these two floating chrome surfaces — the choreography
+ * around them (splashOut dissolve, brand handoff, shell morph via
+ * {@code MotionUtil.morphFromBounds}) is untouched, so a glass failure can no more strand the gate
+ * than a motion failure could. Static styling for both layers lives in {@code theme/app.css}
+ * ({@code .launch-*} classes); only values computed at runtime are set in code.
  */
-public class LaunchGateController {
+public class LaunchGateController implements ScreenController {
 
     // ---- visual constants (colors always come from -md-sys-color-* looked-up colors) ----
-    private static final double BRAND_MARK_SIZE = 96;
     private static final double BRAND_GLYPH_SCALE = 44.0 / M3Icon.DEFAULT_SIZE;
-    private static final double CARD_WIDTH = 400;
-    /** Login card glass corner radius (RECT shape); matches the previous glass card. */
-    private static final double GATE_CARD_RADIUS = 28;
-    /** CLEAR splash glass panel side — the brand mark plus headline breathing room. */
-    private static final double SPLASH_GLASS_PANEL_SIZE = 280;
     private static final double SPLASH_SCRIM_OPACITY = 0.97;
     private static final double SIGNOUT_SCRIM_OPACITY = 0.88;
 
-    /** The shell that owns this gate (created once by {@link AppShellController#initialize} flow). */
+    /** The shell that owns this gate; null only in the editor's no-arg construction. */
     private AppShellController shell;
 
-    // ---- overlay state (all FX-thread-only, guarded by gateShowing) ----
-    private StackPane gateOverlay;      // full-window child of the shell's scene root
-    private Region scrim;               // dimming backdrop (also the "veil" that hides boot)
-    private StackPane splashLayer;      // splash content (brand + title + progress)
-    private M3ParticleCanvas splashParticles; // ambient field; stopped once the splash hides
-    private VBox splashText;            // the part of the splash that dissolves via splashOut
-    private StackPane brandHolder;      // keeps the brand mark centered during the splash
-    private M3GlassPane splashGlassPanel; // CLEAR glass surface behind the splash brand
-    private StackPane gateLayer;        // login gate content
-    private StackPane brandMark;        // THE brand mark node — shared by splash and login card
-    private StackPane brandSlot;        // slot inside the login card the brand settles into
-    private M3GlassPane loginCard;
-    private M3LinearProgress splashProgress;
-    private M3LinearProgress signInBeat;
-    private M3TextField usernameField;
-    private M3TextField passwordField;
-    private TextField passwordPlain;    // revealed (plain) input inside passwordField
+    // ---- the view (from /fxml/launch-gate.fxml) ----
+    @FXML private StackPane gateOverlay;      // full-window child of the shell's scene root
+    @FXML private Region scrim;               // dimming backdrop (also the "veil" that hides boot)
+    @FXML private StackPane splashLayer;      // splash content (brand + title + progress)
+    @FXML private M3ParticleCanvas splashParticles; // ambient field; stopped once the splash hides
+    @FXML private M3GlassPane splashGlassPanel; // CLEAR glass surface behind the splash brand
+    @FXML private StackPane brandHolder;      // keeps the brand mark centered during the splash
+    @FXML private StackPane brandMark;        // THE brand mark node — shared by splash and login card
+    @FXML private M3Icon brandGlyph;          // the badge's stats glyph (recolored and scaled here)
+    @FXML private VBox splashText;            // the part of the splash that dissolves via splashOut
+    @FXML private M3LinearProgress splashProgress;
+    @FXML private StackPane gateLayer;        // login gate content
+    @FXML private M3GlassPane loginCard;
+    @FXML private StackPane brandSlot;        // slot inside the login card the brand settles into
+    @FXML private M3TextField usernameField;
+    @FXML private M3TextField passwordField;
+    @FXML private StackPane capsHint;
+    @FXML private Label errorCaption;
+    @FXML private M3Button signInButton;
+    @FXML private M3LinearProgress signInBeat;
+    @FXML private Label demoHint;             // seeded logins; renders only in a demo run
+
+    // ---- runtime state (all FX-thread-only, guarded by gateShowing) ----
+    private TextField passwordPlain;      // revealed (plain) input inside passwordField
     private PasswordField passwordMasked; // hidden (masked) input swapped in by default
     private M3IconButton passwordToggle;
-    private Label errorCaption;
-    private StackPane capsHint;
-    private M3Button signInButton;
-    private FadeTransition overlayFade; // local veil fade (not a MotionUtil transition)
+    private FadeTransition overlayFade;   // local veil fade (not a MotionUtil transition)
     private boolean passwordHidden = true;
-    private boolean syncingPassword;    // re-entrancy guard for the plain↔masked text sync
+    private boolean syncingPassword;      // re-entrancy guard for the plain↔masked text sync
     private boolean signingIn;
     /** Bumped on every gate reset so a stale sign-in callback (gate re-opened mid-auth) is a no-op. */
     private int gateGeneration;
@@ -119,12 +117,52 @@ public class LaunchGateController {
     private final StringProperty realPassword = new SimpleStringProperty("");
 
     /**
+     * Editor entry point: builds the view with no shell attached, which is what Scene Builder
+     * needs because it instantiates the class named by {@code fx:controller} itself. The app
+     * always uses the constructor below.
+     */
+    public LaunchGateController() {
+        this(null);
+    }
+
+    /**
      * Creates the launch gate for the given shell. Called by {@link AppShellController} only.
      *
      * @param shell the shell controller used for prewarming, the morph target and page settling
      */
     public LaunchGateController(AppShellController shell) {
         this.shell = shell;
+        gateOverlay = FxmlSupport.load(this, "launch-gate");
+        wireView();
+    }
+
+    /** The overlay root the shell adds to its scene root, and removes when the morph completes. */
+    @Override
+    public Parent getRoot() {
+        return gateOverlay;
+    }
+
+    /**
+     * Connects behavior onto the nodes loaded from {@code launch-gate.fxml}. The prompt texts and
+     * the Enter key live on the fields' inner inputs, which markup cannot reach; the password swap
+     * is built here; and the demo hint follows the run's {@code gym.demoCredentials} flag rather
+     * than the file, so a shipped build never prints working logins.
+     */
+    private void wireView() {
+        scrim.setOpacity(SPLASH_SCRIM_OPACITY);
+
+        usernameField.setLeadingIcon(M3Icon.symbol("person"));
+        usernameField.getInput().setPromptText(I18n.tr("gate.field.usernamePrompt"));
+        usernameField.getInput().textProperty().addListener((obs, ov, nv) -> clearError());
+        usernameField.getInput().setOnAction(e -> attemptSignIn());
+        passwordField.setLeadingIcon(M3Icon.symbol("lock"));
+
+        buildPasswordInput();
+        recolorBrandGlyph(brandGlyph, BRAND_GLYPH_SCALE);
+        signInButton.setOnAction(e -> attemptSignIn());
+
+        demoHint.setVisible(GymApp.SHOW_DEMO_CREDENTIALS);
+        demoHint.setManaged(GymApp.SHOW_DEMO_CREDENTIALS);
     }
 
     // =====================================================================================
@@ -190,17 +228,26 @@ public class LaunchGateController {
     }
 
     // =====================================================================================
-    // Overlay construction
+    // Overlay attachment
     // =====================================================================================
 
     /**
-     * Builds the full-window overlay once and attaches it to the shell's scene root. Returns
-     * false (and disables the gates) when the scene is unavailable or its root is not a Pane —
-     * the app keeps working normally in that case.
+     * Attaches the loaded overlay to the shell's scene root. Returns false (and disables the
+     * gates) when no shell is attached or the scene is unavailable, so the app keeps working
+     * normally in that case. Calling it while the overlay is already on screen is a no-op: the
+     * tree is loaded once, and {@link #resetGateState()} clears it between shows.
      */
     private boolean ensureOverlayBuilt() {
-        if (gateOverlay != null) {
-            return true;
+        if (gateOverlay == null) {
+            System.err.println("Launch gates: view missing — gates disabled.");
+            return false;
+        }
+        if (gateOverlay.getParent() instanceof Pane) {
+            return true; // already on the scene root (splash or gate showing)
+        }
+        if (shell == null) {
+            System.err.println("Launch gates: no shell attached — gates disabled.");
+            return false;
         }
         Region morphTarget = shell.getMorphTarget();
         Scene scene = morphTarget == null ? null : morphTarget.getScene();
@@ -208,180 +255,8 @@ public class LaunchGateController {
             System.err.println("Launch gates: scene root is not a Pane — gates disabled.");
             return false;
         }
-
-        gateOverlay = new StackPane();
-        gateOverlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        // The overlay itself stays transparent: the scrim child owns all dimming, so the
-        // sign-out flow can show the dimmed shell through it.
-
-        scrim = new Region();
-        scrim.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        scrim.setStyle("-fx-background-color: -md-sys-color-surface;");
-        scrim.setOpacity(SPLASH_SCRIM_OPACITY);
-
-        buildSplashLayer();
-        buildGateLayer();
-
-        gateOverlay.getChildren().addAll(scrim, splashLayer, gateLayer);
-        gateLayer.setVisible(false);
         rootPane.getChildren().add(gateOverlay); // last child → paints above shell + palette
         return true;
-    }
-
-    /** Splash: the brand mark stays at the exact screen center while the text sits below it. */
-    private void buildSplashLayer() {
-        splashLayer = new StackPane();
-        splashLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-
-        brandMark = buildBrandMark();
-        brandHolder = new StackPane(brandMark);
-        brandHolder.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        brandHolder.setPickOnBounds(false);
-
-        splashText = new VBox(10);
-        splashText.setAlignment(Pos.TOP_CENTER);
-        splashText.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        // Top spacer pushes the text block to start right under the centered brand mark.
-        Region underBrand = new Region();
-        underBrand.setPrefHeight(BRAND_MARK_SIZE / 2 + 44);
-        splashText.getChildren().add(underBrand);
-
-        Label title = new Label(I18n.tr("gate.splash.title"));
-        title.setStyle("-fx-font-size: 34px; -fx-font-family: \"Roboto Bold\";"
-                + " -fx-text-fill: -md-sys-color-on-surface;");
-        Label tagline = new Label(I18n.tr("gate.splash.tagline"));
-        tagline.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
-
-        splashProgress = new M3LinearProgress(0);
-        splashProgress.setPrefWidth(280);
-        splashProgress.setMinWidth(280);
-        splashProgress.setMaxWidth(280);
-        VBox.setMargin(splashProgress, new Insets(26, 0, 0, 0));
-
-        Label version = new Label(I18n.tr("gate.splash.version"));
-        version.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-outline;"
-                + " -fx-opacity: 0.85;");
-        VBox.setMargin(version, new Insets(18, 0, 0, 0));
-
-        splashText.getChildren().addAll(title, tagline, splashProgress, version);
-
-        // Ambient particle field: gives the CLEAR glass panel living content to refract (Apple:
-        // clear glass is for content-rich backdrops). Purely decorative — mouse-transparent and
-        // non-interactive — and it hides with the splash layer, so the brand handoff choreography
-        // never sees it.
-        splashParticles = new M3ParticleCanvas();
-        M3ParticleCanvas particles = splashParticles;
-        particles.setInteractive(false);
-        particles.setMouseTransparent(true);
-        particles.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-
-        // CLEAR liquid glass behind the brand mark. Deliberately a sibling surface, not the
-        // brand's parent: the brand reparents into the login card at the splash→gate handoff,
-        // and keeping it out of the glass means that handoff (and its fallbacks) stay intact.
-        splashGlassPanel = M3GlassPane.clear();
-        splashGlassPanel.setPrefSize(SPLASH_GLASS_PANEL_SIZE, SPLASH_GLASS_PANEL_SIZE);
-        splashGlassPanel.setMaxSize(SPLASH_GLASS_PANEL_SIZE, SPLASH_GLASS_PANEL_SIZE);
-        splashGlassPanel.setMouseTransparent(true);
-
-        splashLayer.getChildren().addAll(particles, splashGlassPanel, brandHolder, splashText);
-    }
-
-    /** Login gate: one focal glass card, generous whitespace, nothing else. */
-    private void buildGateLayer() {
-        gateLayer = new StackPane();
-        gateLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-
-        brandSlot = new StackPane();
-        brandSlot.setAlignment(Pos.CENTER);
-
-        Label headline = new Label(I18n.tr("gate.card.headline"));
-        headline.setStyle("-fx-font-size: 26px; -fx-font-family: \"Roboto Bold\";"
-                + " -fx-text-fill: -md-sys-color-on-surface;");
-        Label supporting = new Label(I18n.tr("gate.card.supporting"));
-        supporting.setStyle("-fx-font-size: 13px; -fx-text-fill: -md-sys-color-on-surface-variant;");
-
-        usernameField = new M3TextField(I18n.tr("gate.field.username"), TextFieldVariant.FILLED);
-        usernameField.setMaxWidth(Double.MAX_VALUE);
-        usernameField.getInput().setPromptText(I18n.tr("gate.field.usernamePrompt"));
-        usernameField.setLeadingIcon(M3Icon.symbol("person"));
-        usernameField.getInput().textProperty().addListener((obs, ov, nv) -> clearError());
-        usernameField.getInput().setOnAction(e -> attemptSignIn());
-
-        passwordField = new M3TextField(I18n.tr("gate.field.password"), TextFieldVariant.FILLED);
-        passwordField.setMaxWidth(Double.MAX_VALUE);
-        passwordField.setLeadingIcon(M3Icon.symbol("lock"));
-        buildPasswordInput();
-
-        capsHint = buildCapsHint();
-        capsHint.setVisible(false);
-        capsHint.setManaged(false);
-
-        errorCaption = new Label();
-        errorCaption.setWrapText(true);
-        // Bound to the card's content width so the pref height accounts for wrapped lines —
-        // an unbounded pref width makes the card grow one line short and clip the tail.
-        errorCaption.setMaxWidth(CARD_WIDTH - 72);
-        errorCaption.setStyle("-fx-font-size: 12px; -fx-text-fill: -md-sys-color-error;");
-        errorCaption.setVisible(false);
-        errorCaption.setManaged(false);
-
-        signInButton = M3Button.filled(I18n.tr("gate.action.signin"));
-        signInButton.setMaxWidth(Double.MAX_VALUE);
-        signInButton.setPrefHeight(48);
-        signInButton.setOnAction(e -> attemptSignIn());
-        // No press scale: M3 has no geometric squash on press, and M3Button already paints
-        // the pressed state layer (on-primary at 10%) over the container.
-
-        signInBeat = new M3LinearProgress(0);
-        signInBeat.setMaxWidth(Double.MAX_VALUE);
-        signInBeat.setVisible(false);
-        signInBeat.setManaged(false);
-
-        Label demoHint = new Label(I18n.tr("gate.card.demoHint"));
-        demoHint.setWrapText(true);
-        demoHint.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
-        // Same content-width bound as the error caption: the hint always wraps to two lines
-        // inside the 400px card, and the card must include both in its pref height.
-        demoHint.setMaxWidth(CARD_WIDTH - 72);
-        demoHint.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-on-surface-variant;"
-                + " -fx-opacity: 0.75;");
-        // The line prints working logins for the seeded demo dataset, so it renders only in a
-        // demo run (-Dgym.demoCredentials=true), never in a build that ships. Hidden and
-        // unmanaged, the same pair errorCaption uses, so the card closes up without it.
-        demoHint.setVisible(GymApp.SHOW_DEMO_CREDENTIALS);
-        demoHint.setManaged(GymApp.SHOW_DEMO_CREDENTIALS);
-
-        VBox card = new VBox(10,
-                brandSlot, headline, supporting,
-                usernameField, passwordField,
-                capsHint, errorCaption,
-                signInButton, signInBeat, demoHint);
-        card.setAlignment(Pos.TOP_CENTER);
-        card.setPadding(new Insets(24, 20, 24, 20));
-        card.setMaxWidth(CARD_WIDTH - 32); // inside the glass content box's 16px padding
-
-        VBox.setMargin(headline, new Insets(18, 0, 0, 0));
-        VBox.setMargin(usernameField, new Insets(18, 0, 0, 0));
-        VBox.setMargin(signInButton, new Insets(14, 0, 0, 0));
-        VBox.setMargin(demoHint, new Insets(12, 0, 0, 0));
-
-        // REGULAR interactive liquid glass (Apple: glass is for interactive elements): RECT with
-        // 28px corners, refraction/specular/saturation at the spec defaults, tint handled by the
-        // skin. The pane's cornerRadius/glassOpacity mirror the params so the legacy surface
-        // tuning (0.85 translucent fill over the scrim) is preserved by whichever layer reads it.
-        GlassEffectParams cardGlass = new GlassEffectParams()
-                .in(GlassShape.RECT, GATE_CARD_RADIUS)
-                .interactive();
-        loginCard = M3GlassPane.of(cardGlass);
-        loginCard.setContent(card);
-        loginCard.setCornerRadius(GATE_CARD_RADIUS);
-        loginCard.setGlassOpacity(0.85);
-        loginCard.setPrefWidth(CARD_WIDTH);
-        loginCard.setMaxWidth(CARD_WIDTH);
-        loginCard.setEffect(new DropShadow(BlurType.GAUSSIAN,
-                Color.rgb(0, 0, 0, 0.45), 40, 0.15, 0, 14));
-
-        gateLayer.getChildren().add(loginCard);
     }
 
     /**
@@ -491,36 +366,6 @@ public class LaunchGateController {
         }
     }
 
-    private StackPane buildCapsHint() {
-        Label text = new Label(I18n.tr("gate.hint.capsLock"));
-        text.setStyle("-fx-font-size: 11px; -fx-text-fill: -md-sys-color-on-secondary-container;");
-        StackPane chip = new StackPane(text);
-        chip.setStyle("-fx-background-color: -md-sys-color-secondary-container;"
-                + " -fx-background-radius: 8px;");
-        chip.setPadding(new Insets(4, 10, 4, 10));
-        return chip;
-    }
-
-    /**
-     * The brand mark: the app's stats motif inside a rounded primary-container badge. Built
-     * once for the splash and reused inside the login card, so the splash → gate handoff reads
-     * as one object settling (Apple keynote continuity).
-     */
-    private StackPane buildBrandMark() {
-        M3Icon glyph = M3Icon.symbol("stats");
-        recolorBrandGlyph(glyph, BRAND_GLYPH_SCALE);
-        StackPane badge = new StackPane(glyph);
-        badge.setAlignment(Pos.CENTER);
-        badge.setMinSize(BRAND_MARK_SIZE, BRAND_MARK_SIZE);
-        badge.setPrefSize(BRAND_MARK_SIZE, BRAND_MARK_SIZE);
-        badge.setMaxSize(BRAND_MARK_SIZE, BRAND_MARK_SIZE);
-        badge.setStyle("-fx-background-color: -md-sys-color-primary-container;"
-                + " -fx-background-radius: 30px;");
-        badge.setEffect(new DropShadow(BlurType.GAUSSIAN,
-                Color.rgb(0, 0, 0, 0.4), 26, 0.2, 0, 10));
-        return badge;
-    }
-
     /**
      * Forces the brand glyph to the primary-container foreground color and scales it up inside
      * its badge. The library CSS paints every icon {@code on-surface-variant} by default, and
@@ -605,18 +450,11 @@ public class LaunchGateController {
                 lastBrandSceneY = inScene.getMinY();
                 ((Pane) brandMark.getParent()).getChildren().remove(brandMark);
             }
-            if (brandSlot != null) {
-                if (brandMark == null) {
-                    brandMark = buildBrandMark(); // defensive: continuity lost, rebuild identical
-                }
+            if (brandSlot != null && brandMark != null) {
                 brandSlot.getChildren().add(brandMark);
             }
         } catch (Throwable t) {
-            System.err.println("Launch gates: brand handoff fell back to a rebuilt mark (" + t + ")");
-            if (brandSlot != null && brandSlot.getChildren().isEmpty()) {
-                brandMark = buildBrandMark();
-                brandSlot.getChildren().add(brandMark);
-            }
+            System.err.println("Launch gates: brand handoff skipped (" + t + ")");
         }
     }
 
@@ -862,13 +700,15 @@ public class LaunchGateController {
         }
     }
 
-    /** Removes the overlay from the scene root and drops every reference to it. */
+    /**
+     * Removes the overlay from the scene root. The view itself is kept: the same tree serves the
+     * sign-out flow, and {@link #resetGateState()} puts its fields back to their resting state.
+     */
     private void removeOverlay() {
         stopOverlayFade();
         if (gateOverlay != null && gateOverlay.getParent() instanceof Pane parent) {
             parent.getChildren().remove(gateOverlay);
         }
-        gateOverlay = null;
         gateShowing = false;
         signingIn = false;
     }
