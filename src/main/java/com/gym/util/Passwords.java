@@ -1,5 +1,6 @@
 package com.gym.util;
 
+import com.gym.exception.ValidationException;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -31,6 +32,23 @@ public final class Passwords {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private Passwords() {
+    }
+
+    /** Shortest password the app accepts for a staff account (rule 16). */
+    public static final int MIN_LENGTH = 4;
+
+    /**
+     * Enforces the one password rule at the point where a plaintext password becomes a stored
+     * credential. It cannot live in the DAO, which only ever sees the hash, so every entry point
+     * that creates or resets a staff password calls this before {@link #hash(char[])}: the staff
+     * screen and the console's staff menu.
+     *
+     * @throws ValidationException when the password is missing or shorter than {@link #MIN_LENGTH}
+     */
+    public static void requireAcceptable(char[] password) throws ValidationException {
+        if (password == null || password.length < MIN_LENGTH) {
+            throw new ValidationException("Password must be at least " + MIN_LENGTH + " characters");
+        }
     }
 
     /** True when the stored value is a versioned PBKDF2 record rather than a legacy raw password. */

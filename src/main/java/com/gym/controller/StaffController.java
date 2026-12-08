@@ -1,8 +1,12 @@
 package com.gym.controller;
 
 import com.gym.dao.AdministratorDao;
+import com.gym.dao.CustomerDao;
+import com.gym.dao.TrainerDao;
 import com.gym.model.Administrator;
+import com.gym.model.Customer;
 import com.gym.model.StaffRole;
+import com.gym.model.Trainer;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
@@ -21,6 +25,7 @@ import io.m3fx.controls.textfield.M3TextField;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -31,7 +36,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -50,10 +54,12 @@ import java.util.Locale;
  * rule-16 copy (inactive accounts cannot sign in — the same guard the login gate's
  * {@code Data.authenticate} applies). Passwords are stored as the DAO stores them and are
  * never displayed. The audit timeline is an honest empty state: the current data model does
- * not record administrator actions, and none are invented.
+ * not record administrator actions, and none are invented. The reassign override is the rule-15
+ * write on {@code Customer.trainerId}; the payment command is a pointer to the payment register
+ * (rule 19) and carries no form of its own.
  *
- * <p>The node tree is built in {@link #buildView()} — the programmatic replacement for the
- * former staff.fxml: top app bar, roster/workspace split, override side sheet.
+ * <p>The node tree comes from {@code staff.fxml} through {@link FxmlSupport}: top app bar,
+ * roster/workspace split and the override side sheet; {@link #wireView()} attaches the behavior.
  */
 public class StaffController implements ScreenController {
     /** Below this width the roster and the inspector stack instead of splitting. */
@@ -83,6 +89,8 @@ public class StaffController implements ScreenController {
     @FXML private M3Button btnReassignAction;
     @FXML private M3Button btnAdjustPaymentAction;
     @FXML private Label lblSelectedStaff;
+    /** The app bar's back arrow, which turns with the reading direction. */
+    @FXML private M3Icon navBackIcon;
     /** The viewer badge: real signed-in identity once the shell publishes it. */
     @FXML private Label roleBadge;
     @FXML private Label lblSubtitle;
@@ -172,6 +180,12 @@ public class StaffController implements ScreenController {
             Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
 
+        // Reading direction: the sheet edge and the back arrow are physical, so they do not
+        // follow a mirrored scene on their own (see applyTextDirection).
+        applyTextDirection();
+        viewRoot.effectiveNodeOrientationProperty().addListener(
+                (obs, oldDirection, newDirection) -> applyTextDirection());
+
         // Width-class listener (the dashboard's pattern): re-orient on resize instead of
         // special-casing one width. Deferred so the split is never re-laid out mid-pulse.
         viewRoot.widthProperty().addListener((obs, oldWidth, newWidth) -> {
@@ -198,11 +212,27 @@ public class StaffController implements ScreenController {
             staffSplit.setOrientation(wanted);
             staffSplit.setDividerPositions(0.55);
         }
-        // The badge says who is acting, so it keeps its whole text; the subtitle is secondary
-        // copy and takes the squeeze by wrapping. Without this the badge ellipsised to
-        // "ROLE: NOT ..." at 600 px while the subtitle kept its full line.
-        roleBadge.setMinWidth(Region.USE_PREF_SIZE);
+        // The badge gives up width instead of pushing the row. Pinned to its preferred width it
+        // shoved the app bar's add button past the window edge on a narrow window, and in Arabic
+        // the role name is longer still; the subtitle takes the squeeze by wrapping.
+        roleBadge.setMinWidth(0);
         lblSubtitle.setWrapText(compact);
+    }
+
+    /**
+     * Mirrors this screen's two directional pieces for Arabic. {@code CENTER_RIGHT} and
+     * {@code arrow_back} are physical, so a mirrored scene leaves them alone: the override sheet
+     * would still slide in from the right and the app bar's back arrow would still point left.
+     * The direction is read from the node, not from the language, so the screen follows whatever
+     * the shell resolved for the scene.
+     */
+    private void applyTextDirection() {
+        boolean rightToLeft = viewRoot.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        StackPane.setAlignment(overrideSideSheet,
+                rightToLeft ? Pos.CENTER_LEFT : Pos.CENTER_RIGHT);
+        String arrow = rightToLeft ? "arrow_forward" : "arrow_back";
+        navBackIcon.setSymbolName(arrow);
+        navBackIcon.setAccessibleText(arrow);
     }
 
     /** Small label with one style class. */
@@ -391,11 +421,19 @@ public class StaffController implements ScreenController {
                         ? I18n.tr("staff.field.required") : I18n.tr("staff.add.role"));
                 return;
             }
+            char[] plainPassword = (passwordField.getText() == null
+                    ? "" : passwordField.getText()).toCharArray();
+            try {
+                com.gym.util.Passwords.requireAcceptable(plainPassword);
+            } catch (com.gym.exception.ValidationException rejected) {
+                passwordField.setError(true);
+                passwordField.setSupportingText(I18n.tr("staff.field.passwordTooShort"));
+                return;
+            }
             Administrator admin = new Administrator(0,
                     nameField.getText() == null ? "" : nameField.getText().trim(),
                     usernameField.getText() == null ? "" : usernameField.getText().trim(),
-                    com.gym.util.Passwords.hash(
-                            (passwordField.getText() == null ? "" : passwordField.getText()).toCharArray()),
+                    com.gym.util.Passwords.hash(plainPassword),
                     role,
                     phoneField.getText() == null ? "" : phoneField.getText().trim(),
                     "", true, LocalDate.now().toString());
@@ -576,8 +614,91 @@ public class StaffController implements ScreenController {
     }
 
     public void onAdjustPaymentClick() {
-        showOverrideForm(I18n.tr("staff.override.paymentTitle"), I18n.tr("staff.field.paymentId"),
-                "", I18n.tr("staff.field.newAmount"), "", "payment");
+        showMessageSheet(I18n.tr("staff.override.paymentTitle"),
+                I18n.tr("staff.sheet.paymentNotHere"));
+    }
+
+    /** Opens the side sheet with one explanation instead of a form. */
+    private void showMessageSheet(String title, String message) {
+        pendingOverride = null;
+        overrideFieldA = null;
+        overrideFieldB = null;
+        lblSideSheetTitle.setText(title);
+        Label body = new Label(message);
+        body.setWrapText(true);
+        body.getStyleClass().add("body-medium");
+        sideSheetFormContainer.getChildren().setAll(body);
+        setSheetActionsVisible(false);
+        overrideSideSheet.setVisible(true);
+    }
+
+    /** Shows or hides the sheet's Cancel and Execute pair; a message sheet has neither. */
+    private void setSheetActionsVisible(boolean visible) {
+        for (M3Button action : List.of(cancelSheetBtn, executeSheetBtn)) {
+            action.setVisible(visible);
+            action.setManaged(visible);
+        }
+    }
+
+    /**
+     * Rule 15: moves the athlete to another coach by writing {@code Customer.trainerId}, the field
+     * that is authoritative for the coach's roster and for medical access. The DAO refuses a coach
+     * that does not exist, and the snackbar reports the write that actually happened.
+     */
+    private void commitReassign(String athleteText) {
+        String coachText = overrideFieldB == null || overrideFieldB.getText() == null
+                ? "" : overrideFieldB.getText().trim();
+        Integer athleteId = parseId(athleteText);
+        Integer coachId = parseId(coachText);
+        if (athleteId == null) {
+            markIdError(overrideFieldA);
+            return;
+        }
+        if (coachId == null) {
+            markIdError(overrideFieldB);
+            return;
+        }
+        Data.submit(
+                () -> {
+                    Customer customer = new CustomerDao().findById(athleteId);
+                    if (customer == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("staff.error.athleteMissing", athleteId));
+                    }
+                    Trainer trainer = new TrainerDao().findById(coachId);
+                    if (trainer == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("staff.error.coachMissing", coachId));
+                    }
+                    customer.setTrainerId(trainer.getId());
+                    new CustomerDao().update(customer);
+                    return trainer;
+                },
+                trainer -> {
+                    onCloseSideSheetClick();
+                    feedback.showSnackbar(
+                            I18n.tr("staff.snackbar.reassigned", athleteId, trainer.getFullName()));
+                },
+                error -> feedback.showSnackbar(I18n.tr("staff.snackbar.reassignFailed",
+                        error.getMessage() == null ? error.toString() : error.getMessage())));
+    }
+
+    /** Answers an override field that does not hold a whole-number id. */
+    private static void markIdError(M3TextField field) {
+        field.setError(true);
+        field.setSupportingText(I18n.tr("staff.error.idRequired"));
+    }
+
+    /** Parses a whole-number id typed into an override field, or {@code null} when it is not one. */
+    private static Integer parseId(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text.trim());
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
     }
 
     public void onCloseSideSheetClick() {
@@ -600,6 +721,7 @@ public class StaffController implements ScreenController {
         hint.getStyleClass().add("body-small");
         hint.setWrapText(true);
         sideSheetFormContainer.getChildren().setAll(overrideFieldA, overrideFieldB, hint);
+        setSheetActionsVisible(true);
         overrideSideSheet.setVisible(true);
     }
 
@@ -612,18 +734,6 @@ public class StaffController implements ScreenController {
             return;
         }
         String kind = pendingOverride == null ? "" : pendingOverride;
-        // B/C7: these overrides belong to their own screens (rule 15 customer profile, rule 19
-        // payment register) and no audit trail is invented here.
-        if ("reassign".equals(kind)) {
-            onCloseSideSheetClick();
-            feedback.showSnackbar(I18n.tr("staff.snackbar.reassignRedirect"));
-            return;
-        }
-        if ("payment".equals(kind)) {
-            onCloseSideSheetClick();
-            feedback.showSnackbar(I18n.tr("staff.snackbar.paymentRegisterHint"));
-            return;
-        }
         M3Button keep = M3Button.text(I18n.tr("staff.dialog.review"));
         M3Button confirm = M3Button.text(I18n.tr("staff.dialog.execute"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("staff.dialog.title"),
@@ -634,9 +744,8 @@ public class StaffController implements ScreenController {
         confirm.setOnAction(e -> {
             dialog.hide();
             String name = overrideFieldA != null ? overrideFieldA.getText().trim() : "";
-            if ("add".equals(kind)) {
-                onAddStaff();
-                onCloseSideSheetClick();
+            if ("reassign".equals(kind)) {
+                commitReassign(name);
                 return;
             }
             if ("reset".equals(kind) && selectedAdmin != null) {
@@ -645,7 +754,9 @@ public class StaffController implements ScreenController {
                         ? overrideFieldA.getText() : "";
                 String second = overrideFieldB != null && overrideFieldB.getText() != null
                         ? overrideFieldB.getText() : "";
-                if (first.length() < 4) {
+                try {
+                    com.gym.util.Passwords.requireAcceptable(first.toCharArray());
+                } catch (com.gym.exception.ValidationException rejected) {
                     overrideFieldA.setError(true);
                     overrideFieldA.setSupportingText(I18n.tr("staff.field.passwordTooShort"));
                     return;
