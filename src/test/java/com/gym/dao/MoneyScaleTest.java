@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.gym.exception.ValidationException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.model.Customer;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
@@ -32,6 +32,9 @@ import org.junit.jupiter.api.Test;
  * SessionDao and TrainerSubscriptionDao accepted a price or rate with three. A membership sold at
  * EGP 199.995 could then never be paid off: the last 0.005 is a payment PaymentDao always refuses,
  * so rule 6's outstanding balance never reaches zero and the membership never counts as paid.
+ *
+ * The price setters now refuse the third decimal at assignment, so the cases below assert the
+ * model's refusal. Each DAO keeps its own guard for any value that arrives another way.
  */
 class MoneyScaleTest {
 
@@ -68,8 +71,8 @@ class MoneyScaleTest {
     @Test
     void aMembershipPriceWithThreeDecimalsIsRefused() throws Exception {
         int customerId = customers().get(0).getId();
-        ValidationException refused = assertThrows(ValidationException.class,
-                () -> new MembershipDao().insert(membership(customerId, "199.995")));
+        InvalidFieldException refused = assertThrows(InvalidFieldException.class,
+                () -> membership(customerId, "199.995"));
         assertTrue(refused.getMessage().contains("2 decimal places"), refused.getMessage());
 
         // Two decimals, and a trailing zero beyond them, are both fine.
@@ -80,12 +83,10 @@ class MoneyScaleTest {
     @Test
     void aSessionPriceWithThreeDecimalsIsRefused() throws Exception {
         Customer customer = customers().get(0);
-        Session session = new Session(0, customer.getId(), customer.getTrainerId(),
-                LocalDate.now().plusDays(2).toString(), "11:00", 60, SessionStatus.REQUESTED,
-                null, null, new BigDecimal("12.345"), null, null);
-
-        ValidationException refused = assertThrows(ValidationException.class,
-                () -> new SessionDao().insert(session));
+        InvalidFieldException refused = assertThrows(InvalidFieldException.class,
+                () -> new Session(0, customer.getId(), customer.getTrainerId(),
+                        LocalDate.now().plusDays(2).toString(), "11:00", 60, SessionStatus.REQUESTED,
+                        null, null, new BigDecimal("12.345"), null, null));
         assertTrue(refused.getMessage().contains("2 decimal places"), refused.getMessage());
     }
 
@@ -94,12 +95,10 @@ class MoneyScaleTest {
         Customer customer = customers().get(0);
         assertTrue(customer.getTrainerId() != null, "the seeded customer should have an assigned trainer");
         String start = LocalDate.now().toString();
-        TrainerSubscription subscription = new TrainerSubscription(0, customer.getId(),
-                customer.getTrainerId(), start, LocalDate.now().plusMonths(1).toString(),
-                new BigDecimal("250.999"), SubscriptionStatus.ACTIVE);
-
-        ValidationException refused = assertThrows(ValidationException.class,
-                () -> new TrainerSubscriptionDao().insert(subscription));
+        InvalidFieldException refused = assertThrows(InvalidFieldException.class,
+                () -> new TrainerSubscription(0, customer.getId(), customer.getTrainerId(), start,
+                        LocalDate.now().plusMonths(1).toString(), new BigDecimal("250.999"),
+                        SubscriptionStatus.ACTIVE));
         assertTrue(refused.getMessage().contains("2 decimal places"), refused.getMessage());
     }
 

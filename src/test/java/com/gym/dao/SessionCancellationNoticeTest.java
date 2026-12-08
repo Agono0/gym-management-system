@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.gym.exception.ValidationException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import java.time.LocalDateTime;
@@ -76,9 +76,10 @@ class SessionCancellationNoticeTest {
 
     @Test
     void aMalformedStartIsRefusedRatherThanGuessed() {
-        SessionDao dao = new SessionDao();
-        assertThrows(ValidationException.class, () -> dao.cancelNoticeMinutes(at("2026-12-10", "9am"), NOON));
-        assertThrows(ValidationException.class, () -> dao.cancelNoticeMinutes(at("2026-02-31", "09:00"), NOON));
+        // A start that is not HH:mm, and a date that is not a real day, are both refused when the
+        // session is built, so no caller can measure a notice against a guessed instant.
+        assertThrows(InvalidFieldException.class, () -> at("2026-12-10", "9am"));
+        assertThrows(InvalidFieldException.class, () -> at("2026-02-31", "09:00"));
     }
 
     @Test
