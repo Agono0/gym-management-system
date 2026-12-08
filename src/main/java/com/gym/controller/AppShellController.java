@@ -433,6 +433,30 @@ public class AppShellController implements ScreenController {
     }
 
     /**
+     * The app-bar title for the current width class, re-read from the bundle. A language switch
+     * has to call this: the title is set once by {@link #applyResponsiveChrome()} and otherwise
+     * kept the language the shell was built in.
+     */
+    private void renderTopBarTitle() {
+        boolean longTitle = widthClass == WindowSizeClass.EXPANDED && xlWindow;
+        topAppBar.setTitle(longTitle ? I18n.tr("shell.title.long") : I18n.tr("shell.title.short"));
+    }
+
+    /**
+     * The user chip's copy from the signed-in identity, or the signed-out state. One place,
+     * because the chip is re-rendered on a language switch as well as on sign-in and sign-out.
+     */
+    private void renderSignedInUser() {
+        if (signedInRole == null) {
+            userRoleChip.setText(I18n.tr("shell.user.signedOut"));
+            return;
+        }
+        userRoleChip.setText(I18n.tr("shell.user.chip",
+                signedInName == null ? I18n.tr("shell.user.fallback") : signedInName,
+                signedInRole));
+    }
+
+    /**
      * Builds the compact bottom navigation bar. The M3 spec allows 3-5 destinations per bar
      * (each cell is a fixed 64dp wide, so all 10 cannot fit a 600dp window), so the bar carries
      * the 4 primary destinations plus "More", whose menu holds the remaining 5 — every rail
@@ -1165,7 +1189,7 @@ public class AppShellController implements ScreenController {
         String name = fullName == null || fullName.isBlank() ? I18n.tr("shell.user.fallback") : fullName;
         signedInName = name;
         signedInRole = role == null ? StaffRole.STAFF : role;
-        userRoleChip.setText(I18n.tr("shell.user.chip", name, signedInRole));
+        renderSignedInUser();
         // Rule 15: the screens that have to answer "may this viewer see that" read the operator
         // from here, so the session is published the moment the gate authenticates it.
         com.gym.ui.SessionContext.signedIn(name, signedInRole);
@@ -1179,7 +1203,7 @@ public class AppShellController implements ScreenController {
     public void clearSignedInUser() {
         signedInName = null;
         signedInRole = null;
-        userRoleChip.setText(I18n.tr("shell.user.signedOut"));
+        renderSignedInUser();
     }
 
     /** The signed-in account's full name, or null when no gate sign-in has happened yet. */
@@ -1208,6 +1232,23 @@ public class AppShellController implements ScreenController {
         rootShellPane.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
         com.gym.ui.I18n.applyFontFamily(rootShellPane);
         langChip.setText(I18n.tr("shell.lang.target"));
+        // The chrome's own copy is built once, from the bundle that was loaded at startup: the
+        // rail buttons, the app-bar title and the user chip kept the previous language after a
+        // switch while the screen itself re-read every string. They are re-set from the same keys
+        // the markup uses. (The compact bottom bar's destinations are fixed at build time and
+        // still need a rebuild; see the audit report.)
+        navDashboard.setText(I18n.tr("shell.rail.dashboard"));
+        navCustomers.setText(I18n.tr("shell.rail.members"));
+        navTrainers.setText(I18n.tr("shell.rail.trainers"));
+        navSchedule.setText(I18n.tr("shell.rail.schedule"));
+        navMemberships.setText(I18n.tr("shell.rail.plans"));
+        navEquipment.setText(I18n.tr("shell.rail.equipment"));
+        navAttendance.setText(I18n.tr("shell.rail.attendance"));
+        navPayments.setText(I18n.tr("shell.rail.finance"));
+        navStaff.setText(I18n.tr("shell.rail.staff"));
+        navHelp.setText(I18n.tr("shell.rail.help"));
+        renderTopBarTitle();
+        renderSignedInUser();
         if (currentScreen != null) {
             loadScreen(currentScreen);
         }

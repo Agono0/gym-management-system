@@ -40,10 +40,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 
 // Coordinates cross-entity business rules 1-19 using the 13 concrete DAOs
@@ -372,15 +370,17 @@ public class GymRulesHelper {
         if (cancelReason == null || cancelReason.trim().isEmpty()) {
             throw new ValidationException("Cancel reason is required (Rule 10)");
         }
-        LocalDateTime startDateTime = LocalDateTime.of(
-                LocalDate.parse(s.getDate()), LocalTime.parse(s.getStartTime()));
-        long minutesUntilStart = Duration.between(LocalDateTime.now(), startDateTime).toMinutes();
+        // Rule 10's notice arithmetic is owned by SessionDao (cancelNoticeMinutes /
+        // isFreeCancellation); this console asks it instead of keeping its own copy of the sum.
+        LocalDateTime now = LocalDateTime.now();
+        long minutesUntilStart = sessionDao.cancelNoticeMinutes(s, now);
+        boolean free = sessionDao.isFreeCancellation(s, now);
 
         s.setStatus(SessionStatus.CANCELLED);
         s.setCancelReason(cancelReason.trim());
         sessionDao.update(s);
 
-        if (minutesUntilStart >= 120) {
+        if (free) {
             return "Rule 10: Free cancellation (>= 2h notice, " + minutesUntilStart + " min remaining).";
         }
         return "Rule 10: Late cancellation (< 2h before start). Marked CANCELLED with reason recorded.";

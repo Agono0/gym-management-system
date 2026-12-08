@@ -7,6 +7,7 @@ import com.gym.dao.ProgressRecordDao;
 import com.gym.dao.TrainerDao;
 import com.gym.dao.WorkoutProgramDao;
 import com.gym.exception.DatabaseException;
+import com.gym.exception.InvalidFieldException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
@@ -135,12 +136,13 @@ public class MemberCliMenu {
         String emPhone = input.readRawString("Emergency Phone (Egyptian 11 digits, e.g. 01012345678): ");
         Integer trainerId = readOptionalTrainerId(null);
 
-        Customer c = new Customer(0, name, phone, email, address, dob, gender,
-                emName, emPhone, CustomerStatus.ACTIVE, LocalDate.now().toString(), trainerId);
-
         try {
+            Customer c = new Customer(0, name, phone, email, address, dob, gender,
+                    emName, emPhone, CustomerStatus.ACTIVE, LocalDate.now().toString(), trainerId);
             Customer saved = customerDao.insert(c);
             CliTheme.printSuccess("Registered Member #" + saved.getId() + ": " + saved.getFullName());
+        } catch (InvalidFieldException e) {
+            CliTheme.printValidationError(e.getMessage());
         } catch (ValidationException e) {
             CliTheme.printValidationError(e.getMessage());
         } catch (DatabaseException e) {
@@ -221,6 +223,9 @@ public class MemberCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -343,6 +348,9 @@ public class MemberCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();
@@ -351,6 +359,16 @@ public class MemberCliMenu {
                 input.pause();
             }
         }
+    }
+
+    /** True when the id is one of the rows this member's profile listed. */
+    private static boolean belongsTo(List<ProgressRecord> records, int id) {
+        for (int i = 0; i < records.size(); i++) {
+            if (records.get(i).getId() == id) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void openProgressMenu(Customer c) {
@@ -397,7 +415,10 @@ public class MemberCliMenu {
                     input.pause();
                 } else if ("2".equals(choice)) {
                     Integer pid = input.readInt("Progress Record ID to delete: ", 1);
-                    if (pid != null) {
+                    if (pid != null && !belongsTo(records, pid.intValue())) {
+                        CliTheme.printValidationError("Progress record #" + pid
+                                + " is not one of member #" + c.getId() + "'s records.");
+                    } else if (pid != null) {
                         progressDao.delete(pid.intValue());
                         CliTheme.printSuccess("Deleted ProgressRecord #" + pid);
                     }
@@ -405,6 +426,9 @@ public class MemberCliMenu {
                 } else {
                     System.out.println("[!] Unknown option: " + choice);
                 }
+            } catch (InvalidFieldException e) {
+                CliTheme.printValidationError(e.getMessage());
+                input.pause();
             } catch (ValidationException e) {
                 CliTheme.printValidationError(e.getMessage());
                 input.pause();

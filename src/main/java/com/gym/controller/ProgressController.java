@@ -139,6 +139,26 @@ public class ProgressController implements ScreenController {
     private Customer selectedCustomer;
     private List<ProgressRecord> selectedRecords = List.of();
 
+    /** Test access: the log-entry sheet's reading fields. */
+    M3TextField getWeightField() {
+        return txtWeight;
+    }
+
+    /** Test access: the log-entry sheet's body-fat field. */
+    M3TextField getBodyFatField() {
+        return txtBodyFat;
+    }
+
+    /** Test access: the log-entry sheet's tape-measurements field. */
+    M3TextField getMeasurementsField() {
+        return txtMeasurements;
+    }
+
+    /** Test access: true once the screen has a member selected (its load has landed). */
+    boolean hasSelectedCustomer() {
+        return selectedCustomer != null;
+    }
+
     /** Creates the screen, loads its FXML and starts the first real data load. */
     public ProgressController() {
         rootPane = FxmlSupport.load(this, "progress");
@@ -354,9 +374,13 @@ public class ProgressController implements ScreenController {
         if (selectedCustomer == null) {
             return;
         }
+        final int customerId = selectedCustomer.getId();
         Data.submit(
-                () -> new AttendanceDao().findByCustomerId(selectedCustomer.getId()),
+                () -> new AttendanceDao().findByCustomerId(customerId),
                 attendanceRows -> {
+                    if (selectedCustomer == null || selectedCustomer.getId() != customerId) {
+                        return; // the selection moved on while this read was in flight
+                    }
                     Map<String, Integer> perDay = attendanceRows.stream().collect(
                             Collectors.groupingBy(Attendance::getDate,
                                     Collectors.summingInt(row -> 1)));
@@ -390,6 +414,16 @@ public class ProgressController implements ScreenController {
     /** Opens the log-entry bottom sheet as a true modal (scrim, focus, drag-to-dismiss). */
     public void onOpenLogDialog() {
         txtEntryDate.setText(LocalDate.now().toString());
+        // The sheet is one entry, not a form that keeps what was last typed into it: the
+        // previous member's weight, body fat and tape measurements used to be still sitting in
+        // the fields, one Save away from being stored against the member now on screen.
+        sliderWeight.setValue(sliderWeight.getMin());
+        txtWeight.setText("");
+        txtBodyFat.setText("");
+        txtMeasurements.setText("");
+        txtWeight.setError(false);
+        txtBodyFat.setError(false);
+        txtMeasurements.setError(false);
         ProgressRecord latest = selectedRecords.isEmpty()
                 ? null : selectedRecords.get(selectedRecords.size() - 1);
         txtTargetWeight.setText(latest != null && latest.getTargetWeightKg() != null
@@ -415,15 +449,16 @@ public class ProgressController implements ScreenController {
             return;
         }
         Double weight = parseDouble(txtWeight, 30.0, 300.0);
-        boolean bodyFatBlank = txtBodyFat.getText().isBlank();
-        Double bodyFat = bodyFatBlank ? Double.valueOf(0.0)
-                : parseDouble(txtBodyFat, 0.0, 70.0);
+        // body_fat_pct is a measurement, not a default: a blank field used to be saved as 0.0,
+        // which then read back as "0% body fat" in the KPI, the composition donut and the
+        // confirmation copy. A blank field is refused like any other value the model rejects.
+        Double bodyFat = parseDouble(txtBodyFat, 0.0, 70.0);
         Double target = txtTargetWeight.getText().isBlank()
                 ? null : parseDouble(txtTargetWeight, 1.0, 300.0);
         boolean targetOk = txtTargetWeight.getText().isBlank() || target != null;
         boolean dateOk = txtEntryDate.getText().trim().matches("\\d{4}-\\d{2}-\\d{2}");
         txtWeight.setError(weight == null);
-        txtBodyFat.setError(!bodyFatBlank && bodyFat == null);
+        txtBodyFat.setError(bodyFat == null);
         txtTargetWeight.setError(!targetOk);
         txtEntryDate.setError(!dateOk);
         if (weight == null || bodyFat == null || !targetOk || !dateOk) {

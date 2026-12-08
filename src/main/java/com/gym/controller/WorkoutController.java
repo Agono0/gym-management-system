@@ -763,12 +763,18 @@ public class WorkoutController implements ScreenController {
     }
 
     /** The next version number for a customer + program name (rule 11 sequence). */
-    private static int nextVersion(int customerId, String name) throws Exception {
+    /**
+     * The next version number for this member's programmes. The counter is per member, not per
+     * programme: {@code WorkoutProgramDao.validate} refuses a version that already exists for the
+     * customer, so counting only the loaded programme's own versions handed the DAO a number it
+     * always rejects once the member has a second programme ("Strength v1" + "Mobility v2" made
+     * the next "Strength" v2, and the save failed). The console's version counter already counts
+     * the member's programmes; this now matches it and the schema.
+     */
+    static int nextVersion(int customerId) throws Exception {
         int max = 0;
         for (WorkoutProgram program : new WorkoutProgramDao().findByCustomerId(customerId)) {
-            if (program.getName().equalsIgnoreCase(name)) {
-                max = Math.max(max, program.getVersion());
-            }
+            max = Math.max(max, program.getVersion());
         }
         return max + 1;
     }
@@ -787,7 +793,7 @@ public class WorkoutController implements ScreenController {
             int creatorId = Integer.parseInt(guard[2]);
             Data.submit(
                     () -> {
-                        int version = nextVersion(customerId, name);
+                        int version = nextVersion(customerId);
                         WorkoutProgram program = new WorkoutProgram(0, customerId, creatorId,
                                 name, stagedExercises(), version, LocalDate.now().toString());
                         return new WorkoutProgramDao().insert(program);
@@ -853,7 +859,7 @@ public class WorkoutController implements ScreenController {
         WorkoutProgram source = loadedProgram;
         Data.submit(
                 () -> {
-                    int version = nextVersion(source.getCustomerId(), source.getName());
+                    int version = nextVersion(source.getCustomerId());
                     WorkoutProgram copy = new WorkoutProgram(0, source.getCustomerId(),
                             source.getCreatorTrainerId(), source.getName(), source.getExercises(),
                             version, LocalDate.now().toString());
