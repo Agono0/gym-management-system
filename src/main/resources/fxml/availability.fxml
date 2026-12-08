@@ -134,7 +134,7 @@
                                                     <children>
                                                         <HBox alignment="CENTER_LEFT" spacing="16">
                                                             <children>
-                                                                <Label fx:id="lblDensityStats" text="%availability.banner.placeholder">
+                                                                <Label fx:id="lblDensityStats" text="%availability.banner.placeholder" maxWidth="1.7976931348623157E308" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="body-medium"/>
                                                                     </styleClass>
@@ -216,7 +216,7 @@
                                         <children>
                                             <VBox spacing="4">
                                                 <children>
-                                                    <Label fx:id="lblSelectedSlotTitle">
+                                                    <Label fx:id="lblSelectedSlotTitle" maxWidth="1.7976931348623157E308" wrapText="true">
                                                         <styleClass>
                                                             <String fx:value="title-small"/>
                                                         </styleClass>
@@ -299,7 +299,7 @@
         </VBox>
         <M3BottomSheet fx:id="bottomSheetBatchPublish" visible="false" StackPane.alignment="BOTTOM_CENTER">
             <content>
-                <VBox prefWidth="640" spacing="20">
+                <VBox prefWidth="640" maxWidth="1.7976931348623157E308" spacing="20">
                     <padding>
                         <Insets topRightBottomLeft="24"/>
                     </padding>

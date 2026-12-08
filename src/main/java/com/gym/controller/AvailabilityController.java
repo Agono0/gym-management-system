@@ -40,6 +40,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -69,6 +70,18 @@ public class AvailabilityController implements ScreenController {
     private static DateTimeFormatter rangeEndFmt() {
         return DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale());
     }
+    /** Typed dates: yyyy-M-d, so 2026-1-9 and 2026-01-09 both read as the same day. */
+    private static final DateTimeFormatter TYPED_DATE = DateTimeFormatter.ofPattern("uuuu-M-d");
+
+    /** Typed times: H:mm, so 7:00 and 07:00 both read as the same hour. */
+    private static final DateTimeFormatter TYPED_TIME = DateTimeFormatter.ofPattern("H:mm");
+
+    /** The date format the batch form reads, shown under a field whose text it cannot parse. */
+    private static final String DATE_FORMAT_HINT = "yyyy-MM-dd";
+
+    /** The time format the batch form reads, shown under a field whose text it cannot parse. */
+    private static final String TIME_FORMAT_HINT = "HH:mm";
+
     /** Short weekday labels for the heatmap rows and the peak readout (re-read per locale). */
     private List<String> dayLabels() {
         return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
@@ -125,6 +138,8 @@ public class AvailabilityController implements ScreenController {
     private final Map<Integer, Integer> confirmedBySlot = new HashMap<>();
     /** The slot currently selected in the bottom command bar, or null. */
     private TrainerAvailability selectedSlot;
+    /** True while the bar repaints the open/closed switch, so a repaint never writes a row. */
+    private boolean updatingSlotSwitch;
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
     /** The workspace node, restored after loading/error states. */
@@ -207,8 +222,14 @@ public class AvailabilityController implements ScreenController {
         btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
         btnCancelBatch.setOnAction(e -> onCancelBatch());
         btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
-        switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) ->
-                onToggleSlotOpen(isOpen));
+        // Repainting the switch from refreshSlotBar is not the user flipping it: without this
+        // guard, selecting a slot fires onToggleSlotOpen and performs an UPDATE nobody asked for.
+        switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) -> {
+            if (updatingSlotSwitch) {
+                return;
+            }
+            onToggleSlotOpen(isOpen);
+        });
 
         // Runtime values the markup cannot carry (formatted copy).
         lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
@@ -236,8 +257,7 @@ public class AvailabilityController implements ScreenController {
         }
         for (Trainer trainer : trainerRoster) {
             long id = trainer.getId();
-            coachMenu.item(trainer.getFullName() + " (#" + trainer.getId() + ")",
-                    () -> selectCoach((int) id));
+            coachMenu.item(coachLabel(trainer), () -> selectCoach((int) id));
         }
         btnCoachSelector.setMenu(coachMenu);
     }
@@ -247,10 +267,18 @@ public class AvailabilityController implements ScreenController {
         selectedTrainerId = trainerId;
         for (Trainer trainer : trainerRoster) {
             if (trainer.getId() == trainerId) {
-                btnCoachSelector.setText(trainer.getFullName() + " (#" + trainerId + ")");
+                btnCoachSelector.setText(coachLabel(trainer));
             }
         }
         loadSchedule();
+    }
+
+    /**
+     * Coach label for the selector and its menu: the name reads in its own direction, and the
+     * Latin "#id" run is isolated so it cannot reorder with Arabic wording around it.
+     */
+    private static String coachLabel(Trainer trainer) {
+        return trainer.getFullName() + " " + I18n.isolate("(#" + trainer.getId() + ")");
     }
 
     /**
@@ -292,14 +320,20 @@ public class AvailabilityController implements ScreenController {
                         slots.add(slot);
                     }
                 }
+                Map<LocalDate, Integer> confirmedByDate = new HashMap<>();
                 for (Session session : new SessionDao().findAll()) {
-                    if (session.getStatus() == SessionStatus.CONFIRMED
-                            && session.getAvailabilityId() != null) {
+                    if (session.getStatus() != SessionStatus.CONFIRMED) {
+                        continue;
+                    }
+                    if (session.getAvailabilityId() != null) {
                         confirmed.merge(session.getAvailabilityId(), 1, Integer::sum);
+                    }
+                    if (session.getDate() != null && !session.getDate().isBlank()) {
+                        confirmedByDate.merge(LocalDate.parse(session.getDate()), 1, Integer::sum);
                     }
                 }
                 List<Trainer> trainers = new TrainerDao().findAll();
-                return new Object[] {slots, confirmed, trainers};
+                return new Object[] {slots, confirmed, trainers, confirmedByDate};
             },
             read -> {
                 contentHost.getChildren().set(0, workspaceView);
@@ -309,6 +343,9 @@ public class AvailabilityController implements ScreenController {
                 weekSlots.addAll(slots);
                 confirmedBySlot.clear();
                 confirmedBySlot.putAll((Map<Integer, Integer>) read[1]);
+                @SuppressWarnings("unchecked")
+                Map<LocalDate, Integer> confirmedByDate =
+                        (Map<LocalDate, Integer>) read[3];
                 trainerRoster.clear();
                 trainerRoster.addAll((List<Trainer>) read[2]);
                 if (selectedTrainerId <= 0 && !trainerRoster.isEmpty()) {
@@ -316,8 +353,7 @@ public class AvailabilityController implements ScreenController {
                 }
                 for (Trainer trainer : trainerRoster) {
                     if (trainer.getId() == selectedTrainerId) {
-                        btnCoachSelector.setText(trainer.getFullName() + " (#"
-                                + trainer.getId() + ")");
+                        btnCoachSelector.setText(coachLabel(trainer));
                     }
                 }
                 selectedSlot = null;
@@ -326,6 +362,7 @@ public class AvailabilityController implements ScreenController {
                 lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
                 wireCoachSelector();
                 refreshWeekView();
+                populateActivityCalendar(confirmedByDate);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
@@ -347,28 +384,21 @@ public class AvailabilityController implements ScreenController {
         return sorted;
     }
 
-    /** Fills the annual activity calendar from the real CONFIRMED sessions of the year. */
-    private void populateActivityCalendar() {
-        LocalDate day = LocalDate.of(calendarGrid.getYear(), 1, 1);
-        Map<LocalDate, Integer> confirmedByDate = new HashMap<>();
-        try {
-            for (Session session : new SessionDao().findAll()) {
-                if (session.getStatus() == SessionStatus.CONFIRMED
-                        && session.getDate() != null && !session.getDate().isBlank()) {
-                    confirmedByDate.merge(LocalDate.parse(session.getDate()), 1, Integer::sum);
-                }
+    /**
+     * Fills the annual activity calendar from the CONFIRMED sessions the load task already read
+     * (the FX thread never touches the DAO). One cell per day of the calendar's year, capped at
+     * the control's nine-step scale.
+     */
+    private void populateActivityCalendar(Map<LocalDate, Integer> confirmedByDate) {
+        int year = calendarGrid.getYear();
+        Map<LocalDate, Integer> yearCounts = new HashMap<>();
+        for (Map.Entry<LocalDate, Integer> entry : confirmedByDate.entrySet()) {
+            LocalDate date = entry.getKey();
+            if (date != null && date.getYear() == year) {
+                yearCounts.put(date, Math.min(9, Math.max(0, entry.getValue())));
             }
-        } catch (com.gym.exception.DatabaseException e) {
-            // A failed session read leaves the calendar empty rather than inventing bookings.
-            return;
         }
-        while (day.getYear() == calendarGrid.getYear()) {
-            int count = confirmedByDate.getOrDefault(day, 0);
-            if (count > 0) {
-                calendarGrid.setCount(day, Math.min(9, count));
-            }
-            day = day.plusDays(1);
-        }
+        calendarGrid.setActivities(yearCounts);
     }
 
     /** Re-renders the week header, the density heatmap and the banner stats for weekStart.
@@ -428,25 +458,54 @@ public class AvailabilityController implements ScreenController {
             lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
                     I18n.tr("availability.slot.noneList")));
             lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
+            // Nothing is selected, so the switch must not keep the last slot's state (and this
+            // repaint must not read as the user flipping it).
+            setSlotSwitch(false);
             return;
         }
         int booked = confirmedInSlot(selectedSlot.getId());
-        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected", selectedSlot.getDate()
-                + " " + selectedSlot.getStartTime() + "-"
-                + selectedSlot.getEndTime() + " (#" + selectedSlot.getId() + ")"));
+        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
+                I18n.isolate(selectedSlot.getDate() + " " + selectedSlot.getStartTime() + "-"
+                        + selectedSlot.getEndTime() + " (#" + selectedSlot.getId() + ")")));
         lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancyFull", booked,
                 selectedSlot.getMaxCustomers()));
         sliderSlotCap.setValue(Math.max(sliderSlotCap.getMin(),
                 Math.min(sliderSlotCap.getMax(), selectedSlot.getMaxCustomers())));
         lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", selectedSlot.getMaxCustomers()));
-        switchSlotOpen.setSelected(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
+        setSlotSwitch(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
     }
 
-    /** Selects the next real slot in date/time order (used by the slot navigation). */
-    private void selectFirstSlot() {
-        List<TrainerAvailability> sorted = sortedWeekSlots();
-        selectedSlot = sorted.isEmpty() ? null : sorted.get(0);
-        refreshSlotBar();
+    /** Sets the open/closed switch without re-entering {@link #onToggleSlotOpen(boolean)}. */
+    private void setSlotSwitch(boolean open) {
+        updatingSlotSwitch = true;
+        try {
+            switchSlotOpen.setSelected(open);
+        } finally {
+            updatingSlotSwitch = false;
+        }
+    }
+
+    /**
+     * Rule 13/17 derived status: a stored OPEN slot whose CONFIRMED occupancy reached its cap
+     * reads FULL, the same answer {@code GymRulesHelper.effectiveSlotStatus} derives, from the
+     * occupancy this screen already holds instead of a second DAO read on the FX thread.
+     */
+    private AvailabilityStatus derivedStatus(TrainerAvailability slot) {
+        if (slot.getStatus() == AvailabilityStatus.CLOSED) {
+            return AvailabilityStatus.CLOSED;
+        }
+        return confirmedInSlot(slot.getId()) >= slot.getMaxCustomers()
+                ? AvailabilityStatus.FULL : AvailabilityStatus.OPEN;
+    }
+
+    /** Localized status word, isolated so it keeps its own direction inside a mixed sentence. */
+    private static String statusLabel(AvailabilityStatus status) {
+        String key = switch (status) {
+            case FULL -> "availability.status.full";
+            case CLOSED -> "availability.status.closed";
+            default -> "availability.status.open";
+        };
+        return I18n.isolate(I18n.tr(key));
     }
 
     /** Validates the batch publisher form (Rules 8 & 9) and reports problems inline. */
@@ -459,24 +518,32 @@ public class AvailabilityController implements ScreenController {
         lblBatchValidation.setText("");
         boolean valid = true;
         if (start == null) {
-            txtBatchStartDate.setError(true);
+            markFormatError(txtBatchStartDate, DATE_FORMAT_HINT);
             valid = false;
+        } else {
+            clearFormatError(txtBatchStartDate);
         }
         if (end == null) {
-            txtBatchEndDate.setError(true);
+            markFormatError(txtBatchEndDate, DATE_FORMAT_HINT);
             valid = false;
+        } else {
+            clearFormatError(txtBatchEndDate);
         }
         if (start != null && end != null && end.isBefore(start)) {
             lblBatchValidation.setText(I18n.tr("availability.validation.dateOrder"));
             valid = false;
         }
         if (startTime == null) {
-            txtBatchStartTime.setError(true);
+            markFormatError(txtBatchStartTime, TIME_FORMAT_HINT);
             valid = false;
+        } else {
+            clearFormatError(txtBatchStartTime);
         }
         if (endTime == null) {
-            txtBatchEndTime.setError(true);
+            markFormatError(txtBatchEndTime, TIME_FORMAT_HINT);
             valid = false;
+        } else {
+            clearFormatError(txtBatchEndTime);
         }
         if (startTime != null && endTime != null && !endTime.isAfter(startTime)) {
             lblBatchValidation.setText(I18n.tr("availability.validation.timeOrder"));
@@ -488,18 +555,72 @@ public class AvailabilityController implements ScreenController {
         return valid;
     }
 
+    /** Flags a field the form could not read and names the format it accepts under it. */
+    private static void markFormatError(M3TextField field, String acceptedFormat) {
+        field.setError(true);
+        field.setSupportingText(I18n.isolate(acceptedFormat));
+    }
+
+    /** Clears the error flag and the format hint once the field reads. */
+    private static void clearFormatError(M3TextField field) {
+        field.setError(false);
+        field.setSupportingText("");
+    }
+
+    /**
+     * The digits and separators an Arabic keyboard actually produces, mapped to what the parsers
+     * read: Arabic-Indic (U+0660-U+0669) and Persian (U+06F0-U+06F9) digits become ASCII, the
+     * Arabic decimal separator becomes a dot, the Arabic comma becomes a comma, and the
+     * invisible marks a right-to-left keyboard inserts are dropped.
+     */
+    private static String normalizeNumericInput(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        StringBuilder normalized = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c >= '\u0660' && c <= '\u0669') {
+                normalized.append((char) ('0' + (c - '\u0660')));
+            } else if (c >= '\u06F0' && c <= '\u06F9') {
+                normalized.append((char) ('0' + (c - '\u06F0')));
+            } else if (c == '\u066B') {
+                normalized.append('.');
+            } else if (c == '\u060C') {
+                normalized.append(',');
+            } else if (c == '\u200E' || c == '\u200F' || c == '\u061C' || c == '\u00A0') {
+                continue;
+            } else {
+                normalized.append(c);
+            }
+        }
+        return normalized.toString().trim();
+    }
+
+    /** Reads a typed date: ISO order, with a slash or a dot as the separator if that is typed. */
     private LocalDate parseIsoDate(M3TextField field) {
+        String text = normalizeNumericInput(field.getText())
+                .replace('/', '-')
+                .replace('.', '-');
+        if (text.isEmpty()) {
+            return null;
+        }
         try {
-            return LocalDate.parse(field.getText().trim());
-        } catch (Exception e) {
+            return LocalDate.parse(text, TYPED_DATE);
+        } catch (DateTimeParseException notADate) {
             return null;
         }
     }
 
+    /** Reads a typed time: HH:mm, 7:00, and the same with a dot as the separator. */
     private LocalTime parseTime(M3TextField field) {
+        String text = normalizeNumericInput(field.getText()).replace('.', ':');
+        if (text.isEmpty()) {
+            return null;
+        }
         try {
-            return LocalTime.parse(field.getText().trim());
-        } catch (Exception e) {
+            return LocalTime.parse(text, TYPED_TIME);
+        } catch (DateTimeParseException notATime) {
             return null;
         }
     }
@@ -541,7 +662,16 @@ public class AvailabilityController implements ScreenController {
     public void onBatchPublish() {
         txtBatchStartDate.setText(weekStart.toString());
         txtBatchEndDate.setText(weekStart.plusDays(6).toString());
+        showBatchSheet();
+    }
+
+    /**
+     * Shows the batch publisher the way the rest of the app shows a sheet: the overlay supplies
+     * the scrim, the slide-in, Escape and drag-to-dismiss, and the focus move into the sheet.
+     */
+    private void showBatchSheet() {
         bottomSheetBatchPublish.setVisible(true);
+        feedback.showSheet(bottomSheetBatchPublish);
     }
 
     /**
@@ -576,7 +706,7 @@ public class AvailabilityController implements ScreenController {
     }
 
     public void onCloseBottomSheet() {
-        bottomSheetBatchPublish.setVisible(false);
+        bottomSheetBatchPublish.hide();
     }
 
     public void onCancelBatch() {
@@ -625,7 +755,7 @@ public class AvailabilityController implements ScreenController {
                     return created;
                 },
                 created -> {
-                    bottomSheetBatchPublish.setVisible(false);
+                    bottomSheetBatchPublish.hide();
                     feedback.showSnackbar(I18n.tr("availability.snackbar.published",
                             created, selectedTrainerId));
                     loadSchedule();
@@ -646,8 +776,11 @@ public class AvailabilityController implements ScreenController {
         }
         for (TrainerAvailability slot : sorted) {
             int booked = confirmedInSlot(slot.getId());
-            menu.item(slot.getDate() + " " + slot.getStartTime() + "-" + slot.getEndTime()
-                    + " · " + booked + "/" + slot.getMaxCustomers() + " · " + slot.getStatus(),
+            AvailabilityStatus status = derivedStatus(slot);
+            menu.item(I18n.isolate(slot.getDate() + " " + slot.getStartTime() + "-"
+                            + slot.getEndTime()) + " · "
+                            + I18n.isolate(booked + "/" + slot.getMaxCustomers()) + " · "
+                            + statusLabel(status),
                     () -> {
                         selectedSlot = slot;
                         refreshSlotBar();
@@ -713,31 +846,30 @@ public class AvailabilityController implements ScreenController {
                     return current;
                 },
                 saved -> feedback.showSnackbar(I18n.tr("availability.snackbar.slotStatus",
-                        saved.getId(), saved.getStatus())),
+                        saved.getId(), statusLabel(derivedStatus(saved)))),
                 error -> {
                     feedback.showSnackbar(I18n.tr("availability.snackbar.statusFailed", error.getMessage()));
                     refreshSlotBar();
                 });
     }
 
+    /** Steps one week back and reloads that week's slots: the list is filtered per week inside
+     *  {@link #loadSchedule()}, so repainting alone would redraw the old rows under a new label. */
     public void onPrevWeek() {
         weekStart = weekStart.minusWeeks(1);
-        refreshWeekView();
+        loadSchedule();
     }
 
+    /** Steps one week forward and reloads that week's slots. */
     public void onNextWeek() {
         weekStart = weekStart.plusWeeks(1);
-        refreshWeekView();
+        loadSchedule();
     }
 
+    /** Jumps to the current week and reloads its slots. */
     public void onToday() {
         weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
-        refreshWeekView();
-    }
-
-    /** Short week label used by the daily-cap snackbar. */
-    private String weekButtonText() {
-        return I18n.tr("availability.week.of", rangeStartFmt().format(weekStart));
+        loadSchedule();
     }
 
     /**
