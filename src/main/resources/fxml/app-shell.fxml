@@ -160,6 +160,17 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
+                                        <M3Icon accessibleText="lock" symbolName="lock"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navSettings" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.settings">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
                                         <M3Icon accessibleText="settings" symbolName="settings"/>
                                     </graphic>
                                     <styleClass>
@@ -266,7 +277,7 @@
                                                 <String fx:value="motion-switch"/>
                                             </styleClass>
                                         </M3Switch>
-                                        <M3Switch fx:id="themeModeSwitch" selected="true"/>
+                                        <M3Switch fx:id="themeModeSwitch" accessibleText="%shell.theme.accessible" selected="false"/>
                                         <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="%shell.lang.target"/>
                                         <M3Chip fx:id="userRoleChip" accessibleText="%shell.user.signedOut" text="%shell.user.signedOut"/>
                                         <M3IconButton fx:id="logoutBtn">

@@ -1,8 +1,10 @@
 package com.gym.controller;
 
 import com.gym.model.StaffRole;
+import com.gym.ui.AppTheme;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.ThemeManager;
 import com.gym.util.DatabaseConnection;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.appbar.TopAppBarVariant;
@@ -99,8 +101,8 @@ public class AppShellController implements ScreenController {
      */
     private static final double COMMAND_PALETTE_GLASS_RADIUS = 16;
 
-    /** Mirrors the theme currently applied to the scene; GymApp starts with the dark scheme. */
-    private boolean darkMode = true;
+    /** Guards the quick theme switch's write-back: a selection this shell makes is not a click. */
+    private boolean syncingThemeSwitch;
 
     // Motion state (plain fields).
     /** Apple tab-bar style highlight that springs to the selected rail destination. */
@@ -207,6 +209,7 @@ public class AppShellController implements ScreenController {
     @FXML private ToggleButton navAttendance;
     @FXML private ToggleButton navPayments;
     @FXML private ToggleButton navStaff;
+    @FXML private ToggleButton navSettings;
     @FXML private ToggleButton navHelp;
 
     @FXML private StackPane contentArea;
@@ -268,7 +271,9 @@ public class AppShellController implements ScreenController {
         // The pill starts in its checking state: nothing has probed the database yet, so it
         // must not show a green "online" it has not verified.
         renderDbStatus();
-        themeModeSwitch.selectedProperty().addListener((obs, o, sel) -> onToggleThemeMode());
+        themeModeSwitch.selectedProperty().addListener((obs, o, dark) -> onToggleThemeMode());
+        ThemeManager.currentThemeProperty().addListener((obs, o, theme) -> syncThemeModeSwitch(theme));
+        syncThemeModeSwitch(ThemeManager.current());
         reducedMotionSwitch.setSelected(io.m3fx.core.token.MotionTokens.isReducedMotion());
         reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
                 io.m3fx.core.token.MotionTokens.setReducedMotion(on));
@@ -297,6 +302,7 @@ public class AppShellController implements ScreenController {
         navAttendance.setOnAction(e -> onNavAttendance());
         navPayments.setOnAction(e -> onNavPayments());
         navStaff.setOnAction(e -> onNavStaff());
+        navSettings.setOnAction(e -> onNavSettings());
         navHelp.setOnAction(e -> onNavHelp());
         commandPalette.setVisible(false);
         commandPalette.setManaged(false);
@@ -466,7 +472,8 @@ public class AppShellController implements ScreenController {
         menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("stats"), () -> navigateFromCompact("navEquipment"));
         menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("check"), () -> navigateFromCompact("navAttendance"));
         menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("money"), () -> navigateFromCompact("navPayments"));
-        menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("settings"), () -> navigateFromCompact("navStaff"));
+        menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("lock"), () -> navigateFromCompact("navStaff"));
+        menu.item(I18n.tr("shell.rail.settings"), M3Icon.symbol("settings"), () -> navigateFromCompact("navSettings"));
         menu.divider();
         menu.item(I18n.tr("shell.rail.help"), M3Icon.symbol("info"), this::onNavHelp);
         menu.popup().setOnHidden(e -> navBar.setSelectedIndex(compactPrimaryIndex));
@@ -506,6 +513,7 @@ public class AppShellController implements ScreenController {
         navButtons.add(navAttendance);
         navButtons.add(navPayments);
         navButtons.add(navStaff);
+        navButtons.add(navSettings);
         navButtons.add(navHelp);
 
         for (ToggleButton btn : navButtons) {
@@ -696,6 +704,7 @@ public class AppShellController implements ScreenController {
             case "navAttendance" -> navAttendance;
             case "navPayments" -> navPayments;
             case "navStaff" -> navStaff;
+            case "navSettings" -> navSettings;
             case "navHelp" -> navHelp;
             default -> null;
         };
@@ -1207,18 +1216,32 @@ public class AppShellController implements ScreenController {
                 ? I18n.tr("shell.snackbar.language.ar") : I18n.tr("shell.snackbar.language.en"));
     }
 
+    /**
+     * The quick theme switch in the top bar: the same choice Settings lists, made in one click.
+     *
+     * <p>It asks {@link ThemeManager} which theme is in force instead of tracking a flag of its
+     * own, so the switch and the Settings radios can never disagree, and the pick goes through
+     * the one place that stores it. The read-back into the switch runs through
+     * {@link #syncThemeModeSwitch} with the {@code syncingThemeSwitch} guard, because the skin
+     * toggles the switch with its own handler and a write-back would otherwise look like a
+     * second click and flip the theme straight back.
+     */
     public void onToggleThemeMode() {
-        if (rootShellPane.getScene() != null) {
-            // Flip our own state instead of reading the switch: the skin toggles the switch with
-            // its own MOUSE_CLICKED handler, so the read could see either the old or new value.
-            darkMode = !darkMode;
-            javafx.scene.Scene scene = rootShellPane.getScene();
-            io.m3fx.core.theme.M3Theme theme =
-                    io.m3fx.core.theme.M3Theme.fromSeed(com.gym.GymApp.SEED_PURPLE, io.m3fx.core.theme.ThemeVariant.TONAL_SPOT, darkMode);
-            io.m3fx.controls.M3Stylesheets.applyTo(scene, theme);
+        if (syncingThemeSwitch) {
+            return;
         }
-        // Keep the switch visual in sync with the applied scheme regardless of event order.
-        themeModeSwitch.setSelected(darkMode);
+        ThemeManager.select(ThemeManager.current() == AppTheme.DARK ? AppTheme.LIGHT : AppTheme.DARK);
+    }
+
+    /** Points the quick switch at the theme in force without treating the write-back as a click. */
+    private void syncThemeModeSwitch(AppTheme theme) {
+        AppTheme shown = theme == null ? AppTheme.DEFAULT : theme;
+        syncingThemeSwitch = true;
+        try {
+            themeModeSwitch.setSelected(shown.dark());
+        } finally {
+            syncingThemeSwitch = false;
+        }
     }
 
     public void onOpenUserMenu() {
@@ -1278,6 +1301,11 @@ public class AppShellController implements ScreenController {
 
     public void onNavStaff() {
         loadScreen(Screen.STAFF);
+    }
+
+    /** The Settings destination: appearance and the other app-level choices. */
+    public void onNavSettings() {
+        loadScreen(Screen.SETTINGS);
     }
 
     /**

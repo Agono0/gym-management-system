@@ -1,9 +1,9 @@
 package com.gym;
 
-import io.m3fx.controls.M3Stylesheets;
-import io.m3fx.core.theme.M3Theme;
-import io.m3fx.core.theme.ThemeVariant;
 import com.gym.controller.AppShellController;
+import com.gym.ui.AppTheme;
+import com.gym.ui.ThemeManager;
+import com.gym.ui.ThemePreferences;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Parent;
@@ -24,7 +24,7 @@ import java.util.Arrays;
  */
 public class GymApp extends Application {
 
-    public static final Color SEED_PURPLE = Color.web("#6750A4");
+    public static final Color SEED_PURPLE = AppTheme.SEED;
 
     /**
      * The launch argument {@link #main(String[])} appends to a real launch: it asks for the
@@ -50,9 +50,10 @@ public class GymApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        // Register active M3 theme upfront so all custom controls resolve colors during view construction
-        M3Theme theme = M3Theme.fromSeed(SEED_PURPLE, ThemeVariant.TONAL_SPOT, true);
-        M3Stylesheets.setLatestTheme(theme);
+        // The stored theme, before any control exists: a control that resolves a colour in Java
+        // reads the latest applied theme, so the user's pick has to be in force before the shell
+        // builds its tree. A fresh install opens in AppTheme.DEFAULT, the light theme.
+        ThemeManager.install(ThemePreferences.defaultStore());
 
         // Shell view: AppShellController loads app-shell.fxml in its constructor.
         // The launch mode is decided once, here, from the arguments the app was launched with.
@@ -62,7 +63,7 @@ public class GymApp extends Application {
 
         // Responsive desktop canvas (will cleanly fill the maximized work area without border clipping)
         Scene scene = new Scene(root, 1280, 800);
-        M3Stylesheets.applyTo(scene, theme);
+        ThemeManager.applyTo(scene);
         // I18n: mirror the whole shell for right-to-left locales (-Dgym.lang=ar) and switch the
         // inherited font family to the bundled Arabic face when the language is Arabic.
         root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());

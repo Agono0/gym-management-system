@@ -1,7 +1,7 @@
 # Material Design 3 Expressive & Cybernetic UI/UX Architecture
 ## Gym Management System (`com.gym`) — Comprehensive Screen Specifications
 
-> **System Authority:** This document serves as the master catalog and architectural foundation for the entire user interface and user experience (UI/UX) of the **Gym Management System**. It governs layout conventions, component selections, motion physics, dynamic theming, and accessibility across all **19 screens and activities**.
+> **System Authority:** This document serves as the master catalog and architectural foundation for the entire user interface and user experience (UI/UX) of the **Gym Management System**. It governs layout conventions, component selections, motion physics, dynamic theming, and accessibility across all **20 screens and activities**.
 >
 > All screens are designed around **Material Design 3 (M3) Expressive**, sports science data visualization, hardware-accelerated 3D viewports, and glassmorphic telemetry dashboards.
 

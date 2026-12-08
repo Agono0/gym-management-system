@@ -901,3 +901,33 @@
     so could not save that member's profile at all. The phone is format-checked only when it is given,
     and the blood type stays required because it is the one field the emergency card exists for.
 
+
+105. **A theme is a token set chosen in Settings, and one manager owns which one is in force (Dec 2026).**
+    The app had two themes' worth of wiring and no way to pick one: `GymApp` resolved a single dark
+    `M3Theme` from `SEED_PURPLE` at startup, and the shell's top-bar switch flipped a `darkMode` field,
+    rebuilt that theme in the controller and called `M3Stylesheets.applyTo` itself. Nothing was stored,
+    and nothing else could change the theme. Three pieces now own the choice, and the user picks it on a
+    Settings screen that is registered like every other screen (`Screen.SETTINGS`):
+
+    - `com.gym.ui.AppTheme` is the catalogue: one enum constant per theme, each holding the four inputs
+      the library resolves the palette from (seed, variant, dark, contrast). A theme is therefore token
+      values, not a stylesheet: it cannot restyle a component or disagree with the library's rules, and a
+      role it failed to define would leave every component naming that role unpainted. `AppThemeTest`
+      reads every `-md-sys-color-*` name out of `theme/app.css`, `m3fx.css` and `glass.css` and fails if a
+      theme leaves one undefined, so "this theme is complete" is a check rather than a claim.
+    - `com.gym.ui.ThemeManager` is the only place that knows the theme in force. `install(...)` runs
+      before the first control is built, because a control that resolves a role in Java
+      (`UiKit.themeRole`) reads the latest applied theme; `applyTo(scene)` paints the scene before the
+      stage is shown, so no first frame shows the wrong surface; `select(theme)` repaints every live
+      scene, publishes the theme for the Java-side readers and stores it.
+    - `com.gym.ui.ThemePreferences` stores one property (`appearance.theme`) in
+      `~/.gym-os/preferences.properties` (`-Dgym.preferences` overrides the path). A missing, damaged or
+      unknown value answers `AppTheme.DEFAULT` instead of failing a launch.
+
+    `LIGHT` is the default, so a fresh install opens in the light theme and the pick in Settings only
+    overrides it. Two themes ship: `LIGHT` and `DARK`, the same TonalSpot palette read against each
+    background. A third was considered (high contrast through `M3Theme.CONTRAST_HIGH`) and left out: it
+    trades the calm look the app is built on for contrast nobody asked for, and it is one constant plus
+    two bundle keys away if that changes. The shell's quick switch now calls `ThemeManager.select` and
+    re-reads its own state from `currentThemeProperty`, so the switch and the Settings radios cannot
+    disagree; the switch is the one-click path and Settings is where the choice is explained and kept.
