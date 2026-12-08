@@ -25,6 +25,10 @@ public class TrainerAvailabilityDao {
 
     public TrainerAvailability insert(TrainerAvailability slot) throws DatabaseException, ValidationException {
         validate(slot);
+        if (slot.getId() != 0) {
+            throw new ValidationException("TrainerAvailability #" + slot.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainer_availability (trainer_id, slot_date, start_time, end_time, max_customers, status) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -36,7 +40,7 @@ public class TrainerAvailabilityDao {
             ps.setString(3, slot.getStartTime());
             ps.setString(4, slot.getEndTime());
             ps.setInt(5, slot.getMaxCustomers());
-            ps.setString(6, slot.getStatus() != null ? slot.getStatus().name() : AvailabilityStatus.OPEN.name());
+            ps.setString(6, slot.getStatus().name());
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -63,7 +67,7 @@ public class TrainerAvailabilityDao {
             ps.setString(3, slot.getStartTime());
             ps.setString(4, slot.getEndTime());
             ps.setInt(5, slot.getMaxCustomers());
-            ps.setString(6, slot.getStatus() != null ? slot.getStatus().name() : AvailabilityStatus.OPEN.name());
+            ps.setString(6, slot.getStatus().name());
             ps.setInt(7, slot.getId());
 
             int rows = ps.executeUpdate();

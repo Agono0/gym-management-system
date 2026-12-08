@@ -22,6 +22,10 @@ public class EquipmentDao {
 
     public Equipment insert(Equipment equipment) throws DatabaseException, ValidationException {
         validate(equipment);
+        if (equipment.getId() != 0) {
+            throw new ValidationException("Equipment #" + equipment.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO equipment (name, category, purchase_date, condition, status, last_maintenance) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -31,8 +35,8 @@ public class EquipmentDao {
             ps.setString(1, equipment.getName().trim());
             ps.setString(2, equipment.getCategory());
             ps.setString(3, equipment.getPurchaseDate());
-            ps.setString(4, equipment.getCondition() != null ? equipment.getCondition().name() : EquipmentCondition.NEW.name());
-            ps.setString(5, equipment.getStatus() != null ? equipment.getStatus().name() : EquipmentStatus.AVAILABLE.name());
+            ps.setString(4, equipment.getCondition().name());
+            ps.setString(5, equipment.getStatus().name());
             ps.setString(6, equipment.getLastMaintenance());
 
             ps.executeUpdate();
@@ -58,8 +62,8 @@ public class EquipmentDao {
             ps.setString(1, equipment.getName().trim());
             ps.setString(2, equipment.getCategory());
             ps.setString(3, equipment.getPurchaseDate());
-            ps.setString(4, equipment.getCondition() != null ? equipment.getCondition().name() : EquipmentCondition.NEW.name());
-            ps.setString(5, equipment.getStatus() != null ? equipment.getStatus().name() : EquipmentStatus.AVAILABLE.name());
+            ps.setString(4, equipment.getCondition().name());
+            ps.setString(5, equipment.getStatus().name());
             ps.setString(6, equipment.getLastMaintenance());
             ps.setInt(7, equipment.getId());
 

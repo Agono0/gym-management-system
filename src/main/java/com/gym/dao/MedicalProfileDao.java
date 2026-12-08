@@ -32,6 +32,10 @@ public class MedicalProfileDao {
             throws DatabaseException, ValidationException {
         requireOperatorMayWrite(caller, profile == null ? 0 : profile.getCustomerId());
         validate(profile, false);
+        if (profile.getId() != 0) {
+            throw new ValidationException("MedicalProfile #" + profile.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO medical_profiles (customer_id, blood_type, conditions, allergies, "
                 + "medications, injuries, doctor_name, doctor_phone, notes, updated_date) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";

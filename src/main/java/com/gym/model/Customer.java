@@ -19,7 +19,12 @@ public class Customer implements Serializable {
     private String gender;
     private String emergencyName;
     private String emergencyPhone;
-    private CustomerStatus status;
+    /**
+     * Never null: a new member starts as ACTIVE, the default the DAO used to invent
+     * at insert time. Owning it here means the object in memory and the row in the
+     * database can no longer disagree about the state of an unsaved record.
+     */
+    private CustomerStatus status = CustomerStatus.ACTIVE;
     private String joinDate;
     private Integer trainerId;
 
@@ -38,7 +43,7 @@ public class Customer implements Serializable {
         this.gender = gender;
         this.emergencyName = emergencyName;
         this.emergencyPhone = emergencyPhone;
-        this.status = status;
+        this.status = status == null ? CustomerStatus.ACTIVE : status;
         this.joinDate = joinDate;
         this.trainerId = trainerId;
     }
@@ -47,7 +52,20 @@ public class Customer implements Serializable {
         return id;
     }
 
+    /**
+     * Assigns the row identity, once. An insert hands back the key the database generated and
+     * the object adopts it here; a different id afterwards would make this object describe a
+     * row other than the one that was saved, so the change is refused. An unsaved entity
+     * (id 0) still adopts its key exactly as before.
+     */
     public void setId(int id) {
+        if (this.id == id) {
+            return;
+        }
+        if (this.id != 0) {
+            throw new IllegalStateException("Customer id is already " + this.id
+                    + " and cannot be changed to " + id);
+        }
         this.id = id;
     }
 
@@ -120,6 +138,10 @@ public class Customer implements Serializable {
     }
 
     public void setStatus(CustomerStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Customer.status cannot be null; a new "
+                    + "member starts as CustomerStatus.ACTIVE");
+        }
         this.status = status;
     }
 
@@ -139,17 +161,27 @@ public class Customer implements Serializable {
         this.trainerId = trainerId;
     }
 
+    /**
+     * Identity equality: two entities are the same row only once both are saved. An unsaved
+     * entity has no key yet, so it equals itself alone - comparing unsaved rows by their
+     * shared id 0 made every new Customer equal to every other one, and a Set or Map silently
+     * collapsed them into a single entry.
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Customer customer = (Customer) o;
-        return id == customer.id;
+        return id != 0 && id == customer.id;
     }
 
+    /**
+     * Matches {@link #equals(Object)}: the saved row's id, and the object's own identity while
+     * it is still unsaved, so an unsaved entity never hashes like every other unsaved one.
+     */
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return id == 0 ? System.identityHashCode(this) : Objects.hash(id);
     }
 
     @Override

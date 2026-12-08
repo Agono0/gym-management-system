@@ -71,13 +71,20 @@ Write order: **exceptions first** (`GymException` → `ValidationException`, `Da
 
 ### `DatabaseConnection.java` — SQLite connection & 13-table schema (owner: Abdelrhman)
 
-**Status:** done (`191` lines). **Canonical:** `docs/UML.md` §3 & §6.
+**Status:** done (`219` lines). **Canonical:** `docs/UML.md` §3 & §6.
 
-**What it does:** Holds `DEFAULT_DB_URL = "jdbc:sqlite:gym.db"`, exposes `setDbUrl`, `resetDbUrl`,
-`getDbUrl`, `getConnection()`, and creates all 13 SQLite tables in `initializeDatabase()`
+**What it does:** Holds `DEFAULT_DB_URL = "jdbc:sqlite:gym.db"` in a `private static volatile`
+field, exposes `getConnection()`, `probeConnection(url)` (a scoped connection to another URL that
+leaves the process-wide one untouched), the bootstrap/test seam `setDbUrl` / `resetDbUrl` /
+`getDbUrl`, and creates all 13 SQLite tables in `initializeDatabase()`
 (`customers`, `trainers`, `memberships`, `workout_programs`, `sessions`, `equipment`, `attendance`,
 `payments`, `progress_records`, `medical_profiles`, `administrators`, `trainer_subscriptions`,
 `trainer_availability`).
+
+Only the bootstrap, the test suite and the TA showcase runner move that URL. No screen or menu of
+the running app repoints it any more: the CLI's deliberate-failure diagnostic proves an unreachable
+database with `probeConnection(...)` on its own connection, so a caught `DatabaseException` cannot
+leave every later query pointed at the bad path.
 
 ```java
 // Sketch — matches src/main/java/com/gym/util/DatabaseConnection.java

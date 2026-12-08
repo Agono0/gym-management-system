@@ -23,6 +23,10 @@ public class CustomerDao {
 
     public Customer insert(Customer customer) throws DatabaseException, ValidationException {
         validate(customer);
+        if (customer.getId() != 0) {
+            throw new ValidationException("Customer #" + customer.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO customers (full_name, phone, email, address, date_of_birth, gender, "
                 + "emergency_name, emergency_phone, status, join_date, trainer_id) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -38,7 +42,7 @@ public class CustomerDao {
             ps.setString(6, customer.getGender());
             ps.setString(7, customer.getEmergencyName());
             ps.setString(8, customer.getEmergencyPhone());
-            ps.setString(9, customer.getStatus() != null ? customer.getStatus().name() : CustomerStatus.ACTIVE.name());
+            ps.setString(9, customer.getStatus().name());
             ps.setString(10, customer.getJoinDate());
             if (customer.getTrainerId() != null) {
                 ps.setInt(11, customer.getTrainerId());
@@ -75,7 +79,7 @@ public class CustomerDao {
             ps.setString(6, customer.getGender());
             ps.setString(7, customer.getEmergencyName());
             ps.setString(8, customer.getEmergencyPhone());
-            ps.setString(9, customer.getStatus() != null ? customer.getStatus().name() : CustomerStatus.ACTIVE.name());
+            ps.setString(9, customer.getStatus().name());
             ps.setString(10, customer.getJoinDate());
             if (customer.getTrainerId() != null) {
                 ps.setInt(11, customer.getTrainerId());

@@ -20,6 +20,10 @@ public class WorkoutProgramDao {
 
     public WorkoutProgram insert(WorkoutProgram program) throws DatabaseException, ValidationException {
         validate(program, false);
+        if (program.getId() != 0) {
+            throw new ValidationException("WorkoutProgram #" + program.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO workout_programs (customer_id, creator_trainer_id, name, exercises, version, created_date) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
 

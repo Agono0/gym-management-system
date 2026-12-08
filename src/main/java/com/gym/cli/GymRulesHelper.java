@@ -44,7 +44,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 
 // Coordinates cross-entity business rules 1-19 using the 13 concrete DAOs
@@ -540,22 +539,25 @@ public class GymRulesHelper {
     }
 
     public GymBackupSnapshot exportSnapshotToFile(String filePath, String actorUsername) throws DatabaseException {
-        GymBackupSnapshot snap = new GymBackupSnapshot();
-        snap.setCreatedAt(LocalDate.now().toString());
-        snap.setCreatedBy(actorUsername);
-        snap.setAdministrators(new ArrayList<>(adminDao.findAll()));
-        snap.setTrainers(new ArrayList<>(trainerDao.findAll()));
-        snap.setCustomers(new ArrayList<>(customerDao.findAll()));
-        snap.setMemberships(new ArrayList<>(membershipDao.findAll()));
-        snap.setWorkoutPrograms(new ArrayList<>(workoutDao.findAll()));
-        snap.setTrainerAvailabilities(new ArrayList<>(availabilityDao.findAll()));
-        snap.setTrainerSubscriptions(new ArrayList<>(subscriptionDao.findAll()));
-        snap.setSessions(new ArrayList<>(sessionDao.findAll()));
-        snap.setEquipment(new ArrayList<>(equipmentDao.findAll()));
-        snap.setAttendanceRecords(new ArrayList<>(attendanceDao.findAll()));
-        snap.setPayments(new ArrayList<>(paymentDao.findAll()));
-        snap.setProgressRecords(new ArrayList<>(progressDao.findAll()));
-        snap.setMedicalProfiles(new ArrayList<>(medicalDao.findAll()));
+        // One immutable snapshot: the builder copies each table read, so nothing that happens
+        // after this point can change what was written to the file.
+        GymBackupSnapshot snap = GymBackupSnapshot.builder()
+                .createdAt(LocalDate.now().toString())
+                .createdBy(actorUsername)
+                .administrators(adminDao.findAll())
+                .trainers(trainerDao.findAll())
+                .customers(customerDao.findAll())
+                .memberships(membershipDao.findAll())
+                .workoutPrograms(workoutDao.findAll())
+                .trainerAvailabilities(availabilityDao.findAll())
+                .trainerSubscriptions(subscriptionDao.findAll())
+                .sessions(sessionDao.findAll())
+                .equipment(equipmentDao.findAll())
+                .attendanceRecords(attendanceDao.findAll())
+                .payments(paymentDao.findAll())
+                .progressRecords(progressDao.findAll())
+                .medicalProfiles(medicalDao.findAll())
+                .build();
         SerializationUtil.saveToFile(snap, filePath);
         return snap;
     }

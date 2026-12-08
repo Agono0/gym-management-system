@@ -466,14 +466,12 @@ public class FacilityAdminCliMenu {
             CliTheme.printSuccess("Caught expected null-object DatabaseException -> " + e.getMessage());
         }
 
-        String savedUrl = DatabaseConnection.getDbUrl();
+        // A scoped probe: the bad path is tried on its own connection and the process-wide URL
+        // is never repointed, so this diagnostic cannot leave the app on the wrong database.
         try {
-            DatabaseConnection.setDbUrl("jdbc:sqlite:/nonexistent_dir_xyz/bad.db");
-            DatabaseConnection.getConnection();
+            DatabaseConnection.probeConnection("jdbc:sqlite:/nonexistent_dir_xyz/bad.db");
         } catch (DatabaseException e) {
             CliTheme.printSuccess("Caught expected unreachable-DB DatabaseException -> " + e.getMessage());
-        } finally {
-            DatabaseConnection.setDbUrl(savedUrl);
         }
     }
 

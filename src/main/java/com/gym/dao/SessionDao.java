@@ -57,6 +57,10 @@ public class SessionDao {
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
         validate(session, false);
+        if (session.getId() != 0) {
+            throw new ValidationException("Session #" + session.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO sessions (customer_id, trainer_id, session_date, start_time, duration_min, "
                 + "status, availability_id, subscription_id, price, cancel_reason, session_notes) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -69,7 +73,7 @@ public class SessionDao {
             ps.setString(3, session.getDate());
             ps.setString(4, session.getStartTime());
             ps.setInt(5, session.getDurationMin());
-            ps.setString(6, session.getStatus() != null ? session.getStatus().name() : SessionStatus.REQUESTED.name());
+            ps.setString(6, session.getStatus().name());
             if (session.getAvailabilityId() != null) {
                 ps.setInt(7, session.getAvailabilityId());
             } else {
@@ -114,7 +118,7 @@ public class SessionDao {
             ps.setString(3, session.getDate());
             ps.setString(4, session.getStartTime());
             ps.setInt(5, session.getDurationMin());
-            ps.setString(6, session.getStatus() != null ? session.getStatus().name() : SessionStatus.REQUESTED.name());
+            ps.setString(6, session.getStatus().name());
             if (session.getAvailabilityId() != null) {
                 ps.setInt(7, session.getAvailabilityId());
             } else {
@@ -260,14 +264,14 @@ public class SessionDao {
             }
             // Rule 17: occupancy counts CONFIRMED sessions only, so a CONFIRMED booking must not
             // push the slot past its maxCustomers. A REQUESTED session is outside the cap.
-            SessionStatus status = s.getStatus() != null ? s.getStatus() : SessionStatus.REQUESTED;
+            SessionStatus status = s.getStatus();
             if (status == SessionStatus.CONFIRMED) {
                 requireSlotHasRoom(slotId, s.getId());
             }
         }
         if (isUpdate) {
             Session existing = findById(s.getId());
-            SessionStatus newStatus = s.getStatus() != null ? s.getStatus() : SessionStatus.REQUESTED;
+            SessionStatus newStatus = s.getStatus();
             if (existing != null && existing.getStatus() != newStatus) {
                 validateTransition(existing.getStatus(), newStatus);
             }
