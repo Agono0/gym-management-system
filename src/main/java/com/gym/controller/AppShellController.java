@@ -1,7 +1,9 @@
 package com.gym.controller;
 
 import com.gym.model.StaffRole;
+import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.util.DatabaseConnection;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.appbar.TopAppBarVariant;
 import io.m3fx.controls.button.ButtonVariant;
@@ -29,6 +31,8 @@ import io.m3fx.controls.nav.M3NavigationRail;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.core.token.MotionTokens;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Bounds;
 import javafx.fxml.FXML;
@@ -50,20 +54,29 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
  * Controller for the Adaptive Application Shell — the host of all 19 Gym-OS screens.
  * Conforms to docs/ui/shell/APP_SHELL_UI.md Section 7 contract.
- * Pure UI stub: strictly no backend service, DAO, or database logic.
  *
- * <p>The shell builds its whole node tree in Java ({@link #buildView()}), the programmatic
- * replacement for the former app-shell.fxml: same nodes, same style classes, same handler
- * wiring. Screen navigation goes through the {@link Screen} registry instead of an
- * {@code FXMLLoader}: {@link #loadScreen(Screen)} instantiates a screen controller, which
- * builds its own view, and the shell mounts the returned root in the workspace.
+ * <p>The node tree lives in {@code src/main/resources/fxml/app-shell.fxml}, which names this
+ * class as its {@code fx:controller}, so the shell opens in Scene Builder. The constructor
+ * loads that file through {@link FxmlSupport}; {@link #wireView()} then attaches the handlers,
+ * listeners and state-dependent values the markup cannot hold. Navigation goes through the
+ * {@link Screen} registry: {@link #loadScreen(Screen)} instantiates a screen controller, which
+ * loads its own FXML, and the shell mounts the returned root in the workspace.
+ *
+ * <p>No business logic: the shell owns navigation, chrome state (rail, responsive class, theme,
+ * language, motion) and the identity the login gate publishes. Its one database contact is the
+ * read-only probe behind the DB pill in the top bar.
  *
  * <p>Motion: page swaps stay synchronous (the new page is in the scene graph as soon as
  * {@link #loadScreen(Screen)} returns; the fluid enter animation is applied afterwards),
@@ -147,7 +160,7 @@ public class AppShellController implements ScreenController {
      */
     private M3Overlay shellFeedback;
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
+    // ---- View fields, injected from app-shell.fxml by FxmlSupport.load ----
     @FXML private StackPane viewRoot;
     @FXML private BorderPane rootShellPane;
     @FXML private M3TopAppBar topAppBar;
@@ -156,6 +169,8 @@ public class AppShellController implements ScreenController {
     @FXML private HBox searchTriggerBar;
     @FXML private HBox telemetryPill;
     @FXML private M3PulseBeacon dbSyncBeacon;
+    /** The pill's status text; written only by {@link #renderDbStatus()}. */
+    @FXML private Label dbStatusLabel;
     @FXML private M3Switch themeModeSwitch;
     /** Q1: drives MotionTokens.setReducedMotion live (no restart). */
     @FXML private M3Switch reducedMotionSwitch;
@@ -191,9 +206,10 @@ public class AppShellController implements ScreenController {
     @FXML private StackPane globalSnackbar;
 
     /**
-     * Builds the complete shell view and initializes all behavior. Same ordering semantics the
-     * FXMLLoader used to provide: the node tree exists and every field is assigned before the
-     * former {@code initialize()} work runs.
+     * Loads {@code /fxml/app-shell.fxml} into this instance and initializes all behavior. The
+     * file names this class as its {@code fx:controller} and the loader is handed this object,
+     * so the constructor stays the single entry point. Every {@code @FXML} field is assigned
+     * before {@link #wireView()} and {@link #initialize()} run.
      */
     public AppShellController() {
         viewRoot = FxmlSupport.load(this, "app-shell");
@@ -224,7 +240,9 @@ public class AppShellController implements ScreenController {
                 e.consume();
             }
         });
-        dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
+        // The pill starts in its checking state: nothing has probed the database yet, so it
+        // must not show a green "online" it has not verified.
+        renderDbStatus();
         themeModeSwitch.selectedProperty().addListener((obs, o, sel) -> onToggleThemeMode());
         reducedMotionSwitch.setSelected(io.m3fx.core.token.MotionTokens.isReducedMotion());
         reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
@@ -241,7 +259,7 @@ public class AppShellController implements ScreenController {
                 I18n.tr("shell.motion.standard.tooltip"));
         userRoleChip.setOnAction(e -> onOpenUserMenu());
         logoutBtn.setOnAction(e -> onLogout());
-        langChip.setText(com.gym.ui.I18n.isRtl() ? "EN" : "عربي");
+        langChip.setText(I18n.tr("shell.lang.target"));
         io.m3fx.controls.common.M3Tooltip.install(langChip, I18n.tr("shell.lang.tooltip"));
         langChip.setOnAction(e -> onToggleLanguage());
         globalActionSplitBtn.setOnAction(e -> onFastCheckIn());
@@ -351,6 +369,14 @@ public class AppShellController implements ScreenController {
         // The DB pill truncated to "DB: ..." between 1024 and the large class; it only shows
         // where it fits whole (below that the sync state is still visible on the dashboard).
         boolean pillFits = expanded && xlWindow;
+        if (pillFits != dbWatchActive) {
+            dbWatchActive = pillFits;
+            if (pillFits) {
+                startDbStatusWatch();
+            } else {
+                stopDbStatusWatch();
+            }
+        }
         telemetryPill.setVisible(pillFits);
         telemetryPill.setManaged(pillFits);
         // Q4: the motion switches widened the system cluster — the Ctrl+K badge only fits
@@ -668,6 +694,98 @@ public class AppShellController implements ScreenController {
     /** Human-facing screen name ("dashboard") for feedback messages. */
     private static String screenDisplayName(String screenKey) {
         return screenKey;
+    }
+
+    // ---- DB pill: the one status light the shell owns, and the only thing it proves ----
+
+    /** What the pill knows right now; {@code CHECKING} until a probe has answered. */
+    private enum DbState { CHECKING, ONLINE, OFFLINE }
+
+    /** The last probe result. */
+    private DbState dbState = DbState.CHECKING;
+    /** Journal mode the probe read ("wal", "delete", ...); null when no probe succeeded. */
+    private String dbJournalMode;
+    /** True while a probe runs, so a slow check never stacks behind itself. */
+    private boolean dbProbeInFlight;
+    /** True while the pill is on screen and the probe loop is running. */
+    private boolean dbWatchActive;
+    /** Re-probes while the pill is visible; null until the pill first shows. */
+    private Timeline dbStatusTicker;
+
+    /**
+     * Re-reads the database status and repaints the pill when the answer arrives. The probe runs
+     * on {@link Data}'s background thread (no JDBC call may touch the FX thread), and a failure
+     * is a state rather than an exception: the pill turns to its offline copy.
+     */
+    private void refreshDbStatus() {
+        if (dbProbeInFlight) {
+            return;
+        }
+        dbProbeInFlight = true;
+        Data.submit(this::readJournalMode,
+                journal -> {
+                    dbProbeInFlight = false;
+                    dbState = DbState.ONLINE;
+                    dbJournalMode = journal;
+                    renderDbStatus();
+                },
+                failure -> {
+                    dbProbeInFlight = false;
+                    dbState = DbState.OFFLINE;
+                    dbJournalMode = null;
+                    renderDbStatus();
+                });
+    }
+
+    /**
+     * The probe itself: opens the configured SQLite database and reads its journal mode. Runs on
+     * {@link Data}'s background thread; any failure reaches the caller's error callback, so the
+     * shell reports it instead of hiding it.
+     */
+    private String readJournalMode() throws Exception {
+        try (Connection connection = DatabaseConnection.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet mode = statement.executeQuery("PRAGMA journal_mode")) {
+            return mode.next() ? mode.getString(1) : null;
+        }
+    }
+
+    /** Paints the pill and the beacon from {@link #dbState}; the only writer of both. */
+    private void renderDbStatus() {
+        switch (dbState) {
+            case ONLINE -> {
+                String mode = dbJournalMode == null || dbJournalMode.isBlank()
+                        ? "SQLITE" : dbJournalMode.toUpperCase(Locale.ROOT);
+                dbStatusLabel.setText(I18n.tr("shell.telemetry.db.online", mode));
+                dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.ONLINE);
+            }
+            case OFFLINE -> {
+                dbStatusLabel.setText(I18n.tr("shell.telemetry.db.offline"));
+                dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.CRITICAL);
+            }
+            case CHECKING -> {
+                dbStatusLabel.setText(I18n.tr("shell.telemetry.db.checking"));
+                dbSyncBeacon.setStatus(M3PulseBeacon.BeaconStatus.SYNCING);
+            }
+        }
+        telemetryPill.setAccessibleText(dbStatusLabel.getText());
+    }
+
+    /** Starts the probe loop: one check now, then one every 15 seconds while the pill is shown. */
+    private void startDbStatusWatch() {
+        if (dbStatusTicker == null) {
+            dbStatusTicker = new Timeline(new KeyFrame(Duration.seconds(15), event -> refreshDbStatus()));
+            dbStatusTicker.setCycleCount(Timeline.INDEFINITE);
+        }
+        refreshDbStatus();
+        dbStatusTicker.playFromStart();
+    }
+
+    /** Stops the probe loop when the pill leaves the screen; the last result stays on the pill. */
+    private void stopDbStatusWatch() {
+        if (dbStatusTicker != null) {
+            dbStatusTicker.stop();
+        }
     }
 
     private void applySmoothScrolling(Node node) {
@@ -1000,8 +1118,8 @@ public class AppShellController implements ScreenController {
 
     /**
      * Publishes the signed-in identity from the real login gate (rule 16): the user chip shows
-     * the account's full name and role. The default stays the seeded ADMIN account so
-     * gates-disabled runs (tests, previews) keep their established look. The identity is also
+     * the account's full name and role. Before any sign-in the chip reads "Not signed in", so
+     * the chrome never names an account nobody authenticated. The identity is also
      * stored so screen controllers can read it (C7's staff screen renders it in its viewer
      * badge) without re-deriving it from the database.
      */
@@ -1013,14 +1131,14 @@ public class AppShellController implements ScreenController {
     }
 
     /**
-     * Signs the current account out of the shell chrome: the chip returns to its default look
-     * and the stored identity is dropped, so the sign-in screen that follows never sits under
-     * the previous operator's name and role.
+     * Signs the current account out of the shell chrome: the chip returns to the not-signed-in
+     * state and the stored identity is dropped, so the sign-in screen that follows never sits
+     * under the previous operator's name and role.
      */
     public void clearSignedInUser() {
         signedInName = null;
         signedInRole = null;
-        userRoleChip.setText(I18n.tr("shell.user.chip.default"));
+        userRoleChip.setText(I18n.tr("shell.user.signedOut"));
     }
 
     /** The signed-in account's full name, or null when no gate sign-in has happened yet. */
@@ -1048,7 +1166,7 @@ public class AppShellController implements ScreenController {
                 ? java.util.Locale.forLanguageTag("ar") : java.util.Locale.ENGLISH);
         rootShellPane.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
         com.gym.ui.I18n.applyFontFamily(rootShellPane);
-        langChip.setText(com.gym.ui.I18n.isRtl() ? "EN" : "عربي");
+        langChip.setText(I18n.tr("shell.lang.target"));
         if (currentScreen != null) {
             loadScreen(currentScreen);
         }
@@ -1161,26 +1279,35 @@ public class AppShellController implements ScreenController {
         return shellFeedback;
     }
 
-    /** Genuinely useful help content: shortcuts, seeded credentials, version, rules pointer. */
+    /**
+     * The help dialog's content: keyboard shortcuts, version, where the business rules live, and
+     * the seeded demo logins only when the demo flag is on. Those logins are real working
+     * passwords the seeder writes into every empty database, so a shipped build must not print
+     * them; {@code -Dgym.demoCredentials=true} is the explicit ask for the hint.
+     */
     private VBox helpContent() {
         Label shortcuts = new Label(I18n.tr("shell.help.keyboard"));
         shortcuts.getStyleClass().add("title-medium");
-        Label accounts = new Label(I18n.tr("shell.help.accounts"));
-        accounts.getStyleClass().add("title-medium");
         Label about = new Label(I18n.tr("shell.help.about"));
         about.getStyleClass().add("title-medium");
 
-        VBox box = new VBox(8,
-                shortcuts,
-                helpRow("keyboard", I18n.tr("shell.help.keys.palette"), I18n.tr("shell.help.palette.support")),
-                helpRow("keyboard_arrow_down", I18n.tr("shell.help.keys.arrows"), I18n.tr("shell.help.arrows.support")),
-                helpRow("check", I18n.tr("shell.help.keys.confirm"), I18n.tr("shell.help.confirm.support")),
-                accounts,
-                helpRow("person", I18n.tr("shell.help.keys.admin"), I18n.tr("shell.help.admin.support")),
-                helpRow("info", I18n.tr("shell.help.keys.oldstaff"), I18n.tr("shell.help.oldstaff.support")),
-                about,
-                helpRow("star", I18n.tr("shell.help.keys.product"), I18n.tr("shell.help.version.support")),
-                helpRow("event", I18n.tr("shell.help.keys.rules"), I18n.tr("shell.help.rules.support")));
+        List<Node> rows = new ArrayList<>();
+        rows.add(shortcuts);
+        rows.add(helpRow("keyboard", I18n.tr("shell.help.keys.palette"), I18n.tr("shell.help.palette.support")));
+        rows.add(helpRow("keyboard_arrow_down", I18n.tr("shell.help.keys.arrows"), I18n.tr("shell.help.arrows.support")));
+        rows.add(helpRow("check", I18n.tr("shell.help.keys.confirm"), I18n.tr("shell.help.confirm.support")));
+        if (com.gym.GymApp.SHOW_DEMO_CREDENTIALS) {
+            Label accounts = new Label(I18n.tr("shell.help.accounts"));
+            accounts.getStyleClass().add("title-medium");
+            rows.add(accounts);
+            rows.add(helpRow("person", I18n.tr("shell.help.keys.admin"), I18n.tr("shell.help.admin.support")));
+            rows.add(helpRow("info", I18n.tr("shell.help.keys.oldstaff"), I18n.tr("shell.help.oldstaff.support")));
+        }
+        rows.add(about);
+        rows.add(helpRow("star", I18n.tr("shell.help.keys.product"), I18n.tr("shell.help.version.support")));
+        rows.add(helpRow("event", I18n.tr("shell.help.keys.rules"), I18n.tr("shell.help.rules.support")));
+
+        VBox box = new VBox(8, rows.toArray(new Node[0]));
         box.setPrefWidth(420);
         return box;
     }

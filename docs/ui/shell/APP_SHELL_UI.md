@@ -297,7 +297,7 @@ $$\ddot{x} + 2\zeta\sqrt{\frac{k}{m}}\dot{x} + \frac{k}{m}(x - x_{\text{target}}
                         <M3Icon iconLiteral="m3-search" iconSize="20" />
                         <Label text="Quick Command or Search..." styleClass="search-placeholder" />
                         <Region HBox.hgrow="ALWAYS" />
-                        <Label text="Ctrl + K" styleClass="shortcut-badge" />
+                        <Label text="%shell.help.keys.palette" styleClass="shortcut-badge" />
                     </HBox>
                 </HBox>
             </centerNode>
@@ -306,10 +306,10 @@ $$\ddot{x} + 2\zeta\sqrt{\frac{k}{m}}\dot{x} + \frac{k}{m}(x - x_{\text{target}}
                 <HBox alignment="CENTER_RIGHT" spacing="16.0">
                     <HBox alignment="CENTER" spacing="8.0" styleClass="telemetry-pill">
                         <M3PulseBeacon fx:id="dbSyncBeacon" beaconColor="-md-sys-color-primary" />
-                        <Label text="DB: WAL ONLINE" styleClass="telemetry-text" />
+                        <Label fx:id="dbStatusLabel" text="%shell.telemetry.db.checking" styleClass="telemetry-text" />
                     </HBox>
                     <M3Switch fx:id="themeModeSwitch" onAction="#onToggleThemeMode" />
-                    <M3Chip fx:id="userRoleChip" text="Alex Carter [ADMIN]" onAction="#onOpenUserMenu" />
+                    <M3Chip fx:id="userRoleChip" text="%shell.user.signedOut" onAction="#onOpenUserMenu" />
                     <M3IconButton fx:id="logoutBtn" iconLiteral="m3-logout" onAction="#onLogout" />
                 </HBox>
             </trailingNode>

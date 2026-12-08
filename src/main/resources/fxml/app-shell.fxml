@@ -233,7 +233,7 @@
                                             </styleClass>
                                         </Label>
                                         <Region HBox.hgrow="ALWAYS"/>
-                                        <Label fx:id="shortcutBadge" text="Ctrl + K">
+                                        <Label fx:id="shortcutBadge" text="%shell.help.keys.palette">
                                             <styleClass>
                                                 <String fx:value="shortcut-badge"/>
                                             </styleClass>
@@ -249,7 +249,7 @@
                                             </styleClass>
                                             <children>
                                                 <M3PulseBeacon fx:id="dbSyncBeacon"/>
-                                                <Label text="%shell.telemetry.db">
+                                                <Label fx:id="dbStatusLabel" text="%shell.telemetry.db.checking">
                                                     <styleClass>
                                                         <String fx:value="telemetry-text"/>
                                                     </styleClass>
@@ -267,8 +267,8 @@
                                             </styleClass>
                                         </M3Switch>
                                         <M3Switch fx:id="themeModeSwitch" selected="true"/>
-                                        <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="عربي"/>
-                                        <M3Chip fx:id="userRoleChip" accessibleText="%shell.user.chip.default" text="%shell.user.chip.default"/>
+                                        <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="%shell.lang.target"/>
+                                        <M3Chip fx:id="userRoleChip" accessibleText="%shell.user.signedOut" text="%shell.user.signedOut"/>
                                         <M3IconButton fx:id="logoutBtn">
                                             <graphic>
                                                 <M3Icon accessibleText="close" symbolName="close"/>
