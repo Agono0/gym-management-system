@@ -79,7 +79,20 @@ public class TrainerAvailabilityDao {
         }
     }
 
+    /**
+     * Deletes a slot. Rule 4's shape: a row something else still depends on refuses to go. A
+     * CONFIRMED session standing in the slot is that dependency - it is a member's booking, and
+     * cancelling it is not a side effect of editing a coach's hours - so the delete names the
+     * sessions that block it instead of leaving them pointing at a slot that no longer exists
+     * (which then fails every later status change on that session).
+     */
     public void delete(int id) throws DatabaseException, ValidationException {
+        List<String> blockers = confirmedSessionsIn(id);
+        if (!blockers.isEmpty()) {
+            throw new ValidationException("Slot #" + id + " still holds " + blockers.size()
+                    + " CONFIRMED session(s): " + String.join(", ", blockers)
+                    + ". Cancel or move them before deleting the slot.");
+        }
         String sql = "DELETE FROM trainer_availability WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -200,6 +213,27 @@ public class TrainerAvailabilityDao {
                 throw new ValidationException("Slot #" + s.getId() + " already has " + confirmed
                         + " CONFIRMED session(s); maxCustomers cannot be lower than that");
             }
+        }
+    }
+
+    /** The CONFIRMED sessions standing in a slot, labelled "id (member #n, date time)". */
+    private List<String> confirmedSessionsIn(int availabilityId) throws DatabaseException {
+        List<String> sessions = new ArrayList<>();
+        String sql = "SELECT id, customer_id, session_date, start_time FROM sessions "
+                + "WHERE availability_id = ? AND status = 'CONFIRMED' "
+                + "ORDER BY session_date ASC, start_time ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    sessions.add("#" + rs.getInt("id") + " (member #" + rs.getInt("customer_id")
+                            + ", " + rs.getString("session_date") + " " + rs.getString("start_time") + ")");
+                }
+            }
+            return sessions;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to list the sessions in slot: " + availabilityId, e);
         }
     }
 
