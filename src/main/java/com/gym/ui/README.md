@@ -1,4 +1,4 @@
-# `ui` — shared real-data layer for the Java-built screens (Milestone 3)
+# `ui` — shared real-data layer for the screen controllers (Milestone 3)
 
 > Added per `docs/DECISIONS.md` 80-82 (tasks C0-C10). Three classes own everything the 19 screen
 > controllers share when talking to the DAO layer — so no screen keeps its own copy of the
