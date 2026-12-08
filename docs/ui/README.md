@@ -1,7 +1,7 @@
 # Material Design 3 Expressive & Cybernetic UI/UX Architecture
 ## Gym Management System (`com.gym`) — Comprehensive Screen Specifications
 
-> **System Authority:** This document serves as the master catalog and architectural foundation for the entire user interface and user experience (UI/UX) of the **Gym Management System**. It governs layout conventions, component selections, motion physics, dynamic theming, and accessibility across all **19 screens and activities**.
+> **System Authority:** This document serves as the master catalog and architectural foundation for the entire user interface and user experience (UI/UX) of the **Gym Management System**. It governs layout conventions, component selections, motion physics, dynamic theming, and accessibility across all **18 screens and activities**.
 >
 > All screens are designed around **Material Design 3 (M3) Expressive**, sports science data visualization, hardware-accelerated 3D viewports, and glassmorphic telemetry dashboards.
 
@@ -55,7 +55,7 @@ All screens strictly use looked-up CSS colors:
 
 ---
 
-## 3. Master Screen & Activity Catalog (All 19 Screens)
+## 3. Master Screen & Activity Catalog (All 18 Screens)
 
 The application is structured into **8 modular activity bulks**, completely documented in their dedicated subfolders:
 
@@ -79,17 +79,16 @@ docs/ui/
 │   └── TRAINER_AVAILABILITY_UI.md   # Activity 10: Weekly Booking Matrix & Slot Cap Heatmap
 ├── workouts/
 │   ├── WORKOUT_BUILDER_UI.md        # Activity 11: Kinetic Routine Builder & Pipeline Editor
-│   ├── LIVE_WORKOUT_HUD_UI.md       # Activity 12: Kinetic Rep Counter & Cardiac HUD Cockpit
-│   └── SCHEDULE_CALENDAR_UI.md      # Activity 13: Master Agenda, Classes & Seat Allocation
+│   └── SCHEDULE_CALENDAR_UI.md      # Activity 12: Master Agenda, Classes & Seat Allocation
 ├── facility/
-│   ├── EQUIPMENT_INVENTORY_UI.md    # Activity 14: Equipment Catalog & 12 Procedural 3D Models
-│   ├── GYM_FLOOR_MAP_UI.md          # Activity 15: 2.5D Interactive Blueprint & 3D Linking
-│   └── ATTENDANCE_CHECKIN_UI.md     # Activity 16: Fast-Lane Check-In Scanner & Density Map
+│   ├── EQUIPMENT_INVENTORY_UI.md    # Activity 13: Equipment Catalog & 12 Procedural 3D Models
+│   ├── GYM_FLOOR_MAP_UI.md          # Activity 14: 2.5D Interactive Blueprint & 3D Linking
+│   └── ATTENDANCE_CHECKIN_UI.md     # Activity 15: Fast-Lane Check-In Scanner & Density Map
 ├── billing/
-│   ├── MEMBERSHIP_PLANS_UI.md       # Activity 17: Tier Carousel & Conversion Funnel Chart
-│   └── PAYMENT_BILLING_UI.md        # Activity 18: Cashless POS Register & Split Billing
+│   ├── MEMBERSHIP_PLANS_UI.md       # Activity 16: Tier Carousel & Conversion Funnel Chart
+│   └── PAYMENT_BILLING_UI.md        # Activity 17: Cashless POS Register & Split Billing
 └── admin/
-    └── STAFF_MANAGEMENT_UI.md       # Activity 19: RBAC Security Matrix & Audit Timeline
+    └── STAFF_MANAGEMENT_UI.md       # Activity 18: RBAC Security Matrix & Audit Timeline
 ```
 
 ---
@@ -109,14 +108,13 @@ docs/ui/
 | **09** | **Coach Master Dossier** | [`trainers/TRAINER_PROFILE_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/trainers/TRAINER_PROFILE_UI.md) | `TrainerProfileController` | `trainer-profile.fxml` | `M3RadarChart` (Skills), `M3GaugeChart` (Capacity), `M3Timeline` (Certs), `M3Card` |
 | **10** | **Coach Availability** | [`trainers/TRAINER_AVAILABILITY_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/trainers/TRAINER_AVAILABILITY_UI.md) | `AvailabilityController` | `availability.fxml` | `M3Heatmap` (Booking density), `M3Switch`, `M3Slider`, `M3Button` (Pills) |
 | **11** | **Workout Builder** | [`workouts/WORKOUT_BUILDER_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/WORKOUT_BUILDER_UI.md) | `WorkoutController` | `workout.fxml` | Drag Pipeline, `M3AnatomyViewer3D`, `M3SplitButton`, `M3Card`, `M3Chip` |
-| **12** | **Live Workout HUD** | [`workouts/LIVE_WORKOUT_HUD_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/LIVE_WORKOUT_HUD_UI.md) | `LiveWorkoutController` | HUD / Overlay | `M3RepCounter`, `M3HeartRateZones`, `M3IntervalTimer`, `M3WorkoutHUD`, `M3PulseBeacon` |
-| **13** | **Class & Master Schedule** | [`workouts/SCHEDULE_CALENDAR_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/SCHEDULE_CALENDAR_UI.md) | `ScheduleController` | `schedule.fxml` | `M3DonutChart` (Capacities), `M3Calendar`, `M3Chip`, `M3Button`, `M3Badge` |
-| **14** | **Equipment Catalog 3D** | [`facility/EQUIPMENT_INVENTORY_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/EQUIPMENT_INVENTORY_UI.md) | `EquipmentController` | `equipment.fxml` | `M3ModelViewer3D` (12 3D Models), Wireframe Shader, Orbit Camera, `M3DataTable` |
-| **15** | **Gym Blueprint Floorplan**| [`facility/GYM_FLOOR_MAP_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/GYM_FLOOR_MAP_UI.md) | `GymFloorMapController` | Floorplan View | `M3GymFloorMap` (2.5D Blueprint), Status Pins, 1-Click 3D Link Popup, `M3Card` |
-| **16** | **Fast-Lane Attendance** | [`facility/ATTENDANCE_CHECKIN_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/ATTENDANCE_CHECKIN_UI.md) | `AttendanceController` | `attendance.fxml` | `M3Scanline`, `M3PulseBeacon`, `M3Heatmap` (Peak Hours), `M3DataTable`, `M3Button` |
-| **17** | **Membership Plans** | [`billing/MEMBERSHIP_PLANS_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/MEMBERSHIP_PLANS_UI.md) | `MembershipController` | `membership.fxml` | `M3Carousel` (Plan tiers), `M3FunnelChart` (Conversion drop-offs), `M3Dialog` |
-| **18** | **Cashless POS Billing** | [`billing/PAYMENT_BILLING_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/PAYMENT_BILLING_UI.md) | `PaymentController` | `payment.fxml` | Split Register, `M3SplitButton`, `M3DataTable`, `M3BottomSheet`, Receipt Generator |
-| **19** | **Staff RBAC & Security** | [`admin/STAFF_MANAGEMENT_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/admin/STAFF_MANAGEMENT_UI.md) | `StaffController` | `staff.fxml` | RBAC Matrix, `M3Switch`, `M3Timeline` (Audit logs), `M3SideSheet` (Overrides) |
+| **12** | **Class & Master Schedule** | [`workouts/SCHEDULE_CALENDAR_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/SCHEDULE_CALENDAR_UI.md) | `ScheduleController` | `schedule.fxml` | `M3DonutChart` (Capacities), `M3Calendar`, `M3Chip`, `M3Button`, `M3Badge` |
+| **13** | **Equipment Catalog 3D** | [`facility/EQUIPMENT_INVENTORY_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/EQUIPMENT_INVENTORY_UI.md) | `EquipmentController` | `equipment.fxml` | `M3ModelViewer3D` (12 3D Models), Wireframe Shader, Orbit Camera, `M3DataTable` |
+| **14** | **Gym Blueprint Floorplan**| [`facility/GYM_FLOOR_MAP_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/GYM_FLOOR_MAP_UI.md) | `GymFloorMapController` | Floorplan View | `M3GymFloorMap` (2.5D Blueprint), Status Pins, 1-Click 3D Link Popup, `M3Card` |
+| **15** | **Fast-Lane Attendance** | [`facility/ATTENDANCE_CHECKIN_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/ATTENDANCE_CHECKIN_UI.md) | `AttendanceController` | `attendance.fxml` | `M3Scanline`, `M3PulseBeacon`, `M3Heatmap` (Peak Hours), `M3DataTable`, `M3Button` |
+| **16** | **Membership Plans** | [`billing/MEMBERSHIP_PLANS_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/MEMBERSHIP_PLANS_UI.md) | `MembershipController` | `membership.fxml` | `M3Carousel` (Plan tiers), `M3FunnelChart` (Conversion drop-offs), `M3Dialog` |
+| **17** | **Cashless POS Billing** | [`billing/PAYMENT_BILLING_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/PAYMENT_BILLING_UI.md) | `PaymentController` | `payment.fxml` | Split Register, `M3SplitButton`, `M3DataTable`, `M3BottomSheet`, Receipt Generator |
+| **18** | **Staff RBAC & Security** | [`admin/STAFF_MANAGEMENT_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/admin/STAFF_MANAGEMENT_UI.md) | `StaffController` | `staff.fxml` | RBAC Matrix, `M3Switch`, `M3Timeline` (Audit logs), `M3SideSheet` (Overrides) |
 
 ---
 

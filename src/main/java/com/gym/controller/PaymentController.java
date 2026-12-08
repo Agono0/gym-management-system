@@ -57,7 +57,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Controller for Cashless POS Register &amp; Split Billing screen (ACT-18-BILLING).
+ * Controller for Cashless POS Register &amp; Split Billing screen (ACT-17-BILLING).
  *
  * <p>Data contract (DECISIONS.md 77/78, task C6): the ledger, the KPIs and the balance lookup
  * run on real {@code PaymentDao} rows through one {@link Data#loadAsync} snapshot, with the

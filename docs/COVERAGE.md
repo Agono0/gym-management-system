@@ -62,7 +62,7 @@
 - [x] Hardware-Accelerated 3D & Hologram System (M3TiltCard3D with 2.5D perspective shear matrix & zero BoxBounds CCE, M3Scene3D, M3ModelViewer3D with 12 commercial gym equipment models, M3AnatomyViewer3D, M3GyroRing3D)
 - [x] Futuristic Visual Effects & Shaders (M3GlassPane, M3GlowShadow, M3ParticleCanvas, M3Scanline, M3Hologram, M3PulseBeacon)
 - [x] Enterprise Data & Telemetry (M3DataTable, M3StatCard, M3Timeline, M3Stepper, M3SpeedDial)
-- [x] Smart Gym Live Workout HUD (M3WorkoutHUD, M3RepCounter with kinetic spring bounce & cadence, M3HeartRateZones 5-zone cardiac intensity, M3IntervalTimer HIIT/Tabata countdown)
+- [x] Workout control set (M3WorkoutHUD, M3RepCounter with kinetic spring bounce & cadence, M3HeartRateZones 5-zone cardiac intensity, M3IntervalTimer HIIT/Tabata countdown) — library controls; the app no longer composes them into a screen (Dec 2026)
 - [x] Interactive Gym Facility Floorplan (M3GymFloorMap: 2D/2.5D blueprint, zone status, equipment occupancy pins, and 1-click 3D inspector linking)
 - [x] Global Spotlight Command Palette (M3CommandPalette: Ctrl+K / Cmd+K floating glassmorphic spotlight, fuzzy search, categorized action runner)
 
@@ -114,17 +114,17 @@ Simplified vs Apple (honest scope):
 ## Gym Management System (the `com.gym` app)
 
 The graded deliverable, built on m3fx. Current state:
-`MainApp` hosts the M3 / M3 Expressive flagship gallery showcase & 19-screen interactive viewer;
+`MainApp` hosts the M3 / M3 Expressive flagship gallery showcase & 18-screen interactive viewer;
 `GymApp` launches the standalone application shell. The backend persistence layer (`model/`, `dao/`,
 `util/`, `exception/`) is built for Milestone 2 with SQLite-JDBC (`gym.db`), automated 13-table DDL,
 and binary object serialization (`SerializationUtil`). The UI controllers load their screens from FXML
 (`Screen` + `ScreenController` + `FxmlSupport`) and call the concrete DAOs.
 
-- [x] `MainApp` flagship M3 gallery (interactive showcase, seed picker, light/dark, 9 variants, contrast, spring playground, 19-screen FXML viewer)
+- [x] `MainApp` flagship M3 gallery (interactive showcase, seed picker, light/dark, 9 variants, contrast, spring playground, 18-screen FXML viewer)
 - [x] `GymApp` standalone desktop application launcher (`./gradlew runGym`) — theme pre-registered, maximized-before-show, `Platform.exit()`-only shutdown, daemon freeze watchdog
 - [x] Launch gates (splash → glass login → morph into the shell) via `LaunchGateController`, shown when the launch arguments ask for it (`GymApp.main` appends `--launch-gates`)
-- [x] All 19 UI screens implemented in `src/main/java/com/gym/controller/` (each with its `fxml/` file) and registered in `Screen.java`
-- [x] All 20 controllers in `src/main/java/com/gym/controller/` (`AppShellController` + 18 screen controllers implementing `ScreenController`, plus `LaunchGateController`)
+- [x] All 18 UI screens implemented in `src/main/java/com/gym/controller/` (each with its `fxml/` file) and registered in `Screen.java`
+- [x] All 19 controllers in `src/main/java/com/gym/controller/` (`AppShellController` + 17 screen controllers implementing `ScreenController`, plus `LaunchGateController`)
 - [x] Wired UI demo flows across screens (trainer list → trainer profile, customer list → customer profile, dashboard end-shift → login gate, payment record, attendance check-in)
 - [x] Responsive Viewport & Side Menu Scrolling: `ScrollPane` integration for `M3NavigationRail` and `M3NavigationDrawer`
 - [x] Strict compile — `-Xlint:all,-processing` enabled everywhere with no truncation (`-Xmaxwarns 10000`), UTF-8 forced, and the build is warning-clean
@@ -138,7 +138,7 @@ and binary object serialization (`SerializationUtil`). The UI controllers load t
 
 ## Real-data app pass (Nov 2026) — Milestone 3 DAO wiring (C0-C10)
 
-All 19 screens + shell render and mutate live SQLite data (`gym.db`) through the
+All 18 screens + shell render and mutate live SQLite data (`gym.db`) through the
 `com.gym.ui.Data` snapshot/submit plumbing and `UiKit` shared helpers (`DECISIONS.md` 80-82).
 Rule coverage per batch (UML.md rules 1-19):
 

@@ -1,5 +1,5 @@
 # Kinetic Routine Builder & Pipeline Editor UI Specification
-## Screen: `WORKOUT_BUILDER_UI.md` | Activity 11 of 19
+## Screen: `WORKOUT_BUILDER_UI.md` | Activity 11 of 18
 
 > **Document Type:** Masterclass UI/UX Architectural Specification  
 > **Package / Target:** `com.gym.controller.WorkoutController` (`workout.fxml`)  

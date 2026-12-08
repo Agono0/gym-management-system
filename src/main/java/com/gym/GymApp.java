@@ -17,7 +17,7 @@ import java.util.Arrays;
 
 /**
  * Dedicated application launcher for the complete Gym Management System.
- * Provides the production 2026 Material Design 3 shell with live navigation across all 19 screens.
+ * Provides the production 2026 Material Design 3 shell with live navigation across all 18 screens.
  * The shell's node tree is markup: {@link AppShellController} loads {@code /fxml/app-shell.fxml}
  * through {@link com.gym.controller.FxmlSupport} in its constructor, and every other screen loads
  * its own FXML the same way.

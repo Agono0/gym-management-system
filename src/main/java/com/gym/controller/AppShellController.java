@@ -64,7 +64,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Controller for the Adaptive Application Shell — the host of all 19 Gym-OS screens.
+ * Controller for the Adaptive Application Shell — the host of all 18 Gym-OS screens.
  * Conforms to docs/ui/shell/APP_SHELL_UI.md Section 7 contract.
  *
  * <p>The node tree lives in {@code src/main/resources/fxml/app-shell.fxml}, which names this
@@ -998,7 +998,6 @@ public class AppShellController implements ScreenController {
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.08.title"), I18n.tr("shell.palette.08.subtitle"), "person", () -> loadScreen(Screen.TRAINER_PROFILE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.09.title"), I18n.tr("shell.palette.09.subtitle"), "calendar", () -> loadScreen(Screen.AVAILABILITY));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.10.title"), I18n.tr("shell.palette.10.subtitle"), "stats", () -> loadScreen(Screen.WORKOUT));
-        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.11.title"), I18n.tr("shell.palette.11.subtitle"), "time", () -> loadScreen(Screen.LIVE_WORKOUT_HUD));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.12.title"), I18n.tr("shell.palette.12.subtitle"), "calendar", () -> loadScreen(Screen.SCHEDULE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.13.title"), I18n.tr("shell.palette.13.subtitle"), "settings", () -> loadScreen(Screen.EQUIPMENT));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.14.title"), I18n.tr("shell.palette.14.subtitle"), "home", () -> loadScreen(Screen.GYM_FLOOR_MAP));

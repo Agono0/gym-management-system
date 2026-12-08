@@ -92,14 +92,6 @@ class SceneBuilderContractTest {
     /** The one file that is a component showcase for developers, not a screen of the app. */
     private static final String SHOWCASE = "main";
 
-    /**
-     * Files another lane is deleting tonight, so their markup is not ours to touch: the live
-     * workout HUD and its rest timer are going away with the staff-only narrowing of the app.
-     * The exemption covers only the checks that would mean editing the file; delete the entry
-     * when the file goes, so the rule applies again to everything that ships.
-     */
-    private static final Set<String> PENDING_REMOVAL = Set.of("live-workout-hud");
-
     /** Attributes that render text a person reads. */
     private static final Set<String> TEXT_ATTRIBUTES = Set.of(
             "text", "title", "labelText", "supportingText", "promptText", "headline", "supporting",
@@ -391,8 +383,6 @@ class SceneBuilderContractTest {
     void hasNoLiteralUserVisibleText(String key) throws Exception {
         assumeTrue(!SHOWCASE.equals(key),
                 "main.fxml is the developer showcase of the m3fx controls, not a screen of the app");
-        assumeTrue(!PENDING_REMOVAL.contains(key),
-                key + " is being deleted by another lane; its markup is not ours to change");
         Doc doc = Doc.read(key);
         List<String> problems = new ArrayList<>();
         for (Doc.El el : doc.elements) {
@@ -445,8 +435,6 @@ class SceneBuilderContractTest {
     @MethodSource("fxmlFiles")
     void controllerLoadsItsViewAndBuildsNoStructure(String key) throws Exception {
         assumeTrue(!SHOWCASE.equals(key), "main.fxml is the controller-free showcase");
-        assumeTrue(!PENDING_REMOVAL.contains(key),
-                key + " is being deleted by another lane; its controller is not ours to change");
         Class<?> controller = controllerFor(key);
         Path source = Path.of("src/main/java/" + controller.getName().replace('.', '/') + ".java");
         assumeTrue(Files.isRegularFile(source),

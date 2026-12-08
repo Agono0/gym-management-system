@@ -278,22 +278,29 @@ public class SessionDao {
         }
     }
 
+    /**
+     * Rule 18: the transition table lives on {@link SessionStatus#canTransitionTo(SessionStatus)},
+     * so the lifecycle is written once and the DAO asks it rather than restating it. This method
+     * only keeps the booking-specific wording of the refusal.
+     */
     private void validateTransition(SessionStatus oldStatus, SessionStatus newStatus) throws ValidationException {
-        if (newStatus == SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
+        if (oldStatus == null) {
+            throw new ValidationException("Rule 18: Cannot change the status of a session whose "
+                    + "stored status is missing");
+        }
+        if (oldStatus.canTransitionTo(newStatus)) {
+            return;
+        }
+        if (newStatus == SessionStatus.CONFIRMED) {
             throw new ValidationException("Rule 18: Only REQUESTED sessions may become CONFIRMED");
         }
-        if ((newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW)
-                && oldStatus != SessionStatus.CONFIRMED) {
+        if (newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW) {
             throw new ValidationException("Rule 18: Only CONFIRMED sessions may become " + newStatus);
         }
-        // A request that will not happen can be declined, so REQUESTED may also become CANCELLED
-        if (newStatus == SessionStatus.CANCELLED
-                && oldStatus != SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
+        if (newStatus == SessionStatus.CANCELLED) {
             throw new ValidationException("Only CONFIRMED or REQUESTED sessions may become CANCELLED");
         }
-        if (newStatus == SessionStatus.REQUESTED && oldStatus != SessionStatus.REQUESTED) {
-            throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
-        }
+        throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
     }
 
     /**
