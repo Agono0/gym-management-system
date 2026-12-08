@@ -580,10 +580,10 @@ explicit.
     `io.m3fx.controls.internal` (`MotionUtil`, `SpringAnimation`) for the shell's page-transition
     and nav-pill motion — the shell is the app's one motion owner, exactly as `MainApp` already
     is for overlay/spring use. Screen controllers still consume public API only.
-    **Also excepted (DECISIONS.md 71):** `LaunchGateController` — the code-built splash + login
-    gate overlay owned by the shell (no FXML, no fx:ids, shown only when the shell was built with
-    `AppShellController(true)`, which `GymApp.start` does when the launch arguments ask for it).
-    It imports the same internals for the splash→login→shell morph
+    **Also excepted (DECISIONS.md 71):** `LaunchGateController` — the splash + login gate overlay
+    owned by the shell (`launch-gate.fxml`, loaded in its constructor, shown only when the shell was
+    built with `AppShellController(true)`, which `GymApp.start` does when the launch arguments ask
+    for it). It imports the same internals for the splash→login→shell morph
     choreography and sign-out flow. Both controllers also own the app's liquid-glass surfaces
     (DECISIONS.md 74): the splash's CLEAR glass brand panel over a particle backdrop, the REGULAR
     interactive login card, and the shell's command-palette card (docked app bar / rail stay
@@ -2907,7 +2907,7 @@ its FXML, its controller, its emptiness/error states and its manual verification
 | Task | Owner | Status |
 |------|-------|--------|
 | Skeleton + folder README | Abdelrhman | Done |
-| `Screen` + `ScreenController` + `AppShellController` + `LaunchGateController` (Java-built UI spine) | Abdelrhman | Done (UI Demo) |
+| `Screen` + `ScreenController` + `AppShellController` + `LaunchGateController` (screen UI spine) | Abdelrhman | Done (UI Demo) |
 | All 18 screen controllers (`LoginController` … `StaffController`) | Each owner | Done (UI Demo — demo data) |
 | Milestone 3 DAO wiring + error handling (`ValidationException` / `DatabaseException`) | Each owner | Planned (Milestone 3) |
 

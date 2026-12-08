@@ -1,7 +1,7 @@
 # `com.gym` — application entry points (JavaFX branch)
 
-> **Status note.** This package hosts the three JavaFX launcher classes plus the Java-built UI
-> runtime spine (`Screen`, `ScreenController`, `AppShellController`, `LaunchGateController`), alongside
+> **Status note.** This package hosts the three JavaFX launcher classes plus the screen runtime
+> spine (`Screen`, `ScreenController`, `AppShellController`, `LaunchGateController`), alongside
 > the companion **Terminal Workflow Console (`com.gym.cli`, `GymCliApp`)** added per `docs/DECISIONS.md` 78.
 > The application itself starts at **`Main`** (`gradlew run`), which opens the GUI shell in `GymApp`;
 > the console is a separate package reached only through `gradlew runCli` (`docs/DECISIONS.md` 100).
@@ -25,7 +25,7 @@ application owns:
 | Class | Lines | What it is |
 |---|---|---|
 | `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
-| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 Java-built app screens (`Screen.values()`) and a button that launches the full app shell |
+| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 FXML app screens (`Screen.values()`) and a button that launches the full app shell |
 | `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
 | `GymApp.java` | 202 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when the launch arguments ask for it, which `main()` arranges) runs splash → login → shell launch gates |
 
@@ -43,8 +43,10 @@ window calls `System.exit(...)`, a co-open gallery window dies in the same JVM (
 `GymApp.stop()` calls `Platform.exit()` only); and if a UI freeze has no diagnostics, it hangs
 silently without console stack traces.
 
-**What this package deliberately does not do.** No SQL, no business validation, no FXML loading.
-`GymApp` creates `AppShellController` and passes the `Stage` lifecycle over to JavaFX.
+**What this package deliberately does not do.** No SQL and no business validation: the launchers
+only mount views. `GymApp` creates `AppShellController` (which loads `app-shell.fxml` in its
+constructor) and passes the `Stage` lifecycle over to JavaFX; every other view is loaded by the
+screen controller that owns it.
 
 ## 2. What you learn here (OOP concepts)
 
@@ -130,7 +132,7 @@ component showcase directly in Java code:
 1. Creates `M3Theme.fromSeed(SEED_PURPLE, ThemeVariant.TONAL_SPOT, true)` and registers it via
    `M3Stylesheets.setLatestTheme(theme)`.
 2. Constructs `AppShellController shellController = new AppShellController()` and gets
-   `Parent root = shellController.getRoot()` (pure Java view — zero FXML loaded).
+   `Parent root = shellController.getRoot()` (the shell view, loaded from `app-shell.fxml`).
 3. Creates `new Scene(root, 1280, 800)` and calls `M3Stylesheets.applyTo(scene, theme)`; title
    `"GYM-OS // Enterprise Gym Management System (2026)"`; min size `1024×700`.
 4. Sets `setOnCloseRequest(e -> Platform.exit())`, `setMaximized(true)`, `stage.show()`, and

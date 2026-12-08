@@ -24,7 +24,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 
 /**
- * Shared UI plumbing for the Java-built screens — the single home of the helpers that used
+ * Shared UI plumbing for the screen controllers — the single home of the helpers that used
  * to be copy-pasted across the controllers: id-based node lookup, the feedback overlay
  * install, the confirm-dialog factory, the loading/empty/error state builders, the form-row
  * builder and the theme looked-up-color resolver.
