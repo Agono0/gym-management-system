@@ -109,7 +109,7 @@ public class PaymentController implements ScreenController {
     @FXML private M3BottomSheet receiptBottomSheet;
     @FXML private Label lblReceiptDetails;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
     /** Most recent ledger row activated by a click — the Void button's only target. */
     private LedgerRow selectedPaymentRow;
@@ -581,7 +581,7 @@ public class PaymentController implements ScreenController {
         if (query.isEmpty()) {
             txtCustomerLookup.setError(true);
             txtCustomerLookup.setSupportingText(I18n.tr("payment.lookup.helperEmpty"));
-            feedback.showSnackbar(I18n.tr("payment.snackbar.enterCustomer"));
+            feedback.showStatus(I18n.tr("payment.status.enterCustomer"));
             return;
         }
         txtCustomerLookup.setError(false);
@@ -637,7 +637,7 @@ public class PaymentController implements ScreenController {
                         lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
                         lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
                         applyAthletePresence(false);
-                        feedback.showSnackbar(I18n.tr("payment.snackbar.noCustomer", query));
+                        feedback.showStatus(I18n.tr("payment.status.noCustomer", query));
                         return;
                     }
                     resolvedCustomer = hit;
@@ -648,10 +648,10 @@ public class PaymentController implements ScreenController {
                     lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
                             amountText(outstanding)));
                     applyAthletePresence(true);
-                    feedback.showSnackbar(I18n.tr("payment.snackbar.balance", hit.getFullName(),
+                    feedback.showStatus(I18n.tr("payment.status.balance", hit.getFullName(),
                             amountText(outstanding)));
                 },
-                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.lookupFailed",
+                error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
                         error.getMessage())));
     }
 
@@ -663,14 +663,14 @@ public class PaymentController implements ScreenController {
      */
     public void onRecord() {
         if (resolvedCustomer == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.needLookup"));
+            feedback.showStatus(I18n.tr("payment.status.needLookup"));
             return;
         }
         BigDecimal amount = parseAmount(txtPaymentAmount.getText());
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             txtPaymentAmount.setError(true);
             txtPaymentAmount.setSupportingText(I18n.tr("payment.amount.helperError"));
-            feedback.showSnackbar(I18n.tr("payment.snackbar.fixAmount"));
+            feedback.showStatus(I18n.tr("payment.status.fixAmount"));
             return;
         }
         txtPaymentAmount.setError(false);
@@ -679,7 +679,7 @@ public class PaymentController implements ScreenController {
         String type = selectedChargeItem();
         List<UnpaidItem> candidates = unpaidByType.getOrDefault(type, List.of());
         if (candidates.isEmpty()) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.noUnpaid", chargeTypeLabel(type),
+            feedback.showStatus(I18n.tr("payment.status.noUnpaid", chargeTypeLabel(type),
                     resolvedCustomer.getFullName()));
             return;
         }
@@ -696,7 +696,7 @@ public class PaymentController implements ScreenController {
                             item.itemId(), amount, method, LocalDate.now().toString(), receiptNo);
                 }),
                 recorded -> {
-                    feedback.showSnackbar(I18n.tr("payment.snackbar.recorded",
+                    feedback.showStatus(I18n.tr("payment.status.recorded",
                             chargeTypeLabel(type), amountText(amount),
                             method, resolvedCustomer.getFullName(), recorded.getReceiptNo()));
                     txtPaymentAmount.setText("");
@@ -707,7 +707,7 @@ public class PaymentController implements ScreenController {
                     applyAthletePresence(false);
                     loadPayments();
                 },
-                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.recordFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("payment.status.recordFailed", error.getMessage())));
     }
 
     /**
@@ -762,7 +762,7 @@ public class PaymentController implements ScreenController {
     public void onVoidClick() {
         LedgerRow row = voidTargetRow();
         if (row == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRow"));
+            feedback.showStatus(I18n.tr("payment.status.selectRow"));
             return;
         }
         int paymentId = row.paymentId();
@@ -804,12 +804,12 @@ public class PaymentController implements ScreenController {
                         return current;
                     },
                     voided -> {
-                        feedback.showSnackbar(I18n.tr("payment.snackbar.voided",
+                        feedback.showStatus(I18n.tr("payment.status.voided",
                                 voided.getReceiptNo(), amountText(voided.getPreviousAmount())));
                         offerReplacementPayment(voided);
                         loadPayments();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("payment.snackbar.voidFailed", error.getMessage())));
+                    error -> feedback.showStatus(I18n.tr("payment.status.voidFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -839,11 +839,11 @@ public class PaymentController implements ScreenController {
                             voided.getSessionId(), voided.getPreviousAmount(),
                             voided.getMethod(), LocalDate.now().toString(), receiptNo, false)),
                     replacement -> {
-                        feedback.showSnackbar(I18n.tr("payment.snackbar.replaced",
+                        feedback.showStatus(I18n.tr("payment.status.replaced",
                                 replacement.getReceiptNo()));
                         loadPayments();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("payment.snackbar.replaceFailed",
+                    error -> feedback.showStatus(I18n.tr("payment.status.replaceFailed",
                             error.getMessage())));
         });
         feedback.showDialog(dialog);
@@ -856,7 +856,7 @@ public class PaymentController implements ScreenController {
     public void onReceiptLookupClick() {
         String query = txtSearchReceipt.getText() == null ? "" : txtSearchReceipt.getText().trim();
         if (query.isEmpty()) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.enterReceipt"));
+            feedback.showStatus(I18n.tr("payment.status.enterReceipt"));
             return;
         }
         Data.submit(
@@ -866,19 +866,19 @@ public class PaymentController implements ScreenController {
                 },
                 payment -> {
                     if (payment == null) {
-                        feedback.showSnackbar(I18n.tr("payment.snackbar.noReceipt", query));
+                        feedback.showStatus(I18n.tr("payment.status.noReceipt", query));
                         return;
                     }
                     showReceipt(payment);
-                    feedback.showSnackbar(I18n.tr("payment.snackbar.receiptOpened", payment.getReceiptNo()));
+                    feedback.showStatus(I18n.tr("payment.status.receiptOpened", payment.getReceiptNo()));
                 },
-                error -> feedback.showSnackbar(I18n.tr("payment.snackbar.receiptFailed",
+                error -> feedback.showStatus(I18n.tr("payment.status.receiptFailed",
                         error.getMessage())));
     }
 
     public void onShowReceiptClick() {
         if (selectedPaymentRow == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.selectRowOrReceipt"));
+            feedback.showStatus(I18n.tr("payment.status.selectRowOrReceipt"));
             return;
         }
         int paymentId = selectedPaymentRow.paymentId();
@@ -886,12 +886,12 @@ public class PaymentController implements ScreenController {
                 () -> new PaymentDao().findById(paymentId),
                 payment -> {
                     if (payment == null) {
-                        notice(I18n.tr("payment.snackbar.paymentGone"));
+                        notice(I18n.tr("payment.status.paymentGone"));
                         return;
                     }
                     showReceipt(payment);
                 },
-                error -> notice(I18n.tr("payment.snackbar.receiptLoadFailed", error.getMessage())));
+                error -> notice(I18n.tr("payment.status.receiptLoadFailed", error.getMessage())));
     }
 
     /** Renders the real, itemized payment row into the receipt sheet. */
@@ -919,7 +919,7 @@ public class PaymentController implements ScreenController {
     /** Loads the exact outstanding amount of the currently selected charge item type. */
     public void onTenderExact() {
         if (resolvedCustomer == null) {
-            feedback.showSnackbar(I18n.tr("payment.snackbar.needLookupExact"));
+            feedback.showStatus(I18n.tr("payment.status.needLookupExact"));
             return;
         }
         String type = selectedChargeItem();
@@ -928,13 +928,13 @@ public class PaymentController implements ScreenController {
             // Nothing owed of this type: filling 0.00 and reporting success invited a record
             // the DAO then refused.
             txtPaymentAmount.setError(true);
-            feedback.showSnackbar(I18n.tr("payment.snackbar.noUnpaid", chargeTypeLabel(type),
+            feedback.showStatus(I18n.tr("payment.status.noUnpaid", chargeTypeLabel(type),
                     resolvedCustomer.getFullName()));
             return;
         }
         txtPaymentAmount.setText(amountText(candidates.get(0).outstanding()));
         txtPaymentAmount.setError(false);
-        feedback.showSnackbar(I18n.tr("payment.snackbar.exactLoaded", chargeTypeLabel(type)));
+        feedback.showStatus(I18n.tr("payment.status.exactLoaded", chargeTypeLabel(type)));
     }
 
     /** Voids the payment with this id (ledger lookup), when it is on the table and still voidable. */
@@ -946,7 +946,7 @@ public class PaymentController implements ScreenController {
                 return;
             }
         }
-        feedback.showSnackbar(I18n.tr("payment.snackbar.noVoidable", paymentId));
+        feedback.showStatus(I18n.tr("payment.status.noVoidable", paymentId));
     }
 
     /**
@@ -981,9 +981,9 @@ public class PaymentController implements ScreenController {
         return receipt.append(I18n.tr("payment.receipt.linked", linked)).toString();
     }
 
-    /** A headless-safe snackbar answer (the feedback layer attaches once a scene exists). */
+    /** A headless-safe status message answer (the feedback layer attaches once a scene exists). */
     private void notice(String message) {
-        feedback.showSnackbar(message);
+        feedback.showStatus(message);
     }
 
     /**
@@ -1027,7 +1027,7 @@ public class PaymentController implements ScreenController {
         return "membership";
     }
 
-    /** User-facing label of a rule-12 charge item type (snackbar copy). */
+    /** User-facing label of a rule-12 charge item type (feedback copy). */
     private static String chargeTypeLabel(String type) {
         return switch (type) {
             case "subscription" -> I18n.tr("payment.type.subscription");

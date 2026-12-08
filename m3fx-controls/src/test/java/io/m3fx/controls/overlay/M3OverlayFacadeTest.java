@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.sheet.M3BottomSheet;
+import io.m3fx.controls.status.M3StatusBar;
 import javafx.application.Platform;
 import javafx.scene.Group;
 import javafx.scene.Scene;
@@ -27,9 +28,10 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Verifies the {@link M3Overlay} facade end to end: each show* call lands in its isolated layer
- * (modal, sheet, transient), dismiss/isShowing semantics hold across combinations, and ESC closes
- * dialogs and snackbars through their own handlers without disturbing the other layers. The
- * anchoring math of the exposed {@link OverlayHost} is covered in {@link OverlayLayerTest}.
+ * (modal, sheet, transient), dismiss/isShowing semantics hold across combinations, ESC closes
+ * dialogs through their own handlers, and status feedback goes to one bar per scene without
+ * disturbing the modal layers. The anchoring math of the exposed {@link OverlayHost} is covered in
+ * {@link OverlayLayerTest}.
  */
 class M3OverlayFacadeTest {
 
@@ -115,7 +117,7 @@ class M3OverlayFacadeTest {
     }
 
     @Test
-    void escClosesTheDialogWithoutTouchingTheSnackbarLayer() throws Throwable {
+    void escClosesTheDialogWithoutTouchingTheStatusMessage() throws Throwable {
         AtomicReference<M3Overlay> overlayRef = new AtomicReference<>();
         runOnFx(() -> {
             M3Overlay overlay = overlayInScene();
@@ -123,22 +125,22 @@ class M3OverlayFacadeTest {
             M3Dialog dialog = new M3Dialog();
             dialog.setTitle("Modal");
             overlay.showDialog(dialog);
-            overlay.showSnackbar("Saved");
+            overlay.showStatus("Saved");
             assertEquals(1, layerOf(overlay).modalCountForTesting(), "dialog in the modal layer");
-            assertEquals(1, layerOf(overlay).transientChildrenCountForTesting(),
-                    "snackbar in the transient layer");
+            assertTrue(M3StatusBar.findIn(overlay.getScene()).isShowing(),
+                    "the status message is on screen");
 
             dialog.fireEvent(escape());
         });
         assertTrue(awaitFxCondition(
                         () -> layerOf(overlayRef.get()).modalCountForTesting() == 0, 3000),
                 "ESC dismisses the dialog");
-        runOnFx(() -> assertEquals(1, layerOf(overlayRef.get()).transientChildrenCountForTesting(),
-                        "the snackbar layer must survive the dialog's ESC (partitioning)"));
+        runOnFx(() -> assertTrue(M3StatusBar.findIn(overlayRef.get().getScene()).isShowing(),
+                "the status message is not in the dialog's layer, so ESC leaves it alone"));
     }
 
     @Test
-    void snackbarEscClosesOnlyTheTransientLayer() throws Throwable {
+    void escapeOnTheStripDismissesOnlyTheStrip() throws Throwable {
         AtomicReference<M3Overlay> overlayRef = new AtomicReference<>();
         runOnFx(() -> {
             M3Overlay overlay = overlayInScene();
@@ -146,19 +148,33 @@ class M3OverlayFacadeTest {
             M3Dialog dialog = new M3Dialog();
             dialog.setTitle("Modal");
             overlay.showDialog(dialog);
-            overlay.showSnackbar("Saved");
-            assertEquals(1, layerOf(overlay).transientChildrenCountForTesting());
+            overlay.showStatus("Saved");
+            M3StatusBar bar = M3StatusBar.findIn(overlay.getScene());
+            assertEquals(1, bar.getChildren().size(), "the bar holds the one visible strip");
 
-            // ESC is delivered to the snackbar bar itself (its own key handler), not the dialog.
-            VBox wrapper = (VBox) layerOf(overlay).transientNodeForTesting();
-            javafx.scene.Node bar = wrapper.getChildren().get(0);
-            bar.fireEvent(escape());
+            // ESC is delivered to the strip itself (its own key handler), not the dialog.
+            bar.getChildren().get(0).fireEvent(escape());
         });
         assertTrue(awaitFxCondition(
-                        () -> layerOf(overlayRef.get()).transientChildrenCountForTesting() == 0, 3000),
-                "ESC dismisses the snackbar");
+                        () -> !M3StatusBar.findIn(overlayRef.get().getScene()).isShowing(), 3000),
+                "ESC dismisses the strip");
         runOnFx(() -> assertEquals(1, layerOf(overlayRef.get()).modalCountForTesting(),
-                "the modal dialog stays open (partitioning)"));
+                "the modal dialog stays open"));
+    }
+
+    @Test
+    void aSceneWithoutAnInlineBarGetsOneBoundedBarFromTheOverlay() throws Throwable {
+        runOnFx(() -> {
+            M3Overlay overlay = overlayInScene();
+            assertSame(overlay.getLayer(), overlay.getLayer(), "stable host instance");
+            overlay.showStatus("Hello");
+            M3StatusBar bar = M3StatusBar.findIn(overlay.getScene());
+            assertSame(bar, overlay.getChildren().get(1),
+                    "without an inline presenter the overlay hosts its own bar");
+            assertTrue(bar.isShowing(), "the message is on screen");
+            assertEquals(M3StatusBar.FLOATING_MAX_WIDTH, bar.getMaxWidth(), 0.001,
+                    "the fallback bar is bounded, so it can never fill the window");
+        });
     }
 
     @Test
@@ -208,14 +224,4 @@ class M3OverlayFacadeTest {
         });
     }
 
-    @Test
-    void dialogAndSnackbarAdoptTheSameLayerInstance() throws Throwable {
-        runOnFx(() -> {
-            M3Overlay overlay = overlayInScene();
-            assertSame(overlay.getLayer(), overlay.getLayer(), "stable host instance");
-            overlay.showSnackbar("Hello");
-            // The facade owns one snackbar instance for the lifetime of the overlay.
-            assertTrue(layerOf(overlay).transientChildrenCountForTesting() == 1);
-        });
-    }
 }

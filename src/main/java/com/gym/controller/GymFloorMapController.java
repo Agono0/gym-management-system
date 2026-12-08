@@ -464,13 +464,13 @@ public class GymFloorMapController implements ScreenController {
 
     /**
      * Navigates to the Equipment screen through the shell's rail-key handoff (falls back to a
-     * snackbar in standalone previews/tests without the owning shell).
+     * status message in standalone previews/tests without the owning shell).
      */
     public void onOpenFullAssetDetails() {
         AppShellController shell = shellFromScene();
         if (shell == null) {
             M3Overlay feedback = new M3Overlay();
-            feedback.showSnackbar(I18n.tr("floor.snackbar.openShell"));
+            feedback.showStatus(I18n.tr("floor.status.openShell"));
             return;
         }
         shell.openScreenViaRail("navEquipment", Screen.EQUIPMENT, null);

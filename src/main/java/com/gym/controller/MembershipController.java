@@ -67,7 +67,7 @@ import java.util.Map;
  * exists, so a plan with no recorded sale has no price and cannot be sold). The funnel is
  * an honest agreement history (sold -> paid -> active -> yearly) computed from Membership +
  * Payment rows — no invented conversion numbers. Every DAO {@code ValidationException}
- * surfaces verbatim in a snackbar.
+ * surfaces verbatim in a status message.
  *
  * <p>The node tree lives in {@code /fxml/membership.fxml} (standard FXML: it loads with a
  * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
@@ -129,7 +129,7 @@ public class MembershipController implements ScreenController {
     /** Current window width class driving the top-bar and split swaps. */
     private WindowSizeClass membershipWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Labels of the inspector sheet, filled from the selected agreement. */
@@ -669,18 +669,18 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         renewed -> {
-                            feedback.showSnackbar(I18n.tr("membership.snackbar.renewed",
+                            feedback.showStatus(I18n.tr("membership.status.renewed",
                                     renewed.getEndDate()));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.renewFailed",
+                        error -> feedback.showStatus(I18n.tr("membership.status.renewFailed",
                                 error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a snackbar
+            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
             // with the DAO's own message.
-            feedback.showSnackbar(e.getMessage());
+            feedback.showStatus(e.getMessage());
         }
     }
 
@@ -727,17 +727,17 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         frozen -> {
-                            feedback.showSnackbar(I18n.tr("membership.snackbar.frozen", days));
+                            feedback.showStatus(I18n.tr("membership.status.frozen", days));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.freezeFailed",
+                        error -> feedback.showStatus(I18n.tr("membership.status.freezeFailed",
                                 error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a snackbar
+            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
             // with the DAO's own message.
-            feedback.showSnackbar(e.getMessage());
+            feedback.showStatus(e.getMessage());
         }
     }
 
@@ -769,16 +769,16 @@ public class MembershipController implements ScreenController {
                         return current;
                     },
                     unfrozen -> {
-                        feedback.showSnackbar(I18n.tr("membership.snackbar.unfrozen",
+                        feedback.showStatus(I18n.tr("membership.status.unfrozen",
                                 unfrozen.getEndDate()));
                         loadAgreements();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("membership.snackbar.unfreezeFailed",
+                    error -> feedback.showStatus(I18n.tr("membership.status.unfreezeFailed",
                             error.getMessage())));
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a snackbar
+            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
             // with the DAO's own message.
-            feedback.showSnackbar(e.getMessage());
+            feedback.showStatus(e.getMessage());
         }
     }
 
@@ -811,17 +811,17 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         cancelled -> {
-                            feedback.showSnackbar(I18n.tr("membership.snackbar.cancelled"));
+                            feedback.showStatus(I18n.tr("membership.status.cancelled"));
                             loadAgreements();
                         },
-                        error -> feedback.showSnackbar(I18n.tr("membership.snackbar.cancelFailed",
+                        error -> feedback.showStatus(I18n.tr("membership.status.cancelFailed",
                                 error.getMessage())));
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a snackbar
+            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
             // with the DAO's own message.
-            feedback.showSnackbar(e.getMessage());
+            feedback.showStatus(e.getMessage());
         }
     }
 
@@ -869,9 +869,9 @@ public class MembershipController implements ScreenController {
                             }
                         }
                     }
-                    showMenuBelow(btnTopSell, customerMenu, I18n.tr("membership.snackbar.sellWindow"));
+                    showMenuBelow(btnTopSell, customerMenu, I18n.tr("membership.status.sellWindow"));
                 },
-                error -> feedback.showSnackbar(I18n.tr("membership.snackbar.customersFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("membership.status.customersFailed", error.getMessage())));
     }
 
     /**
@@ -896,11 +896,11 @@ public class MembershipController implements ScreenController {
                     return new MembershipDao().insert(membership);
                 },
                 sold -> {
-                    feedback.showSnackbar(I18n.tr("membership.snackbar.sold", planLabel(sold.getPlan()),
+                    feedback.showStatus(I18n.tr("membership.status.sold", planLabel(sold.getPlan()),
                             sold.getCustomerId(), sold.getEndDate()));
                     loadAgreements();
                 },
-                error -> feedback.showSnackbar(I18n.tr("membership.snackbar.sellFailed",
+                error -> feedback.showStatus(I18n.tr("membership.status.sellFailed",
                         error.getMessage())));
     }
 
@@ -915,7 +915,7 @@ public class MembershipController implements ScreenController {
             // falls through to the error state
         }
         field.setError(true);
-        feedback.showSnackbar(I18n.tr("membership.snackbar.freezeRange"));
+        feedback.showStatus(I18n.tr("membership.status.freezeRange"));
         return null;
     }
 
@@ -923,10 +923,10 @@ public class MembershipController implements ScreenController {
         membershipDetailSheet.setVisible(false);
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            feedback.showSnackbar(fallback);
+            feedback.showStatus(fallback);
             return;
         }
         menu.showBelow(anchor);

@@ -122,7 +122,7 @@ public class AvailabilityController implements ScreenController {
     @FXML private M3Button btnCancelBatch;
     @FXML private M3Button btnConfirmBatchPublish;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Monday of the week shown in the header; refreshed by the navigation buttons. */
@@ -631,7 +631,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onApplyDailyCap() {
         if (selectedTrainerId <= 0) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.selectCoach"));
+            feedback.showStatus(I18n.tr("availability.status.selectCoach"));
             return;
         }
         LocalDate day = selectedSlot != null ? LocalDate.parse(selectedSlot.getDate())
@@ -650,11 +650,11 @@ public class AvailabilityController implements ScreenController {
                     return updated;
                 },
                 updated -> {
-                    feedback.showSnackbar(I18n.tr("availability.snackbar.capApplied",
+                    feedback.showStatus(I18n.tr("availability.status.capApplied",
                             cap, updated, day));
                     loadSchedule();
                 },
-                error -> feedback.showSnackbar(I18n.tr("availability.snackbar.capFailed",
+                error -> feedback.showStatus(I18n.tr("availability.status.capFailed",
                         error.getMessage())));
     }
 
@@ -680,7 +680,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onSaveSlotCap() {
         if (selectedSlot == null) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlotCap"));
+            feedback.showStatus(I18n.tr("availability.status.pickSlotCap"));
             return;
         }
         int cap = sliderSlotCap != null ? (int) sliderSlotCap.getValue() : 4;
@@ -697,11 +697,11 @@ public class AvailabilityController implements ScreenController {
                     return current;
                 },
                 saved -> {
-                    feedback.showSnackbar(I18n.tr("availability.snackbar.capSaved",
+                    feedback.showStatus(I18n.tr("availability.status.capSaved",
                             cap, saved.getDate(), saved.getStartTime()));
                     loadSchedule();
                 },
-                error -> feedback.showSnackbar(I18n.tr("availability.snackbar.capSaveFailed",
+                error -> feedback.showStatus(I18n.tr("availability.status.capSaveFailed",
                         error.getMessage())));
     }
 
@@ -720,7 +720,7 @@ public class AvailabilityController implements ScreenController {
      */
     public void onConfirmBatchPublish() {
         if (selectedTrainerId <= 0) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.selectCoachSlots"));
+            feedback.showStatus(I18n.tr("availability.status.selectCoachSlots"));
             return;
         }
         if (!validateBatchForm()) {
@@ -756,12 +756,12 @@ public class AvailabilityController implements ScreenController {
                 },
                 created -> {
                     bottomSheetBatchPublish.hide();
-                    feedback.showSnackbar(I18n.tr("availability.snackbar.published",
+                    feedback.showStatus(I18n.tr("availability.status.published",
                             created, selectedTrainerId));
                     loadSchedule();
                 },
                 error -> {
-                    feedback.showSnackbar(I18n.tr("availability.snackbar.publishFailed",
+                    feedback.showStatus(I18n.tr("availability.status.publishFailed",
                             error.getMessage()));
                     loadSchedule();
                 });
@@ -786,17 +786,17 @@ public class AvailabilityController implements ScreenController {
                         refreshSlotBar();
                     });
         }
-        showMenuBelow(lblSelectedSlotTitle, menu, I18n.tr("availability.snackbar.pickerWindow"));
+        showMenuBelow(lblSelectedSlotTitle, menu, I18n.tr("availability.status.pickerWindow"));
     }
 
     /** Rule 17 guard + rule 8 delete: refuses while CONFIRMED sessions occupy the slot. */
     private void onDeleteSlot() {
         if (selectedSlot == null) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlot"));
+            feedback.showStatus(I18n.tr("availability.status.pickSlot"));
             return;
         }
         if (confirmedInSlot(selectedSlot.getId()) > 0) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.slotOccupied"));
+            feedback.showStatus(I18n.tr("availability.status.slotOccupied"));
             return;
         }
         M3Button keep = M3Button.text(I18n.tr("availability.dialog.keepSlot"));
@@ -816,11 +816,11 @@ public class AvailabilityController implements ScreenController {
                         return slotId;
                     },
                     deleted -> {
-                        feedback.showSnackbar(I18n.tr("availability.snackbar.slotDeleted", deleted));
+                        feedback.showStatus(I18n.tr("availability.status.slotDeleted", deleted));
                         selectedSlot = null;
                         loadSchedule();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("availability.snackbar.slotDeleteFailed",
+                    error -> feedback.showStatus(I18n.tr("availability.status.slotDeleteFailed",
                             error.getMessage())));
         });
         feedback.showDialog(dialog);
@@ -829,7 +829,7 @@ public class AvailabilityController implements ScreenController {
     /** Rule 8 open/close: persists the slot status through {@code TrainerAvailabilityDao.update}. */
     private void onToggleSlotOpen(boolean isOpen) {
         if (selectedSlot == null) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.pickSlotStatus"));
+            feedback.showStatus(I18n.tr("availability.status.pickSlotStatus"));
             refreshSlotBar();
             return;
         }
@@ -845,10 +845,10 @@ public class AvailabilityController implements ScreenController {
                     new TrainerAvailabilityDao().update(current);
                     return current;
                 },
-                saved -> feedback.showSnackbar(I18n.tr("availability.snackbar.slotStatus",
+                saved -> feedback.showStatus(I18n.tr("availability.status.slotStatus",
                         saved.getId(), statusLabel(derivedStatus(saved)))),
                 error -> {
-                    feedback.showSnackbar(I18n.tr("availability.snackbar.statusFailed", error.getMessage()));
+                    feedback.showStatus(I18n.tr("availability.status.statusFailed", error.getMessage()));
                     refreshSlotBar();
                 });
     }
@@ -875,12 +875,12 @@ public class AvailabilityController implements ScreenController {
     /**
      * The app-bar arrow navigates back to the schedule screen through the owning shell (the
      * same openScreenViaRail pathway as the roster handoff); standalone previews answer with a
-     * snackbar.
+     * status message.
      */
     public void onNavigateBack() {
         if (viewRoot.getScene() == null
                 || !(viewRoot.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
-            feedback.showSnackbar(I18n.tr("availability.snackbar.backWindow"));
+            feedback.showStatus(I18n.tr("availability.status.backWindow"));
             return;
         }
         Object shell = sceneRoot.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY);
@@ -888,13 +888,13 @@ public class AvailabilityController implements ScreenController {
             controller.openScreenViaRail("navSchedule", Screen.SCHEDULE, null);
             return;
         }
-        feedback.showSnackbar(I18n.tr("availability.snackbar.backWindow"));
+        feedback.showStatus(I18n.tr("availability.status.backWindow"));
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            feedback.showSnackbar(fallback);
+            feedback.showStatus(fallback);
             return;
         }
         menu.showBelow(anchor);

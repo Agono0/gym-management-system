@@ -39,7 +39,7 @@ module io.m3fx.controls {
     exports io.m3fx.controls.shape;
     exports io.m3fx.controls.sheet;
     exports io.m3fx.controls.slider;
-    exports io.m3fx.controls.snackbar;
+    exports io.m3fx.controls.status;
     exports io.m3fx.controls.tabs;
     exports io.m3fx.controls.textfield;
     exports io.m3fx.controls.toolbar;

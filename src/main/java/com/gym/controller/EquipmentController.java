@@ -53,7 +53,7 @@ import java.util.List;
  * reading: the two fields change together, not as independent hand edits), Delete is the DAO's
  * hard delete behind the confirm-dialog contract (the Equipment model has no INACTIVE-like
  * status; see app-ui-foundation.md §8), and Export writes a real CSV whose absolute path is
- * announced in a snackbar. The 3D twin is presentational: it binds the selected row's name and
+ * announced in a status message. The 3D twin is presentational: it binds the selected row's name and
  * maps the category to a display model.
  *
  * <p>The node tree lives in {@code /fxml/equipment.fxml} (standard FXML: it loads with a plain
@@ -455,7 +455,7 @@ public class EquipmentController implements ScreenController {
     private void applyInspectorChange(String what, java.util.function.Consumer<Equipment> change) {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
+            overlay.showStatus(I18n.tr("equipment.tooltip.selectRow"));
             selectEquipment(null);
             return;
         }
@@ -471,14 +471,14 @@ public class EquipmentController implements ScreenController {
                     return item;
                 },
                 updated -> {
-                    overlay.showSnackbar(I18n.tr("equipment.snackbar.updated", updated.getName(), what));
+                    overlay.showStatus(I18n.tr("equipment.status.updated", updated.getName(), what));
                     // Rebase the selection onto the freshly written row (keeps the 3D twin honest).
                     selectEquipment(updated);
                 },
                 error -> {
                     // Surface the DAO's verdict verbatim and re-derive the chips from the
                     // in-memory row (which still holds the pre-write state).
-                    overlay.showSnackbar(I18n.tr("equipment.snackbar.updateFailed", what, error.getMessage()));
+                    overlay.showStatus(I18n.tr("equipment.status.updateFailed", what, error.getMessage()));
                     selectEquipment(item);
                 });
     }
@@ -528,11 +528,11 @@ public class EquipmentController implements ScreenController {
                     inserted -> {
                         dialog.hide();
                         loadEquipment();
-                        overlay.showSnackbar(I18n.tr("equipment.snackbar.added",
+                        overlay.showStatus(I18n.tr("equipment.status.added",
                                 inserted.getName(), inserted.getId()));
                     },
-                    error -> overlay.showSnackbar(
-                            I18n.tr("equipment.snackbar.addFailed", error.getMessage())));
+                    error -> overlay.showStatus(
+                            I18n.tr("equipment.status.addFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -545,7 +545,7 @@ public class EquipmentController implements ScreenController {
     public void handleLogMaintenanceToday() {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
+            overlay.showStatus(I18n.tr("equipment.tooltip.selectRow"));
             return;
         }
         EquipmentDao dao = new EquipmentDao();
@@ -557,24 +557,24 @@ public class EquipmentController implements ScreenController {
                     return item;
                 },
                 updated -> {
-                    overlay.showSnackbar(I18n.tr("equipment.snackbar.maintLogged",
+                    overlay.showStatus(I18n.tr("equipment.status.maintLogged",
                             updated.getName(), LocalDate.now()));
                     selectEquipment(updated);
                 },
-                error -> overlay.showSnackbar(
-                        I18n.tr("equipment.snackbar.maintFailed", error.getMessage())));
+                error -> overlay.showStatus(
+                        I18n.tr("equipment.status.maintFailed", error.getMessage())));
     }
 
     /**
      * Two-step delete (UiKit confirm contract). The Equipment model has no soft-delete state and
      * the DAO exposes a real hard delete, so the confirm dialog says exactly that; rule 4's
      * "refuses while references exist" is the DAO/schema's to answer, and a failure surfaces
-     * verbatim in a snackbar.
+     * verbatim in a status message.
      */
     public void handleDeleteSelected() {
         Equipment item = selected.get();
         if (item == null) {
-            overlay.showSnackbar(I18n.tr("equipment.tooltip.selectRow"));
+            overlay.showStatus(I18n.tr("equipment.tooltip.selectRow"));
             return;
         }
         UiKit.confirmDialog(overlay, I18n.tr("equipment.delete.title"),
@@ -588,12 +588,12 @@ public class EquipmentController implements ScreenController {
                                 return item;
                             },
                             deleted -> {
-                                overlay.showSnackbar(I18n.tr("equipment.snackbar.deleted", deleted.getName()));
+                                overlay.showStatus(I18n.tr("equipment.status.deleted", deleted.getName()));
                                 selectEquipment(null);
                                 loadEquipment();
                             },
-                            error -> overlay.showSnackbar(
-                                    I18n.tr("equipment.snackbar.deleteFailed", error.getMessage())));
+                            error -> overlay.showStatus(
+                                    I18n.tr("equipment.status.deleteFailed", error.getMessage())));
                 });
     }
 
@@ -602,7 +602,7 @@ public class EquipmentController implements ScreenController {
      */
     public void onExportCsv() {
         if (loaded.isEmpty()) {
-            overlay.showSnackbar(I18n.tr("equipment.snackbar.nothingToExport"));
+            overlay.showStatus(I18n.tr("equipment.status.nothingToExport"));
             return;
         }
         List<Equipment> snapshot = List.copyOf(loaded);
@@ -627,9 +627,9 @@ public class EquipmentController implements ScreenController {
                     Files.writeString(file, csv.toString(), StandardCharsets.UTF_8);
                     return file;
                 },
-                file -> overlay.showSnackbar(I18n.tr("equipment.snackbar.exported",
+                file -> overlay.showStatus(I18n.tr("equipment.status.exported",
                         snapshot.size(), file.toAbsolutePath())),
-                error -> overlay.showSnackbar(I18n.tr("equipment.snackbar.exportFailed",
+                error -> overlay.showStatus(I18n.tr("equipment.status.exportFailed",
                         error.getMessage())));
     }
 

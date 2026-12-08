@@ -146,7 +146,7 @@ public class ScheduleController implements ScreenController {
     /** Guards the status chips while {@link #showAllStatuses()} sets all three at once. */
     private boolean syncingStatusFilters;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /**
@@ -629,7 +629,7 @@ public class ScheduleController implements ScreenController {
         // reopened inspector never shows a row from another week.
         clearInspector();
         collapseInspector();
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.weekLoaded", weekSessions.size(),
+        feedback.showStatus(I18n.tr("schedule.status.weekLoaded", weekSessions.size(),
                 lblCurrentDateRange.getText()));
     }
 
@@ -907,7 +907,7 @@ public class ScheduleController implements ScreenController {
      */
     private void applyLifecycle(SessionStatus target, String successMessage) {
         if (selectedSession == null) {
-            feedback.showSnackbar(I18n.tr("schedule.snackbar.selectFirst"));
+            feedback.showStatus(I18n.tr("schedule.status.selectFirst"));
             return;
         }
         int sessionId = selectedSession.sessionId();
@@ -939,12 +939,12 @@ public class ScheduleController implements ScreenController {
                     return session;
                 },
                 updated -> {
-                    feedback.showSnackbar(I18n.tr("schedule.snackbar.lifecycle", successMessage,
+                    feedback.showStatus(I18n.tr("schedule.status.lifecycle", successMessage,
                             updated.getId(), statusLabel(updated.getStatus())));
                     loadSchedule();
                 },
-                error -> feedback.showSnackbar(
-                        I18n.tr("schedule.snackbar.updateError", error.getMessage())));
+                error -> feedback.showStatus(
+                        I18n.tr("schedule.status.updateError", error.getMessage())));
     }
 
     /**
@@ -961,7 +961,7 @@ public class ScheduleController implements ScreenController {
         menu.item(I18n.tr("schedule.menu.reserve"), () ->
                 openTrainerPickerMenu(SessionStatus.CONFIRMED, false));
         showMenuBelow(actionSplitButton, menu,
-                I18n.tr("schedule.snackbar.bookingStandalone"));
+                I18n.tr("schedule.status.bookingStandalone"));
     }
 
     /**
@@ -999,7 +999,7 @@ public class ScheduleController implements ScreenController {
             menu.item(I18n.tr("schedule.menu.noOpenSlots"), () -> { });
         }
         showMenuBelow(actionSplitButton, menu,
-                I18n.tr("schedule.snackbar.bookingWindow"));
+                I18n.tr("schedule.status.bookingWindow"));
     }
 
     /** One menu entry per coach; continues to the customer picker. */
@@ -1013,7 +1013,7 @@ public class ScheduleController implements ScreenController {
                     () -> openCustomerMenu(trainer.getId(), target, null,
                             weekStart.plusDays(1).toString(), "10:00"));
         }
-        showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.snackbar.bookingWindow"));
+        showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.status.bookingWindow"));
     }
 
     /** One menu entry per ACTIVE customer; continues to the booking dialog. */
@@ -1028,7 +1028,7 @@ public class ScheduleController implements ScreenController {
                     () -> openBookingDialog(customer.getId(), trainerId, target,
                             availabilityId, date, startTime));
         }
-        showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.snackbar.bookingWindow"));
+        showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.status.bookingWindow"));
     }
 
     /** Parses the duration field: a whole number of minutes, or -1 when it is not one. */
@@ -1192,15 +1192,15 @@ public class ScheduleController implements ScreenController {
                         return new SessionDao().insert(session);
                     },
                     inserted -> {
-                        feedback.showSnackbar(I18n.tr("schedule.snackbar.booked",
+                        feedback.showStatus(I18n.tr("schedule.status.booked",
                                 target == SessionStatus.REQUESTED
                                         ? I18n.tr("schedule.toast.requested")
                                         : I18n.tr("schedule.toast.booked"),
                                 inserted.getId(), inserted.getDate(), inserted.getStartTime()));
                         loadSchedule();
                     },
-                    error -> feedback.showSnackbar(
-                            I18n.tr("schedule.snackbar.bookError", error.getMessage())));
+                    error -> feedback.showStatus(
+                            I18n.tr("schedule.status.bookError", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         feedback.showDialog(dialog);
@@ -1251,7 +1251,7 @@ public class ScheduleController implements ScreenController {
     public void onCancel() {
         SessionRecord session = selectedSession;
         if (session == null) {
-            feedback.showSnackbar(I18n.tr("schedule.snackbar.selectFirst"));
+            feedback.showStatus(I18n.tr("schedule.status.selectFirst"));
             return;
         }
         M3TextField reasonField = new M3TextField(I18n.tr("schedule.dialog.reasonLabel"),
@@ -1294,18 +1294,18 @@ public class ScheduleController implements ScreenController {
                                 : I18n.tr("schedule.rule.lateCancel");
                     },
                     verdict -> {
-                        feedback.showSnackbar(I18n.tr("schedule.snackbar.cancelled", verdict));
+                        feedback.showStatus(I18n.tr("schedule.status.cancelled", verdict));
                         loadSchedule();
                     },
-                    error -> feedback.showSnackbar(
-                            I18n.tr("schedule.snackbar.cancelError", error.getMessage())));
+                    error -> feedback.showStatus(
+                            I18n.tr("schedule.status.cancelError", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
 
     /**
      * Toggles the coach rail between the full roster and only the coaches with open slots this
-     * week (real open-slot counts), answering with a snackbar either way.
+     * week (real open-slot counts), answering with a status message either way.
      */
     public void showAvailableTrainers() {
         showingAvailableOnly = !showingAvailableOnly;
@@ -1313,15 +1313,15 @@ public class ScheduleController implements ScreenController {
         btnShowAvailableTrainers.setText(showingAvailableOnly
                 ? I18n.tr("schedule.action.showAll")
                 : I18n.tr("schedule.action.availableMatrix"));
-        feedback.showSnackbar(showingAvailableOnly
-                ? I18n.tr("schedule.snackbar.showingAvailable")
-                : I18n.tr("schedule.snackbar.showingAll"));
+        feedback.showStatus(showingAvailableOnly
+                ? I18n.tr("schedule.status.showingAvailable")
+                : I18n.tr("schedule.status.showingAll"));
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            feedback.showSnackbar(fallback);
+            feedback.showStatus(fallback);
             return;
         }
         menu.showBelow(anchor);

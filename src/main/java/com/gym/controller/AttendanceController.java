@@ -120,14 +120,14 @@ public class AttendanceController implements ScreenController {
     /** Current window width class driving the top-bar and bento swaps. */
     private WindowSizeClass attendanceWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** One visible stream row: a real attendance row joined with its member display strings. */
     record AttendanceRow(int id, String time, String member, String plan, String status) {
     }
 
-    /** The result of one turnstile action, rendered into the dossier and the snackbar. */
+    /** The result of one turnstile action, rendered into the dossier and the status message. */
     private record GateOutcome(Kind kind, Customer customer, String message) {
         enum Kind { CHECKED_IN, RE_CHECKED_IN, CHECKED_OUT, NO_OPEN_VISIT, NOT_FOUND, BLOCKED }
     }
@@ -365,12 +365,12 @@ public class AttendanceController implements ScreenController {
         showDailyReport();
     }
 
-    /** Manual check-in through the member lookup field (validation inline + snackbar). */
+    /** Manual check-in through the member lookup field (validation inline + status message). */
     public void onManualCheckInClick() {
         performCheckIn(lookupQuery());
     }
 
-    /** Manual check-out through the member lookup field (validation inline + snackbar). */
+    /** Manual check-out through the member lookup field (validation inline + status message). */
     public void onManualCheckOutClick() {
         performCheckOut(lookupQuery());
     }
@@ -486,7 +486,7 @@ public class AttendanceController implements ScreenController {
                     applyOutcome(outcome);
                     loadSnapshot();
                 },
-                error -> feedback.showSnackbar(I18n.tr("attendance.snackbar.checkInFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("attendance.status.checkInFailed", error.getMessage())));
     }
 
     /** Check-out core: closes today's open visit for the resolved member. */
@@ -520,7 +520,7 @@ public class AttendanceController implements ScreenController {
                     applyOutcome(outcome);
                     loadSnapshot();
                 },
-                error -> feedback.showSnackbar(I18n.tr("attendance.snackbar.checkOutFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("attendance.status.checkOutFailed", error.getMessage())));
     }
 
     /**
@@ -533,7 +533,7 @@ public class AttendanceController implements ScreenController {
         if (outcome.message() != null && (outcome.kind() == GateOutcome.Kind.NOT_FOUND
                 || outcome.kind() == GateOutcome.Kind.BLOCKED
                 || outcome.kind() == GateOutcome.Kind.NO_OPEN_VISIT)) {
-            feedback.showSnackbar(outcome.message());
+            feedback.showStatus(outcome.message());
         }
         switch (outcome.kind()) {
             case CHECKED_IN -> lblScanResult.setText(I18n.tr("attendance.gate.granted"));
@@ -644,7 +644,7 @@ public class AttendanceController implements ScreenController {
      */
     private void correctRow(AttendanceRow row) {
         if (row == null) {
-            feedback.showSnackbar(I18n.tr("attendance.snackbar.activateRow"));
+            feedback.showStatus(I18n.tr("attendance.status.activateRow"));
             return;
         }
         M3TextField inField = new M3TextField(I18n.tr("attendance.correct.inField"),
@@ -688,14 +688,14 @@ public class AttendanceController implements ScreenController {
                     },
                     record -> {
                         loadSnapshot();
-                        feedback.showSnackbar(out.isEmpty()
-                                ? I18n.tr("attendance.snackbar.correctedIn", row.id(), row.member(), in)
-                                : I18n.tr("attendance.snackbar.correctedFull", row.id(),
+                        feedback.showStatus(out.isEmpty()
+                                ? I18n.tr("attendance.status.correctedIn", row.id(), row.member(), in)
+                                : I18n.tr("attendance.status.correctedFull", row.id(),
                                         row.member(), in, out));
                     },
                     error -> {
                         loadSnapshot();
-                        feedback.showSnackbar(I18n.tr("attendance.snackbar.correctFailed", error.getMessage()));
+                        feedback.showStatus(I18n.tr("attendance.status.correctFailed", error.getMessage()));
                     });
         });
         feedback.showDialog(dialog);
@@ -715,7 +715,7 @@ public class AttendanceController implements ScreenController {
         if (ok) {
             return false;
         }
-        feedback.showSnackbar(I18n.tr("attendance.lookup.enterId"));
+        feedback.showStatus(I18n.tr("attendance.lookup.enterId"));
         return true;
     }
 

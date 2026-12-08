@@ -97,7 +97,7 @@ public class StaffController implements ScreenController {
     /** Content host around the roster table for the Data.loadAsync loading/error states. */
     @FXML private StackPane rosterHost;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** The administrator the toolbar currently acts on (set by activating a roster row). */
@@ -443,7 +443,7 @@ public class StaffController implements ScreenController {
                         dialog.hide();
                         selectedAdmin = inserted;
                         loadStaff();
-                        feedback.showSnackbar(I18n.tr("staff.snackbar.created",
+                        feedback.showStatus(I18n.tr("staff.status.created",
                                 inserted.getFullName(), roleName(inserted)));
                     },
                     error -> {
@@ -451,7 +451,7 @@ public class StaffController implements ScreenController {
                                 ? error.toString() : error.getMessage();
                         markFieldError(nameField, usernameField, passwordField, phoneField,
                                 roleField, message);
-                        feedback.showSnackbar(message);
+                        feedback.showStatus(message);
                     });
         });
         feedback.showDialog(dialog);
@@ -529,11 +529,11 @@ public class StaffController implements ScreenController {
                 updated -> {
                     selectedAdmin = updated;
                     loadStaff();
-                    feedback.showSnackbar(updated.isActive()
-                            ? I18n.tr("staff.snackbar.enabled", updated.getFullName())
-                            : I18n.tr("staff.snackbar.disabled", updated.getFullName()));
+                    feedback.showStatus(updated.isActive()
+                            ? I18n.tr("staff.status.enabled", updated.getFullName())
+                            : I18n.tr("staff.status.disabled", updated.getFullName()));
                 },
-                error -> feedback.showSnackbar(I18n.tr("staff.snackbar.updateFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("staff.status.updateFailed", error.getMessage())));
     }
 
     /** Destructive: confirms the delete in an M3Dialog, then removes the account via the DAO. */
@@ -554,12 +554,12 @@ public class StaffController implements ScreenController {
                             },
                             removed -> {
                                 loadStaff();
-                                feedback.showSnackbar(I18n.tr("staff.snackbar.removed",
+                                feedback.showStatus(I18n.tr("staff.status.removed",
                                         removed.getFullName()));
                             },
                             error -> {
                                 loadStaff();
-                                feedback.showSnackbar(I18n.tr("staff.snackbar.deleteFailed", error.getMessage()));
+                                feedback.showStatus(I18n.tr("staff.status.deleteFailed", error.getMessage()));
                             });
                 });
     }
@@ -596,13 +596,13 @@ public class StaffController implements ScreenController {
     }
 
     public void onAdjustPayment(int paymentId) {
-        feedback.showSnackbar(I18n.tr("staff.snackbar.paymentAdjustHint", paymentId));
+        feedback.showStatus(I18n.tr("staff.status.paymentAdjustHint", paymentId));
     }
 
     /** Requires a selected row; answers with the selection hint when none is active. */
     private Administrator requireSelection() {
         if (selectedAdmin == null) {
-            feedback.showSnackbar(I18n.tr("staff.snackbar.selectFirst"));
+            feedback.showStatus(I18n.tr("staff.status.selectFirst"));
             return null;
         }
         return selectedAdmin;
@@ -643,7 +643,7 @@ public class StaffController implements ScreenController {
     /**
      * Rule 15: moves the athlete to another coach by writing {@code Customer.trainerId}, the field
      * that is authoritative for the coach's roster and for medical access. The DAO refuses a coach
-     * that does not exist, and the snackbar reports the write that actually happened.
+     * that does not exist, and the status message reports the write that actually happened.
      */
     private void commitReassign(String athleteText) {
         String coachText = overrideFieldB == null || overrideFieldB.getText() == null
@@ -676,10 +676,10 @@ public class StaffController implements ScreenController {
                 },
                 trainer -> {
                     onCloseSideSheetClick();
-                    feedback.showSnackbar(
-                            I18n.tr("staff.snackbar.reassigned", athleteId, trainer.getFullName()));
+                    feedback.showStatus(
+                            I18n.tr("staff.status.reassigned", athleteId, trainer.getFullName()));
                 },
-                error -> feedback.showSnackbar(I18n.tr("staff.snackbar.reassignFailed",
+                error -> feedback.showStatus(I18n.tr("staff.status.reassignFailed",
                         error.getMessage() == null ? error.toString() : error.getMessage())));
     }
 
@@ -777,10 +777,10 @@ public class StaffController implements ScreenController {
                             new AdministratorDao().update(updated);
                             return updated;
                         },
-                        updated -> feedback.showSnackbar(
-                                I18n.tr("staff.snackbar.passwordReset", updated.getFullName())),
-                        error -> feedback.showSnackbar(
-                                I18n.tr("staff.snackbar.passwordResetFailed", error.getMessage())));
+                        updated -> feedback.showStatus(
+                                I18n.tr("staff.status.passwordReset", updated.getFullName())),
+                        error -> feedback.showStatus(
+                                I18n.tr("staff.status.passwordResetFailed", error.getMessage())));
                 onCloseSideSheetClick();
                 return;
             }
@@ -803,11 +803,11 @@ public class StaffController implements ScreenController {
                         updated -> {
                             selectedAdmin = updated;
                             loadStaff();
-                            feedback.showSnackbar(I18n.tr("staff.snackbar.profileUpdated", updated.getFullName()));
+                            feedback.showStatus(I18n.tr("staff.status.profileUpdated", updated.getFullName()));
                         },
                         error -> {
                             loadStaff();
-                            feedback.showSnackbar(I18n.tr("staff.snackbar.profileUpdateFailed", error.getMessage()));
+                            feedback.showStatus(I18n.tr("staff.status.profileUpdateFailed", error.getMessage()));
                         });
             }
             onCloseSideSheetClick();

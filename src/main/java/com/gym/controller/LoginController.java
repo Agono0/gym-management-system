@@ -106,7 +106,7 @@ public class LoginController implements ScreenController {
     @FXML private M3CircularProgress lockoutRing;
     @FXML private Label lockoutLabel;
 
-    /** Hosts this screen's dialog (and the standalone-preview snackbar) on the scene root. */
+    /** Hosts this screen's dialog (and the standalone-preview status message) on the scene root. */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Whether the plain input is currently on screen (masked PasswordField by default). */
@@ -548,12 +548,12 @@ public class LoginController implements ScreenController {
      * Navigates the shell to the dashboard by calling the shell's public
      * {@code onNavDashboard} — the same guarded shell lookup the other cross-screen actions use
      * (the shell publishes itself in the scene-root properties under
-     * {@link AppShellController#SHELL_CONTROLLER_KEY}). Standalone previews answer via snackbar.
+     * {@link AppShellController#SHELL_CONTROLLER_KEY}). Standalone previews answer via status message.
      */
     private void navigateToDashboard() {
         AppShellController shell = shellController();
         if (shell == null) {
-            feedback.showSnackbar(I18n.tr("login.snackbar.signedIn"));
+            feedback.showStatus(I18n.tr("login.status.signedIn"));
             return;
         }
         shell.onNavDashboard();
