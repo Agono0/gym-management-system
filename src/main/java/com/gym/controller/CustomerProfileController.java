@@ -500,12 +500,12 @@ public class CustomerProfileController implements ScreenController {
     private void applyProgram(WorkoutProgram program) {
         if (program == null) {
             applyProgramPresence(false);
-            badgeProgramVersion.setText("");
+            badgeProgramVersion.setLabel("");
             lblProgramName.setText(I18n.tr("profile.program.none"));
             lblProgramDetails.setText(I18n.tr("profile.program.noneHint"));
             return;
         }
-        badgeProgramVersion.setText("v" + program.getVersion());
+        badgeProgramVersion.setLabel("v" + program.getVersion());
         applyProgramPresence(true);
         lblProgramName.setText(program.getName());
         // creatorTrainerId is a primitive int: 0 is what a NULL column reads back as.
