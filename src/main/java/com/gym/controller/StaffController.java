@@ -628,7 +628,7 @@ public class StaffController implements ScreenController {
         if (SessionContext.role() == StaffRole.ADMIN) {
             return false;
         }
-        feedback.showSnackbar(I18n.tr("rule16.adminOnly"));
+        feedback.showStatus(I18n.tr("rule16.status.adminOnly"));
         return true;
     }
 
