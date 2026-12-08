@@ -134,7 +134,7 @@ public class LaunchGateController {
     /**
      * Runs the full cold-start choreography: splash (fade/zoom in, brand + determinate progress
      * while the dashboard prewarms) → splashOut → login gate. Called by {@code GymApp.start}
-     * when {@code SHOW_LAUNCH_GATES} is enabled.
+     * when the shell was built for a launch that asked for the gates.
      */
     public void beginLaunchGates() {
         Platform.runLater(() -> {

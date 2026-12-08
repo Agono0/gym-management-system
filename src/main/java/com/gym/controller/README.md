@@ -579,8 +579,9 @@ explicit.
     and nav-pill motion — the shell is the app's one motion owner, exactly as `MainApp` already
     is for overlay/spring use. Screen controllers still consume public API only.
     **Also excepted (DECISIONS.md 71):** `LaunchGateController` — the code-built splash + login
-    gate overlay owned by the shell (no FXML, no fx:ids, shown only when `GymApp.SHOW_LAUNCH_GATES`
-    is set by `main()`). It imports the same internals for the splash→login→shell morph
+    gate overlay owned by the shell (no FXML, no fx:ids, shown only when the shell was built with
+    `AppShellController(true)`, which `GymApp.start` does when the launch arguments ask for it).
+    It imports the same internals for the splash→login→shell morph
     choreography and sign-out flow. Both controllers also own the app's liquid-glass surfaces
     (DECISIONS.md 74): the splash's CLEAR glass brand panel over a particle backdrop, the REGULAR
     interactive login card, and the shell's command-palette card (docked app bar / rail stay

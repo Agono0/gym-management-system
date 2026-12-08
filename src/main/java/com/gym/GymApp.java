@@ -13,6 +13,7 @@ import javafx.stage.Stage;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
+import java.util.Arrays;
 
 /**
  * Dedicated application launcher for the complete Gym Management System.
@@ -25,13 +26,14 @@ public class GymApp extends Application {
     public static final Color SEED_PURPLE = Color.web("#6750A4");
 
     /**
-     * Master switch for the Apple-style launch experience (splash screen → login gate →
-     * fluid morph into the shell). {@link #main(String[])} sets it to {@code true} so a real
-     * {@code gradlew runGym} gets the full choreography; every test calls {@link #start(Stage)}
-     * directly with the flag left {@code false}, so the shell appears exactly as before and
-     * screen-inspection test contracts are unaffected.
+     * The launch argument {@link #main(String[])} appends to a real launch: it asks for the
+     * Apple-style launch experience (splash screen → login gate → fluid morph into the shell).
+     * No static switch decides this any more. {@link #start(Stage)} reads the argument once and
+     * hands the answer to the shell as an immutable field, so a test or the m3fx gallery that
+     * calls {@code start} directly still gets the plain shell, and nothing can flip the
+     * choreography on or off once the app is running.
      */
-    public static boolean SHOW_LAUNCH_GATES = false;
+    private static final String LAUNCH_GATES_ARG = "--launch-gates";
 
     /**
      * Whether the launch gate prints the seeded demo credentials under the sign-in button.
@@ -39,8 +41,8 @@ public class GymApp extends Application {
      * {@code admin/admin123}, {@code manager/mgr123} and {@code staff/staff123} into every
      * empty database, so a gate that prints them tells the first person who opens the app
      * the administrator's password. A demo run asks for the hint explicitly with
-     * {@code -Dgym.demoCredentials=true}; a real {@code gradlew runGym} sets
-     * {@link #SHOW_LAUNCH_GATES} but not this. Read once at class load.
+     * {@code -Dgym.demoCredentials=true}; a real {@code gradlew runGym} shows the launch gate
+     * but not this. Read once at class load.
      */
     public static final boolean SHOW_DEMO_CREDENTIALS =
             Boolean.getBoolean("gym.demoCredentials");
@@ -52,7 +54,9 @@ public class GymApp extends Application {
         M3Stylesheets.setLatestTheme(theme);
 
         // Java-built shell: the controller constructs its whole node tree in its constructor.
-        AppShellController shellController = new AppShellController();
+        // The launch mode is decided once, here, from the arguments the app was launched with.
+        boolean launchGates = launchGatesRequested();
+        AppShellController shellController = new AppShellController(launchGates);
         Parent root = shellController.getRoot();
 
         // Responsive desktop canvas (will cleanly fill the maximized work area without border clipping)
@@ -82,9 +86,21 @@ public class GymApp extends Application {
         // Launch gates (splash + login) only for the real run: start() is already on the FX
         // thread, and the gate controller defers its first overlay to a later pulse so the
         // freshly shown scene lays out first.
-        if (SHOW_LAUNCH_GATES) {
+        if (launchGates) {
             shellController.beginLaunchGates();
         }
+    }
+
+    /**
+     * Whether this launch asked for the gate choreography. The real entry point appends
+     * {@link #LAUNCH_GATES_ARG} to the launch arguments; anything that calls
+     * {@link #start(Stage)} directly - the test suite, and the m3fx gallery's "Launch Full
+     * Application Shell Window" action - was never launched with arguments, so there are none
+     * and the answer is false.
+     */
+    private boolean launchGatesRequested() {
+        Application.Parameters parameters = getParameters();
+        return parameters != null && parameters.getRaw().contains(LAUNCH_GATES_ARG);
     }
 
     /**
@@ -177,8 +193,10 @@ public class GymApp extends Application {
     }
 
     public static void main(String[] args) {
-        // Real launches get the full Apple-style gate choreography; tests never go through main().
-        SHOW_LAUNCH_GATES = true;
-        launch(args);
+        // A real launch asks for the gate choreography through its launch arguments; tests never
+        // go through main(), so they never ask for it.
+        String[] launched = Arrays.copyOf(args, args.length + 1);
+        launched[args.length] = LAUNCH_GATES_ARG;
+        launch(launched);
     }
 }

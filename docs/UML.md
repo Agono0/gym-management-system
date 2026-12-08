@@ -548,8 +548,8 @@ Layer rules (following COMP 301 beginner architecture, `DECISIONS.md` 77, 78):
 
 **Shipped runtime spine (`GymApp` / `MainApp`):**
 
-1. `GymApp.start(Stage)` builds `M3Theme.fromSeed(SEED_PURPLE, TONAL_SPOT, dark)`, registers it with `M3Stylesheets.setLatestTheme(theme)`, constructs `new AppShellController()` (which builds the shell UI in Java — no FXML loaded), applies stylesheets to the maximized `1280×800` scene, and starts the daemon freeze watchdog (`DECISIONS.md` 70).
-2. For normal runs (`main()` sets `SHOW_LAUNCH_GATES = true`), `AppShellController.beginLaunchGates()` hands off to `LaunchGateController`: splash → glass login card → shell morph. Demo auth accepts any email + 4+ character password until Milestone 3 connects `AdministratorDao`.
+1. `GymApp.start(Stage)` builds `M3Theme.fromSeed(SEED_PURPLE, TONAL_SPOT, dark)`, registers it with `M3Stylesheets.setLatestTheme(theme)`, constructs `new AppShellController(launchGates)` (which builds the shell UI in Java — no FXML loaded), applies stylesheets to the maximized `1280×800` scene, and starts the daemon freeze watchdog (`DECISIONS.md` 70).
+2. For normal runs (`main()` appends `--launch-gates` to the launch arguments, so `start` reads `launchGates = true`), `AppShellController.beginLaunchGates()` hands off to `LaunchGateController`: splash → glass login card → shell morph. Demo auth accepts any email + 4+ character password until Milestone 3 connects `AdministratorDao`.
 3. `AppShellController.loadScreen(Screen)` / `openScreenViaRail(String, Screen, Consumer)` swaps the 19 Java-built screens via `Screen.create()` and mounts `ScreenController.getRoot()` inside `contentArea`.
 
 ## 3. Data access layer
@@ -716,10 +716,11 @@ classDiagram
     direction TB
     class GymApp {
         +SEED_PURPLE$ Color
-        +SHOW_LAUNCH_GATES$ boolean
+        -LAUNCH_GATES_ARG$ String
         +start(Stage stage) void
         +stop() void
         +main(String[] args) void
+        -launchGatesRequested() boolean
         -startFreezeWatchdog()$ void
     }
     class ScreenController {
@@ -771,8 +772,10 @@ classDiagram
 ```
 
 Notes on the shipped spine: `GymApp.stop()` calls `Platform.exit()` — never `System.exit` (so
-`MainApp` can co-host a `GymApp` window inside the same JVM). `SHOW_LAUNCH_GATES` defaults to
-`false` and is flipped to `true` in `GymApp.main(String[])`. `LaunchGateController` and
+`MainApp` can co-host a `GymApp` window inside the same JVM). `GymApp` keeps no launch-gate switch:
+`main(String[])` appends `LAUNCH_GATES_ARG` to the launch arguments, `start(Stage)` reads them once,
+and the shell holds the answer in a `final` field, so a direct `start` call (tests, the gallery) runs
+without gates and nothing can flip the choreography later. `LaunchGateController` and
 `LoginController` currently use demo authentication (any email + 4+ char password) until Milestone 3
 connects `AdministratorDao`.
 

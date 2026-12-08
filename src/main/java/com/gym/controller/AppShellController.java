@@ -141,10 +141,18 @@ public class AppShellController implements ScreenController {
 
     /**
      * The Apple-style launch gate (splash → login → morph), created lazily and reused for
-     * sign-out. Only touched when {@code GymApp.SHOW_LAUNCH_GATES} is enabled; tests never
-     * construct it.
+     * sign-out. Only touched when this shell was launched with the launch gates enabled (see
+     * {@link #AppShellController(boolean)}); tests never construct it.
      */
     private LaunchGateController launchGate;
+
+    /**
+     * Whether this shell was started by the real launcher, which asks for the splash → login →
+     * morph choreography. Decided once by {@code GymApp.start(Stage)} from the launch arguments
+     * and held here for the lifetime of the shell: sign-out and the command palette return to
+     * the gate instead of the in-shell Authentication Vault screen when it is on.
+     */
+    private final boolean launchGates;
 
     /**
      * Controller instance created by the most recent successful {@link #loadScreen(Screen)} call,
@@ -210,8 +218,25 @@ public class AppShellController implements ScreenController {
      * file names this class as its {@code fx:controller} and the loader is handed this object,
      * so the constructor stays the single entry point. Every {@code @FXML} field is assigned
      * before {@link #wireView()} and {@link #initialize()} run.
+     *
+     * <p>This is the constructor for a caller that did not ask for the launch gates: the test
+     * suite and the m3fx gallery build the shell this way and get the plain dashboard.
      */
     public AppShellController() {
+        this(false);
+    }
+
+    /**
+     * Builds the complete shell view and initializes all behavior, with the launch mode decided
+     * by the launcher. Same ordering semantics the FXMLLoader provides: the node tree exists and
+     * every field is assigned before the {@code initialize()} work runs.
+     *
+     * @param launchGates true when the real launcher started this shell, so sign-out and the
+     *                    palette's account action re-open the login gate instead of loading the
+     *                    in-shell Authentication Vault screen
+     */
+    public AppShellController(boolean launchGates) {
+        this.launchGates = launchGates;
         viewRoot = FxmlSupport.load(this, "app-shell");
         wireView();
         initialize();
@@ -503,10 +528,15 @@ public class AppShellController implements ScreenController {
 
     /**
      * Starts the Apple-style launch choreography (splash → login gate → fluid morph into this
-     * shell). Called by {@code GymApp.start} only when {@code GymApp.SHOW_LAUNCH_GATES} is
-     * enabled, so the tests, which call {@code start} directly, never enter here.
+     * shell). Called by {@code GymApp.start} only when the launch arguments asked for it, so
+     * the tests, which call {@code start} directly, never enter here.
      */
     public void beginLaunchGates() {
+        if (!launchGates) {
+            throw new IllegalStateException(
+                    "Launch gates were not requested for this shell; construct it with "
+                            + "AppShellController(true) from the launcher instead.");
+        }
         launchGate().beginLaunchGates();
     }
 
@@ -953,7 +983,7 @@ public class AppShellController implements ScreenController {
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.01.title"), I18n.tr("shell.palette.01.subtitle"), "person", () -> {
             // Gates enabled: re-open the real login gate (same flow as sign-out). Otherwise the
             // in-shell Authentication Vault screen stays available.
-            if (com.gym.GymApp.SHOW_LAUNCH_GATES) {
+            if (launchGates) {
                 launchGate().showLoginGate();
             } else {
                 loadScreen(Screen.LOGIN);
@@ -1198,7 +1228,7 @@ public class AppShellController implements ScreenController {
         clearSignedInUser();
         // Real runs: sign out into the Apple-style login gate. Tests / gates-disabled runs keep
         // the original behavior (load the in-shell Authentication Vault screen).
-        if (com.gym.GymApp.SHOW_LAUNCH_GATES) {
+        if (launchGates) {
             launchGate().showLoginGate();
         } else {
             loadScreen(Screen.LOGIN);
