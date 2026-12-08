@@ -175,7 +175,7 @@ public class DashboardController implements ScreenController {
     private int paymentsTodayForCopy;
     private int pendingSessionsForCopy;
 
-    /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
+    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     @FXML private M3Overlay overlay;
 
     /**
@@ -299,19 +299,19 @@ public class DashboardController implements ScreenController {
 
     /**
      * Answers the REFRESH TELEMETRY action: re-queries the database (fresh snapshot) and
-     * confirms via snackbar — no simulated telemetry anywhere.
+     * confirms via status message — no simulated telemetry anywhere.
      */
     public void refreshData() {
         refreshGreetingAndClock();
         loadDashboard();
-        overlay.showSnackbar(I18n.tr("dashboard.snackbar.refreshed", clockText()));
+        overlay.showStatus(I18n.tr("dashboard.status.refreshed", clockText()));
     }
 
     /**
      * Ends the shift through a two-step confirm (destructive action), then signs out through
      * the owning shell: the shell routes into the Apple-style login gate
      * ({@code LaunchGateController#showLoginGate}) in real runs. Standalone previews and tests
-     * without the shell keep the previous visible answer (button disables + snackbar).
+     * without the shell keep the previous visible answer (button disables + status message).
      */
     public void onLogout() {
         M3Button cancel = M3Button.text(I18n.tr("dashboard.dialog.stay"));
@@ -326,7 +326,7 @@ public class DashboardController implements ScreenController {
                 return;
             }
             logoutButton.setDisable(true);
-            overlay.showSnackbar(I18n.tr("dashboard.snackbar.shiftEnded", clockText()));
+            overlay.showStatus(I18n.tr("dashboard.status.shiftEnded", clockText()));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -685,7 +685,7 @@ public class DashboardController implements ScreenController {
      */
     private void confirmPendingSession(Object[] row) {
         if (!I18n.tr("dashboard.status.pending").equals(row[4])) {
-            overlay.showSnackbar(I18n.tr("dashboard.snackbar.already", row[1], row[0], row[4]));
+            overlay.showStatus(I18n.tr("dashboard.status.already", row[1], row[0], row[4]));
             return;
         }
         int sessionId = (Integer) row[5];
@@ -702,10 +702,10 @@ public class DashboardController implements ScreenController {
                     return session;
                 },
                 confirmed -> {
-                    overlay.showSnackbar(I18n.tr("dashboard.snackbar.confirmed", description));
+                    overlay.showStatus(I18n.tr("dashboard.status.confirmed", description));
                     loadDashboard();
                 },
-                error -> overlay.showSnackbar(I18n.tr("dashboard.snackbar.confirmFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("dashboard.status.confirmFailed", error.getMessage())));
     }
 
     /** Singular/plural maintenance delta copy ("1 Unit in Maintenance"). */
@@ -842,7 +842,7 @@ public class DashboardController implements ScreenController {
         if (anchor.getScene() != null && anchor.getScene().getWindow() != null) {
             menu.showBelow(anchor);
         } else {
-            overlay.showSnackbar(I18n.tr("dashboard.snackbar.checkinWindow"));
+            overlay.showStatus(I18n.tr("dashboard.status.checkinWindow"));
         }
     }
 
@@ -868,12 +868,12 @@ public class DashboardController implements ScreenController {
                     return "checked in";
                 },
                 outcome -> {
-                    overlay.showSnackbar(outcome.equals("updated")
-                            ? I18n.tr("dashboard.snackbar.rechecked", customer.getFullName())
-                            : I18n.tr("dashboard.snackbar.checkedIn", customer.getFullName(), clockText()));
+                    overlay.showStatus(outcome.equals("updated")
+                            ? I18n.tr("dashboard.status.rechecked", customer.getFullName())
+                            : I18n.tr("dashboard.status.checkedIn", customer.getFullName(), clockText()));
                     loadDashboard();
                 },
-                error -> overlay.showSnackbar(I18n.tr("dashboard.snackbar.checkinFailed",
+                error -> overlay.showStatus(I18n.tr("dashboard.status.checkinFailed",
                         customer.getFullName(), error.getMessage())));
     }
 

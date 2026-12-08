@@ -120,7 +120,7 @@ public class ProgressController implements ScreenController {
     @FXML private M3TextField txtTargetWeight;
     @FXML private M3TextField txtMeasurements;
 
-    /** Overlay host for snackbars and the modal bottom sheet. */
+    /** Overlay host for status messages and the modal bottom sheet. */
     @FXML private M3Overlay overlay;
     @FXML private M3IconButton closeLogBtn;
     @FXML private M3Button saveEntryBtn;
@@ -365,7 +365,7 @@ public class ProgressController implements ScreenController {
                                 day.getValue());
                     }
                 },
-                error -> overlay.showSnackbar(
+                error -> overlay.showStatus(
                         I18n.tr("progress.error.attendance", error.getMessage())));
     }
 
@@ -376,7 +376,7 @@ public class ProgressController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                I18n.tr("progress.snackbar.standaloneBack"));
+                I18n.tr("progress.status.standaloneBack"));
     }
 
     /** Reslices the trajectory charts to the selected horizon (date-range based). */
@@ -411,7 +411,7 @@ public class ProgressController implements ScreenController {
      */
     public void onSaveRecord() {
         if (selectedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("progress.error.selectFirst"));
+            overlay.showStatus(I18n.tr("progress.error.selectFirst"));
             return;
         }
         Double weight = parseDouble(txtWeight, 30.0, 300.0);
@@ -427,7 +427,7 @@ public class ProgressController implements ScreenController {
         txtTargetWeight.setError(!targetOk);
         txtEntryDate.setError(!dateOk);
         if (weight == null || bodyFat == null || !targetOk || !dateOk) {
-            overlay.showSnackbar(I18n.tr("progress.error.fixFields"));
+            overlay.showStatus(I18n.tr("progress.error.fixFields"));
             return;
         }
         // Carry the last recorded goal forward when the field is left blank.
@@ -447,16 +447,16 @@ public class ProgressController implements ScreenController {
                     loadProgress();
                     if (pr) {
                         celebrationCanvas.setVisible(true);
-                        overlay.showSnackbar(I18n.tr("progress.snackbar.pr",
+                        overlay.showStatus(I18n.tr("progress.status.pr",
                                 String.format(Locale.ROOT, "%.1f", inserted.getWeightKg())));
                     } else {
-                        overlay.showSnackbar(I18n.tr("progress.snackbar.saved",
+                        overlay.showStatus(I18n.tr("progress.status.saved",
                                 String.format(Locale.ROOT, "%.1f", inserted.getWeightKg()),
                                 String.format(Locale.ROOT, "%.1f", inserted.getBodyFatPct())));
                     }
                     onCloseLogSheet();
                 },
-                error -> overlay.showSnackbar(
+                error -> overlay.showStatus(
                         I18n.tr("progress.error.save", error.getMessage())));
     }
 
@@ -605,7 +605,7 @@ public class ProgressController implements ScreenController {
     /**
      * Navigates by firing the shell's own pinned rail button (same pathway as clicking the
      * rail). Outside the shell — standalone previews and tests — it answers with a
-     * snackbar instead of pretending to navigate.
+     * status message instead of pretending to navigate.
      */
     private void navigateViaShellRail(String railButtonId, String fallbackText) {
         Node railButton = findInScene(railButtonId);
@@ -613,7 +613,7 @@ public class ProgressController implements ScreenController {
             button.fire();
             return;
         }
-        overlay.showSnackbar(fallbackText);
+        overlay.showStatus(fallbackText);
     }
 
     private Node findInScene(String id) {

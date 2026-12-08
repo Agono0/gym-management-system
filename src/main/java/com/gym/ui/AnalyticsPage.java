@@ -94,7 +94,6 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.slider.M3RangeSlider;
 import io.m3fx.controls.slider.M3Slider;
-import io.m3fx.controls.snackbar.M3Snackbar;
 import io.m3fx.controls.tabs.M3Tabs;
 import io.m3fx.controls.tabs.TabVariant;
 import io.m3fx.controls.textfield.M3TextField;

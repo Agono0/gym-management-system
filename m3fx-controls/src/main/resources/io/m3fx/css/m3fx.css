@@ -970,7 +970,7 @@
 .m3-tabs-secondary { -fx-tab-min-height: 48px; -fx-tab-max-height: 48px; }
 .m3-tabs-secondary .tab:selected { -fx-border-width: 0 0 2px 0; }
 
-/* ============ dialog / snackbar / sheets ============ */
+/* ============ dialog / status strip / sheets ============ */
 .m3-dialog {
   -fx-background-color: -md-sys-color-surface-container-high;
   -fx-background-radius: 28px;
@@ -983,30 +983,99 @@
 
 .m3-scrim { -fx-background-color: -md-sys-color-scrim; }
 
-.m3-snackbar {
-  -fx-background-color: -md-sys-color-inverse-surface;
-  -fx-background-radius: 4px;
+/* ============ status strip (inline feedback) ============
+ * The answer surface the app uses instead of a snackbar. It is an ordinary row in the layout
+ * (M3StatusBar), so it covers nothing and cannot take input from the screen underneath it; the
+ * rules below only decide how it looks. Colours are role tokens, so the same rules hold in the
+ * light and the dark theme, and every size is a ShapeTokens/TypeScale value. */
+.m3-status-bar { -fx-background-color: transparent; }
+
+.m3-status-strip {
+  -fx-background-color: -md-sys-color-surface-container-high;
+  -fx-background-radius: 16px;
+  -fx-border-color: -md-sys-color-outline-variant;
+  -fx-border-width: 1px;
+  -fx-border-radius: 16px;
+  -fx-padding: 6px 12px 6px 12px;
+  -fx-spacing: 12px;
   -fx-min-height: 48px;
-  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a25, 8, 0, 0, 3);
+  -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 3, 0, 0, 1);
 }
-.m3-snackbar-text { -fx-text-fill: -md-sys-color-inverse-on-surface; -fx-font-size: 14px; }
-.m3-snackbar-action {
+.m3-status-strip-success {
+  -fx-background-color: -md-sys-color-primary-container;
+  -fx-border-color: -md-sys-color-primary-container;
+}
+.m3-status-strip-error {
+  -fx-background-color: -md-sys-color-error-container;
+  -fx-border-color: -md-sys-color-error-container;
+}
+
+.m3-status-strip-indicator {
+  -fx-min-width: 8px; -fx-pref-width: 8px; -fx-max-width: 8px;
+  -fx-min-height: 8px; -fx-pref-height: 8px; -fx-max-height: 8px;
+  -fx-background-radius: 9999px;
+  -fx-background-color: -md-sys-color-primary;
+}
+.m3-status-strip-success .m3-status-strip-indicator {
+  -fx-background-color: -md-sys-color-primary;
+}
+.m3-status-strip-error .m3-status-strip-indicator {
+  -fx-background-color: -md-sys-color-error;
+}
+
+.m3-status-strip-text {
+  -fx-text-fill: -md-sys-color-on-surface;
+  -fx-font-size: 14px;
+}
+.m3-status-strip-success .m3-status-strip-text {
+  -fx-text-fill: -md-sys-color-on-primary-container;
+}
+.m3-status-strip-error .m3-status-strip-text {
+  -fx-text-fill: -md-sys-color-on-error-container;
+}
+
+.m3-status-strip-action {
   -fx-background-color: transparent;
-  -fx-text-fill: -md-sys-color-inverse-primary;
+  -fx-text-fill: -md-sys-color-primary;
   -fx-font-family: "Roboto Medium";
+  -fx-font-size: 14px;
+  -fx-background-radius: 9999px;
+  -fx-padding: 8px 12px 8px 12px;
   -fx-cursor: hand;
 }
-.m3-snackbar-close {
+.m3-status-strip-success .m3-status-strip-action {
+  -fx-text-fill: -md-sys-color-on-primary-container;
+}
+.m3-status-strip-error .m3-status-strip-action {
+  -fx-text-fill: -md-sys-color-on-error-container;
+}
+.m3-status-strip-action:hover { -fx-background-color: -md-sys-color-primary-a08; }
+.m3-status-strip-action:pressed, .m3-status-strip-action:armed {
+  -fx-background-color: -md-sys-color-primary-a10;
+}
+
+.m3-status-strip-close {
   -fx-background-color: transparent;
-  -fx-text-fill: -md-sys-color-inverse-on-surface;
+  -fx-text-fill: -md-sys-color-on-surface-variant;
+  -fx-font-size: 14px;
+  -fx-min-width: 32px; -fx-min-height: 32px;
+  -fx-background-radius: 9999px;
   -fx-cursor: hand;
 }
-.m3-snackbar-close:hover { -fx-background-color: -md-sys-color-inverse-on-surface-a08; }
-.m3-snackbar-close:pressed { -fx-background-color: -md-sys-color-inverse-on-surface-a10; }
-.m3-snackbar-action:focus-visible, .m3-snackbar-close:focus-visible {
-  -fx-border-color: -md-sys-color-inverse-primary;
+.m3-status-strip-success .m3-status-strip-close {
+  -fx-text-fill: -md-sys-color-on-primary-container;
+}
+.m3-status-strip-error .m3-status-strip-close {
+  -fx-text-fill: -md-sys-color-on-error-container;
+}
+.m3-status-strip-close:hover { -fx-background-color: -md-sys-color-on-surface-a08; }
+.m3-status-strip-close:pressed { -fx-background-color: -md-sys-color-on-surface-a12; }
+
+.m3-status-strip-action:focus-visible, .m3-status-strip-close:focus-visible {
+  -fx-border-color: -md-sys-color-primary;
   -fx-border-width: 2px;
-  -fx-background-radius: 4px;
+  -fx-background-radius: 9999px;
+  -fx-border-radius: 9999px;
   -fx-focus-color: transparent;
   -fx-faint-focus-color: transparent;
 }
@@ -1470,8 +1539,9 @@
 .m3-time-ampm:focused, .m3-time-ampm:selected, .m3-time-ampm:disabled,
 .m3-calendar-day:hover, .m3-calendar-day:armed, .m3-calendar-day:pressed,
 .m3-calendar-day:focused, .m3-calendar-day:selected, .m3-calendar-day:disabled,
-.m3-snackbar-action:hover, .m3-snackbar-action:armed, .m3-snackbar-action:pressed,
-.m3-snackbar-action:focused,
+.m3-status-strip-action:hover, .m3-status-strip-action:armed, .m3-status-strip-action:pressed,
+.m3-status-strip-action:focused,
+.m3-status-strip-close:hover, .m3-status-strip-close:pressed, .m3-status-strip-close:focused,
 .m3-select:hover, .m3-select:armed, .m3-select:pressed, .m3-select:focused, .m3-select:disabled,
 .m3-select:showing,
 .m3-date-picker:hover, .m3-date-picker:armed, .m3-date-picker:pressed,
@@ -1525,10 +1595,6 @@
   -fx-background-radius: 20, 20;
 }
 .m3-calendar-day:focused { -fx-border-color: -md-sys-color-primary; -fx-border-width: 2px; }
-.m3-snackbar-action:hover { -fx-background-color: -md-sys-color-inverse-on-surface-a08; }
-.m3-snackbar-action:pressed, .m3-snackbar-action:armed {
-  -fx-background-color: -md-sys-color-inverse-on-surface-a10;
-}
 .m3-time-ampm {
   -fx-background-color: -md-sys-color-secondary-container;
   -fx-text-fill: -md-sys-color-on-secondary-container;
@@ -2166,7 +2232,7 @@
     .root.rtl .m3-navigation-item:selected .m3-navigation-label,
     .root.rtl .m3-navigation-label,
     .root.rtl .m3-segmented-segment,
-    .root.rtl .m3-snackbar-action,
+    .root.rtl .m3-status-strip-action,
     .root.rtl .side-nav-rail .m3-navigation-item,
     .root.rtl .m3-stat-delta,
     .root.rtl .m3-stat-delta-label,

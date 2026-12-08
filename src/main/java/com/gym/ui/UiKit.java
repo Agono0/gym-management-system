@@ -65,11 +65,18 @@ public final class UiKit {
     }
 
     /**
-     * Creates the screen's shared {@link M3Overlay} feedback layer and attaches it to the
-     * given root pane so snackbars and dialogs cover the whole screen. Replaces the
+     * Creates the screen's shared {@link M3Overlay} feedback layer and attaches it to the given
+     * root pane so dialogs, sheets and anchored menus cover the whole screen. Replaces the
      * per-controller {@code installFeedbackLayer} copies; pass the screen's root
-     * {@code StackPane} (the overlay fills it). Returns the installed overlay for the screen
-     * to show snackbars/dialogs through.
+     * {@code StackPane} (the overlay fills it).
+     *
+     * <p>Status feedback does not stay in this overlay: its {@code showStatus}/{@code showError}
+     * calls route to the shell's inline status bar through the scene, so the message takes a row
+     * of the layout instead of sitting over the screen. The overlay only hosts a bounded bar of its
+     * own when no scene has an inline one (standalone screens, previews, tests).
+     *
+     * @param root the screen root the overlay fills
+     * @return the installed overlay to show dialogs through and to answer actions with
      */
     public static M3Overlay installFeedback(Pane root) {
         M3Overlay overlay = new M3Overlay();

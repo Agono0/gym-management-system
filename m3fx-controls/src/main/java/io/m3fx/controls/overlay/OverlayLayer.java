@@ -38,6 +38,9 @@ import java.util.List;
  */
 public final class OverlayLayer extends StackPane implements OverlayHost {
 
+    /** The widest a transient node may get, so it reads as a bar and never fills the window. */
+    private static final double TRANSIENT_MAX_WIDTH = 560;
+
     private final Pane scrim = new Pane();
     private final StackPane sheetLayer = new StackPane();
     private final StackPane modalLayer = new StackPane();
@@ -106,11 +109,22 @@ public final class OverlayLayer extends StackPane implements OverlayHost {
     }
 
     /**
-     * Shows a non-modal node (snackbar) in the isolated transient layer without a scrim.
+     * Shows a non-modal node (a toast) in the isolated transient layer without a scrim.
      *
-     * @param node the snackbar node
+     * <p>The node is bounded and made not-pick-on-bounds here, on purpose. This layer fills the
+     * scene, so a transient node left to fill it would cover the whole window, and with
+     * pick-on-bounds on it would take every click, scroll and key press in the window while it is
+     * shown (the defect recorded for M3SpeedDial in DECISIONS.md entry 76). A transient surface
+     * must never be able to do that, whichever node a caller hands over.
+     *
+     * @param node the transient toast node
      */
     public void showTransient(Node node) {
+        if (node instanceof Region region) {
+            region.setMaxWidth(TRANSIENT_MAX_WIDTH);
+            region.setMaxHeight(Region.USE_PREF_SIZE);
+        }
+        node.setPickOnBounds(false);
         transientLayer.getChildren().setAll(node);
         StackPane.setAlignment(node, Pos.BOTTOM_CENTER);
         MotionUtil.slideIn(node, 16, MotionTokens.DURATION_SHORT_4);

@@ -119,7 +119,7 @@ public final class Data {
      * The write-path counterpart of {@link #loadAsync} for DAO inserts/updates that must not
      * blank a content region: runs {@code work} on a background {@link Task} and delivers
      * the result or the exception to the callbacks on the FX thread. Must be called on the
-     * FX thread; the callbacks own the UI answer (usually a snackbar or dialog).
+     * FX thread; the callbacks own the UI answer (usually a status message or dialog).
      */
     public static <T> void submit(ThrowingSupplier<T> work, Consumer<T> onSuccess,
                                   Consumer<Exception> onError) {

@@ -53,7 +53,6 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.slider.M3RangeSlider;
 import io.m3fx.controls.slider.M3Slider;
-import io.m3fx.controls.snackbar.M3Snackbar;
 import io.m3fx.controls.tabs.M3Tabs;
 import io.m3fx.controls.tabs.TabVariant;
 import io.m3fx.controls.textfield.M3TextField;
@@ -525,9 +524,9 @@ public class MainApp extends Application {
 
         // Interactive FAB Menu
         M3FabMenu fabMenu = new M3FabMenu();
-        fabMenu.addAction("Add Member", "person", () -> overlay.showSnackbar("Add member clicked"));
-        fabMenu.addAction("Book Session", "edit", () -> overlay.showSnackbar("Book session clicked"));
-        fabMenu.addAction("Record Payment", "check", () -> overlay.showSnackbar("Record payment clicked"));
+        fabMenu.addAction("Add Member", "person", () -> overlay.showStatus("Add member clicked"));
+        fabMenu.addAction("Book Session", "edit", () -> overlay.showStatus("Book session clicked"));
+        fabMenu.addAction("Record Payment", "check", () -> overlay.showStatus("Record payment clicked"));
 
         return new VBox(20,
                 section("Buttons (M3 Control + Skin with Spring Press Feedback)", buttonsRow),
@@ -542,13 +541,13 @@ public class MainApp extends Application {
     // ==========================================
     private VBox splitButtonsAndToolbarsPage() {
         M3Menu actionMenu = new M3Menu()
-                .item("Share with Trainer", M3Icon.symbol("person"), () -> overlay.showSnackbar("Shared with trainer"))
-                .item("Export PDF Report", M3Icon.symbol("edit"), () -> overlay.showSnackbar("Exporting PDF"))
+                .item("Share with Trainer", M3Icon.symbol("person"), () -> overlay.showStatus("Shared with trainer"))
+                .item("Export PDF Report", M3Icon.symbol("edit"), () -> overlay.showStatus("Exporting PDF"))
                 .divider()
-                .item("Archive Member", M3Icon.symbol("delete"), () -> overlay.showSnackbar("Archived"));
+                .item("Archive Member", M3Icon.symbol("delete"), () -> overlay.showStatus("Archived"));
 
         M3SplitButton splitFilled = M3SplitButton.filled("Send Plan", actionMenu);
-        splitFilled.setOnAction(e -> overlay.showSnackbar("Primary action: Plan Sent!"));
+        splitFilled.setOnAction(e -> overlay.showStatus("Primary action: Plan Sent!"));
 
         M3SplitButton splitTonal = M3SplitButton.tonal("Save Routine", actionMenu);
         M3SplitButton splitOutlined = M3SplitButton.outlined("Export", actionMenu);
@@ -679,9 +678,9 @@ public class MainApp extends Application {
         FlowPane chipsPane = new FlowPane(10, 10, assist, filter, input, suggestion);
         input.setOnClose(() -> {
             chipsPane.getChildren().remove(input);
-            overlay.showSnackbar("Input chip closed & removed!");
+            overlay.showStatus("Input chip closed & removed!");
         });
-        input.setOnAction(e -> overlay.showSnackbar("Input chip clicked"));
+        input.setOnAction(e -> overlay.showStatus("Input chip clicked"));
 
         // Badges
         M3Badge dotBadge = new M3Badge();
@@ -819,7 +818,7 @@ public class MainApp extends Application {
             cancelBtn.setOnAction(ev -> dialog.hide());
             confirmBtn.setOnAction(ev -> {
                 dialog.hide();
-                overlay.showSnackbar("Membership successfully frozen");
+                overlay.showStatus("Membership successfully frozen");
             });
 
             overlay.showDialog(dialog);
@@ -854,20 +853,20 @@ public class MainApp extends Application {
             overlay.showSheet(sideSheet);
         });
 
-        M3Button showSnack = M3Button.outlined("Show Snackbar with Action");
-        showSnack.setOnAction(e -> overlay.showSnackbar("Member deleted", "Undo", () -> overlay.showSnackbar("Deletion undone!")));
+        M3Button showStatus = M3Button.outlined("Show status strip with action");
+        showStatus.setOnAction(e -> overlay.showStatus("Member deleted", "Undo", () -> overlay.showStatus("Deletion undone!")));
 
         M3Button pickDate = M3Button.elevated("Open Calendar Date Dialog");
-        pickDate.setOnAction(e -> M3DateDialog.showIn(overlay.getLayer(), date -> overlay.showSnackbar("Selected: " + date)));
+        pickDate.setOnAction(e -> M3DateDialog.showIn(overlay.getLayer(), date -> overlay.showStatus("Selected: " + date)));
 
-        HBox btnRow = new HBox(12, openDialog, openSheet, openSideSheet, showSnack, pickDate);
+        HBox btnRow = new HBox(12, openDialog, openSheet, openSideSheet, showStatus, pickDate);
         btnRow.setAlignment(Pos.CENTER_LEFT);
 
         HBox inlinePickers = new HBox(16, new M3DatePicker(), new M3TimePicker());
         inlinePickers.setAlignment(Pos.CENTER_LEFT);
 
         return new VBox(20,
-                section("Modal Overlays (Dialog, Bottom Sheet, Side Sheet, Snackbar Queue)", btnRow),
+                section("Overlays (Dialog, Bottom Sheet, Side Sheet) and the status strip", btnRow),
                 section("Inline Date & Time Pickers", inlinePickers),
                 section("Full Calendar Month Grid", new M3Calendar())
         );
@@ -1732,10 +1731,10 @@ public class MainApp extends Application {
         stepperSection.setAlignment(Pos.CENTER);
 
         M3SpeedDial speedDial = new M3SpeedDial();
-        speedDial.addAction("Add Member", M3Icon.symbol("person"), () -> overlay.showSnackbar("Add Member Shortcut Activated"));
-        speedDial.addAction("Record Payment", M3Icon.symbol("money"), () -> overlay.showSnackbar("Payment Terminal Launched"));
-        speedDial.addAction("Class Calendar", M3Icon.symbol("calendar"), () -> overlay.showSnackbar("Calendar Opened"));
-        speedDial.addAction("Settings", M3Icon.symbol("settings"), () -> overlay.showSnackbar("System Config"));
+        speedDial.addAction("Add Member", M3Icon.symbol("person"), () -> overlay.showStatus("Add Member Shortcut Activated"));
+        speedDial.addAction("Record Payment", M3Icon.symbol("money"), () -> overlay.showStatus("Payment Terminal Launched"));
+        speedDial.addAction("Class Calendar", M3Icon.symbol("calendar"), () -> overlay.showStatus("Calendar Opened"));
+        speedDial.addAction("Settings", M3Icon.symbol("settings"), () -> overlay.showStatus("System Config"));
 
         HBox stepperAndDialRow = new HBox(40,
                 new VBox(10, new Label("Multi-Step Onboarding Stepper"), stepperSection),

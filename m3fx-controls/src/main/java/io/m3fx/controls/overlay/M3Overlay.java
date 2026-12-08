@@ -4,16 +4,27 @@ import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.overlay.OverlayLayer;
 import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.sheet.M3SideSheet;
-import io.m3fx.controls.snackbar.M3Snackbar;
+import io.m3fx.controls.status.M3StatusBar;
+import io.m3fx.controls.status.M3StatusStrip;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 /**
  * Public M3 overlay facade resolving Decision #35.
  *
  * <p>Wraps the library's internal overlay layer to expose a clean public API for showing dialogs,
- * bottom sheets, side sheets, and snackbars without stage popups. Pass the layer to other
- * components through the public {@link OverlayHost} interface returned by {@link #getLayer()}.
+ * bottom sheets and side sheets without stage popups, plus the status surface an app uses to
+ * answer an action. Pass the layer to other components through the public {@link OverlayHost}
+ * interface returned by {@link #getLayer()}.
+ *
+ * <p>Status feedback is not an overlay any more. {@link #showStatus(String)} routes to the
+ * {@link M3StatusBar} registered for this overlay's scene (the inline bar the app shell puts in
+ * its layout), and only falls back to a bounded bar inside this overlay when the scene has none
+ * (standalone screens, previews, tests). The surface it replaces was a snackbar shown in a
+ * full-size transient layer: that layer's node was stretched to the whole scene with
+ * {@code pickOnBounds} on, so while a message was visible every click in the window landed on it.
  */
 // Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
 // (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
@@ -25,13 +36,14 @@ import javafx.scene.layout.StackPane;
 public class M3Overlay extends StackPane {
 
     private final OverlayLayer layer = new OverlayLayer();
-    private final M3Snackbar snackbar;
+
+    /** The fallback bar, created on first use when the scene has no inline bar. */
+    private M3StatusBar floatingStatusBar;
 
     /** Creates a new public M3 overlay container. */
     public M3Overlay() {
         getChildren().add(layer);
         setPickOnBounds(false);
-        this.snackbar = new M3Snackbar(layer);
     }
 
     /**
@@ -72,23 +84,86 @@ public class M3Overlay extends StackPane {
     }
 
     /**
-     * Displays a snackbar message.
+     * Shows a neutral status message.
      *
-     * @param message text message
+     * @param message the message
      */
-    public void showSnackbar(String message) {
-        snackbar.show(message);
+    public void showStatus(String message) {
+        statusBar().show(message);
     }
 
     /**
-     * Displays a snackbar message with an action button.
+     * Shows a status message with a tone.
      *
-     * @param message text message
-     * @param actionLabel action button text
-     * @param onAction action callback
+     * @param message the message
+     * @param variant the tone, {@code null} means {@link M3StatusStrip.Variant#INFO}
      */
-    public void showSnackbar(String message, String actionLabel, Runnable onAction) {
-        snackbar.show(message, actionLabel, onAction);
+    public void showStatus(String message, M3StatusStrip.Variant variant) {
+        statusBar().show(message, variant);
+    }
+
+    /**
+     * Shows a status message with a single action.
+     *
+     * @param message the message
+     * @param actionLabel the action label
+     * @param onAction the action handler
+     */
+    public void showStatus(String message, String actionLabel, Runnable onAction) {
+        statusBar().show(message, actionLabel, onAction);
+    }
+
+    /**
+     * Shows a status message with a tone and a single action.
+     *
+     * @param message the message
+     * @param variant the tone, {@code null} means {@link M3StatusStrip.Variant#INFO}
+     * @param actionLabel the action label, {@code null} for no action
+     * @param onAction the action handler, may be {@code null}
+     */
+    public void showStatus(String message, M3StatusStrip.Variant variant, String actionLabel,
+                           Runnable onAction) {
+        statusBar().show(message, variant, actionLabel, onAction);
+    }
+
+    /**
+     * Shows a failure: the action did not happen, and the message says why.
+     *
+     * @param message the failure message
+     */
+    public void showError(String message) {
+        statusBar().show(message, M3StatusStrip.Variant.ERROR);
+    }
+
+    /**
+     * Shows a success: the action the user asked for did happen.
+     *
+     * @param message the confirmation
+     */
+    public void showSuccess(String message) {
+        statusBar().show(message, M3StatusStrip.Variant.SUCCESS);
+    }
+
+    /**
+     * Returns the bar this overlay's status messages go to: the scene's registered inline bar
+     * when there is one, otherwise this overlay's own bounded bar (created on first use).
+     */
+    private M3StatusBar statusBar() {
+        M3StatusBar presenter = M3StatusBar.findIn(getScene());
+        if (presenter != null) {
+            return presenter;
+        }
+        if (floatingStatusBar == null) {
+            floatingStatusBar = new M3StatusBar();
+            floatingStatusBar.markAsFloatingFallback();
+            // Bounded and bottom-aligned: a fallback surface still never becomes a full-size
+            // pick target, and its height is 0 while idle.
+            floatingStatusBar.setMaxWidth(M3StatusBar.FLOATING_MAX_WIDTH);
+            floatingStatusBar.setMaxHeight(Region.USE_PREF_SIZE);
+            StackPane.setAlignment(floatingStatusBar, Pos.BOTTOM_CENTER);
+            getChildren().add(floatingStatusBar);
+        }
+        return floatingStatusBar;
     }
 
     /**
@@ -110,4 +185,3 @@ public class M3Overlay extends StackPane {
         return layer.isShowing();
     }
 }
-

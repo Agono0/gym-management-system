@@ -244,7 +244,7 @@ class ArabicBundleBidiTest {
             "shell.help.keys.oldstaff",    // demo credentials
             "shell.help.keys.palette",     // "Ctrl + K"
             "shell.help.keys.product",     // product name
-            "shell.snackbar.language.ar",  // already Arabic in both bundles
+            "shell.status.language.ar",  // already Arabic in both bundles
             "shell.telemetry.db",          // "DB: WAL ONLINE"
             "shell.title.long",            // "GYM-OS // ENTERPRISE 2026"
             "shell.title.short",           // "GYM-OS"

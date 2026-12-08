@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code OutlinedSegmentedButtonTokens} = label-large.
  *   <li>{@code ListTokens}: label body-large, supporting text body-medium, overline label-small.
  *   <li>{@code DialogTokens}: headline headline-small, supporting body-medium.
- *   <li>{@code SnackbarTokens}: content body-medium, action label-large.
+ *   <li>{@code StatusStripTokens}: message body-medium, action label-large.
  *   <li>{@code PlainTooltipTokens} = body-small; {@code RichTooltipTokens} title title-small,
  *       content body-medium.
  *   <li>{@code BadgeTokens.LargeLabelTextFont} = label-small.
@@ -60,7 +60,8 @@ class ComponentTypographyCssTest {
         map.put(".m3-list-overline", TypeScale.LABEL_SMALL);
         map.put(".m3-dialog-title", TypeScale.HEADLINE_SMALL);
         map.put(".m3-dialog-content", TypeScale.BODY_MEDIUM);
-        map.put(".m3-snackbar-text", TypeScale.BODY_MEDIUM);
+        map.put(".m3-status-strip-text", TypeScale.BODY_MEDIUM);
+        map.put(".m3-status-strip-action", TypeScale.LABEL_LARGE);
         map.put(".m3-tooltip", TypeScale.BODY_SMALL);
         map.put(".m3-tooltip-rich-title", TypeScale.TITLE_SMALL);
         map.put(".m3-tooltip-rich-body", TypeScale.BODY_MEDIUM);

@@ -66,7 +66,7 @@ import java.util.Set;
  * <p>Data contract (DECISIONS.md 77/78): the roster is loaded from the real SQLite database
  * through {@code CustomerDao} on a background task via {@link Data#loadAsync} — no service
  * layer, no business rules in the UI; DAO {@code ValidationException} messages surface
- * verbatim in snackbars. The KPI strip is computed from the same loaded rows, so it always
+ * verbatim in status messages. The KPI strip is computed from the same loaded rows, so it always
  * agrees with the table. Freeze/renew/assign (rules 6/7/15) and the profile flows are
  * Milestone-3 (C3) scope.
  *
@@ -74,7 +74,7 @@ import java.util.Set;
  * empty states are reachable), Add Member opens a real entry dialog backed by
  * {@code CustomerDao}, delete implements rule 4 (status change to INACTIVE) with Undo,
  * export copies a CSV to the clipboard with its header in the UI language and a leading UTF-8
- * BOM, and every answer surfaces through an {@link M3Overlay} snackbar.
+ * BOM, and every answer surfaces through an {@link M3Overlay} status message.
  *
  * <p>Locale contract: the member number is formatted with {@link Locale#ROOT} so it keeps Latin
  * digits on an ar-EG machine, the join date is shown as a locale date instead of the stored ISO
@@ -151,7 +151,7 @@ public class CustomerListController implements ScreenController {
     @FXML private M3IconButton btnDeleteCustomer;
     @FXML private M3SpeedDial speedDial;
 
-    /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
+    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     private M3Overlay overlay;
     /** Exclusive single-selection group behind the five filter chips. */
     private ToggleGroup filterGroup;
@@ -272,14 +272,14 @@ public class CustomerListController implements ScreenController {
         M3Menu menu = new M3Menu();
         menu.item(I18n.tr("roster.menu.focusSearch"), searchBar::requestFocus);
         menu.item(I18n.tr("roster.menu.clearFilters"), this::clearSearchAndFilters);
-        showMenuBelow(btnNavMenu, menu, I18n.tr("roster.snackbar.searchTip"));
+        showMenuBelow(btnNavMenu, menu, I18n.tr("roster.status.searchTip"));
     }
 
     /** Exports the visible roster rows as CSV to the clipboard and confirms the count. */
     public void onExportData() {
         List<Object[]> visible = customerTable.getItems();
         if (visible.isEmpty()) {
-            overlay.showSnackbar(I18n.tr("roster.snackbar.nothingToExport"));
+            overlay.showStatus(I18n.tr("roster.status.nothingToExport"));
             return;
         }
         StringBuilder csv = new StringBuilder(CSV_BOM).append(csvHeader());
@@ -296,9 +296,9 @@ public class CustomerListController implements ScreenController {
         try {
             Clipboard.getSystemClipboard()
                     .setContent(Map.of(DataFormat.PLAIN_TEXT, csv.toString()));
-            overlay.showSnackbar(I18n.tr("roster.snackbar.exported", visible.size()));
+            overlay.showStatus(I18n.tr("roster.status.exported", visible.size()));
         } catch (RuntimeException clipboardUnavailable) {
-            overlay.showSnackbar(I18n.tr("roster.snackbar.clipboardUnavailable"));
+            overlay.showStatus(I18n.tr("roster.status.clipboardUnavailable"));
         }
     }
 
@@ -374,7 +374,7 @@ public class CustomerListController implements ScreenController {
      * Opens the Add Member dialog; confirming inserts a real customer through
      * {@code CustomerDao} on a background task ({@link Data#submit}). The inline checks
      * mirror the DAO's rules for instant field feedback; a DAO {@code ValidationException}
-     * surfaces verbatim in a snackbar and the dialog stays open so the values can be fixed.
+     * surfaces verbatim in a status message and the dialog stays open so the values can be fixed.
      */
     public void onAdd() {
         M3TextField nameField = new M3TextField(I18n.tr("roster.add.name"), TextFieldVariant.OUTLINED);
@@ -421,11 +421,11 @@ public class CustomerListController implements ScreenController {
                         dialog.hide();
                         chipFilterAll.setSelected(true);
                         loadRoster();
-                        overlay.showSnackbar(I18n.tr("roster.snackbar.added",
+                        overlay.showStatus(I18n.tr("roster.status.added",
                                 inserted.getFullName(), memberNumber(inserted.getId())));
                     },
-                    error -> overlay.showSnackbar(
-                            I18n.tr("roster.snackbar.addFailed", error.getMessage())));
+                    error -> overlay.showStatus(
+                            I18n.tr("roster.status.addFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -446,11 +446,11 @@ public class CustomerListController implements ScreenController {
      * {@code navCustomers} rail destination on the way, exactly like a rail click, and passes
      * the selected member identity so {@link CustomerProfileController} prefills the name. The
      * quick-peek side sheet stays the answer for the peek action (row click / row icon).
-     * Standalone previews and tests without the owning shell answer with a snackbar.
+     * Standalone previews and tests without the owning shell answer with a status message.
      */
     public void onOpenSelectedProfile() {
         if (selectedRow == null) {
-            overlay.showSnackbar(I18n.tr("roster.snackbar.selectRow"));
+            overlay.showStatus(I18n.tr("roster.status.selectRow"));
             return;
         }
         String name = String.valueOf(selectedRow[COL_NAME]);
@@ -464,7 +464,7 @@ public class CustomerListController implements ScreenController {
             });
             return;
         }
-        overlay.showSnackbar(I18n.tr("roster.snackbar.profileWindow", name,
+        overlay.showStatus(I18n.tr("roster.status.profileWindow", name,
                 I18n.isolate(memberId)));
     }
 
@@ -482,7 +482,7 @@ public class CustomerListController implements ScreenController {
         return shell instanceof AppShellController controller ? controller : null;
     }
 
-    /** Two-step delete of the selected athlete with an Undo snackbar answer. */
+    /** Two-step delete of the selected athlete with an Undo status message answer. */
     public void onDeleteSelectedCustomer() {
         deleteRow(selectedRow);
     }
@@ -730,7 +730,7 @@ public class CustomerListController implements ScreenController {
         searchBar.setQuery("");
         chipFilterAll.setSelected(true);
         applyRosterView();
-        overlay.showSnackbar(I18n.tr("roster.snackbar.cleared", roster.size()));
+        overlay.showStatus(I18n.tr("roster.status.cleared", roster.size()));
     }
 
     // ------------------------------------------------------------------
@@ -811,11 +811,11 @@ public class CustomerListController implements ScreenController {
      * Rule 4 delete for the selected athlete: confirms first (the destructive-action
      * contract), then flips the customer's status to INACTIVE through {@code CustomerDao} on
      * a background task — no record is hard-deleted — and offers Undo restoring the previous
-     * status. Any DAO {@code ValidationException} surfaces verbatim in a snackbar.
+     * status. Any DAO {@code ValidationException} surfaces verbatim in a status message.
      */
     private void deleteRow(Object[] row) {
         if (row == null) {
-            overlay.showSnackbar(I18n.tr("roster.snackbar.selectRow"));
+            overlay.showStatus(I18n.tr("roster.status.selectRow"));
             return;
         }
         String name = String.valueOf(row[COL_NAME]);
@@ -840,13 +840,13 @@ public class CustomerListController implements ScreenController {
                                 hideSideSheet();
                             }
                             loadRoster();
-                            overlay.showSnackbar(I18n.tr("roster.snackbar.inactive", name,
+                            overlay.showStatus(I18n.tr("roster.status.inactive", name,
                                     I18n.isolate(memberId)),
-                                    I18n.tr("roster.snackbar.undo"),
+                                    I18n.tr("roster.status.undo"),
                                     () -> restoreStatus(customerId, name, previousStatus));
                         },
-                        error -> overlay.showSnackbar(
-                                I18n.tr("roster.snackbar.deleteFailed", error.getMessage()))));
+                        error -> overlay.showStatus(
+                                I18n.tr("roster.status.deleteFailed", error.getMessage()))));
     }
 
     /** Undo for a rule-4 delete: restores the member's previous status through the DAO. */
@@ -863,9 +863,9 @@ public class CustomerListController implements ScreenController {
                 },
                 restored -> {
                     loadRoster();
-                    overlay.showSnackbar(I18n.tr("roster.snackbar.restored", name));
+                    overlay.showStatus(I18n.tr("roster.status.restored", name));
                 },
-                error -> overlay.showSnackbar(I18n.tr("roster.snackbar.undoFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("roster.status.undoFailed", error.getMessage())));
     }
 
     private VBox helpContent() {
@@ -888,10 +888,10 @@ public class CustomerListController implements ScreenController {
         speedDial.addAction(I18n.tr("roster.dial.export"), M3Icon.symbol("stats"), this::onExportData);
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            overlay.showSnackbar(fallback);
+            overlay.showStatus(fallback);
             return;
         }
         menu.showBelow(anchor);

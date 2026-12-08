@@ -106,7 +106,7 @@ public class TrainerListController implements ScreenController {
     @FXML private M3Card cardFacilityDensity;
     @FXML private M3Heatmap heatmapBookingDensity;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /**
@@ -767,7 +767,7 @@ public class TrainerListController implements ScreenController {
      * Opens the chosen coach's dossier: navigates the shell to trainer-profile (firing the
      * pinned {@code navTrainers} rail destination on the way, exactly like a rail click) and
      * hands the coach's real identity over to {@link TrainerProfileController#showTrainer}.
-     * Standalone previews and tests without the owning shell answer with a snackbar.
+     * Standalone previews and tests without the owning shell answer with a status message.
      */
     public void onOpenProfile(long trainerId) {
         TrainerSnapshot coach = null;
@@ -777,7 +777,7 @@ public class TrainerListController implements ScreenController {
             }
         }
         if (coach == null) {
-            feedback.showSnackbar(I18n.tr("trainers.snackbar.notFound", trainerId));
+            feedback.showStatus(I18n.tr("trainers.status.notFound", trainerId));
             return;
         }
         TrainerProfileController.TrainerSnapshot payload =
@@ -796,7 +796,7 @@ public class TrainerListController implements ScreenController {
             });
             return;
         }
-        feedback.showSnackbar(I18n.tr("trainers.snackbar.openStandalone", coach.name()));
+        feedback.showStatus(I18n.tr("trainers.status.openStandalone", coach.name()));
     }
 
     /** The coach rows of the last successful snapshot (used by the profile handoff). */
@@ -897,11 +897,11 @@ public class TrainerListController implements ScreenController {
             Data.submit(
                     () -> new TrainerDao().insert(trainer),
                     inserted -> {
-                        feedback.showSnackbar(I18n.tr("trainers.snackbar.onboarded",
+                        feedback.showStatus(I18n.tr("trainers.status.onboarded",
                                 inserted.getFullName(), inserted.getId()));
                         loadTrainers();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("trainers.snackbar.onboardError",
+                    error -> feedback.showStatus(I18n.tr("trainers.status.onboardError",
                             error.getMessage())));
         });
         feedback.showDialog(dialog);
@@ -958,10 +958,10 @@ public class TrainerListController implements ScreenController {
                         return trainerId;
                     },
                     removed -> {
-                        feedback.showSnackbar(I18n.tr("trainers.snackbar.removed", removed));
+                        feedback.showStatus(I18n.tr("trainers.status.removed", removed));
                         loadTrainers();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("trainers.snackbar.removeError",
+                    error -> feedback.showStatus(I18n.tr("trainers.status.removeError",
                             error.getMessage())));
         });
         feedback.showDialog(dialog);

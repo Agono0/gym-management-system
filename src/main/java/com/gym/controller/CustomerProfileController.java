@@ -64,9 +64,9 @@ import java.util.Locale;
  * freeze/unfreeze/renew follow rule 7 via {@code MembershipDao.update} (mirroring the CLI's
  * arithmetic), the coach change follows rule 15 via {@code CustomerDao.update}, biometric
  * logging writes {@code ProgressRecordDao}, and every DAO {@code ValidationException}
- * surfaces verbatim in a snackbar.
+ * surfaces verbatim in a status message.
  *
- * <p>UX contract: saving validates with inline field errors plus a snackbar answer, freeze is
+ * <p>UX contract: saving validates with inline field errors plus a status message answer, freeze is
  * a two-step confirm, and the roster handoff ({@code showMember}) reloads the dossier for the
  * selected member. Standalone previews without a handoff show the designed empty state.
  *
@@ -147,7 +147,7 @@ public class CustomerProfileController implements ScreenController {
     /** The coach roster for the assign menu, refreshed with every profile load. */
     private List<Trainer> trainerRoster = new ArrayList<>();
 
-    /** Overlay host for snackbars and dialogs, added to the screen root in code (no fx:id). */
+    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     private final M3Overlay overlay = new M3Overlay();
     /** Member identity on the holographic pass ("M-—" until the roster handoff replaces it). */
     private String currentMemberId = "M-\u2014";
@@ -312,18 +312,18 @@ public class CustomerProfileController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                I18n.tr("profile.snackbar.standaloneRoster"));
+                I18n.tr("profile.status.standaloneRoster"));
     }
 
     /**
      * The roster handoff (the "Open Full Profile" action in {@code CustomerListController}):
      * parses the "M-0012"-style member id and loads that customer's real dossier on a
-     * background task. Non-numeric ids answer with a snackbar instead of guessing.
+     * background task. Non-numeric ids answer with a status message instead of guessing.
      */
     public void showMember(String memberName, String memberId) {
         int customerId = parseMemberId(memberId);
         if (customerId <= 0) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.badMemberId", memberId));
+            overlay.showStatus(I18n.tr("profile.status.badMemberId", memberId));
             return;
         }
         if (memberName != null && !memberName.isBlank()) {
@@ -429,7 +429,7 @@ public class CustomerProfileController implements ScreenController {
         loadedMedical = snapshot.medicalProfile();
         if (loadedCustomer == null) {
             resetToEmptyState();
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noCustomer", currentMemberId));
+            overlay.showStatus(I18n.tr("profile.status.noCustomer", currentMemberId));
             return;
         }
         trainerRoster = loadTrainersQuietly();
@@ -608,7 +608,7 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onSave() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
             return;
         }
         String name = txtFullName.getText() == null ? "" : txtFullName.getText().trim();
@@ -618,7 +618,7 @@ public class CustomerProfileController implements ScreenController {
         txtFullName.setError(!nameOk);
         txtPhone.setError(!phoneOk);
         if (!nameOk || !phoneOk) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.fixFields"));
+            overlay.showStatus(I18n.tr("profile.status.fixFields"));
             return;
         }
         Customer toSave = loadedCustomer;
@@ -635,11 +635,11 @@ public class CustomerProfileController implements ScreenController {
                     return toSave;
                 },
                 saved -> {
-                    overlay.showSnackbar(I18n.tr("profile.snackbar.saved", saved.getFullName()));
+                    overlay.showStatus(I18n.tr("profile.status.saved", saved.getFullName()));
                     renderIdentityPass();
                     loadMember(saved.getId());
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.saveFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.saveFailed", error.getMessage())));
     }
 
     /**
@@ -649,7 +649,7 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onLogBiometric() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
             return;
         }
         M3TextField weightField = new M3TextField(I18n.tr("profile.dialog.biometric.weight"),
@@ -688,13 +688,13 @@ public class CustomerProfileController implements ScreenController {
                         return record;
                     },
                     saved -> {
-                        overlay.showSnackbar(I18n.tr("profile.snackbar.readingSaved",
+                        overlay.showStatus(I18n.tr("profile.status.readingSaved",
                                 String.format("%.1f", saved.getWeightKg()),
                                 String.format("%.1f", saved.getBodyFatPct())));
                         loadMember(customer.getId());
                     },
-                    error -> overlay.showSnackbar(
-                            I18n.tr("profile.snackbar.readingFailed", error.getMessage())));
+                    error -> overlay.showStatus(
+                            I18n.tr("profile.status.readingFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -712,7 +712,7 @@ public class CustomerProfileController implements ScreenController {
     /** Shows the latest real program (WorkoutProgramDao) or the honest empty answer. */
     public void onViewProgram() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
             return;
         }
         Customer customer = loadedCustomer;
@@ -720,7 +720,7 @@ public class CustomerProfileController implements ScreenController {
                 () -> latestProgram(customer.getId()),
                 program -> {
                     if (program == null) {
-                        overlay.showSnackbar(I18n.tr("profile.snackbar.noProgram"));
+                        overlay.showStatus(I18n.tr("profile.status.noProgram"));
                         return;
                     }
                     applyProgram(program);
@@ -731,7 +731,7 @@ public class CustomerProfileController implements ScreenController {
                     dialog.setDefaultAction(close::activate);
                     overlay.showDialog(dialog);
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.programFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.programFailed", error.getMessage())));
     }
 
     /**
@@ -741,11 +741,11 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onAssignProgram() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
             return;
         }
         if (loadedCustomer.getTrainerId() == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.needCoach"));
+            overlay.showStatus(I18n.tr("profile.status.needCoach"));
             return;
         }
         M3Menu menu = new M3Menu();
@@ -758,7 +758,7 @@ public class CustomerProfileController implements ScreenController {
         menu.item(I18n.tr("profile.program.template", I18n.tr("profile.program.rehab")),
                 () -> assignProgram(I18n.tr("profile.program.rehab"),
                         I18n.tr("profile.program.rehabDesc")));
-        showMenuBelow(btnAssignProgram, menu, I18n.tr("profile.snackbar.programWindow"));
+        showMenuBelow(btnAssignProgram, menu, I18n.tr("profile.status.programWindow"));
     }
 
     /**
@@ -787,10 +787,10 @@ public class CustomerProfileController implements ScreenController {
                 program -> {
                     applyProgram(program);
                     lblProgramDetails.setText(I18n.tr("profile.program.assignedTemplateNow"));
-                    overlay.showSnackbar(I18n.tr("profile.snackbar.assigned",
+                    overlay.showStatus(I18n.tr("profile.status.assigned",
                             program.getName(), program.getVersion()));
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.assignFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.assignFailed", error.getMessage())));
     }
 
     /**
@@ -801,7 +801,7 @@ public class CustomerProfileController implements ScreenController {
     public void onFreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
+            overlay.showStatus(I18n.tr("profile.status.noMembership"));
             return;
         }
         M3TextField daysField = new M3TextField(I18n.tr("profile.dialog.freeze.prompt"),
@@ -835,10 +835,10 @@ public class CustomerProfileController implements ScreenController {
                         return current;
                     },
                     frozen -> {
-                        overlay.showSnackbar(I18n.tr("profile.snackbar.frozen", days));
+                        overlay.showStatus(I18n.tr("profile.status.frozen", days));
                         loadMember(loadedCustomer.getId());
                     },
-                    error -> overlay.showSnackbar(I18n.tr("profile.snackbar.freezeFailed", error.getMessage())));
+                    error -> overlay.showStatus(I18n.tr("profile.status.freezeFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -851,7 +851,7 @@ public class CustomerProfileController implements ScreenController {
     public void onUnfreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
+            overlay.showStatus(I18n.tr("profile.status.noMembership"));
             return;
         }
         Data.submit(
@@ -874,11 +874,11 @@ public class CustomerProfileController implements ScreenController {
                     return current;
                 },
                 unfrozen -> {
-                    overlay.showSnackbar(I18n.tr("profile.snackbar.unfrozen",
+                    overlay.showStatus(I18n.tr("profile.status.unfrozen",
                             unfrozen.getEndDate()));
                     loadMember(loadedCustomer.getId());
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.unfreezeFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.unfreezeFailed", error.getMessage())));
     }
 
     /**
@@ -889,7 +889,7 @@ public class CustomerProfileController implements ScreenController {
     public void onRenewMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMembership"));
+            overlay.showStatus(I18n.tr("profile.status.noMembership"));
             return;
         }
         M3Button cancel = M3Button.text(I18n.tr("profile.dialog.renew.cancel"));
@@ -924,11 +924,11 @@ public class CustomerProfileController implements ScreenController {
                         return current;
                     },
                     renewed -> {
-                        overlay.showSnackbar(I18n.tr("profile.snackbar.renewed",
+                        overlay.showStatus(I18n.tr("profile.status.renewed",
                                 renewed.getEndDate()));
                         loadMember(loadedCustomer.getId());
                     },
-                    error -> overlay.showSnackbar(I18n.tr("profile.snackbar.renewFailed", error.getMessage())));
+                    error -> overlay.showStatus(I18n.tr("profile.status.renewFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -950,7 +950,7 @@ public class CustomerProfileController implements ScreenController {
      */
     public void onChangeTrainer() {
         if (loadedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("profile.snackbar.noMember"));
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
             return;
         }
         M3Menu menu = new M3Menu();
@@ -962,7 +962,7 @@ public class CustomerProfileController implements ScreenController {
             menu.divider();
             menu.item(I18n.tr("profile.menu.unassignCoach"), this::unassignTrainer);
         }
-        showMenuBelow(btnChangeTrainer, menu, I18n.tr("profile.snackbar.coachWindow"));
+        showMenuBelow(btnChangeTrainer, menu, I18n.tr("profile.status.coachWindow"));
     }
 
     /** Persists the assigned coach and re-queries the dossier. */
@@ -975,11 +975,11 @@ public class CustomerProfileController implements ScreenController {
                     return trainer;
                 },
                 assigned -> {
-                    overlay.showSnackbar(I18n.tr("profile.snackbar.coachAssigned",
+                    overlay.showStatus(I18n.tr("profile.status.coachAssigned",
                             assigned.getFullName()));
                     loadMember(customer.getId());
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.coachAssignFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.coachAssignFailed", error.getMessage())));
     }
 
     /** Persists the coach unassignment (trainerId null) and re-queries the dossier. */
@@ -992,10 +992,10 @@ public class CustomerProfileController implements ScreenController {
                     return customer;
                 },
                 updated -> {
-                    overlay.showSnackbar(I18n.tr("profile.snackbar.coachUnassigned", updated.getFullName()));
+                    overlay.showStatus(I18n.tr("profile.status.coachUnassigned", updated.getFullName()));
                     loadMember(updated.getId());
                 },
-                error -> overlay.showSnackbar(I18n.tr("profile.snackbar.coachUnassignFailed", error.getMessage())));
+                error -> overlay.showStatus(I18n.tr("profile.status.coachUnassignFailed", error.getMessage())));
     }
 
     // ------------------------------------------------------------------
@@ -1095,10 +1095,10 @@ public class CustomerProfileController implements ScreenController {
         return item;
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            overlay.showSnackbar(fallback);
+            overlay.showStatus(fallback);
             return;
         }
         menu.showBelow(anchor);
@@ -1125,7 +1125,7 @@ public class CustomerProfileController implements ScreenController {
     /**
      * Navigates by firing the shell's own pinned rail button (same pathway as clicking the
      * rail). Outside the shell — standalone previews and tests — it answers with a
-     * snackbar instead of pretending to navigate. JavaFX 21 {@code ToggleButton.fire()}
+     * status message instead of pretending to navigate. JavaFX 21 {@code ToggleButton.fire()}
      * toggles selection before firing the action, so an already-selected destination is
      * re-selected after the fire (a click on a rail button never deselects it).
      */
@@ -1139,7 +1139,7 @@ public class CustomerProfileController implements ScreenController {
             }
             return;
         }
-        overlay.showSnackbar(fallbackText);
+        overlay.showStatus(fallbackText);
     }
 
     private Node findInScene(String id) {

@@ -162,11 +162,17 @@ public class AppShellController implements ScreenController {
     private Object lastLoadedController;
 
     /**
-     * Lazy snackbar host for shell-level feedback (failed screen loads). Attached to the scene
+     * Lazy overlay host for shell-level dialogs (the Documentation window). Attached to the scene
      * root on first use, mirroring the {@code installFeedbackLayer} pattern of the trainer
-     * screens.
+     * screens. Status feedback does not go through it: see {@link #statusBar}.
      */
     private M3Overlay shellFeedback;
+
+    /**
+     * The shell's status bar: the row under the content area that every screen's feedback lands
+     * on. Created by {@link #installStatusBar()} in {@link #wireView()}.
+     */
+    private io.m3fx.controls.status.M3StatusBar statusBar;
 
     // ---- View fields, injected from app-shell.fxml by FxmlSupport.load ----
     @FXML private StackPane viewRoot;
@@ -248,6 +254,7 @@ public class AppShellController implements ScreenController {
      * cannot hold.
      */
     private void wireView() {
+        installStatusBar();
         topAppBar.setPrefHeight(64.0);
         // Q4: the title label must not pin the top-bar minimum - it ellipsizes instead.
         Label shellTitle = (Label) topAppBar.lookup(".m3-top-app-bar-title");
@@ -633,7 +640,7 @@ public class AppShellController implements ScreenController {
         } catch (Exception e) {
             System.err.println("Failed to load screen " + screen.key() + ": " + e.getMessage());
             e.printStackTrace();
-            showShellSnackbar(I18n.tr("shell.snackbar.loadFailed", screenDisplayName(screen.key())));
+            showShellStatus(I18n.tr("shell.status.loadFailed", screenDisplayName(screen.key())));
         }
     }
 
@@ -702,23 +709,25 @@ public class AppShellController implements ScreenController {
     }
 
     /**
-     * Surfaces shell-level feedback as an M3Snackbar: the overlay host is created lazily and
-     * attached to the scene root (same pattern as the trainer screens'
-     * {@code installFeedbackLayer}); when no scene exists yet (early initialization, headless
-     * loads) the answer is skipped — the caller's stderr detail remains.
+     * Puts the status bar in the shell's layout as the row under the content area.
+     *
+     * <p>Every screen's feedback lands here: the bar registers itself as its scene's presenter, so
+     * each screen's overlay finds it instead of showing one of its own. That is why a message can
+     * never sit on top of a screen any more - it owns a row of its own, and while nothing is
+     * showing the row collapses to zero height, so the content keeps the space.
      */
-    private void showShellSnackbar(String message) {
-        if (!(rootShellPane.getScene() != null
-                && rootShellPane.getScene().getRoot() instanceof javafx.scene.layout.Pane sceneRoot)) {
-            return;
-        }
-        if (shellFeedback == null) {
-            shellFeedback = new M3Overlay();
-        }
-        if (!sceneRoot.getChildren().contains(shellFeedback)) {
-            sceneRoot.getChildren().add(shellFeedback);
-        }
-        shellFeedback.showSnackbar(message);
+    private void installStatusBar() {
+        statusBar = new io.m3fx.controls.status.M3StatusBar();
+        statusBar.setMaxWidth(Double.MAX_VALUE);
+        rootShellPane.setBottom(statusBar);
+    }
+
+    /**
+     * Surfaces shell-level feedback (a failed screen load, a language switch) on the shell's own
+     * status bar.
+     */
+    private void showShellStatus(String message) {
+        statusBar.show(message);
     }
 
     /** Human-facing screen name ("dashboard") for feedback messages. */
@@ -1202,8 +1211,8 @@ public class AppShellController implements ScreenController {
         if (currentScreen != null) {
             loadScreen(currentScreen);
         }
-        showShellSnackbar(com.gym.ui.I18n.isRtl()
-                ? I18n.tr("shell.snackbar.language.ar") : I18n.tr("shell.snackbar.language.en"));
+        showShellStatus(com.gym.ui.I18n.isRtl()
+                ? I18n.tr("shell.status.language.ar") : I18n.tr("shell.status.language.en"));
     }
 
     public void onToggleThemeMode() {
@@ -1288,7 +1297,7 @@ public class AppShellController implements ScreenController {
     public void onNavHelp() {
         M3Overlay overlay = shellOverlay();
         if (overlay == null) {
-            showShellSnackbar(I18n.tr("shell.snackbar.helpWindow"));
+            showShellStatus(I18n.tr("shell.status.helpWindow"));
             return;
         }
         M3Button close = M3Button.text(I18n.tr("shell.dialog.close"));

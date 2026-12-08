@@ -4,8 +4,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 
 /**
- * Public host surface for overlay content: dialogs, sheets, snackbars and anchored panels shown
- * in-scene (with a scrim) instead of in extra stages.
+ * Public host surface for overlay content: dialogs, sheets and anchored panels shown in-scene
+ * (with a scrim) instead of in extra stages.
  *
  * <p>Implemented by the library's internal overlay layer; {@link M3Overlay#getLayer()} returns
  * this interface and the {@code showIn(...)} style APIs accept it, so callers on the module path
@@ -27,9 +27,10 @@ public interface OverlayHost {
     void hideModal();
 
     /**
-     * Shows a non-modal node (snackbar) in an isolated transient layer, without a scrim.
+     * Shows a non-modal node (a toast) in an isolated transient layer, without a scrim. The node
+     * is bounded so it can never fill the window or take input outside its own area.
      *
-     * @param node the snackbar or toast node
+     * @param node the toast node
      */
     void showTransient(Node node);
 

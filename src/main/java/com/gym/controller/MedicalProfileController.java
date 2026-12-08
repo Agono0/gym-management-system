@@ -96,7 +96,7 @@ public class MedicalProfileController implements ScreenController {
     @FXML private VBox emptyStateContainer;
     @FXML private M3Button btnCreateProfile;
     @FXML private M3Button btnCustomerPicker;
-    /** Overlay host for snackbars and dialogs (declared as the last child in the FXML). */
+    /** Overlay host for status messages and dialogs (declared as the last child in the FXML). */
     @FXML private M3Overlay overlay;
 
     // ---- Loaded state (C9) ----
@@ -185,7 +185,7 @@ public class MedicalProfileController implements ScreenController {
     /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
-                I18n.tr("medical.snackbar.standaloneBack"));
+                I18n.tr("medical.status.standaloneBack"));
     }
 
     // ------------------------------------------------------------------
@@ -360,16 +360,16 @@ public class MedicalProfileController implements ScreenController {
 
     /**
      * Delete Record: destructive, so it confirms first and then calls the DAO delete; the
-     * snackbar offers a real Undo (the captured record is re-inserted through the DAO).
+     * status message offers a real Undo (the captured record is re-inserted through the DAO).
      */
     public void onDelete() {
         StaffRole operator = SessionContext.role();
         if (!MedicalProfileDao.operatorMayDelete(operator)) {
-            overlay.showSnackbar(I18n.tr("medical.snackbar.deleteAdminOnly"));
+            overlay.showStatus(I18n.tr("medical.status.deleteAdminOnly"));
             return;
         }
         if (currentProfile == null || selectedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("medical.snackbar.noRecord"));
+            overlay.showStatus(I18n.tr("medical.status.noRecord"));
             return;
         }
         MedicalProfile doomed = currentProfile;
@@ -393,8 +393,8 @@ public class MedicalProfileController implements ScreenController {
                         currentProfile = null;
                         resetEmergencyCards();
                         showDesignedEmptyState();
-                        overlay.showSnackbar(
-                                I18n.tr("medical.snackbar.deleted"),
+                        overlay.showStatus(
+                                I18n.tr("medical.status.deleted"),
                                 I18n.tr("medical.action.undo"), () -> {
                                     MedicalProfileDao restoreDao = new MedicalProfileDao();
                                     Data.submit(
@@ -403,16 +403,16 @@ public class MedicalProfileController implements ScreenController {
                                                 profileByCustomer.put(
                                                         restored.getCustomerId(), restored);
                                                 selectCustomer(selectedCustomer);
-                                                overlay.showSnackbar(
-                                                        I18n.tr("medical.snackbar.undone"));
+                                                overlay.showStatus(
+                                                        I18n.tr("medical.status.undone"));
                                             },
-                                            error -> overlay.showSnackbar(
-                                                    I18n.tr("medical.snackbar.undoError",
+                                            error -> overlay.showStatus(
+                                                    I18n.tr("medical.status.undoError",
                                                             error.getMessage())));
                                 });
                     },
-                    error -> overlay.showSnackbar(
-                            I18n.tr("medical.snackbar.deleteError", error.getMessage())));
+                    error -> overlay.showStatus(
+                            I18n.tr("medical.status.deleteError", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -425,7 +425,7 @@ public class MedicalProfileController implements ScreenController {
      */
     public void onSave() {
         if (selectedCustomer == null) {
-            overlay.showSnackbar(I18n.tr("medical.snackbar.selectFirst"));
+            overlay.showStatus(I18n.tr("medical.status.selectFirst"));
             return;
         }
         String bloodType = txtBloodType.getText() == null ? "" : txtBloodType.getText().trim();
@@ -440,7 +440,7 @@ public class MedicalProfileController implements ScreenController {
         txtDoctorName.setError(false);
         txtDoctorPhone.setError(!phoneOk);
         if (!bloodOk || !phoneOk) {
-            overlay.showSnackbar(I18n.tr("medical.snackbar.fixFields"));
+            overlay.showStatus(I18n.tr("medical.status.fixFields"));
             return;
         }
         List<String> allergies = new java.util.ArrayList<>();
@@ -482,10 +482,10 @@ public class MedicalProfileController implements ScreenController {
                     currentProfile = saved;
                     profileByCustomer.put(selectedCustomer.getId(), saved);
                     refreshEmergencyCards(saved);
-                    overlay.showSnackbar(I18n.tr("medical.snackbar.saved", memberLabel()));
+                    overlay.showStatus(I18n.tr("medical.status.saved", memberLabel()));
                 },
-                error -> overlay.showSnackbar(
-                        I18n.tr("medical.snackbar.saveError", error.getMessage())));
+                error -> overlay.showStatus(
+                        I18n.tr("medical.status.saveError", error.getMessage())));
     }
 
     private String memberLabel() {
@@ -498,12 +498,12 @@ public class MedicalProfileController implements ScreenController {
         String tag = txtAllergies.getText();
         if (tag == null || tag.isBlank()) {
             txtAllergies.setError(true);
-            overlay.showSnackbar(I18n.tr("medical.snackbar.typeAllergy"));
+            overlay.showStatus(I18n.tr("medical.status.typeAllergy"));
             return;
         }
         String cleaned = tag.trim();
         if (containsTag(cleaned)) {
-            overlay.showSnackbar(I18n.tr("medical.snackbar.alreadyTagged", cleaned));
+            overlay.showStatus(I18n.tr("medical.status.alreadyTagged", cleaned));
             return;
         }
         paneAllergyChips.getChildren().add(createAllergyChip(cleaned));
@@ -514,7 +514,7 @@ public class MedicalProfileController implements ScreenController {
     /** Resets the 3D camera pose via the viewer's own API. */
     public void onReset3DCamera() {
         anatomyViewer.resetCamera();
-        overlay.showSnackbar(I18n.tr("medical.snackbar.cameraReset"));
+        overlay.showStatus(I18n.tr("medical.status.cameraReset"));
     }
 
     /** Rule 3: profile is created on demand — swap the empty state for the console. */
@@ -524,7 +524,7 @@ public class MedicalProfileController implements ScreenController {
         // alert, so the HUD starts neutral instead of keeping the last member's values.
         resetEmergencyCards();
         restoreConsole();
-        overlay.showSnackbar(I18n.tr("medical.snackbar.initialized", memberLabel()));
+        overlay.showStatus(I18n.tr("medical.status.initialized", memberLabel()));
     }
 
     // ------------------------------------------------------------------
@@ -624,7 +624,7 @@ public class MedicalProfileController implements ScreenController {
     /**
      * Navigates by firing the shell's own pinned rail button (same pathway as clicking the
      * rail). Outside the shell — standalone previews and tests — it answers with a
-     * snackbar instead of pretending to navigate.
+     * status message instead of pretending to navigate.
      */
     private void navigateViaShellRail(String railButtonId, String fallbackText) {
         Node railButton = findInScene(railButtonId);
@@ -632,7 +632,7 @@ public class MedicalProfileController implements ScreenController {
             button.fire();
             return;
         }
-        overlay.showSnackbar(fallbackText);
+        overlay.showStatus(fallbackText);
     }
 
     private Node findInScene(String id) {

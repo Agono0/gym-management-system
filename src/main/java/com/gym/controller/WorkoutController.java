@@ -53,7 +53,7 @@ import java.util.Locale;
  * another customer via {@code WorkoutProgramDao.update}. The exercise library is a labeled UI
  * catalog (not database data); the pipeline stages the exercises the coach picked and persists
  * exactly those into the program record — the screen never invents a set/rep/RPE prescription
- * nobody entered. Every DAO {@code ValidationException} surfaces verbatim in a snackbar or
+ * nobody entered. Every DAO {@code ValidationException} surfaces verbatim in a status message or
  * dialog.
  *
  * <p>Identity never comes from displayed text: both customer selectors carry their
@@ -164,7 +164,7 @@ public class WorkoutController implements ScreenController {
     @FXML private M3Chip chipPull;
     @FXML private M3Chip chipCurl;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Content host around the arena: swaps loading/error/empty states around DAO loads. */
@@ -795,14 +795,14 @@ public class WorkoutController implements ScreenController {
                     saved -> {
                         loadedProgram = saved;
                         setBadge(I18n.tr("workout.badge.saved", String.valueOf(saved.getVersion())));
-                        feedback.showSnackbar(I18n.tr("workout.snackbar.saved", saved.getName(),
+                        feedback.showStatus(I18n.tr("workout.status.saved", saved.getName(),
                                 String.valueOf(saved.getVersion()),
                                 customerLabelById(saved.getCustomerId())));
                     },
-                    error -> feedback.showSnackbar(
-                            I18n.tr("workout.snackbar.saveFailed", error.getMessage())));
+                    error -> feedback.showStatus(
+                            I18n.tr("workout.status.saveFailed", error.getMessage())));
         } catch (Exception e) {
-            feedback.showSnackbar(e.getMessage());
+            feedback.showStatus(e.getMessage());
         }
     }
 
@@ -813,14 +813,14 @@ public class WorkoutController implements ScreenController {
     public void onNewVersion() {
         int customerId = selectedCustomerId();
         if (customerId <= 0) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.selectAthleteVersions"));
+            feedback.showStatus(I18n.tr("workout.status.selectAthleteVersions"));
             return;
         }
         Data.submit(
                 () -> new WorkoutProgramDao().findByCustomerId(customerId),
                 programs -> {
                     if (programs.isEmpty()) {
-                        feedback.showSnackbar(I18n.tr("workout.snackbar.noPrograms",
+                        feedback.showStatus(I18n.tr("workout.status.noPrograms",
                                 customerSelectorComboBox.getValue()));
                         return;
                     }
@@ -831,13 +831,13 @@ public class WorkoutController implements ScreenController {
                                         isolated(program.getCreatedDate())),
                                 () -> loadProgramIntoBuilder(program));
                     }
-                    feedback.showSnackbar(I18n.tr("workout.snackbar.versionsAvailable",
+                    feedback.showStatus(I18n.tr("workout.status.versionsAvailable",
                             String.valueOf(programs.size())));
                     // The menu anchors under the History button's parent card region.
                     menu.showBelow(versionBadgeChip);
                 },
-                error -> feedback.showSnackbar(
-                        I18n.tr("workout.snackbar.versionsFailed", error.getMessage())));
+                error -> feedback.showStatus(
+                        I18n.tr("workout.status.versionsFailed", error.getMessage())));
     }
 
     /**
@@ -847,7 +847,7 @@ public class WorkoutController implements ScreenController {
      */
     public void onDuplicate() {
         if (loadedProgram == null) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
+            feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
             return;
         }
         WorkoutProgram source = loadedProgram;
@@ -861,11 +861,11 @@ public class WorkoutController implements ScreenController {
                 },
                 saved -> {
                     loadProgramIntoBuilder(saved);
-                    feedback.showSnackbar(I18n.tr("workout.snackbar.duplicated",
+                    feedback.showStatus(I18n.tr("workout.status.duplicated",
                             saved.getName(), String.valueOf(saved.getVersion())));
                 },
-                error -> feedback.showSnackbar(
-                        I18n.tr("workout.snackbar.duplicateFailed", error.getMessage())));
+                error -> feedback.showStatus(
+                        I18n.tr("workout.status.duplicateFailed", error.getMessage())));
     }
 
     /**
@@ -875,16 +875,16 @@ public class WorkoutController implements ScreenController {
      */
     public void onReassign() {
         if (loadedProgram == null) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
+            feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
             return;
         }
         Customer target = selectedReassignCustomer();
         if (target == null) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.selectTarget"));
+            feedback.showStatus(I18n.tr("workout.status.selectTarget"));
             return;
         }
         if (target.getId() == loadedProgram.getCustomerId()) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.alreadyOwner"));
+            feedback.showStatus(I18n.tr("workout.status.alreadyOwner"));
             return;
         }
         int targetId = target.getId();
@@ -901,7 +901,7 @@ public class WorkoutController implements ScreenController {
                     return current;
                 },
                 transferred -> {
-                    feedback.showSnackbar(I18n.tr("workout.snackbar.reassigned",
+                    feedback.showStatus(I18n.tr("workout.status.reassigned",
                             transferred.getName(),
                             customerLabelById(transferred.getCustomerId())));
                     loadedProgram = transferred;
@@ -916,8 +916,8 @@ public class WorkoutController implements ScreenController {
                     }
                     refreshCreatorLabel();
                 },
-                error -> feedback.showSnackbar(
-                        I18n.tr("workout.snackbar.reassignFailed", error.getMessage())));
+                error -> feedback.showStatus(
+                        I18n.tr("workout.status.reassignFailed", error.getMessage())));
     }
 
     /**
@@ -926,7 +926,7 @@ public class WorkoutController implements ScreenController {
      */
     public void onDelete() {
         if (loadedProgram == null) {
-            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
+            feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
             return;
         }
         WorkoutProgram target = loadedProgram;
@@ -949,12 +949,12 @@ public class WorkoutController implements ScreenController {
                         return programId;
                     },
                     deleted -> {
-                        feedback.showSnackbar(
-                                I18n.tr("workout.snackbar.deleted", String.valueOf(deleted)));
+                        feedback.showStatus(
+                                I18n.tr("workout.status.deleted", String.valueOf(deleted)));
                         clearBuilder();
                     },
-                    error -> feedback.showSnackbar(
-                            I18n.tr("workout.snackbar.deleteFailed", error.getMessage())));
+                    error -> feedback.showStatus(
+                            I18n.tr("workout.status.deleteFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -968,7 +968,7 @@ public class WorkoutController implements ScreenController {
      */
     public void onTemplate(Preset preset) {
         if (selectedCustomerId() <= 0) {
-            feedback.showSnackbar(I18n.tr("workout.error.selectAthlete"));
+            feedback.showStatus(I18n.tr("workout.error.selectAthlete"));
             return;
         }
         pipelineItems.clear();

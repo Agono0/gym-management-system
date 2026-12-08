@@ -133,7 +133,7 @@ public class TrainerProfileController implements ScreenController {
     @FXML private TextArea txtAllergies;
     @FXML private M3Button btnPrintMedical;
 
-    /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
+    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
@@ -324,11 +324,11 @@ public class TrainerProfileController implements ScreenController {
         footerBar.setManaged(!empty);
     }
 
-    /** Opens the roster this dossier is reached from; standalone previews answer in a snackbar. */
+    /** Opens the roster this dossier is reached from; standalone previews answer in a status message. */
     public void onOpenRoster() {
         AppShellController shell = shellFromScene();
         if (shell == null) {
-            feedback.showSnackbar(I18n.tr("coach.emptyBody"));
+            feedback.showStatus(I18n.tr("coach.emptyBody"));
             return;
         }
         shell.openScreenViaRail("navTrainers", Screen.TRAINER_LIST, null);
@@ -506,7 +506,7 @@ public class TrainerProfileController implements ScreenController {
         Trainer trainer = snapshot.trainer();
         if (trainer == null) {
             resetToEmptyState();
-            feedback.showSnackbar(I18n.tr("coach.snackbar.gone", currentTrainerId));
+            feedback.showStatus(I18n.tr("coach.status.gone", currentTrainerId));
             return;
         }
         loadedTrainer = trainer;
@@ -694,11 +694,11 @@ public class TrainerProfileController implements ScreenController {
      * Validates the hourly rate and SAVES it through {@code TrainerDao.update}: the dossier's
      * Save writes the row it is showing instead of announcing a change it never made. The write
      * runs off the FX thread ({@link Data#submit}); the DAO owns the rule that the rate is
-     * positive and that the row still exists, and its refusal surfaces verbatim in the snackbar.
+     * positive and that the row still exists, and its refusal surfaces verbatim in the status message.
      */
     private void saveProfile() {
         if (loadedTrainer == null) {
-            feedback.showSnackbar(I18n.tr("coach.status.noCoach"));
+            feedback.showStatus(I18n.tr("coach.status.noCoach"));
             return;
         }
         String raw = txtHourlyRate.getText() == null ? "" : txtHourlyRate.getText().trim();
@@ -724,7 +724,7 @@ public class TrainerProfileController implements ScreenController {
                     Trainer current = new TrainerDao().findById(trainerId);
                     if (current == null) {
                         throw new com.gym.exception.ValidationException(
-                                I18n.tr("coach.snackbar.gone", trainerId));
+                                I18n.tr("coach.status.gone", trainerId));
                     }
                     current.setHourlyRate(rate);
                     new TrainerDao().update(current);
@@ -735,9 +735,9 @@ public class TrainerProfileController implements ScreenController {
                     txtHourlyRate.setText(String.format(java.util.Locale.ROOT, "%.2f",
                             saved.getHourlyRate().doubleValue()));
                     lblValidationStatus.setText(I18n.tr("coach.status.saved"));
-                    feedback.showSnackbar(I18n.tr("coach.snackbar.saved"));
+                    feedback.showStatus(I18n.tr("coach.status.saved"));
                 },
-                error -> feedback.showSnackbar(I18n.tr("coach.snackbar.saveFailed",
+                error -> feedback.showStatus(I18n.tr("coach.status.saveFailed",
                         error.getMessage())));
     }
 
@@ -749,7 +749,7 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setError(false);
         txtHourlyRate.setSupportingText(I18n.tr("coach.rateHelper"));
         lblValidationStatus.setText(I18n.tr("coach.status.verified"));
-        feedback.showSnackbar(I18n.tr("coach.snackbar.discarded"));
+        feedback.showStatus(I18n.tr("coach.status.discarded"));
     }
 
     public void onSave() {
@@ -766,7 +766,7 @@ public class TrainerProfileController implements ScreenController {
 
     /** Confirms the print action with a visible answer instead of a silent stub. */
     public void onPrintMedical() {
-        feedback.showSnackbar(I18n.tr("coach.snackbar.printed"));
+        feedback.showStatus(I18n.tr("coach.status.printed"));
     }
 
     /**
@@ -800,7 +800,7 @@ public class TrainerProfileController implements ScreenController {
     public void showMedicalProfile(int customerId) {
         StaffRole operator = SessionContext.role();
         if (!MedicalProfileDao.operatorMayRead(operator)) {
-            feedback.showSnackbar(I18n.tr("coach.snackbar.medicalRestricted"));
+            feedback.showStatus(I18n.tr("coach.status.medicalRestricted"));
             return;
         }
         Data.submit(
@@ -839,7 +839,7 @@ public class TrainerProfileController implements ScreenController {
                     }
                     sideSheetMedicalProfile.setVisible(true);
                 },
-                error -> feedback.showSnackbar(I18n.tr("coach.snackbar.medicalError",
+                error -> feedback.showStatus(I18n.tr("coach.status.medicalError",
                         error.getMessage())));
     }
 
