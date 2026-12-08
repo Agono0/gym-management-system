@@ -5,6 +5,7 @@ import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
@@ -16,7 +17,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 import javafx.scene.transform.Scale;
@@ -50,9 +50,6 @@ public class M3RepCounter extends VBox {
 
     private final List<Long> repTimestamps = new ArrayList<>();
 
-    private static final Font REP_FONT = Font.font("Roboto", FontWeight.BOLD, 46);
-    private static final Font GOAL_FONT = Font.font("Roboto", FontWeight.BOLD, 12);
-
     /** Creates a rep counter with standard 12 target reps across 4 sets. */
     public M3RepCounter() {
         this(12, 4);
@@ -75,11 +72,11 @@ public class M3RepCounter extends VBox {
         canvas.getTransforms().add(bounceScale);
 
         setLabel.getStyleClass().add("m3-rep-counter-set");
-        setLabel.setFont(Font.font("Roboto", FontWeight.BOLD, 13));
+        setLabel.getStyleClass().add("label-large-emphasized");
         updateSetLabel();
 
         cadenceLabel.getStyleClass().add("m3-rep-counter-cadence");
-        cadenceLabel.setFont(Font.font("Roboto", FontWeight.NORMAL, 12));
+        cadenceLabel.getStyleClass().add("body-small");
         cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", "0"));
 
         // Action Buttons
@@ -204,12 +201,12 @@ public class M3RepCounter extends VBox {
 
         // Rep count
         gc.setFill(onSurface);
-        gc.setFont(REP_FONT);
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 46));
         gc.fillText(String.valueOf(curReps), cx, cy - 8);
 
         // Reps label
         gc.setFill(onSurfaceVar);
-        gc.setFont(GOAL_FONT);
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 12));
         String sub = (curReps >= target) ? M3WorkoutText.text("workout.reps.targetMet", "TARGET MET!") : M3WorkoutText.text("workout.reps.goal", "GOAL: {0}", String.valueOf(target));
         gc.fillText(sub, cx, cy + 28);
     }

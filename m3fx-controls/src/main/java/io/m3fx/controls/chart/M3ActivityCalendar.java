@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -504,7 +505,7 @@ public class M3ActivityCalendar extends Region {
         gc.clearRect(0, 0, w, h);
 
         // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
-        Font dayLabelFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL,
+        Font dayLabelFont = M3Fonts.face(this, FontWeight.NORMAL,
                 TypeScale.LABEL_SMALL.size());
         double padLeft = isShowDayLabels() ? dayLabelGutter(dayLabelFont) : 12.0;
         double padTop = isShowMonthLabels() ? 22.0 : 10.0;
@@ -513,7 +514,7 @@ public class M3ActivityCalendar extends Region {
         // Footer layout is measured, not assumed: below ~600px the stats line and the
         // legend no longer fit side by side (the Q7 overlap), so they stack and the stats
         // copy ellipsizes. The full string stays on accessibleText either way.
-        Font footerFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL,
+        Font footerFont = M3Fonts.face(this, FontWeight.NORMAL,
                 TypeScale.LABEL_SMALL.size());
         String statsStr = M3ChartText.text("activity.stats",
                 "Year {0}: {1} total workouts  •  Current streak: {2} days  •  Longest streak: {3} days",
@@ -593,7 +594,7 @@ public class M3ActivityCalendar extends Region {
                         String monthName = date.getMonth().getDisplayName(TextStyle.SHORT, M3ChartText.locale());
                         gc.setFill(textColor);
                         // Month labels: 9px mapped to M3 label-small (11sp), the nearest type role.
-                        Font monthFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+                        Font monthFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
                         gc.setFont(monthFont);
                         // Longer month names (for example Arabic) would run into the next label:
                         // outside English, skip a label that does not fit after the previous one.
@@ -684,8 +685,8 @@ public class M3ActivityCalendar extends Region {
     }
 
     private void drawTooltip(GraphicsContext gc, double cellX, double cellY, LocalDate date, int count) {
-        Font countFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
-        Font dateFont = Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
+        Font countFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+        Font dateFont = M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
         String countText;
         if (count == 0) {
             countText = M3ChartText.text("activity.tooltip.none", "No workouts recorded");

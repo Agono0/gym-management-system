@@ -221,10 +221,26 @@ public class M3Carousel extends Region {
         return layoutMode.get();
     }
 
+    /**
+     * Applies the layout style class: {@code m3-carousel-} plus the layout name, lower-cased and
+     * hyphenated — {@code m3-carousel-multi-browse}, {@code m3-carousel-hero}.
+     *
+     * <p>The underscore form {@code m3-carousel-multi_browse} stays on the control as an alias.
+     * That was the published name while the slug was the raw enum name, so app stylesheets that
+     * target it keep matching; new code should target the hyphenated name. The alias is dropped
+     * and re-added with the layout, so only the active layout's two classes are ever present.
+     *
+     * @param layout layout configuration
+     */
     public void setLayoutMode(CarouselLayout layout) {
         this.layoutMode.set(layout);
         getStyleClass().removeIf(s -> s.startsWith("m3-carousel-"));
-        getStyleClass().add("m3-carousel-" + layout.name().toLowerCase(java.util.Locale.ROOT));
+        String legacy = layout.name().toLowerCase(java.util.Locale.ROOT);
+        String slug = legacy.replace('_', '-');
+        getStyleClass().add("m3-carousel-" + slug);
+        if (!slug.equals(legacy)) {
+            getStyleClass().add("m3-carousel-" + legacy);
+        }
     }
 
     public IntegerProperty activeIndexProperty() {

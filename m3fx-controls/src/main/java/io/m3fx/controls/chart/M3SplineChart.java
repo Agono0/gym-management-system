@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -20,7 +21,6 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
@@ -282,7 +282,7 @@ public class M3SplineChart extends Region {
 
             gc.setFill(textColor);
             // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
 
             int lastTick = yTicks.length - 1;
             for (int i = 0; i <= lastTick; i++) {
@@ -356,7 +356,7 @@ public class M3SplineChart extends Region {
             int n = firstSeries.getData().size();
             gc.setFill(textColor);
             // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
 
             int step = Math.max(1, n / 7);
             for (int i = 0; i < n; i += step) {
@@ -448,14 +448,14 @@ public class M3SplineChart extends Region {
         // Header Line (bold)
         gc.setFill(text);
         // Tooltip header: M3 label-small (11sp) — exact match for the previous 11px font.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
         if (!lines.isEmpty()) {
             gc.fillText(lines.get(0), tipX + pad, tipY + pad + 11);
         }
 
         // Body Lines
         // Tooltip body: 10px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
         for (int i = 1; i < lines.size(); i++) {
             gc.fillText(lines.get(i), tipX + pad, tipY + pad + 11 + i * lineH);
         }

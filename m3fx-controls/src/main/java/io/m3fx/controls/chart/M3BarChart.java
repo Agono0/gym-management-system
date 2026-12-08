@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.TypeScale;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
@@ -13,7 +14,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
@@ -188,7 +188,7 @@ public class M3BarChart extends Region {
 
             gc.setFill(textColor);
             // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
-            gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+            gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
 
             int lastTick = ticks.length - 1;
             for (int i = 0; i <= lastTick; i++) {
@@ -269,7 +269,7 @@ public class M3BarChart extends Region {
                     String lbl = first.getData().get(c).getLabel();
                     gc.setFill(textColor);
                     // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
-                    gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+                    gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
                     gc.setTextAlign(TextAlignment.CENTER);
                     gc.fillText(lbl, groupStartX + usableGroupW / 2.0, padTop + plotH + 18);
                     gc.setTextAlign(TextAlignment.LEFT);
@@ -335,10 +335,10 @@ public class M3BarChart extends Region {
 
         gc.setFill(text);
         // Tooltip text: 10px mapped to M3 label-small (11sp), the nearest type role.
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
         gc.fillText(category == null || category.isEmpty() ? seriesName : category, tipX + 8, tipY + 16);
 
-        gc.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
+        gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
         gc.fillText(seriesName + ": " + String.format("%.1f", value), tipX + 8, tipY + 32);
     }
 }

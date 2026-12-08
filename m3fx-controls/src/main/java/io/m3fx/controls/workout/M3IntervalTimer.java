@@ -4,6 +4,7 @@ import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.*;
 import javafx.geometry.Pos;
@@ -16,7 +17,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
@@ -64,9 +64,6 @@ public class M3IntervalTimer extends VBox {
     private AnimationTimer loop;
     private long lastNanos = 0;
 
-    private static final Font DIGITS_FONT = Font.font("Roboto", FontWeight.BOLD, 36);
-    private static final Font PHASE_FONT = Font.font("Roboto", FontWeight.BOLD, 12);
-
     /** Creates an interval timer with 45s work / 15s rest across 8 rounds. */
     public M3IntervalTimer() {
         this(45, 15, 8);
@@ -90,7 +87,7 @@ public class M3IntervalTimer extends VBox {
         setSecondsRemaining(workSec);
 
         roundLabel.getStyleClass().add("m3-interval-timer-round");
-        roundLabel.setFont(Font.font("Roboto", FontWeight.BOLD, 13));
+        roundLabel.getStyleClass().add("label-large-emphasized");
         updateRoundLabel();
 
         startPauseBtn.setOnAction(e -> toggleRunning());
@@ -290,12 +287,12 @@ public class M3IntervalTimer extends VBox {
 
         // Digits
         gc.setFill(onSurface);
-        gc.setFont(DIGITS_FONT);
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 36));
         gc.fillText(timeStr, cx, cy - 8);
 
         // Phase tag
         gc.setFill(arcColor);
-        gc.setFont(PHASE_FONT);
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 12));
         gc.fillText(M3WorkoutText.text("workout.timer.state." + st.name(), st.name()), cx, cy + 24);
     }
 

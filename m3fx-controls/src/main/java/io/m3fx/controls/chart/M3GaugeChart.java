@@ -3,6 +3,7 @@ package io.m3fx.controls.chart;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
+import io.m3fx.controls.internal.M3Fonts;
 import javafx.beans.property.*;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.Canvas;
@@ -185,8 +186,8 @@ public class M3GaugeChart extends Region {
 
         // Value and unit share one baseline: stacking the unit under the number left it sitting
         // alone on its own line ("1" then "%") and, at small radii, collided with the title.
-        Font valueFont = Font.font("Roboto", FontWeight.BOLD, Math.max(16.0, radius * 0.34));
-        Font unitFont = Font.font("Roboto", FontWeight.NORMAL, Math.max(10.0, radius * 0.16));
+        Font valueFont = M3Fonts.face(this, FontWeight.BOLD, Math.max(16.0, radius * 0.34));
+        Font unitFont = M3Fonts.face(this, FontWeight.NORMAL, Math.max(10.0, radius * 0.16));
         String valText = (Math.abs(curVal - Math.round(curVal)) < 0.05)
                 ? String.format(java.util.Locale.ROOT, "%.0f", curVal)
                 : String.format(java.util.Locale.ROOT, "%.1f", curVal);
@@ -210,7 +211,7 @@ public class M3GaugeChart extends Region {
         // Title under the value
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setFill(onSurfaceVar);
-        gc.setFont(Font.font("Roboto", FontWeight.BOLD, Math.max(9.0, radius * 0.13)));
+        gc.setFont(M3Fonts.face(this, FontWeight.BOLD, Math.max(9.0, radius * 0.13)));
         gc.fillText(getTitle().toUpperCase(java.util.Locale.ROOT), cx, cy + (radius * 0.46));
     }
 

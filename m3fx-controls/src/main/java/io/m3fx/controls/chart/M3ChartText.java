@@ -1,6 +1,5 @@
 package io.m3fx.controls.chart;
 
-import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.function.BiFunction;
 
@@ -41,7 +40,7 @@ public final class M3ChartText {
                 return translated;
             }
         }
-        return args.length == 0 ? fallback : MessageFormat.format(fallback, args);
+        return io.m3fx.controls.common.M3Messages.text(key, fallback, args);
     }
 
     /** Installs (or, with null, removes) the translator. Existing charts refresh on their next data change. */

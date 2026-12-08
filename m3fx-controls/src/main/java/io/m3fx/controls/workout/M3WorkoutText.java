@@ -1,6 +1,5 @@
 package io.m3fx.controls.workout;
 
-import java.text.MessageFormat;
 import java.util.function.BiFunction;
 
 /**
@@ -31,6 +30,6 @@ public final class M3WorkoutText {
                 return translated;
             }
         }
-        return args.length == 0 ? fallback : MessageFormat.format(fallback, args);
+        return io.m3fx.controls.common.M3Messages.text(key, fallback, args);
     }
 }

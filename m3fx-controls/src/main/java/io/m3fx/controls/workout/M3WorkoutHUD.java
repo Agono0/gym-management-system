@@ -2,12 +2,10 @@ package io.m3fx.controls.workout;
 
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.slider.M3Slider;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
@@ -40,13 +38,19 @@ public class M3WorkoutHUD extends VBox {
 
         // Upper Row: Rep Counter Card & Interval Timer Card
         M3Card repCard = new M3Card(CardVariant.OUTLINED);
-        VBox repBox = new VBox(10, new Label("Kinetic Rep Counter & Cadence"), repCounter);
+        Label repHeading = new Label(M3WorkoutText.text(
+                "workout.hud.repCounter", "Kinetic Rep Counter & Cadence"));
+        repHeading.getStyleClass().add("label-large");
+        VBox repBox = new VBox(10, repHeading, repCounter);
         repBox.setAlignment(Pos.CENTER);
         repBox.setPadding(new Insets(14));
         repCard.setContent(repBox);
 
         M3Card timerCard = new M3Card(CardVariant.OUTLINED);
-        VBox timerBox = new VBox(10, new Label("HIIT / Tabata Interval Work-Rest Timer"), intervalTimer);
+        Label timerHeading = new Label(M3WorkoutText.text(
+                "workout.hud.intervalTimer", "HIIT / Tabata Interval Work-Rest Timer"));
+        timerHeading.getStyleClass().add("label-large");
+        VBox timerBox = new VBox(10, timerHeading, intervalTimer);
         timerBox.setAlignment(Pos.CENTER);
         timerBox.setPadding(new Insets(14));
         timerCard.setContent(timerBox);
@@ -60,17 +64,11 @@ public class M3WorkoutHUD extends VBox {
         repCard.maxWidthProperty().bind(upperRow.widthProperty());
         timerCard.maxWidthProperty().bind(upperRow.widthProperty());
 
-        // Lower Row: Cardiac Zones & Heart Rate Simulator
+        // Lower Row: Cardiac Zones. The HUD reads a pulse, it does not fabricate one: the
+        // "simulate live pulse" slider that used to sit here drove the zones from a demo value
+        // nobody measured, so callers set a real reading with setCurrentBpm instead.
         M3Card hrCard = new M3Card(CardVariant.OUTLINED);
-        M3Slider bpmSlider = new M3Slider(60, 200, 142);
-        bpmSlider.setPrefWidth(260);
-        bpmSlider.valueProperty().addListener((obs, o, n) -> heartRateZones.setCurrentBpm(n.intValue()));
-
-        HBox sliderRow = new HBox(12, new Label("Simulate Live Pulse:"), bpmSlider);
-        sliderRow.setAlignment(Pos.CENTER_LEFT);
-        sliderRow.setPadding(new Insets(0, 14, 10, 14));
-
-        VBox hrBox = new VBox(8, heartRateZones, sliderRow);
+        VBox hrBox = new VBox(8, heartRateZones);
         hrCard.setContent(hrBox);
 
         getChildren().addAll(exerciseTitle, upperRow, hrCard);

@@ -136,8 +136,16 @@ class LocaleIndependentIdentifiersTest {
                     "toolbar vertical: " + toolbar.getStyleClass());
 
             M3Carousel carousel = new M3Carousel(M3Carousel.CarouselLayout.MULTI_BROWSE);
-            assertTrue(carousel.getStyleClass().contains("m3-carousel-multi_browse"),
+            assertTrue(carousel.getStyleClass().contains("m3-carousel-multi-browse"),
                     "carousel layout: " + carousel.getStyleClass());
+            // The underscore slug was published first and stays as an alias for existing apps.
+            assertTrue(carousel.getStyleClass().contains("m3-carousel-multi_browse"),
+                    "carousel layout alias: " + carousel.getStyleClass());
+            carousel.setLayoutMode(M3Carousel.CarouselLayout.HERO);
+            assertTrue(carousel.getStyleClass().contains("m3-carousel-hero"),
+                    "carousel hero: " + carousel.getStyleClass());
+            assertFalse(carousel.getStyleClass().contains("m3-carousel-multi_browse"),
+                    "carousel alias dropped: " + carousel.getStyleClass());
 
             M3Fab fab = new M3Fab();
             fab.setSize(FabSize.LARGE);

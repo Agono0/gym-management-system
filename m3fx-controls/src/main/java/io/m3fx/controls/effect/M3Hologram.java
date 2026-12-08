@@ -17,8 +17,6 @@ import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 /**
  * Futuristic Holographic UI Container featuring animated laser scan sweeps,
@@ -64,7 +62,6 @@ public class M3Hologram extends StackPane {
 
         titleBadge.getStyleClass().add("m3-hologram-badge");
         titleBadge.textProperty().bind(title);
-        titleBadge.setFont(Font.font("Roboto", FontWeight.BOLD, 10));
 
         overlayCanvas.setMouseTransparent(true);
         overlayCanvas.widthProperty().bind(widthProperty());

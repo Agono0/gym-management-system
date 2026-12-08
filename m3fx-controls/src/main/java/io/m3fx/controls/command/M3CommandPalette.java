@@ -1,8 +1,8 @@
 package io.m3fx.controls.command;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.internal.MotionUtil;
-import io.m3fx.core.token.TypeScale;
 import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -22,8 +22,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,13 +88,14 @@ public class M3CommandPalette extends StackPane {
 
         // Header Search Field
         searchField.getStyleClass().add("m3-command-palette-input");
-        searchField.setPromptText("Type a command, search members, or book equipment... (ESC to close)");
-        searchField.setFont(Font.font(
-                TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.BODY_MEDIUM.size()));
+        searchField.getStyleClass().add("body-medium");
+        searchField.setPromptText(M3ControlText.text(
+                "control.commandPalette.searchPrompt",
+                "Type a command, search members, or book equipment... (ESC to close)"));
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         M3Icon searchIcon = M3Icon.symbol("search");
-        Label escBadge = new Label("ESC");
+        Label escBadge = new Label(M3ControlText.text("control.commandPalette.close", "ESC"));
         escBadge.getStyleClass().add("m3-command-palette-badge");
 
         HBox searchRow = new HBox(12, searchIcon, searchField, escBadge);
@@ -253,7 +252,8 @@ public class M3CommandPalette extends StackPane {
         resultsContainer.getChildren().clear();
 
         if (filteredActions.isEmpty()) {
-            Label empty = new Label("No matching commands found");
+            Label empty = new Label(M3ControlText.text(
+                    "control.commandPalette.empty", "No matching commands found"));
             empty.getStyleClass().add("m3-command-palette-empty");
             resultsContainer.getChildren().add(empty);
             return null;

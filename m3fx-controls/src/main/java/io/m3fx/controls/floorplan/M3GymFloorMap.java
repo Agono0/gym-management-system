@@ -4,6 +4,8 @@ import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
+import io.m3fx.controls.common.M3ControlText;
+import io.m3fx.controls.internal.M3Fonts;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.controls.scene3d.M3ModelViewer3D.ModelType;
 import io.m3fx.core.theme.ColorRole;
@@ -58,11 +60,8 @@ public class M3GymFloorMap extends StackPane {
     /** Design-space height all equipment/zone coordinates are expressed against. */
     private static final double DESIGN_HEIGHT = 420.0;
 
-    // Canvas labels: 10px mapped to M3 label-small (11sp), the nearest type role.
-    private static final Font ZONE_TITLE_FONT =
-            Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
-    private static final Font PIN_LABEL_FONT =
-            Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+    // Canvas labels: 10px mapped to M3 label-small (11sp), the nearest type role. The face is
+    // resolved per draw (see drawCanvas) because it depends on the control's reading direction.
 
     /**
      * Equipment operational status. Status colors are resolved from M3 theme roles at draw
@@ -226,14 +225,12 @@ public class M3GymFloorMap extends StackPane {
         detailCard.setManaged(false);
         detailCard.setMaxSize(240, 160);
 
-        // Detail card title: 13px mapped to M3 title-small (14sp), the nearest title role.
-        detailTitle.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.TITLE_SMALL.size()));
-        detailTitle.setStyle("-fx-text-fill: -md-sys-color-on-surface;");
-
-        // Detail card metadata: M3 label-small (11sp) — exact match for the previous 11px fonts.
-        detailStatus.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
-        detailUser.setFont(Font.font(TypeScale.DEFAULT_FAMILY, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
-        detailUser.setStyle("-fx-text-fill: -md-sys-color-on-surface-variant;");
+        // Detail card type roles. The faces live in the stylesheet, so the Arabic counterparts
+        // arrive with .root.rtl; a font set here would pin the Latin face in both directions.
+        // title-small-emphasized is the 700 title-small the old 13px bold font stood in for.
+        detailTitle.getStyleClass().add("title-small-emphasized");
+        detailStatus.getStyleClass().add("label-small-emphasized");
+        detailUser.getStyleClass().add("label-small");
 
         inspect3DBtn.setOnAction(e -> {
             if (selectedNode != null && getOnInspect3D() != null) {
@@ -304,22 +301,40 @@ public class M3GymFloorMap extends StackPane {
         redraw();
     }
 
+    /** Library message key for an equipment status word. */
+    private static String statusKey(EquipmentStatus status) {
+        switch (status) {
+            case IN_USE:
+                return "control.floorMap.inUse";
+            case MAINTENANCE:
+                return "control.floorMap.maintenance";
+            default:
+                return "control.floorMap.available";
+        }
+    }
+
     private void showDetailCard(EquipmentNode node) {
         detailTitle.setText(node.name);
-        detailStatus.setText("Status: " + node.status.label.toUpperCase());
+        detailStatus.setText(M3ControlText.text("control.floorMap.status", "Status: {0}",
+                M3ControlText.text(statusKey(node.status), node.status.label)));
         detailStatus.setStyle("-fx-text-fill: " + toHex(statusColor(node.status)) + ";");
 
         if (node.status == EquipmentStatus.IN_USE) {
             // No member recorded means no member named and no minutes invented: the pin shows
             // occupancy, which the component knows, and stops there.
             detailUser.setText(node.currentUser == null || node.currentUser.isBlank()
-                    ? "Occupied - no member recorded on this map"
-                    : "Occupied by: " + node.currentUser
-                        + "\nTime left: ~" + node.timeRemainingMinutes + " min");
+                    ? M3ControlText.text("control.floorMap.occupiedNoMember",
+                            "Occupied - no member recorded on this map")
+                    : M3ControlText.text("control.floorMap.occupiedBy", "Occupied by: {0}",
+                            node.currentUser)
+                        + "\n" + M3ControlText.text("control.floorMap.timeLeft",
+                            "Time left: ~{0} min", String.valueOf(node.timeRemainingMinutes)));
         } else if (node.status == EquipmentStatus.MAINTENANCE) {
-            detailUser.setText("Under routine technician maintenance");
+            detailUser.setText(M3ControlText.text("control.floorMap.maintenanceDetail",
+                    "Under routine technician maintenance"));
         } else {
-            detailUser.setText("Open for all members right now");
+            detailUser.setText(M3ControlText.text("control.floorMap.availableDetail",
+                    "Open for all members right now"));
         }
 
         // Position popup near the node (design coords scaled to the live size, clamped inside).
@@ -366,6 +381,10 @@ public class M3GymFloorMap extends StackPane {
         // 2. Gym Zones (design coords scaled to the live size)
         Color pinLabelColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE);
         Color pinRingColor = ThemeColors.resolve(this, ColorRole.SURFACE);
+        // Canvas text cannot inherit a CSS face, so the faces are resolved here, per draw: the
+        // control's reading direction is only known once it is in the scene graph.
+        Font zoneTitleFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
+        Font pinLabelFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
         for (ZoneArea z : zonesVisible.get() ? zones : List.<ZoneArea>of()) {
             double zx = z.x * sx;
             double zy = z.y * sy;
@@ -387,17 +406,16 @@ public class M3GymFloorMap extends StackPane {
             // Left-aligned in an RTL scene, an Arabic zone name started at the zone's left edge and
             // ran out of the box, where the canvas cut it mid-word.
             gc.setFill(z.color);
-            gc.setFont(ZONE_TITLE_FONT);
+            gc.setFont(zoneTitleFont);
             gc.setTextBaseline(VPos.TOP);
-            boolean rtlTitle =
-                    getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
+            boolean rtlTitle = M3Fonts.isRtl(this);
             String zoneTitle = io.m3fx.controls.chart.M3ChartText.text(
                     "floorMap.zone."
                             + z.name.toLowerCase(java.util.Locale.ROOT)
                                     .replaceAll("[^a-z0-9]+", "_")
                                     .replaceAll("^_|_$", ""),
                     z.name);
-            zoneTitle = fitToWidth(zoneTitle, ZONE_TITLE_FONT, Math.max(24.0, zw - 24.0));
+            zoneTitle = fitToWidth(zoneTitle, zoneTitleFont, Math.max(24.0, zw - 24.0));
             gc.setTextAlign(rtlTitle ? TextAlignment.RIGHT : TextAlignment.LEFT);
             gc.fillText(zoneTitle, rtlTitle ? zx + zw - 12 : zx + 12, zy + 10);
         }
@@ -429,7 +447,7 @@ public class M3GymFloorMap extends StackPane {
 
             // Label beside pin
             gc.setFill(pinLabelColor);
-            gc.setFont(PIN_LABEL_FONT);
+            gc.setFont(pinLabelFont);
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.TOP);
             gc.fillText(eq.id, px, py + r + 4);
