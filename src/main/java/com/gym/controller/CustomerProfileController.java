@@ -82,7 +82,8 @@ public class CustomerProfileController implements ScreenController {
      */
     private record ProfileSnapshot(Customer customer, Membership membership,
                                    List<ProgressRecord> progress, Trainer trainer,
-                                   MedicalProfile medicalProfile, boolean medicalVisible) {
+                                   MedicalProfile medicalProfile, WorkoutProgram program,
+                                   boolean medicalVisible) {
     }
 
     // ---- View fields (injected from the screen FXML) ----
@@ -139,6 +140,8 @@ public class CustomerProfileController implements ScreenController {
     private WindowSizeClass cockpitWidthClass = WindowSizeClass.EXPANDED;
     /** The customer currently loaded from the database, or null before the first handoff. */
     private Customer loadedCustomer;
+    /** The medical profile the same load task read for that customer, or null when none is on file. */
+    private MedicalProfile loadedMedical;
     /** The member's latest membership, or null when none is on file. */
     private Membership loadedMembershipRef;
     /** The coach roster for the assign menu, refreshed with every profile load. */
@@ -359,7 +362,7 @@ public class CustomerProfileController implements ScreenController {
                 boolean medicalVisible = MedicalProfileDao.operatorMayRead(operator);
                 Customer customer = new CustomerDao().findById(customerId);
                 if (customer == null) {
-                    return new ProfileSnapshot(null, null, List.of(), null, null, medicalVisible);
+                    return new ProfileSnapshot(null, null, List.of(), null, null, null, medicalVisible);
                 }
                 Membership membership = latestMembership(customerId);
                 List<ProgressRecord> progress = new ProgressRecordDao().findByCustomerId(customerId);
@@ -368,7 +371,8 @@ public class CustomerProfileController implements ScreenController {
                 MedicalProfile medical = medicalVisible
                         ? new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator)
                         : null;
-                return new ProfileSnapshot(customer, membership, progress, trainer, medical,
+                WorkoutProgram program = latestProgram(customerId);
+                return new ProfileSnapshot(customer, membership, progress, trainer, medical, program,
                         medicalVisible);
             },
             snapshot -> {
@@ -385,14 +389,35 @@ public class CustomerProfileController implements ScreenController {
                     () -> loadMember(customerId))));
     }
 
-    /** The latest membership by end date, or null when the customer has none. */
+    /**
+     * The latest membership by end date, or null when the customer has none. A membership with
+     * no end date on file never wins the comparison and never throws: it is the answer only
+     * when it is the only membership there is.
+     */
     private static Membership latestMembership(int customerId) throws Exception {
         Membership latest = null;
         for (Membership membership : new MembershipDao().findByCustomerId(customerId)) {
-            if (latest == null
-                    || (membership.getEndDate() != null
-                        && membership.getEndDate().compareTo(latest.getEndDate()) > 0)) {
+            if (latest == null || isLaterEndDate(membership.getEndDate(), latest.getEndDate())) {
                 latest = membership;
+            }
+        }
+        return latest;
+    }
+
+    /** True when {@code candidate} is a real end date later than {@code current}; null-safe. */
+    private static boolean isLaterEndDate(String candidate, String current) {
+        if (candidate == null) {
+            return false;
+        }
+        return current == null || candidate.compareTo(current) > 0;
+    }
+
+    /** The member's newest program version, or null when none is on file. */
+    private static WorkoutProgram latestProgram(int customerId) throws Exception {
+        WorkoutProgram latest = null;
+        for (WorkoutProgram program : new WorkoutProgramDao().findByCustomerId(customerId)) {
+            if (latest == null || program.getVersion() > latest.getVersion()) {
+                latest = program;
             }
         }
         return latest;
@@ -401,6 +426,7 @@ public class CustomerProfileController implements ScreenController {
     /** Applies a finished snapshot to the dossier (fields, badges, stat cards, coach, medical). */
     private void applyProfile(ProfileSnapshot snapshot) {
         loadedCustomer = snapshot.customer();
+        loadedMedical = snapshot.medicalProfile();
         if (loadedCustomer == null) {
             resetToEmptyState();
             overlay.showSnackbar(I18n.tr("profile.snackbar.noCustomer", currentMemberId));
@@ -460,8 +486,39 @@ public class CustomerProfileController implements ScreenController {
                     orEmpty(medical.getAllergies())));
         }
 
+        applyProgram(snapshot.program());
+
         applyMemberPresence(true);
         renderIdentityPass();
+    }
+
+    /**
+     * The program card: the member's newest program version, or the honest "none" copy. The
+     * version badge is hidden while there is no program, so the card never shows a version
+     * number for a program that does not exist, and it carries the real version once one loads.
+     */
+    private void applyProgram(WorkoutProgram program) {
+        if (program == null) {
+            applyProgramPresence(false);
+            badgeProgramVersion.setText("");
+            lblProgramName.setText(I18n.tr("profile.program.none"));
+            lblProgramDetails.setText(I18n.tr("profile.program.noneHint"));
+            return;
+        }
+        badgeProgramVersion.setText("v" + program.getVersion());
+        applyProgramPresence(true);
+        lblProgramName.setText(program.getName());
+        // creatorTrainerId is a primitive int: 0 is what a NULL column reads back as.
+        lblProgramDetails.setText(program.getCreatorTrainerId() > 0
+                ? I18n.tr("profile.program.created", orEmpty(program.getCreatedDate()),
+                        program.getCreatorTrainerId())
+                : I18n.tr("profile.program.createdNoCoach", orEmpty(program.getCreatedDate())));
+    }
+
+    /** Shows or hides the version badge with its slot, so the header row keeps its shape. */
+    private void applyProgramPresence(boolean present) {
+        badgeProgramVersion.setVisible(present);
+        badgeProgramVersion.setManaged(present);
     }
 
     /** Loads the coach roster without letting a failure break the profile load. */
@@ -538,6 +595,8 @@ public class CustomerProfileController implements ScreenController {
         lblTrainerName.setText(I18n.tr("profile.coach.unassigned"));
         lblTrainerSpecialization.setText(I18n.tr("profile.coach.none"));
         lblMedicalSummary.setText(I18n.tr("profile.medical.none"));
+        loadedMedical = null;
+        applyProgram(null);
         applyMemberPresence(false);
         renderIdentityPass();
     }
@@ -658,20 +717,13 @@ public class CustomerProfileController implements ScreenController {
         }
         Customer customer = loadedCustomer;
         Data.submit(
-                () -> {
-                    List<WorkoutProgram> programs =
-                            new WorkoutProgramDao().findByCustomerId(customer.getId());
-                    return programs.isEmpty() ? null : programs.get(programs.size() - 1);
-                },
+                () -> latestProgram(customer.getId()),
                 program -> {
                     if (program == null) {
                         overlay.showSnackbar(I18n.tr("profile.snackbar.noProgram"));
                         return;
                     }
-                    badgeProgramVersion.setText("v" + program.getVersion());
-                    lblProgramName.setText(program.getName());
-                    lblProgramDetails.setText(I18n.tr("profile.program.created",
-                            orEmpty(program.getCreatedDate()), program.getCreatorTrainerId()));
+                    applyProgram(program);
                     M3Button close = M3Button.text(I18n.tr("profile.dialog.close"));
                     M3Dialog dialog = M3Dialog.basic(program.getName(),
                             programContent(program), close);
@@ -697,18 +749,27 @@ public class CustomerProfileController implements ScreenController {
             return;
         }
         M3Menu menu = new M3Menu();
-        menu.item(I18n.tr("profile.program.hypertrophy"), () -> assignProgram(
-                I18n.tr("profile.program.hypertrophy"), I18n.tr("profile.program.hypertrophyDesc")));
-        menu.item(I18n.tr("profile.program.vbt"), () -> assignProgram(
-                I18n.tr("profile.program.vbt"), I18n.tr("profile.program.vbtDesc")));
-        menu.item(I18n.tr("profile.program.rehab"), () -> assignProgram(
-                I18n.tr("profile.program.rehab"), I18n.tr("profile.program.rehabDesc")));
+        menu.item(I18n.tr("profile.program.template", I18n.tr("profile.program.hypertrophy")),
+                () -> assignProgram(I18n.tr("profile.program.hypertrophy"),
+                        I18n.tr("profile.program.hypertrophyDesc")));
+        menu.item(I18n.tr("profile.program.template", I18n.tr("profile.program.vbt")),
+                () -> assignProgram(I18n.tr("profile.program.vbt"),
+                        I18n.tr("profile.program.vbtDesc")));
+        menu.item(I18n.tr("profile.program.template", I18n.tr("profile.program.rehab")),
+                () -> assignProgram(I18n.tr("profile.program.rehab"),
+                        I18n.tr("profile.program.rehabDesc")));
         showMenuBelow(btnAssignProgram, menu, I18n.tr("profile.snackbar.programWindow"));
     }
 
-    /** Inserts the chosen program template as the customer's next version. */
-    private void assignProgram(String name, String description) {
+    /**
+     * Inserts the chosen starter template as the customer's next version. Both the saved name
+     * and the saved description say it is a template, so a starter is never read later as a
+     * program a coach prescribed.
+     */
+    private void assignProgram(String templateName, String templateDescription) {
         Customer customer = loadedCustomer;
+        String name = I18n.tr("profile.program.template", templateName);
+        String description = I18n.tr("profile.program.templateDesc", templateDescription);
         Data.submit(
                 () -> {
                     List<WorkoutProgram> existing =
@@ -724,9 +785,8 @@ public class CustomerProfileController implements ScreenController {
                     return program;
                 },
                 program -> {
-                    badgeProgramVersion.setText("v" + program.getVersion());
-                    lblProgramName.setText(program.getName());
-                    lblProgramDetails.setText(I18n.tr("profile.program.assignedNow"));
+                    applyProgram(program);
+                    lblProgramDetails.setText(I18n.tr("profile.program.assignedTemplateNow"));
                     overlay.showSnackbar(I18n.tr("profile.snackbar.assigned",
                             program.getName(), program.getVersion()));
                 },
@@ -997,7 +1057,12 @@ public class CustomerProfileController implements ScreenController {
         return box;
     }
 
-    /** The medical dialog content: the real profile, the rule-3 answer, or the rule-15 refusal. */
+    /**
+     * The medical dialog content: the rule-15 refusal, or the profile the screen's own load task
+     * already read. The dialog answers from the loaded snapshot instead of querying the database
+     * on the FX thread, so it opens at once, shows the same gated profile the card summarises,
+     * and cannot swallow a read failure into a false "no profile".
+     */
     private VBox medicalSummary() {
         VBox box = new VBox(10);
         box.setPrefWidth(380);
@@ -1007,8 +1072,7 @@ public class CustomerProfileController implements ScreenController {
                     I18n.tr("profile.medical.restricted")));
             return box;
         }
-        MedicalProfile medical = loadedCustomer == null ? null
-                : loadMedicalQuietly(loadedCustomer.getId(), operator);
+        MedicalProfile medical = loadedMedical;
         if (medical == null) {
             box.getChildren().add(listItem("favorite", I18n.tr("profile.medical.noneTitle"),
                     I18n.tr("profile.medical.noneDetail")));
@@ -1023,15 +1087,6 @@ public class CustomerProfileController implements ScreenController {
                         orEmpty(medical.getDoctorName()) + " · " + orEmpty(medical.getDoctorPhone())),
                 listItem("stats", I18n.tr("profile.medical.notes"), orEmpty(medical.getNotes())));
         return box;
-    }
-
-    /** Loads the member's medical profile without letting a failure break the dialog (rule 15). */
-    private MedicalProfile loadMedicalQuietly(int customerId, StaffRole operator) {
-        try {
-            return new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private M3ListItem listItem(String symbol, String headline, String supporting) {

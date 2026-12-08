@@ -221,7 +221,7 @@
                                                                             </styleClass>
                                                                         </Label>
                                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                                        <M3Badge fx:id="badgeProgramVersion" text="v1"/>
+                                                                        <M3Badge fx:id="badgeProgramVersion" visible="false" managed="false"/>
                                                                     </children>
                                                                 </HBox>
                                                                 <Label fx:id="lblProgramName" text="%profile.program.none">
