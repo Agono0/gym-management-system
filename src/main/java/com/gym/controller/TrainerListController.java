@@ -7,10 +7,12 @@ import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
+import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
@@ -932,6 +934,13 @@ public class TrainerListController implements ScreenController {
      * {@code ValidationException} surfaces verbatim.
      */
     public void onDelete(int trainerId) {
+        // Rules 4 and 16: a hard delete of a coach is an ADMIN action. The DAO refuses the delete
+        // while references exist, but the role gate is the rule's own condition, and the CLI's
+        // hardDeleteTrainer enforces it, so the screen must not be the weaker entry point.
+        if (SessionContext.role() != StaffRole.ADMIN) {
+            feedback.showStatus(I18n.tr("rule16.status.adminOnly"));
+            return;
+        }
         String row = null;
         String name = "";
         for (String candidate : rosterRows) {

@@ -123,13 +123,22 @@ public class AttendanceController implements ScreenController {
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
+    /** Every row of the last snapshot, unfiltered: the search box filters a copy of this list. */
+    private final List<AttendanceRow> loadedRows = new ArrayList<>();
+
     /** One visible stream row: a real attendance row joined with its member display strings. */
     record AttendanceRow(int id, String time, String member, String plan, String status) {
     }
 
     /** The result of one turnstile action, rendered into the dossier and the status message. */
-    private record GateOutcome(Kind kind, Customer customer, String message) {
+    private record GateOutcome(Kind kind, Customer customer, String message,
+                               String planLine, String coachName) {
         enum Kind { CHECKED_IN, RE_CHECKED_IN, CHECKED_OUT, NO_OPEN_VISIT, NOT_FOUND, BLOCKED }
+
+        /** An outcome that carries no member dossier (nothing resolved, or the gate refused). */
+        GateOutcome(Kind kind, Customer customer, String message) {
+            this(kind, customer, message, null, null);
+        }
     }
 
     /**
@@ -342,6 +351,8 @@ public class AttendanceController implements ScreenController {
 
     /** The only FX-touching step of a load: fills the stream, KPIs, gauge and heatmap. */
     private void applySnapshot(AttendanceSnapshot snapshot) {
+        loadedRows.clear();
+        loadedRows.addAll(snapshot.rows());
         attendanceDataTable.getItems().setAll(snapshot.rows());
         // "No check-ins yet today" answers the empty SNAPSHOT; a filter that removes every
         // row keeps the table's own "No matching items" answer instead.
@@ -469,18 +480,20 @@ public class AttendanceController implements ScreenController {
                     String now = clockText();
                     String today = LocalDate.now().toString();
                     AttendanceDao dao = new AttendanceDao();
+                    boolean reEntry = false;
                     for (Attendance existing : dao.findByCustomerId(customer.getId())) {
                         if (today.equals(existing.getDate())) {
-                            // Rule 5: a same-day re-check-in updates the existing row.
-                            existing.setCheckIn(now);
-                            existing.setCheckOut(null);
-                            dao.update(existing);
-                            return new GateOutcome(GateOutcome.Kind.RE_CHECKED_IN, customer,
-                                    now);
+                            reEntry = true;
+                            break;
                         }
                     }
-                    dao.insert(new Attendance(0, customer.getId(), today, now, null));
-                    return new GateOutcome(GateOutcome.Kind.CHECKED_IN, customer, now);
+                    // Rule 5's write belongs to the DAO: recordCheckIn reuses the same-day row,
+                    // keeps the first arrival time and clears the check-out. The screen used to
+                    // write that itself, and its copy overwrote the arrival time on every re-entry.
+                    dao.recordCheckIn(customer.getId(), today, now);
+                    String[] dossier = dossierLines(customer);
+                    return new GateOutcome(reEntry ? GateOutcome.Kind.RE_CHECKED_IN
+                            : GateOutcome.Kind.CHECKED_IN, customer, now, dossier[0], dossier[1]);
                 },
                 outcome -> {
                     applyOutcome(outcome);
@@ -510,7 +523,9 @@ public class AttendanceController implements ScreenController {
                                 || existing.getCheckOut().isBlank())) {
                             existing.setCheckOut(now);
                             dao.update(existing);
-                            return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, now);
+                            String[] dossier = dossierLines(customer);
+                            return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, now,
+                                    dossier[0], dossier[1]);
                         }
                     }
                     return new GateOutcome(GateOutcome.Kind.NO_OPEN_VISIT, customer,
@@ -552,34 +567,43 @@ public class AttendanceController implements ScreenController {
         }
         lblScannedMemberName.setText(I18n.tr("attendance.dossier.memberId", customer.getFullName(),
                 customer.getId()));
-        lblScannedPlanInfo.setText(planLineFor(customer.getId()));
-        lblAssignedTrainer.setText(I18n.tr("attendance.dossier.coach", coachName(customer.getTrainerId())));
+        lblScannedPlanInfo.setText(outcome.planLine() == null
+                ? I18n.tr("attendance.plan.dash") : outcome.planLine());
+        lblAssignedTrainer.setText(I18n.tr("attendance.dossier.coach",
+                outcome.coachName() == null ? "—" : outcome.coachName()));
         if (outcome.message() != null && !outcome.message().isBlank()
                 && outcome.kind() != GateOutcome.Kind.NO_OPEN_VISIT) {
             lblScanTimestamp.setText(outcome.message());
         }
     }
 
-    /** The member's plan line; a failed read degrades to a dash (FX thread guard). */
-    private String planLineFor(int customerId) {
+    /**
+     * The member's plan line and assigned coach, resolved on the calling (background) thread.
+     * These used to be read from the DAO inside the FX callback, which put two JDBC round trips
+     * on the JavaFX thread for every turnstile action. A failed read still degrades to a dash, so
+     * a completed check-in is never reported as an error because its label could not be built.
+     *
+     * @return {plan line, coach name}; the coach is "—" when the member has none
+     */
+    private String[] dossierLines(Customer customer) {
+        String plan;
         try {
-            return planLine(new MembershipDao().findByCustomerId(customerId));
+            plan = planLine(new MembershipDao().findByCustomerId(customer.getId()));
         } catch (Exception e) {
-            return I18n.tr("attendance.plan.dash");
+            plan = null;
         }
-    }
-
-    /** The assigned coach's name, or "—" when the member has none or the id is unknown. */
-    private String coachName(Integer trainerId) {
-        if (trainerId == null) {
-            return "—";
+        String coach = "—";
+        if (customer.getTrainerId() != null) {
+            try {
+                Trainer trainer = new TrainerDao().findById(customer.getTrainerId());
+                if (trainer != null) {
+                    coach = trainer.getFullName();
+                }
+            } catch (Exception e) {
+                coach = "—";
+            }
         }
-        try {
-            Trainer trainer = new TrainerDao().findById(trainerId);
-            return trainer == null ? "—" : trainer.getFullName();
-        } catch (Exception e) {
-            return "—";
-        }
+        return new String[] {plan == null ? I18n.tr("attendance.plan.dash") : plan, coach};
     }
 
     /**
@@ -724,22 +748,24 @@ public class AttendanceController implements ScreenController {
         return txtMemberLookup.getText() == null ? "" : txtMemberLookup.getText().trim();
     }
 
-    /** Re-applies the stream filter box to the currently loaded rows. */
+    /**
+     * Re-applies the stream filter box to the rows of the last snapshot. Filtering reads
+     * {@link #loadedRows}, not the table: the previous version filtered the table in place, so
+     * clearing the box could not bring the rest of the day back until the next reload.
+     */
     private void refreshStream() {
         String query = txtTableSearch.getText() == null ? "" : txtTableSearch.getText()
                 .trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) {
-            return; // the snapshot already filled the unfiltered list
-        }
         List<AttendanceRow> filtered = new ArrayList<>();
-        for (AttendanceRow row : attendanceDataTable.getItems()) {
-            if ((row.member() + " " + row.plan() + " " + row.status())
-                    .toLowerCase(Locale.ROOT).contains(query)) {
+        for (AttendanceRow row : loadedRows) {
+            if (query.isEmpty()
+                    || (row.member() + " " + row.plan() + " " + row.status())
+                            .toLowerCase(Locale.ROOT).contains(query)) {
                 filtered.add(row);
             }
         }
         attendanceDataTable.getItems().setAll(filtered);
-        showStreamEmptyState(false);
+        showStreamEmptyState(loadedRows.isEmpty());
     }
 
     private int parseInside() {

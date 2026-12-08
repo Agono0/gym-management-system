@@ -21,7 +21,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -130,6 +133,45 @@ class LaunchGateFxmlTest {
                 "launch-gate.fxml must not use <fx:define>: Scene Builder cannot edit it");
         assertEquals(0, xml.split("style=\"", -1).length - 1,
                 "styles belong in theme/app.css (.launch-* classes), not in the file");
+    }
+
+    /**
+     * The splash copy belongs under the brand mark, which the splash layer centres in the window.
+     * The FXML carries a fixed 92px spacer, so this test lays the overlay out at a real window
+     * size and measures: the headline has to start below the badge and close to it, instead of
+     * stranded at the top of a maximised window while the badge floats alone in the middle.
+     */
+    @Test
+    void theSplashCopyHangsUnderTheCentredBrandMark() throws Exception {
+        CompletableFuture<double[]> measured = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                LaunchGateController controller = new LaunchGateController();
+                Parent root = controller.getRoot();
+                new Scene(root, 1280, 800);
+                // Two passes: the spacer's height is bound to the layer's laid-out height.
+                root.applyCss();
+                root.layout();
+                root.applyCss();
+                root.layout();
+                Node badge = root.lookup(".launch-brand-badge");
+                Node title = root.lookup(".launch-splash-title");
+                assertNotNull(badge, "the splash brand badge");
+                assertNotNull(title, "the splash headline");
+                Bounds badgeBounds = badge.localToScene(badge.getBoundsInLocal());
+                Bounds titleBounds = title.localToScene(title.getBoundsInLocal());
+                measured.complete(new double[] {badgeBounds.getMaxY(), titleBounds.getMinY()});
+            } catch (Throwable t) {
+                measured.completeExceptionally(t);
+            }
+        });
+        double[] geometry = measured.get(60, TimeUnit.SECONDS);
+        assertTrue(geometry[1] > geometry[0],
+                "the splash headline must start below the brand badge (badge bottom "
+                        + geometry[0] + ", headline top " + geometry[1] + ")");
+        assertTrue(geometry[1] - geometry[0] < 120,
+                "the headline must hang just under the badge, not drift away from it (gap "
+                        + (geometry[1] - geometry[0]) + "px)");
     }
 
     private static String xml() {

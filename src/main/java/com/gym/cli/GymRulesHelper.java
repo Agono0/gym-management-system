@@ -420,30 +420,35 @@ public class GymRulesHelper {
             throw new ValidationException("Rule 5: Check-in denied - no ACTIVE unexpired membership on " + dateIso);
         }
 
-        List<Attendance> existingList = attendanceDao.findByCustomerId(customerId);
-        for (int i = 0; i < existingList.size(); i++) {
-            Attendance row = existingList.get(i);
-            if (dateIso.equals(row.getDate())) {
-                row.setCheckIn(timeIso);
-                attendanceDao.update(row);
-                return row;
-            }
-        }
-        return attendanceDao.insert(new Attendance(0, customerId, dateIso, timeIso, null));
+        // Rule 5's write is the DAO's: recordCheckIn reuses the same-day row, keeps the first
+        // arrival time and clears a recorded check-out. The copy that lived here overwrote the
+        // arrival time and left the check-out in place, so the CLI and the GUI disagreed.
+        return attendanceDao.recordCheckIn(customerId, dateIso, timeIso);
     }
 
     public Attendance checkOut(int customerId, String dateIso, String checkOutTime)
             throws DatabaseException, ValidationException {
         List<Attendance> existingList = attendanceDao.findByCustomerId(customerId);
+        boolean closedVisit = false;
         for (int i = 0; i < existingList.size(); i++) {
             Attendance row = existingList.get(i);
-            if (dateIso.equals(row.getDate())) {
-                row.setCheckOut(checkOutTime);
-                attendanceDao.update(row);
-                return row;
+            if (!dateIso.equals(row.getDate())) {
+                continue;
             }
+            if (row.getCheckOut() != null && !row.getCheckOut().isBlank()) {
+                closedVisit = true;
+                continue;
+            }
+            row.setCheckOut(checkOutTime);
+            attendanceDao.update(row);
+            return row;
         }
-        throw new ValidationException("No check-in record found for customer #" + customerId + " on " + dateIso);
+        // The visit was already closed, so re-checking out would move the recorded departure
+        // time of a visit that ended earlier. Corrections go through the row editor instead.
+        throw new ValidationException(closedVisit
+                ? "The visit of customer #" + customerId + " on " + dateIso
+                        + " is already closed; correct the row instead of checking out again"
+                : "No check-in record found for customer #" + customerId + " on " + dateIso);
     }
 
     // Rule 15 & 3: Medical profile read check for assigned trainer. The check itself lives in
@@ -491,7 +496,9 @@ public class GymRulesHelper {
                     || (ses.getSubscriptionId() != null && ses.getSubscriptionId() != 0)) {
                 continue;
             }
-            if (ses.getStatus() == SessionStatus.CANCELLED || ses.getPrice() == null) {
+            if (ses.getStatus() == SessionStatus.CANCELLED
+                    || ses.getStatus() == SessionStatus.REQUESTED
+                    || ses.getPrice() == null) {
                 continue;
             }
             if (ses.getPrice().compareTo(BigDecimal.ZERO) <= 0) {

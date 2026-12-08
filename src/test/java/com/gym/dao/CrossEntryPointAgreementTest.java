@@ -1,6 +1,7 @@
 package com.gym.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,6 +10,10 @@ import com.gym.exception.ValidationException;
 import com.gym.model.Attendance;
 import com.gym.model.AvailabilityStatus;
 import com.gym.model.Customer;
+import com.gym.model.CustomerStatus;
+import com.gym.model.Membership;
+import com.gym.model.MembershipStatus;
+import com.gym.model.PlanType;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
@@ -171,5 +176,70 @@ class CrossEntryPointAgreementTest {
         assertEquals("08:00", viaDao.getCheckIn());
         Attendance viaCli = cli.checkIn(customerAt(0), LocalDate.now().plusDays(71).toString(), "08:15");
         assertEquals("08:15", viaCli.getCheckIn());
+    }
+
+    /**
+     * A member this test owns, with an ACTIVE agreement, so the assertions do not depend on the
+     * seeded roster's dates or on which days it already has attendance rows for.
+     */
+    private static int freshActiveMember(String name, String phone) throws Exception {
+        Customer customer = new CustomerDao().insert(new Customer(0, name, phone, "", "", "",
+                "", "Next of kin", "01000000199", CustomerStatus.ACTIVE,
+                LocalDate.now().toString(), null));
+        new MembershipDao().insert(new Membership(0, customer.getId(), PlanType.MONTHLY,
+                new BigDecimal("60.00"), LocalDate.now().minusDays(1).toString(),
+                LocalDate.now().plusDays(30).toString(), MembershipStatus.ACTIVE, 0));
+        return customer.getId();
+    }
+
+    /**
+     * Rule 5's same-day re-check-in through the CLI path has to land on the DAO's answer: the row
+     * is reused, the first arrival time survives, and a recorded check-out is cleared because the
+     * member is inside again. The CLI used to write its own version, which overwrote the arrival
+     * time and left the check-out in place.
+     */
+    @Test
+    void aSameDayReCheckInThroughTheCliKeepsTheFirstArrivalTime() throws Exception {
+        GymRulesHelper cli = new GymRulesHelper();
+        AttendanceDao dao = new AttendanceDao();
+        int customerId = freshActiveMember("Re-entry Member", "01000000101");
+        String day = LocalDate.now().toString();
+
+        Attendance morning = dao.recordCheckIn(customerId, day, "07:30");
+        Attendance left = dao.findById(morning.getId());
+        left.setCheckOut("12:00");
+        dao.update(left);
+
+        Attendance evening = cli.checkIn(customerId, day, "18:15");
+
+        assertEquals(morning.getId(), evening.getId(), "a re-check-in must reuse the same row");
+        assertEquals("07:30", evening.getCheckIn(), "the first arrival time is the record");
+        assertNull(evening.getCheckOut(), "the member is inside again, so the check-out is cleared");
+    }
+
+    /**
+     * A second check-out must not move the recorded departure time of a visit that already ended.
+     * The CLI used to take the day's row and overwrite its check-out whatever it held.
+     */
+    @Test
+    void aSecondCheckOutIsRefusedInsteadOfMovingTheDepartureTime() throws Exception {
+        GymRulesHelper cli = new GymRulesHelper();
+        AttendanceDao dao = new AttendanceDao();
+        int customerId = freshActiveMember("Check-out Member", "01000000102");
+        String day = LocalDate.now().toString();
+
+        dao.recordCheckIn(customerId, day, "07:00");
+        cli.checkOut(customerId, day, "12:00");
+        assertThrows(ValidationException.class, () -> cli.checkOut(customerId, day, "18:00"));
+
+        boolean seen = false;
+        for (Attendance row : dao.findByCustomerId(customerId)) {
+            if (day.equals(row.getDate())) {
+                seen = true;
+                assertEquals("12:00", row.getCheckOut(),
+                        "the first recorded departure is the visit's end");
+            }
+        }
+        assertTrue(seen, "the day's row must still exist");
     }
 }
