@@ -18,7 +18,6 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
-import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.core.theme.ColorRole;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -50,11 +49,13 @@ import java.util.Map;
  *
  * <p>No machine pin is drawn. {@code M3GymFloorMap} fabricates twelve pins in its constructor
  * (invented machine names, occupants and minutes remaining) and {@link Equipment} carries no
- * floor position, so not one of them could stand for a real row: the list is emptied at load
- * and the canvas says so in words instead. The machine-pins layer chip is disabled for the same
- * reason, and "Place Equipment Pin" stays disabled. The heatmap and sensor layers do not exist
- * in the component (gap flagged for lane B), so those chips carry the reason instead of a fake
- * toggle.
+ * floor position, so not one of them could stand for a real row: the list is emptied at load.
+ * The component's four demo zones are hidden for the same reason, so the canvas holds the grid
+ * and one notice that says what is not drawn and why: no machine pin without a floor position,
+ * no heatmap or sensor layer because the component has neither, and the demo zone rectangles
+ * hidden on purpose. The layer chips and "Place Equipment Pin" are disabled rather than faked,
+ * and the screen carries no perspective toggle and no DXF/PDF export button, because neither
+ * exists.
  *
  * <p>The node tree lives in {@code /fxml/gym-floor-map.fxml} (standard FXML: it loads with a
  * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
@@ -92,8 +93,6 @@ public class GymFloorMapController implements ScreenController {
     @FXML private M3IconButton closeInspectBtn;
     @FXML private M3Button markMaintenanceBtn;
     @FXML private M3Button fullAssetBtn;
-    @FXML private M3Button perspectiveBtn;
-    @FXML private M3Button exportBtn;
     @FXML private M3Button placePinBtn;
     @FXML private Circle legendAvailableDot;
     @FXML private Circle legendOccupiedDot;
@@ -132,6 +131,9 @@ public class GymFloorMapController implements ScreenController {
         // stand for a real machine: drop them and say what the map is, instead of drawing a
         // floor that no record backs.
         gymFloorMap.getEquipmentList().clear();
+        // The component's four zones are fixed demo geometry with English names, not this gym's
+        // layout, so the blueprint shows the grid and nothing invented.
+        gymFloorMap.setZonesVisible(false);
         mapNotice = UiKit.emptyState(I18n.tr("floor.map.noPins"), null, null);
         mapNotice.setMouseTransparent(true);
         mapNotice.setMaxWidth(420);
@@ -148,15 +150,14 @@ public class GymFloorMapController implements ScreenController {
 
     /**
      * Wires behavior onto the nodes loaded from {@code gym-floor-map.fxml}: the button and
-     * chip handlers, the honest-disabled tooltips, and the legend dot fills (theme roles are
-     * runtime values markup cannot express).
+     * chip handlers and the legend dot fills (theme roles are runtime values markup cannot
+     * express). No tooltip is installed on a disabled control: a disabled node receives no
+     * mouse events, so the tooltip would never appear and the reason would stay invisible.
      */
     private void wireView() {
         zoomOutBtn.setOnAction(e -> onZoomOut());
         zoomInBtn.setOnAction(e -> onZoomIn());
         resetViewBtn.setOnAction(e -> onResetView());
-        perspectiveBtn.setOnAction(e -> onTogglePerspective());
-        exportBtn.setOnAction(e -> onExportBlueprint());
         closeInspectBtn.setOnAction(e -> onCloseInspection());
         markMaintenanceBtn.setOnAction(e -> onScheduleServiceFromMap());
         fullAssetBtn.setOnAction(e -> onOpenFullAssetDetails());
@@ -164,21 +165,10 @@ public class GymFloorMapController implements ScreenController {
         // handler cannot fire today; it stays wired for when equipment records carry a floor
         // position and a real pin becomes possible.
         layerPinsChip.setOnAction(e -> onTogglePinsLayer());
-        M3Tooltip.installIfAbsent(layerPinsChip, I18n.tr("floor.tooltip.noPinPlacement"));
         // The zoom readout is a formatted number, never a baked-in "100%".
         zoomPercentLabel.setText(I18n.tr("ui.value.percent", 100));
-        // M3GymFloorMap exposes no heatmap/zone-boundary/sensor layer visibility (component
-        // gap, flagged for lane B) - the honest UI states that instead of fake toggles.
-        M3Tooltip.installIfAbsent(layerHeatmapChip,
-                I18n.tr("floor.tooltip.noHeatmap"));
-        M3Tooltip.installIfAbsent(layerZonesChip,
-                I18n.tr("floor.tooltip.noZones"));
-        M3Tooltip.installIfAbsent(layerSensorsChip,
-                I18n.tr("floor.tooltip.noSensors"));
-        // The Equipment model has no floor-location fields, so there is nothing to place -
-        // the honest answer is a disabled button with the reason (C5 contract).
-        M3Tooltip.installIfAbsent(placePinBtn,
-                I18n.tr("floor.tooltip.noPinPlacement"));
+        // Why the layer chips and Place Equipment Pin are disabled lives in the canvas notice
+        // (floor.map.noPins), the one place on this screen a reader actually looks.
         // Semantic role mapping, no hardcoded hex: available = success → the tertiary accent
         // (green family under this seed), occupied/live = the error role, maintenance/service =
         // the neutral secondary accent.
@@ -496,11 +486,4 @@ public class GymFloorMapController implements ScreenController {
         return shell instanceof AppShellController controller ? controller : null;
     }
 
-    public void onTogglePerspective() {
-        // No-op toggle perspective handler
-    }
-
-    public void onExportBlueprint() {
-        // No-op export blueprint handler
-    }
 }

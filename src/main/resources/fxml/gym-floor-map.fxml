@@ -43,11 +43,7 @@
                         <String fx:value="blueprint-bottom-dock"/>
                     </styleClass>
                     <children>
-                        <M3Button fx:id="perspectiveBtn" text="%floor.action.perspective" variant="OUTLINED">
-                        </M3Button>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <M3Button fx:id="exportBtn" text="%floor.action.export" variant="TEXT">
-                        </M3Button>
                         <M3Button fx:id="placePinBtn" disable="true" text="%floor.action.placePin">
                         </M3Button>
                     </children>
