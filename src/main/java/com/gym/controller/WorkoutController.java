@@ -15,100 +15,111 @@ import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.layout.WindowSizeClass;
+import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3AnatomyViewer3D;
+import io.m3fx.controls.scene3d.M3AnatomyViewer3D.MuscleGroup;
 import io.m3fx.controls.textfield.M3TextField;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Controller for Workout Routine Builder screen.
  *
  * <p>Data contract (DECISIONS.md 77/78, task C8): programs are real {@code WorkoutProgramDao}
  * rows — Save inserts the next version for the selected customer (rule 11: the DAO owns the
- * version-uniqueness and trainer checks), History & Versions lists the real version history
- * per customer + program name, Duplicate saves the staged routine as a new draft version,
+ * version-uniqueness and trainer checks), History &amp; Versions lists the real version history
+ * per customer + program name, Duplicate copies the loaded version as the next draft version,
  * Delete confirms and removes the loaded version, and Reassign moves the loaded program to
  * another customer via {@code WorkoutProgramDao.update}. The exercise library is a labeled UI
- * catalog (not database data); the pipeline stages are the builder's working set and persist
- * into the program record's exercise list. Every DAO {@code ValidationException} surfaces
- * verbatim in a snackbar or dialog.
+ * catalog (not database data); the pipeline stages the exercises the coach picked and persists
+ * exactly those into the program record — the screen never invents a set/rep/RPE prescription
+ * nobody entered. Every DAO {@code ValidationException} surfaces verbatim in a snackbar or
+ * dialog.
  *
- * <p>The node tree is declared in {@code workout.fxml} and loaded by {@link FxmlSupport}: program metadata header, 3-column bento arena, action dock.
+ * <p>Identity never comes from displayed text: both customer selectors carry their
+ * {@link Customer} by row index into {@link #customerRoster}, and the catalog filters match a
+ * stable catalog id, so switching the app language cannot change which athlete or which
+ * exercises the screen acts on. Display labels are translated independently.
+ *
+ * <p>The node tree is declared in {@code workout.fxml} and loaded by {@link FxmlSupport}:
+ * program metadata header, 3-column bento arena, action dock.
  */
 public class WorkoutController implements ScreenController {
 
+    /**
+     * One stageable exercise: a stable id that never changes with the language, the English
+     * name a program record stores, the i18n key of its display label, the filter chip it
+     * belongs to and the muscle group it trains.
+     */
+    private record CatalogItem(String id, String storedName, String labelKey, String filter,
+                               MuscleGroup muscle) {
+    }
+
     /** The exercise library catalog (a UI preset list, not database rows). */
-    private static final String[] EXERCISE_LIBRARY = {
-        "Barbell Back Squat", "Front Squat", "Romanian Deadlift", "Conventional Deadlift",
-        "Bench Press", "Incline Dumbbell Press", "Overhead Press", "Pull-Up",
-        "Barbell Row", "Seated Cable Row", "Lat Pulldown", "Biceps Curl",
-        "Triceps Pushdown", "Bulgarian Split Squat", "Hip Thrust", "Farmer's Walk"};
-
-    /** The i18n key suffix of one catalog exercise (the array keeps the stable English names). */
-    private static String exerciseKey(String exercise) {
-        return switch (exercise) {
-            case "Barbell Back Squat" -> "squat";
-            case "Front Squat" -> "frontSquat";
-            case "Romanian Deadlift" -> "rdl";
-            case "Conventional Deadlift" -> "deadlift";
-            case "Bench Press" -> "bench";
-            case "Incline Dumbbell Press" -> "inclineDbPress";
-            case "Overhead Press" -> "overheadPress";
-            case "Pull-Up" -> "pullUp";
-            case "Barbell Row" -> "row";
-            case "Seated Cable Row" -> "cableRow";
-            case "Lat Pulldown" -> "latPulldown";
-            case "Biceps Curl" -> "bicepsCurl";
-            case "Triceps Pushdown" -> "tricepsPushdown";
-            case "Bulgarian Split Squat" -> "splitSquat";
-            case "Hip Thrust" -> "hipThrust";
-            default -> "farmersWalk";
-        };
-    }
-
-    /** The catalog list as localized display labels (re-read so locale switches apply). */
-    private static List<String> libraryItems() {
-        List<String> items = new ArrayList<>();
-        for (String exercise : EXERCISE_LIBRARY) {
-            items.add(I18n.tr("workout.library." + exerciseKey(exercise)));
-        }
-        return items;
-    }
+    private static final List<CatalogItem> CATALOG = List.of(
+            new CatalogItem("squat", "Barbell Back Squat", "workout.library.squat", "squat",
+                    MuscleGroup.LEGS),
+            new CatalogItem("frontSquat", "Front Squat", "workout.library.frontSquat", "squat",
+                    MuscleGroup.LEGS),
+            new CatalogItem("splitSquat", "Bulgarian Split Squat", "workout.library.splitSquat",
+                    "squat", MuscleGroup.LEGS),
+            new CatalogItem("hipThrust", "Hip Thrust", "workout.library.hipThrust", "squat",
+                    MuscleGroup.LEGS),
+            new CatalogItem("bench", "Bench Press", "workout.library.bench", "press",
+                    MuscleGroup.CHEST),
+            new CatalogItem("inclineDbPress", "Incline Dumbbell Press",
+                    "workout.library.inclineDbPress", "press", MuscleGroup.CHEST),
+            new CatalogItem("overheadPress", "Overhead Press", "workout.library.overheadPress",
+                    "press", MuscleGroup.SHOULDERS),
+            new CatalogItem("tricepsPushdown", "Triceps Pushdown", "workout.library.tricepsPushdown",
+                    "press", MuscleGroup.ARMS),
+            new CatalogItem("rdl", "Romanian Deadlift", "workout.library.rdl", "pull",
+                    MuscleGroup.LEGS),
+            new CatalogItem("deadlift", "Conventional Deadlift", "workout.library.deadlift",
+                    "pull", MuscleGroup.BACK),
+            new CatalogItem("row", "Barbell Row", "workout.library.row", "pull",
+                    MuscleGroup.BACK),
+            new CatalogItem("cableRow", "Seated Cable Row", "workout.library.cableRow", "pull",
+                    MuscleGroup.BACK),
+            new CatalogItem("latPulldown", "Lat Pulldown", "workout.library.latPulldown", "pull",
+                    MuscleGroup.BACK),
+            new CatalogItem("pullUp", "Pull-Up", "workout.library.pullUp", "pull",
+                    MuscleGroup.BACK),
+            new CatalogItem("farmersWalk", "Farmer's Walk", "workout.library.farmersWalk", "pull",
+                    MuscleGroup.CORE),
+            new CatalogItem("bicepsCurl", "Biceps Curl", "workout.library.bicepsCurl", "curl",
+                    MuscleGroup.ARMS));
 
     /** Program template presets for the template buttons (real inserts, honest copy). */
-    private record Preset(String label, String name, String exercises) {
+    private record Preset(String name, String exercises) {
     }
 
-    private static final Preset[] PRESETS = {
-        new Preset("Push / Pull / Legs (6-Day Split)", "PPL Mesocycle",
+    private static final Preset PRESET_PPL = new Preset("PPL Mesocycle",
             "Bench Press 4x8 · Overhead Press 4x8 · Barbell Row 4x8 · Lat Pulldown 4x10 · "
-                + "Back Squat 4x8 · Romanian Deadlift 3x10"),
-        new Preset("Upper / Lower Heavy (4-Day)", "Upper-Lower Heavy",
-            "Back Squat 5x5 · Bench Press 5x5 · Barbell Row 5x5 · Overhead Press 3x8"),
-    };
+                    + "Back Squat 4x8 · Romanian Deadlift 3x10");
+
+    private static final Preset PRESET_UPPER_LOWER = new Preset("Upper-Lower Heavy",
+            "Back Squat 5x5 · Bench Press 5x5 · Barbell Row 5x5 · Overhead Press 3x8");
 
     // ---- View fields (injected from workout.fxml) ----
     @FXML private StackPane viewRoot;
@@ -120,9 +131,7 @@ public class WorkoutController implements ScreenController {
     @FXML private ListView<String> exerciseCatalogListView;
     @FXML private VBox pipelineContainer;
     @FXML private M3AnatomyViewer3D anatomyViewer3D;
-    @FXML private Label totalTonnageLabel;
     @FXML private Label totalSetsLabel;
-    @FXML private Label averageRpeLabel;
     @FXML private ComboBox<String> reassignCustomerComboBox;
     @FXML private M3SplitButton saveSplitButton;
     @FXML private M3Button btnDelete;
@@ -141,7 +150,7 @@ public class WorkoutController implements ScreenController {
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
-    /** Content host around the arena: swaps loading/error states around DAO loads. */
+    /** Content host around the arena: swaps loading/error/empty states around DAO loads. */
     @FXML private StackPane contentHost;
     /** The arena node, restored after loading/error states. */
     private Node arenaView;
@@ -161,7 +170,15 @@ public class WorkoutController implements ScreenController {
     private WorkoutProgram loadedProgram;
     /** The real customer roster for both selectors, refreshed with every snapshot. */
     private final List<Customer> customerRoster = new ArrayList<>();
-    /** Staged pipeline entries (title + prescription) — persists into the program record. */
+    /** The catalog rows the list view is showing, index-aligned with its items. */
+    private final List<CatalogItem> visibleCatalog = new ArrayList<>();
+    /** The filter chip in effect ("all" or a {@link CatalogItem#filter()} id). */
+    private String activeFilter = "all";
+    /** True while the controller sets a selector itself, so the listener can tell a
+     *  programmatic selection from the user switching athlete. */
+    private boolean applyingSelection;
+    /** Staged pipeline entries: the stored exercise name plus any set/detail text the record
+     *  itself carries ({@code [name, sets, detail]}); new entries carry no prescription. */
     private final List<String[]> pipelineItems = new ArrayList<>();
 
     /**
@@ -186,16 +203,12 @@ public class WorkoutController implements ScreenController {
                 return;
             }
             workoutWidthClass = next;
-            javafx.application.Platform.runLater(this::applyWorkoutLayout);
+            Platform.runLater(this::applyWorkoutLayout);
         });
 
         wireLibraryFiltering();
         installFeedbackLayer(viewRoot);
         loadPrograms();
-
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
     }
 
     /**
@@ -203,45 +216,73 @@ public class WorkoutController implements ScreenController {
      * list contents and the compact-rail stack the arena swaps to below expanded width.
      */
     private void wireView() {
-        customerSelectorComboBox.valueProperty().addListener((obs, o, v) -> {
-            if (loadedProgram != null && customerKey(v) != loadedProgram.getCustomerId()) {
+        customerSelectorComboBox.valueProperty().addListener((obs, oldValue, value) -> {
+            if (applyingSelection) {
+                return;
+            }
+            if (loadedProgram != null && selectedCustomerId() != loadedProgram.getCustomerId()) {
                 clearBuilder();
             }
+            refreshCreatorLabel();
         });
         btnHistory.setOnAction(e -> onNewVersion());
-        chipAll.setOnAction(e -> applyCatalogFilter("All"));
-        chipSquat.setOnAction(e -> applyCatalogFilter("Squat"));
-        chipPress.setOnAction(e -> applyCatalogFilter("Press"));
-        chipPull.setOnAction(e -> applyCatalogFilter("Pull"));
-        chipCurl.setOnAction(e -> applyCatalogFilter("Curl"));
-        exerciseCatalogListView.getItems().setAll(libraryItems());
-        exerciseCatalogListView.setOnMouseClicked(e -> {
-            String selected = exerciseCatalogListView.getSelectionModel().getSelectedItem();
-            if (selected != null && e.getClickCount() == 2) {
-                stageExercise(selected);
+        chipAll.setOnAction(e -> applyCatalogFilter("all"));
+        chipSquat.setOnAction(e -> applyCatalogFilter("squat"));
+        chipPress.setOnAction(e -> applyCatalogFilter("press"));
+        chipPull.setOnAction(e -> applyCatalogFilter("pull"));
+        chipCurl.setOnAction(e -> applyCatalogFilter("curl"));
+        exerciseCatalogListView.setCellFactory(list -> new ListCell<>() {
+            private final Label text = new Label();
+
+            {
+                text.setWrapText(true);
+                text.getStyleClass().add("body-medium");
+                text.maxWidthProperty().bind(list.widthProperty().subtract(48));
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(null);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                text.setText(item);
+                setGraphic(text);
             }
         });
-        btnPresetPpl.setOnAction(e -> onTemplate(PRESETS[0]));
-        btnPresetUl.setOnAction(e -> onTemplate(PRESETS[1]));
+        exerciseCatalogListView.setPlaceholder(new Label(I18n.tr("workout.library.noMatch")));
+        exerciseCatalogListView.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                stageSelectedExercise();
+            }
+        });
+        btnPresetPpl.setOnAction(e -> onTemplate(PRESET_PPL));
+        btnPresetUl.setOnAction(e -> onTemplate(PRESET_UPPER_LOWER));
         btnClear.setOnAction(e -> {
             pipelineItems.clear();
             rebuildPipeline();
         });
         btnReassign.setOnAction(e -> onReassign());
         btnDelete.setOnAction(e -> onDelete());
-        btnDuplicate.setOnAction(e -> onNewVersion());
+        btnDuplicate.setOnAction(e -> onDuplicate());
         saveSplitButton.setOnAction(e -> onBuild());
         arenaView = arenaSplit;
         compactRails = new VBox(16);
+        applyCatalogFilter("all");
     }
 
     /**
      * Applies the current width class to the arena by swapping the SAME three rails between
      * the desktop 25/48/27 split and the compact full-width stack (a squeezed rail slivers
      * its captions, so narrow windows stack instead). Idempotent fills, so repeated swaps
-     * are safe.
+     * are safe; a loading, error or empty state in the content host is left alone.
      */
     private void applyWorkoutLayout() {
+        if (!isArenaShowing()) {
+            return;
+        }
         // Compact covers COMPACT and MEDIUM: the desktop 25/48/27 split gives the catalog
         // rail ~165px at 700dp — captions and preset buttons sliver there, so everything
         // below EXPANDED stacks the rails full-width.
@@ -257,29 +298,21 @@ public class WorkoutController implements ScreenController {
             arenaSplit.getItems().setAll(catalogRail, stagingArena, telemetryRail);
             arenaSplit.setDividerPositions(0.25, 0.73);
         }
-        contentHost.getChildren().set(0, arenaSplit);
+        contentHost.getChildren().set(0, arenaView);
     }
 
-    /** One label/value telemetry row; returns the value label so the field keeps a handle. */
-    private static Label metricRow(VBox container, String labelText, String valueText, String valueStyle) {
-        HBox row = new HBox();
-        row.setAlignment(Pos.CENTER_LEFT);
-        Label label = new Label(labelText);
-        label.getStyleClass().add("metric-label");
-        Label value = new Label(valueText);
-        value.getStyleClass().add(valueStyle);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        row.getChildren().addAll(label, spacer, value);
-        container.getChildren().add(row);
-        return value;
+    /** True while the content host shows the builder itself (not a loading/error/empty state). */
+    private boolean isArenaShowing() {
+        if (contentHost.getChildren().isEmpty()) {
+            return false;
+        }
+        Node first = contentHost.getChildren().get(0);
+        return first == arenaView || first == compactRails;
     }
 
-    /** Small label with one style class. */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
+    /** The arena node for the current width class. */
+    private Node arenaForWidth() {
+        return workoutWidthClass == WindowSizeClass.EXPANDED ? arenaView : compactRails;
     }
 
     @Override
@@ -287,59 +320,133 @@ public class WorkoutController implements ScreenController {
         return viewRoot;
     }
 
-    /** The customer key used in the selector combos ("FullName (M-0006)"). */
+    // ---- Customer selectors: identity by roster row, never by display text ----
+
+    /** The customer label shown in the selectors ("FullName (M-0006)"). Display only. */
     private static String customerLabel(Customer customer) {
         return I18n.tr("workout.customer.label", customer.getFullName(),
                 String.format("%04d", customer.getId()));
     }
 
-    /** Parses the customer id back out of a combo label ("FullName (M-0006)" -> 6). */
-    private static int customerKey(String label) {
-        if (label == null) {
-            return -1;
+    /** The athlete picked in the header, or null when nothing is selected. */
+    private Customer selectedCustomer() {
+        int index = customerSelectorComboBox.getSelectionModel().getSelectedIndex();
+        return index >= 0 && index < customerRoster.size() ? customerRoster.get(index) : null;
+    }
+
+    /** The athlete picked in the transfer box, or null when nothing is selected. */
+    private Customer selectedReassignCustomer() {
+        int index = reassignCustomerComboBox.getSelectionModel().getSelectedIndex();
+        return index >= 0 && index < customerRoster.size() ? customerRoster.get(index) : null;
+    }
+
+    /** The selected customer id from the header combo, or -1. */
+    private int selectedCustomerId() {
+        Customer customer = selectedCustomer();
+        return customer == null ? -1 : customer.getId();
+    }
+
+    /** The display label for a customer id, or a fallback when the roster lacks it. */
+    private String customerLabelById(int customerId) {
+        int row = rosterIndex(customerId);
+        return row >= 0
+                ? customerLabel(customerRoster.get(row))
+                : I18n.tr("workout.customer.fallback", String.valueOf(customerId));
+    }
+
+    /** The roster row holding a customer id, or -1 when the roster no longer has it. */
+    private int rosterIndex(int customerId) {
+        for (int i = 0; i < customerRoster.size(); i++) {
+            if (customerRoster.get(i).getId() == customerId) {
+                return i;
+            }
         }
-        int open = label.lastIndexOf("(M-");
-        int close = label.lastIndexOf(')');
-        if (open < 0 || close <= open) {
-            return -1;
-        }
-        try {
-            return Integer.parseInt(label.substring(open + 3, close));
-        } catch (NumberFormatException e) {
-            return -1;
-        }
+        return -1;
     }
 
     /** Wires the exercise search + chips to filter the catalog list live. */
     private void wireLibraryFiltering() {
-        exerciseSearchField.getInput().textProperty().addListener((obs, o, v) ->
-                applyCatalogFilter(v));
+        exerciseSearchField.getInput().textProperty().addListener((obs, oldText, text) ->
+                refreshCatalog());
     }
 
-    /** Filters the catalog list by the search text (the chips set it). */
-    private void applyCatalogFilter(String query) {
-        String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
-        List<String> visible = new ArrayList<>();
-        for (String exercise : libraryItems()) {
-            if (q.isEmpty() || exercise.toLowerCase(java.util.Locale.ROOT).contains(q)) {
-                visible.add(exercise);
+    /**
+     * Applies one filter chip and re-lists the catalog. The chip carries a stable catalog id,
+     * so the same chip selects the same exercises in every language.
+     */
+    private void applyCatalogFilter(String filterId) {
+        activeFilter = filterId;
+        chipAll.setSelected("all".equals(filterId));
+        chipSquat.setSelected("squat".equals(filterId));
+        chipPress.setSelected("press".equals(filterId));
+        chipPull.setSelected("pull".equals(filterId));
+        chipCurl.setSelected("curl".equals(filterId));
+        refreshCatalog();
+    }
+
+    /** Re-lists the catalog for the active chip and the current search text. */
+    private void refreshCatalog() {
+        String query = exerciseSearchField.getText() == null
+                ? "" : exerciseSearchField.getText().trim().toLowerCase(Locale.ROOT);
+        visibleCatalog.clear();
+        List<String> labels = new ArrayList<>();
+        for (CatalogItem item : CATALOG) {
+            if (!"all".equals(activeFilter) && !item.filter().equals(activeFilter)) {
+                continue;
+            }
+            String label = I18n.tr(item.labelKey());
+            boolean matches = query.isEmpty()
+                    || label.toLowerCase(Locale.ROOT).contains(query)
+                    || item.storedName().toLowerCase(Locale.ROOT).contains(query);
+            if (matches) {
+                visibleCatalog.add(item);
+                labels.add(label);
             }
         }
-        exerciseCatalogListView.getItems().setAll(visible);
+        exerciseCatalogListView.getItems().setAll(labels);
     }
 
-    /** Stages one catalog exercise in the pipeline (title + prescription template). */
-    private void stageExercise(String exercise) {
-        pipelineItems.add(new String[] {exercise, "3 x 10", "RPE 7 · rest 120s"});
+    /** Stages the exercise the coach double-clicked in the catalog. */
+    private void stageSelectedExercise() {
+        int index = exerciseCatalogListView.getSelectionModel().getSelectedIndex();
+        if (index >= 0 && index < visibleCatalog.size()) {
+            stageExercise(visibleCatalog.get(index));
+        }
+    }
+
+    /**
+     * Stages one catalog exercise under its stored English name, with no prescription: sets,
+     * reps and RPE are the coach's call and this screen has no control to enter them, so it
+     * records nothing it did not receive.
+     */
+    private void stageExercise(CatalogItem item) {
+        pipelineItems.add(new String[] {item.storedName(), "", ""});
         rebuildPipeline();
     }
 
-    /** Rebuilds the pipeline cards from the staged items and refreshes the count metric. */
+    /** The catalog row a stored program entry refers to, or null for a name we do not know. */
+    private static CatalogItem catalogItem(String storedName) {
+        for (CatalogItem item : CATALOG) {
+            if (item.storedName().equalsIgnoreCase(storedName)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /** The localized label for a stored exercise name (unknown names stay as stored). */
+    private static String displayName(String storedName) {
+        CatalogItem item = catalogItem(storedName);
+        return item == null ? storedName : I18n.tr(item.labelKey());
+    }
+
+    /** Rebuilds the pipeline cards from the staged items and refreshes the staged metric. */
     private void rebuildPipeline() {
         pipelineContainer.getChildren().clear();
         for (String[] item : pipelineItems) {
-            Label titleLabel = new Label(item[0]);
+            Label titleLabel = new Label(displayName(item[0]));
             titleLabel.getStyleClass().add("body-medium");
+            titleLabel.setWrapText(true);
             String detail = java.util.stream.Stream.of(item[1], item[2])
                     .filter(part -> part != null && !part.isBlank())
                     .collect(java.util.stream.Collectors.joining(" · "));
@@ -359,9 +466,29 @@ public class WorkoutController implements ScreenController {
         if (pipelineItems.isEmpty()) {
             Label empty = new Label(I18n.tr("workout.pipeline.empty"));
             empty.getStyleClass().add("body-small");
+            empty.setWrapText(true);
             pipelineContainer.getChildren().add(empty);
         }
-        totalSetsLabel.setText(I18n.tr("workout.telemetry.stagedValue", pipelineItems.size()));
+        totalSetsLabel.setText(I18n.tr("workout.telemetry.stagedValue",
+                String.valueOf(pipelineItems.size())));
+        refreshAnatomy();
+    }
+
+    /**
+     * Points the anatomy viewer at the muscle group of the most recently staged exercise, so
+     * the panel reflects the routine instead of always showing the viewer's own default.
+     */
+    private void refreshAnatomy() {
+        MuscleGroup group = null;
+        for (String[] item : pipelineItems) {
+            CatalogItem catalog = catalogItem(item[0]);
+            if (catalog != null) {
+                group = catalog.muscle();
+            }
+        }
+        if (group != null) {
+            anatomyViewer3D.setActiveMuscle(group);
+        }
     }
 
     private static String orEmpty(String value) {
@@ -375,7 +502,13 @@ public class WorkoutController implements ScreenController {
             if (sb.length() > 0) {
                 sb.append(" ; ");
             }
-            sb.append(item[0]).append(" (").append(item[1]).append(", ").append(item[2]).append(")");
+            String detail = java.util.stream.Stream.of(item[1], item[2])
+                    .filter(part -> part != null && !part.isBlank())
+                    .collect(java.util.stream.Collectors.joining(", "));
+            sb.append(item[0]);
+            if (!detail.isBlank()) {
+                sb.append(" (").append(detail).append(")");
+            }
         }
         return sb.toString();
     }
@@ -425,51 +558,56 @@ public class WorkoutController implements ScreenController {
     }
 
     /**
-     * Loads the builder context on a background task: the customer roster for both selectors,
-     * the creator coach label (the selected athlete's rule-15 coach — the program record
-     * stores its creator) and the latest program version for that customer.
+     * Loads the builder context on a background task: the customer roster for both selectors
+     * and the latest program version for the first athlete. An empty roster becomes a real
+     * empty state (with a retry), and a failed load a retryable error state, instead of a
+     * builder that silently has nothing to work on.
      */
     private void loadPrograms() {
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
                 List<Customer> customers = new CustomerDao().findAll();
-                Trainer creator = null;
-                if (!customers.isEmpty()) {
-                    Customer first = customers.get(0);
-                    if (first.getTrainerId() != null) {
-                        creator = new TrainerDao().findById(first.getTrainerId());
-                    }
-                }
                 WorkoutProgram latest = null;
                 if (!customers.isEmpty()) {
-                    Customer first = customers.get(0);
                     List<WorkoutProgram> programs =
-                            new WorkoutProgramDao().findByCustomerId(first.getId());
+                            new WorkoutProgramDao().findByCustomerId(customers.get(0).getId());
                     latest = programs.isEmpty() ? null : programs.get(programs.size() - 1);
                 }
-                return new Object[] {customers, creator, latest};
+                return new Object[] {customers, latest};
             },
             read -> {
-                contentHost.getChildren().set(0, workoutWidthClass
-                        != WindowSizeClass.EXPANDED ? compactRails : arenaView);
                 @SuppressWarnings("unchecked")
                 List<Customer> customers = (List<Customer>) read[0];
+                WorkoutProgram latest = (WorkoutProgram) read[1];
                 customerRoster.clear();
                 customerRoster.addAll(customers);
+                if (customers.isEmpty()) {
+                    customerSelectorComboBox.setItems(FXCollections.observableArrayList());
+                    reassignCustomerComboBox.setItems(FXCollections.observableArrayList());
+                    setCreatorLabel(I18n.tr("workout.creator.noAthlete"));
+                    contentHost.getChildren().setAll(UiKit.emptyState(
+                            I18n.tr("workout.empty.noAthletes"),
+                            I18n.tr("ui.state.retry"), this::loadPrograms));
+                    return;
+                }
                 ObservableList<String> labels = FXCollections.observableArrayList();
                 for (Customer customer : customers) {
                     labels.add(customerLabel(customer));
                 }
                 customerSelectorComboBox.setItems(labels);
                 reassignCustomerComboBox.setItems(FXCollections.observableArrayList(labels));
-                Trainer creator = (Trainer) read[1];
-                trainerSignatureLabel.setText(creator == null
-                        ? I18n.tr("workout.creator.none")
-                        : creator.getFullName() + " (#" + creator.getId() + ")");
-                WorkoutProgram latest = (WorkoutProgram) read[2];
+                contentHost.getChildren().set(0, arenaForWidth());
+                applyingSelection = true;
+                try {
+                    customerSelectorComboBox.getSelectionModel().select(0);
+                } finally {
+                    applyingSelection = false;
+                }
                 if (latest != null) {
                     loadProgramIntoBuilder(latest);
+                } else {
+                    refreshCreatorLabel();
                 }
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
@@ -477,48 +615,82 @@ public class WorkoutController implements ScreenController {
                     this::loadPrograms)));
     }
 
-    /** Loads one real program version into the builder (fields, pipeline, version badge). */
+    /**
+     * Loads one real program version into the builder (fields, pipeline, version badge) and
+     * points the header at the athlete the record belongs to.
+     */
     private void loadProgramIntoBuilder(WorkoutProgram program) {
         loadedProgram = program;
         programNameField.setText(program.getName());
-        versionBadgeChip.setText(I18n.tr("workout.badge.loaded", program.getVersion()));
-        customerSelectorComboBox.setValue(customerLabelById(program.getCustomerId()));
+        setBadge(I18n.tr("workout.badge.loaded", String.valueOf(program.getVersion())));
+        int row = rosterIndex(program.getCustomerId());
+        if (row >= 0) {
+            applyingSelection = true;
+            try {
+                customerSelectorComboBox.getSelectionModel().select(row);
+            } finally {
+                applyingSelection = false;
+            }
+        }
         stageFromProgram(program);
+        refreshCreatorLabel();
     }
 
     /** Clears the builder to a fresh draft for the selected athlete. */
     private void clearBuilder() {
         loadedProgram = null;
         programNameField.setText("");
-        versionBadgeChip.setText(I18n.tr("workout.badge.draft"));
+        setBadge(I18n.tr("workout.badge.draft"));
         pipelineItems.clear();
         rebuildPipeline();
     }
 
-    /** The customer label for an id, or a fallback when the roster lacks it. */
-    private String customerLabelById(int customerId) {
-        for (Customer customer : customerRoster) {
-            if (customer.getId() == customerId) {
-                return customerLabel(customer);
-            }
-        }
-        return I18n.tr("workout.customer.fallback", customerId);
+    /** Writes the version badge and keeps its accessible name in step with what it says. */
+    private void setBadge(String text) {
+        versionBadgeChip.setText(text);
+        versionBadgeChip.setAccessibleText(text);
     }
 
-    /** The selected customer id from the header combo, or -1. */
-    private int selectedCustomerId() {
-        return customerKey(customerSelectorComboBox.getValue());
+    private void setCreatorLabel(String text) {
+        trainerSignatureLabel.setText(text);
+    }
+
+    /**
+     * Shows the coach the selected athlete actually has — the same rule-15 coach a save would
+     * record — instead of a coach borrowed from another row of the roster.
+     */
+    private void refreshCreatorLabel() {
+        Customer customer = selectedCustomer();
+        if (customer == null) {
+            setCreatorLabel(I18n.tr("workout.creator.noAthlete"));
+            return;
+        }
+        if (customer.getTrainerId() == null) {
+            setCreatorLabel(I18n.tr("workout.creator.noCoachAssigned"));
+            return;
+        }
+        int customerId = customer.getId();
+        int trainerId = customer.getTrainerId();
+        Data.submit(
+                () -> new TrainerDao().findById(trainerId),
+                trainer -> {
+                    if (selectedCustomerId() != customerId) {
+                        return;
+                    }
+                    setCreatorLabel(trainer == null
+                            ? I18n.tr("workout.creator.unavailable")
+                            : trainer.getFullName() + " #" + trainer.getId());
+                },
+                error -> {
+                    if (selectedCustomerId() == customerId) {
+                        setCreatorLabel(I18n.tr("workout.creator.unavailable"));
+                    }
+                });
     }
 
     /** Resolves the creator coach for the selected athlete (rule 15), or fails loudly. */
     private Trainer resolveCreator() throws Exception {
-        int customerId = selectedCustomerId();
-        Customer customer = null;
-        for (Customer candidate : customerRoster) {
-            if (candidate.getId() == customerId) {
-                customer = candidate;
-            }
-        }
+        Customer customer = selectedCustomer();
         if (customer == null) {
             throw new com.gym.exception.ValidationException(
                     I18n.tr("workout.error.selectAthlete"));
@@ -589,20 +761,21 @@ public class WorkoutController implements ScreenController {
                     },
                     saved -> {
                         loadedProgram = saved;
-                        versionBadgeChip.setText(I18n.tr("workout.badge.saved", saved.getVersion()));
+                        setBadge(I18n.tr("workout.badge.saved", String.valueOf(saved.getVersion())));
                         feedback.showSnackbar(I18n.tr("workout.snackbar.saved", saved.getName(),
-                                saved.getVersion(), customerLabelById(saved.getCustomerId())));
+                                String.valueOf(saved.getVersion()),
+                                customerLabelById(saved.getCustomerId())));
                     },
-                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.saveFailed", error.getMessage())));
+                    error -> feedback.showSnackbar(
+                            I18n.tr("workout.snackbar.saveFailed", error.getMessage())));
         } catch (Exception e) {
             feedback.showSnackbar(e.getMessage());
         }
     }
 
     /**
-     * History & Versions: lists the real versions for the selected athlete + title (or all of
-     * the athlete's programs when the title is blank) and loads the chosen one into the
-     * builder.
+     * History &amp; Versions: lists the real versions for the selected athlete and loads the
+     * chosen one into the builder.
      */
     public void onNewVersion() {
         int customerId = selectedCustomerId();
@@ -620,24 +793,46 @@ public class WorkoutController implements ScreenController {
                     }
                     M3Menu menu = new M3Menu();
                     for (WorkoutProgram program : programs) {
-                        menu.item(program.getName() + " · v" + program.getVersion() + " · "
-                                        + orEmpty(program.getCreatedDate()),
+                        menu.item(I18n.tr("workout.menu.item", program.getName(),
+                                        String.valueOf(program.getVersion()),
+                                        orEmpty(program.getCreatedDate())),
                                 () -> loadProgramIntoBuilder(program));
                     }
                     feedback.showSnackbar(I18n.tr("workout.snackbar.versionsAvailable",
-                            programs.size()));
+                            String.valueOf(programs.size())));
                     // The menu anchors under the History button's parent card region.
                     menu.showBelow(versionBadgeChip);
                 },
-                error -> feedback.showSnackbar(I18n.tr("workout.snackbar.versionsFailed", error.getMessage())));
+                error -> feedback.showSnackbar(
+                        I18n.tr("workout.snackbar.versionsFailed", error.getMessage())));
     }
 
     /**
-     * Duplicate as next version: saves the staged routine under the loaded program's title as
-     * a new version (a real insert; the loaded record itself is untouched).
+     * Duplicate as Next Version: copies the loaded version — its title and its stored exercise
+     * list, unchanged — into a new version for the same athlete through
+     * {@code WorkoutProgramDao.insert}. The loaded record itself is untouched.
      */
-    public void onNewVersionFromLoaded() {
-        onBuild();
+    public void onDuplicate() {
+        if (loadedProgram == null) {
+            feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
+            return;
+        }
+        WorkoutProgram source = loadedProgram;
+        Data.submit(
+                () -> {
+                    int version = nextVersion(source.getCustomerId(), source.getName());
+                    WorkoutProgram copy = new WorkoutProgram(0, source.getCustomerId(),
+                            source.getCreatorTrainerId(), source.getName(), source.getExercises(),
+                            version, LocalDate.now().toString());
+                    return new WorkoutProgramDao().insert(copy);
+                },
+                saved -> {
+                    loadProgramIntoBuilder(saved);
+                    feedback.showSnackbar(I18n.tr("workout.snackbar.duplicated",
+                            saved.getName(), String.valueOf(saved.getVersion())));
+                },
+                error -> feedback.showSnackbar(
+                        I18n.tr("workout.snackbar.duplicateFailed", error.getMessage())));
     }
 
     /**
@@ -650,15 +845,16 @@ public class WorkoutController implements ScreenController {
             feedback.showSnackbar(I18n.tr("workout.snackbar.noProgramLoaded"));
             return;
         }
-        int targetId = customerKey(reassignCustomerComboBox.getValue());
-        if (targetId <= 0) {
+        Customer target = selectedReassignCustomer();
+        if (target == null) {
             feedback.showSnackbar(I18n.tr("workout.snackbar.selectTarget"));
             return;
         }
-        if (targetId == loadedProgram.getCustomerId()) {
+        if (target.getId() == loadedProgram.getCustomerId()) {
             feedback.showSnackbar(I18n.tr("workout.snackbar.alreadyOwner"));
             return;
         }
+        int targetId = target.getId();
         int programId = loadedProgram.getId();
         Data.submit(
                 () -> {
@@ -673,12 +869,22 @@ public class WorkoutController implements ScreenController {
                 },
                 transferred -> {
                     feedback.showSnackbar(I18n.tr("workout.snackbar.reassigned",
-                            transferred.getName(), customerLabelById(transferred.getCustomerId())));
+                            transferred.getName(),
+                            customerLabelById(transferred.getCustomerId())));
                     loadedProgram = transferred;
-                    customerSelectorComboBox
-                            .setValue(customerLabelById(transferred.getCustomerId()));
+                    int row = rosterIndex(transferred.getCustomerId());
+                    if (row >= 0) {
+                        applyingSelection = true;
+                        try {
+                            customerSelectorComboBox.getSelectionModel().select(row);
+                        } finally {
+                            applyingSelection = false;
+                        }
+                    }
+                    refreshCreatorLabel();
                 },
-                error -> feedback.showSnackbar(I18n.tr("workout.snackbar.reassignFailed", error.getMessage())));
+                error -> feedback.showSnackbar(
+                        I18n.tr("workout.snackbar.reassignFailed", error.getMessage())));
     }
 
     /**
@@ -694,8 +900,8 @@ public class WorkoutController implements ScreenController {
         M3Button keep = M3Button.text(I18n.tr("workout.dialog.keep"));
         M3Button delete = M3Button.text(I18n.tr("workout.dialog.confirm"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("workout.dialog.title"),
-                new Label(I18n.tr("workout.dialog.body", target.getName(), target.getVersion(),
-                        orEmpty(target.getCreatedDate()),
+                new Label(I18n.tr("workout.dialog.body", target.getName(),
+                        String.valueOf(target.getVersion()), orEmpty(target.getCreatedDate()),
                         customerLabelById(target.getCustomerId()))),
                 keep, delete);
         dialog.setDefaultAction(delete::activate);
@@ -709,10 +915,12 @@ public class WorkoutController implements ScreenController {
                         return programId;
                     },
                     deleted -> {
-                        feedback.showSnackbar(I18n.tr("workout.snackbar.deleted", deleted));
+                        feedback.showSnackbar(
+                                I18n.tr("workout.snackbar.deleted", String.valueOf(deleted)));
                         clearBuilder();
                     },
-                    error -> feedback.showSnackbar(I18n.tr("workout.snackbar.deleteFailed", error.getMessage())));
+                    error -> feedback.showSnackbar(
+                            I18n.tr("workout.snackbar.deleteFailed", error.getMessage())));
         });
         feedback.showDialog(dialog);
     }
@@ -737,7 +945,7 @@ public class WorkoutController implements ScreenController {
                     },
                     saved -> {
                         feedback.showSnackbar(I18n.tr("workout.snackbar.presetInserted",
-                                saved.getName(), saved.getVersion(),
+                                saved.getName(), String.valueOf(saved.getVersion()),
                                 customerLabelById(saved.getCustomerId())));
                         loadProgramIntoBuilder(saved);
                     },

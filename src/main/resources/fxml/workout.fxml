@@ -98,7 +98,7 @@
                                                 <String fx:value="template-preset-box"/>
                                             </styleClass>
                                             <children>
-                                                <Label prefHeight="40" text="%workout.template.caption" wrapText="true">
+                                                <Label text="%workout.template.caption" wrapText="true">
                                                     <styleClass>
                                                         <String fx:value="sub-header-title"/>
                                                     </styleClass>
@@ -127,7 +127,7 @@
                                     <children>
                                         <HBox alignment="CENTER_LEFT" spacing="12">
                                             <children>
-                                                <Label text="%workout.pipeline.title">
+                                                <Label text="%workout.pipeline.title" wrapText="true">
                                                     <styleClass>
                                                         <String fx:value="section-header-title"/>
                                                     </styleClass>
@@ -210,7 +210,7 @@
                                                                         <String fx:value="metric-label"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Label fx:id="totalTonnageLabel" text="%workout.telemetry.noLoads" wrapText="true">
+                                                                <Label text="%workout.telemetry.tonnageNoSource" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="metric-value-accent"/>
                                                                     </styleClass>
@@ -224,7 +224,7 @@
                                                                         <String fx:value="metric-label"/>
                                                                     </styleClass>
                                                                 </Label>
-                                                                <Label fx:id="averageRpeLabel" text="%workout.telemetry.noRpe" wrapText="true">
+                                                                <Label text="%workout.telemetry.intensityNoSource" wrapText="true">
                                                                     <styleClass>
                                                                         <String fx:value="metric-value-warning"/>
                                                                     </styleClass>
@@ -296,7 +296,7 @@
                                         <String fx:value="meta-label"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="trainerSignatureLabel" text="%workout.creator.placeholder">
+                                <Label fx:id="trainerSignatureLabel" text="%workout.creator.noAthlete">
                                     <styleClass>
                                         <String fx:value="meta-value-bold"/>
                                     </styleClass>
