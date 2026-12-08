@@ -49,6 +49,7 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -79,8 +80,12 @@ public class ScheduleController implements ScreenController {
 
     /** Day columns of the agenda matrix — the whole week, Mon through Sun. */
     private static final int DAY_COLUMNS = 7;
+    /** First hour row before a week is read: the app's working day opens at 07:00. */
     private static final int FIRST_HOUR = 7;
+    /** Last hour row before a week is read: the app's working day closes at 20:00. */
     private static final int LAST_HOUR = 20;
+    /** Rule-1 default session length, and the fallback when a slot's own length is unreadable. */
+    private static final int DEFAULT_SESSION_MINUTES = 60;
     private static DateTimeFormatter dayFmt() {
         return DateTimeFormatter.ofPattern("EEE dd", I18n.locale());
     }
@@ -108,6 +113,7 @@ public class ScheduleController implements ScreenController {
     @FXML private Label lblCoachName;
     @FXML private Label lblSessionTime;
     @FXML private Label lblPriceOrSub;
+    @FXML private Label lblNotes;
     @FXML private M3DonutChart slotDonutChart;
     @FXML private M3Timeline sessionTimeline;
     @FXML private M3Button btnConfirmAction;
@@ -131,6 +137,15 @@ public class ScheduleController implements ScreenController {
 
     /** Start (Monday) of the week shown in the header; refreshed by the navigation buttons. */
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
+
+    /** First hour row of the rendered week: 07:00 unless the week holds an earlier session. */
+    private int firstHour = FIRST_HOUR;
+    /** Last hour row of the rendered week: 20:00 unless the week holds a later session. */
+    private int lastHour = LAST_HOUR;
+    /** The centered empty state over the agenda, or null while the week has something to show. */
+    private VBox agendaEmptyState;
+    /** Guards the status chips while {@link #showAllStatuses()} sets all three at once. */
+    private boolean syncingStatusFilters;
 
     /** Hosts M3 snackbars and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
@@ -215,9 +230,9 @@ public class ScheduleController implements ScreenController {
         // The date range never ellipsizes ("Nov 1..." in the 600px shots): its min is its full
         // text, so below expanded the controls row spills instead of squeezing the label.
         lblCurrentDateRange.setMinWidth(Region.USE_PREF_SIZE);
-        lblAthleteName.setText(I18n.tr("schedule.inspector.athlete", "John Doe"));
-        lblCoachName.setText(I18n.tr("schedule.inspector.coach", "Marcus Vance"));
-        lblSessionTime.setText(I18n.tr("schedule.inspector.time", "08:00", "09:00 AM", 60));
+        // Nothing is loaded yet, so the inspector carries no sample booking: every line holds
+        // neutral copy until openInspector() fills it from a real row.
+        clearInspector();
 
         // Subtitle: starts on its own row (the row is attached by applyHeaderLayout below
         // expanded; the time-nav row takes it back at expanded widths).
@@ -371,12 +386,22 @@ public class ScheduleController implements ScreenController {
 
     /** Wires the three status chips so the agenda reacts to filtering immediately. */
     private void wireStatusFilters() {
-        chipFilterConfirmed.setOnAction(e -> applyAgendaFilter());
-        chipFilterRequested.setOnAction(e -> applyAgendaFilter());
-        chipFilterCancelled.setOnAction(e -> applyAgendaFilter());
+        chipFilterConfirmed.setOnAction(e -> onStatusFilterChanged());
+        chipFilterRequested.setOnAction(e -> onStatusFilterChanged());
+        chipFilterCancelled.setOnAction(e -> onStatusFilterChanged());
     }
 
-    /** Shows only the agenda cards whose status chip is selected; an empty result is reachable. */
+    /** Re-renders the filter, ignoring the chip events {@link #showAllStatuses()} fires itself. */
+    private void onStatusFilterChanged() {
+        if (!syncingStatusFilters) {
+            applyAgendaFilter();
+        }
+    }
+
+    /**
+     * Shows only the agenda cards whose status chip is selected. An empty result is reachable,
+     * so it lands on the filtered empty state instead of on a blank matrix.
+     */
     private void applyAgendaFilter() {
         for (M3Card card : agendaCards) {
             Object status = card.getProperties().get("sessionStatus");
@@ -388,6 +413,56 @@ public class ScheduleController implements ScreenController {
             };
             card.setVisible(show);
             card.setManaged(show);
+        }
+        updateAgendaEmptyState();
+    }
+
+    /** Turns all three status chips back on: the way out of a filtered-empty agenda. */
+    public void showAllStatuses() {
+        syncingStatusFilters = true;
+        try {
+            chipFilterConfirmed.setSelected(true);
+            chipFilterRequested.setSelected(true);
+            chipFilterCancelled.setSelected(true);
+        } finally {
+            syncingStatusFilters = false;
+        }
+        applyAgendaFilter();
+    }
+
+    /**
+     * The agenda's honest empty answer: a week with no sessions, or a filter set that hides
+     * every session, shows a centered state with the way out instead of a blank matrix. The
+     * agenda node stays in the tree (hidden and unmanaged) so a lookup, a filter change and the
+     * next week render all keep working on the same node.
+     */
+    private void updateAgendaEmptyState() {
+        if (!contentHost.getChildren().contains(agendaView)) {
+            // A loading or error state owns the host right now; it answers for itself.
+            agendaEmptyState = null;
+            return;
+        }
+        if (agendaEmptyState != null) {
+            contentHost.getChildren().remove(agendaEmptyState);
+            agendaEmptyState = null;
+        }
+        String message = null;
+        String actionLabel = null;
+        Runnable action = null;
+        if (weekSessions.isEmpty()) {
+            message = I18n.tr("schedule.empty.week");
+            actionLabel = I18n.tr("schedule.dialog.book");
+            action = this::onBook;
+        } else if (agendaCards.stream().noneMatch(Node::isVisible)) {
+            message = I18n.tr("schedule.empty.filtered");
+            actionLabel = I18n.tr("schedule.empty.showAll");
+            action = this::showAllStatuses;
+        }
+        agendaView.setVisible(message == null);
+        agendaView.setManaged(message == null);
+        if (message != null) {
+            agendaEmptyState = UiKit.emptyState(message, actionLabel, action);
+            contentHost.getChildren().add(agendaEmptyState);
         }
     }
 
@@ -455,7 +530,9 @@ public class ScheduleController implements ScreenController {
                 return buildWeekSnapshot(weekStart);
             },
             snapshot -> {
-                contentHost.getChildren().set(0, agendaView);
+                // One clean host: the agenda, plus the empty state on top when the week has
+                // nothing to place. A stale state from the previous week never survives.
+                contentHost.getChildren().setAll(agendaView);
                 applyWeek(snapshot);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
@@ -550,8 +627,10 @@ public class ScheduleController implements ScreenController {
 
         renderWeek();
         applyCoachRail();
+        // The previous week's session must not survive a reload: clear before collapsing, so a
+        // reopened inspector never shows a row from another week.
+        clearInspector();
         collapseInspector();
-        selectedSession = null;
         feedback.showSnackbar(I18n.tr("schedule.snackbar.weekLoaded", weekSessions.size(),
                 lblCurrentDateRange.getText()));
     }
@@ -564,6 +643,7 @@ public class ScheduleController implements ScreenController {
     private void renderWeek() {
         agendaGrid.getChildren().clear();
         agendaCards.clear();
+        computeHourRange();
         ColumnConstraints timeCol = new ColumnConstraints(64);
         // Day columns get an explicit 116px pref: content-driven prefs (the card's pref width
         // chain undercounts the card + content chrome by ~17px) squeezed the real text area
@@ -584,7 +664,7 @@ public class ScheduleController implements ScreenController {
         // continuation line is never clipped at the row's bottom edge.
         List<RowConstraints> rows = new ArrayList<>();
         rows.add(new RowConstraints(32));
-        for (int h = FIRST_HOUR; h <= LAST_HOUR; h++) {
+        for (int h = firstHour; h <= lastHour; h++) {
             RowConstraints hourRow = new RowConstraints(56);
             final int hourOfRow = h;
             // A session card measures about 98px (three labels plus chrome): a 56px hour row
@@ -605,32 +685,50 @@ public class ScheduleController implements ScreenController {
             agendaGrid.add(header, d + 1, 0);
         }
 
-        for (int h = FIRST_HOUR; h <= LAST_HOUR; h++) {
+        for (int h = firstHour; h <= lastHour; h++) {
             Label time = new Label(String.format("%02d:00", h));
             time.getStyleClass().add("m3-list-overline");
             GridPane.setValignment(time, VPos.TOP);
-            agendaGrid.add(time, 0, h - FIRST_HOUR + 1);
+            agendaGrid.add(time, 0, h - firstHour + 1);
         }
         for (SessionRecord session : weekSessions) {
-            int hour;
-            try {
-                hour = Integer.parseInt(session.start().substring(0, 2));
-            } catch (RuntimeException e) {
-                continue;
-            }
-            if (hour < FIRST_HOUR || hour > LAST_HOUR) {
+            int hour = sessionHour(session);
+            // computeHourRange() widened the grid to every start hour this week holds, so a
+            // session only falls through here when its start time cannot be read at all.
+            if (hour < 0 || hour > 23) {
                 continue;
             }
             M3Card card = createSessionCard(session);
             agendaCards.add(card);
             agendaGrid.add(card, session.date().getDayOfWeek().getValue() - DayOfWeek.MONDAY.getValue() + 1,
-                    hour - FIRST_HOUR + 1);
+                    hour - firstHour + 1);
         }
         applyAgendaFilter();
     }
 
     /** Minimum height of an hour row that holds a session card (measured card height, rendered). */
     private static final double SESSION_ROW_MIN_HEIGHT = 100;
+
+    /**
+     * Widens the hour rows to the week's real span. The grid used to render 07:00-20:00 and skip
+     * every session outside it, so a 06:30 or 21:00 session existed in the database and never
+     * appeared on the agenda. The app's working day stays the floor; the week's earliest and
+     * latest start times extend it.
+     */
+    private void computeHourRange() {
+        int first = FIRST_HOUR;
+        int last = LAST_HOUR;
+        for (SessionRecord session : weekSessions) {
+            int hour = sessionHour(session);
+            if (hour < 0 || hour > 23) {
+                continue;
+            }
+            first = Math.min(first, hour);
+            last = Math.max(last, hour);
+        }
+        firstHour = first;
+        lastHour = last;
+    }
 
     private static int sessionHour(SessionRecord session) {
         try {
@@ -717,17 +815,62 @@ public class ScheduleController implements ScreenController {
         return trimmed.substring(0, space) + " " + Character.toUpperCase(next) + ".";
     }
 
+    /**
+     * Neutral inspector: no session is loaded, so no line claims a booking. This is what the
+     * FXML shows in Scene Builder, what a week reload lands on, and what the panel holds before
+     * the first click.
+     */
+    private void clearInspector() {
+        selectedSession = null;
+        lblInspectorTitle.setText(I18n.tr("schedule.inspector.title"));
+        setLine(lblSessionStatus, null);
+        setLine(lblAthleteName, I18n.tr("schedule.inspector.none"));
+        setLine(lblCoachName, null);
+        setLine(lblSessionTime, null);
+        setLine(lblPriceOrSub, null);
+        setLine(lblNotes, null);
+        slotDonutChart.getRings().clear();
+        slotDonutChart.setCenterHeadline("—");
+        sessionTimeline.getItems().clear();
+        btnConfirmAction.setDisable(true);
+        btnCompleteAction.setDisable(true);
+        btnNoShowAction.setDisable(true);
+        btnCancelAction.setDisable(true);
+        btnRunLive.setDisable(true);
+    }
+
+    /** Sets a label's copy and takes an empty line out of the layout instead of leaving a gap. */
+    private static void setLine(Label label, String text) {
+        boolean hasText = text != null && !text.isBlank();
+        label.setText(hasText ? text : "");
+        label.setVisible(hasText);
+        label.setManaged(hasText);
+    }
+
+    /**
+     * The price the row actually carries. A blank price reads as missing rather than hidden,
+     * because a session with no recorded price is a state the receptionist needs to see.
+     */
+    private static String priceLine(String price) {
+        return I18n.tr("schedule.inspector.price",
+                price == null || price.isBlank()
+                        ? I18n.tr("schedule.inspector.notesNone") : "$" + price);
+    }
+
     /** Loads a real session into the inspector with rule-18-aware lifecycle buttons. */
     private void openInspector(SessionRecord session) {
         selectedSession = session;
         lblInspectorTitle.setText(I18n.tr("schedule.inspector.title"));
-        lblSessionStatus.setText(statusLabel(session.status()));
-        lblAthleteName.setText(I18n.tr("schedule.inspector.athlete", session.customerName()));
-        lblCoachName.setText(I18n.tr("schedule.inspector.coach", session.trainerName()));
+        setLine(lblSessionStatus, statusLabel(session.status()));
+        setLine(lblAthleteName, I18n.tr("schedule.inspector.athlete", session.customerName()));
+        setLine(lblCoachName, I18n.tr("schedule.inspector.coach", session.trainerName()));
         LocalTime start = LocalTime.parse(session.start());
-        lblSessionTime.setText(I18n.tr("schedule.inspector.time", session.start(),
+        setLine(lblSessionTime, I18n.tr("schedule.inspector.time", session.start(),
                 start.plusMinutes(session.durationMin()).toString(), session.durationMin()));
-        lblPriceOrSub.setText(session.notes() == null || session.notes().isBlank()
+        // The row's own price and its notes, each on its own line: the label named for the
+        // price used to carry the notes, and the price the row stores was never shown at all.
+        setLine(lblPriceOrSub, priceLine(session.price()));
+        setLine(lblNotes, session.notes() == null || session.notes().isBlank()
                 ? I18n.tr("schedule.inspector.notes", I18n.tr("schedule.inspector.notesNone"))
                 : I18n.tr("schedule.inspector.notes", session.notes()));
         int slotCap = session.slotCap() == null ? 0 : session.slotCap();
@@ -892,11 +1035,68 @@ public class ScheduleController implements ScreenController {
         showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.snackbar.bookingWindow"));
     }
 
+    /** Parses the duration field: a whole number of minutes, or -1 when it is not one. */
+    private static int parseDuration(String text) {
+        try {
+            return Integer.parseInt(text == null ? "" : text.trim());
+        } catch (NumberFormatException notANumber) {
+            return -1;
+        }
+    }
+
     /**
-     * The booking dialog: customer, coach and slot are already picked; the date/time and the
-     * notes are editable. Submitting inserts the session through {@code SessionDao} with the
-     * rule-1 status (CONFIRMED inside a slot or admin override, REQUESTED outside slots) and
-     * the default 60-minute duration.
+     * Parses the price field the way {@code SessionDao} will judge it: a non-negative amount
+     * with at most two decimals (money keeps two places so rule 6 can clear it). Null when the
+     * text is neither.
+     */
+    private static BigDecimal parsePrice(String text) {
+        try {
+            BigDecimal price = new BigDecimal(text == null ? "" : text.trim());
+            return price.compareTo(BigDecimal.ZERO) < 0 || price.stripTrailingZeros().scale() > 2
+                    ? null : price;
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
+    }
+
+    /** The coach's hourly rate, or null when the roster holds no rate for them. */
+    private BigDecimal trainerRate(int trainerId) {
+        for (Trainer trainer : trainerRoster) {
+            if (trainer.getId() == trainerId && trainer.getHourlyRate() != null) {
+                return trainer.getHourlyRate();
+            }
+        }
+        return null;
+    }
+
+    /** Length of a picked slot in minutes, the rule-1 default when the slot length is unreadable. */
+    private int slotDuration(Integer availabilityId) {
+        if (availabilityId == null) {
+            return DEFAULT_SESSION_MINUTES;
+        }
+        for (TrainerAvailability slot : weekSlots) {
+            if (slot.getId() != availabilityId) {
+                continue;
+            }
+            try {
+                long minutes = java.time.Duration.between(LocalTime.parse(slot.getStartTime()),
+                        LocalTime.parse(slot.getEndTime())).toMinutes();
+                if (minutes > 0 && minutes <= 480) {
+                    return (int) minutes;
+                }
+            } catch (RuntimeException unreadable) {
+                return DEFAULT_SESSION_MINUTES;
+            }
+        }
+        return DEFAULT_SESSION_MINUTES;
+    }
+
+    /**
+     * The booking dialog: customer, coach and slot are already picked; the date/time, the
+     * length, the price and the notes are editable. Submitting inserts the session through
+     * {@code SessionDao} with the rule-1 status (CONFIRMED inside a slot or admin override,
+     * REQUESTED outside slots). The price starts at the coach's hourly rate the way the CLI's
+     * booking flow does, so a GUI booking no longer records a silent 0.
      */
     private void openBookingDialog(int customerId, int trainerId, SessionStatus target,
                                    Integer availabilityId, String date, String startTime) {
@@ -915,6 +1115,20 @@ public class ScheduleController implements ScreenController {
         M3TextField notesField = new M3TextField(I18n.tr("schedule.dialog.notesLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
         notesField.setSupportingText(I18n.tr("schedule.dialog.notesHint"));
+        // Length and price are real session columns: a fixed 60 minutes and a hardcoded 0 were
+        // what the GUI used to write, whatever the coach's rate or the slot's own length was.
+        M3TextField durationField = new M3TextField(I18n.tr("schedule.dialog.durationLabel"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        durationField.setSupportingText(I18n.tr("schedule.dialog.durationHint"));
+        durationField.setText(Integer.toString(slotDuration(availabilityId)));
+        durationField.setDisable(availabilityId != null);
+        M3TextField priceField = new M3TextField(I18n.tr("schedule.dialog.priceLabel"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        priceField.setSupportingText(I18n.tr("schedule.dialog.priceHint"));
+        // An unknown rate stays blank instead of defaulting to 0: the field then fails its own
+        // check, so a missing price is asked for rather than written as a silent zero.
+        BigDecimal rate = trainerRate(trainerId);
+        priceField.setText(rate == null ? "" : rate.toPlainString());
 
         M3Button cancel = M3Button.text(I18n.tr("schedule.dialog.cancel"));
         M3Button book = M3Button.text(target == SessionStatus.REQUESTED
@@ -922,7 +1136,8 @@ public class ScheduleController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(target == SessionStatus.REQUESTED
                         ? I18n.tr("schedule.dialog.requestTitle")
                         : I18n.tr("schedule.dialog.bookTitle"),
-                new VBox(10, dateField, timeField, notesField), cancel, book);
+                new VBox(10, dateField, timeField, durationField, priceField, notesField),
+                cancel, book);
         dialog.setDefaultAction(book::activate);
         book.setOnAction(e -> {
             String bookingDate = dateField.getText() == null ? "" : dateField.getText().trim();
@@ -931,7 +1146,13 @@ public class ScheduleController implements ScreenController {
             boolean timeOk = bookingTime.matches("\\d{2}:\\d{2}");
             dateField.setError(!dateOk);
             timeField.setError(!timeOk);
-            if (!dateOk || !timeOk) {
+            int duration = parseDuration(durationField.getText());
+            boolean durationOk = duration > 0 && duration <= 480;
+            durationField.setError(!durationOk);
+            BigDecimal price = parsePrice(priceField.getText());
+            boolean priceOk = price != null;
+            priceField.setError(!priceOk);
+            if (!dateOk || !timeOk || !durationOk || !priceOk) {
                 return;
             }
             dialog.hide();
@@ -969,8 +1190,8 @@ public class ScheduleController implements ScreenController {
                             finalTime = slot.getStartTime();
                         }
                         Session session = new Session(0, customerId, trainerId, finalDate,
-                                finalTime, 60, target, availabilityId, null,
-                                java.math.BigDecimal.ZERO, null,
+                                finalTime, duration, target, availabilityId, null,
+                                price, null,
                                 notes.isBlank() ? null : notes);
                         return new SessionDao().insert(session);
                     },
@@ -1099,10 +1320,6 @@ public class ScheduleController implements ScreenController {
         feedback.showSnackbar(showingAvailableOnly
                 ? I18n.tr("schedule.snackbar.showingAvailable")
                 : I18n.tr("schedule.snackbar.showingAll"));
-    }
-
-    public void showTrainerSlots(int trainerId) {
-        feedback.showSnackbar(I18n.tr("schedule.snackbar.trainerSlots", trainerId));
     }
 
     /** Shows an anchored menu; without a window (headless preview) it answers via snackbar. */
