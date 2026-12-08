@@ -188,30 +188,36 @@ public class M3GymFloorMap extends StackPane {
                 ThemeColors.resolve(this, ColorRole.SURFACE_CONTAINER_HIGH)));
     }
 
+    /**
+     * The pins the map starts with, for the gallery and for any caller that shows the component
+     * before it has real rows. Statuses are demonstrated; occupants are not, because a name here
+     * would be a member who is not in the database and the "minutes left" beside it would be
+     * invented with it. An IN_USE pin therefore carries no user, and the detail card says so.
+     */
     private void buildDefaultEquipment() {
         equipmentList.addAll(
                 new EquipmentNode("EQ-01", "Power Squat Cage & Barbell", ModelType.SQUAT_RACK, 80, 80,
-                        EquipmentStatus.IN_USE, "Alexander Vance", 8),
+                        EquipmentStatus.IN_USE, null, 0),
                 new EquipmentNode("EQ-02", "Dual Pulley Cable Crossover", ModelType.CABLE_CROSSOVER, 180, 80,
                         EquipmentStatus.AVAILABLE, null, 0),
                 new EquipmentNode("EQ-03", "Commercial 45° Leg Press", ModelType.LEG_PRESS, 280, 80,
-                        EquipmentStatus.IN_USE, "Marcus Chen", 12),
+                        EquipmentStatus.IN_USE, null, 0),
                 new EquipmentNode("EQ-04", "Olympic Flat Barbell Bench", ModelType.BARBELL, 100, 150,
                         EquipmentStatus.AVAILABLE, null, 0),
                 new EquipmentNode("EQ-05", "Pro Hex Dumbbells (5-50kg)", ModelType.DUMBBELL, 200, 150,
                         EquipmentStatus.AVAILABLE, null, 0),
                 new EquipmentNode("EQ-06", "Preacher Bicep Curl Bench", ModelType.PREACHER_BENCH, 290, 150,
-                        EquipmentStatus.IN_USE, "Lucas Grey", 14),
+                        EquipmentStatus.IN_USE, null, 0),
 
                 new EquipmentNode("EQ-07", "Commercial HIIT Treadmill #1", ModelType.TREADMILL, 420, 80,
                         EquipmentStatus.AVAILABLE, null, 0),
                 new EquipmentNode("EQ-08", "Magnetic Exercise Bike #2", ModelType.EXERCISE_BIKE, 520, 80,
                         EquipmentStatus.MAINTENANCE, null, 0),
                 new EquipmentNode("EQ-09", "Water Ergometer Rowing Machine", ModelType.ROWING_MACHINE, 620, 80,
-                        EquipmentStatus.IN_USE, "Elena Rostova", 18),
+                        EquipmentStatus.IN_USE, null, 0),
 
                 new EquipmentNode("EQ-10", "Heavy Leather Punching Bag", ModelType.PUNCHING_BAG, 100, 290,
-                        EquipmentStatus.IN_USE, "Tyson Fury", 7),
+                        EquipmentStatus.IN_USE, null, 0),
                 new EquipmentNode("EQ-11", "Competition Kettlebell Station", ModelType.KETTLEBELL, 220, 290,
                         EquipmentStatus.AVAILABLE, null, 0),
                 new EquipmentNode("EQ-12", "Multi-Angle Utility Bench", ModelType.WORKOUT_BENCH, 480, 290,
@@ -308,10 +314,12 @@ public class M3GymFloorMap extends StackPane {
         detailStatus.setStyle("-fx-text-fill: " + toHex(statusColor(node.status)) + ";");
 
         if (node.status == EquipmentStatus.IN_USE) {
-            String occupant = (node.currentUser == null || node.currentUser.isBlank())
-                    ? "Unknown" : node.currentUser;
-            detailUser.setText("Occupied by: " + occupant
-                    + "\nTime left: ~" + node.timeRemainingMinutes + " min");
+            // No member recorded means no member named and no minutes invented: the pin shows
+            // occupancy, which the component knows, and stops there.
+            detailUser.setText(node.currentUser == null || node.currentUser.isBlank()
+                    ? "Occupied - no member recorded on this map"
+                    : "Occupied by: " + node.currentUser
+                        + "\nTime left: ~" + node.timeRemainingMinutes + " min");
         } else if (node.status == EquipmentStatus.MAINTENANCE) {
             detailUser.setText("Under routine technician maintenance");
         } else {
