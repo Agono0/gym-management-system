@@ -58,8 +58,11 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << '-Xmaxwarns' << '10000'
 }
 
+// The application entry point. com.gym.Main starts the GUI shell (GymApp); the m3fx gallery is a
+// development showcase reached through runSamples, and the terminal console is its own package
+// reached through runCli. Nothing on the application path starts the console.
 application {
-    mainClass = 'com.gym.MainApp'
+    mainClass = 'com.gym.Main'
 }
 
 // Testing only: standalone window rendering EVERY m3fx component (M3Samples.java is git-ignored).

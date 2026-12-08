@@ -13,6 +13,7 @@ import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
 import com.gym.dao.TrainerSubscriptionDao;
 import com.gym.dao.WorkoutProgramDao;
+import com.gym.data.SampleDataSeeder;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;

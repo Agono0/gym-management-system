@@ -1100,7 +1100,8 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 
 | Class | Description |
 |---|---|
-| `MainApp` | Entry point of the m3fx showcase gallery and 19-screen interactive viewer (`gradlew run`) |
+| `Main` | The application entry point (`gradlew run`): starts `GymApp`, never the CLI |
+| `MainApp` | Entry point of the m3fx showcase gallery and 19-screen interactive viewer (`gradlew runSamples`) |
 | `GymApp` | Entry point of the standalone desktop shell (`gradlew runGym`): themes scene, freeze watchdog, launch gates |
 | `M3Samples` | Launcher alias forwarding to `MainApp.main` |
 | `Screen` | Enum mapping screen keys (`"dashboard"`, etc.) to `ScreenController` factories |
@@ -1135,7 +1136,7 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 |---|---|
 | `GymCliApp` | Entry point (`gradlew runCli` / `run-cli.bat`), SQLite Login Gate (`AdministratorDao`), live KPIs, main router |
 | `CliTheme`, `CliInput`, `CliSession` | Pure 7-bit ASCII formatting, EOF-safe `Scanner` input parsers, navigation flags |
-| `GymBackupSnapshot`, `SampleDataSeeder`, `GymRulesHelper` | 13-table `Serializable` `.ser` container, startup sample seed/reset, cross-entity rules 1–19 engine |
+| `GymBackupSnapshot`, `GymRulesHelper` | 13-table `Serializable` `.ser` container, cross-entity rules 1–19 engine (the sample seed/reset lives in `com.gym.data.SampleDataSeeder`, shared with the GUI) |
 | `MemberCliMenu`, `TrainerCliMenu`, `MembershipBillingCliMenu`, `ScheduleWorkoutCliMenu`, `FacilityAdminCliMenu` | Modules `[1]`–`[10]` (Member 360, Medical, Progress, Coaches, Slots, Memberships, Sessions, Live HUD, Attendance, Payments, Floor Map, Staff RBAC, Backup/DB Tools) |
 | `TaShowcaseRunner` | `[T]` automated 22-scenario sandbox runner + individual scenario picker `#1–#11` (`gym_ta_showcase.db`) |
 

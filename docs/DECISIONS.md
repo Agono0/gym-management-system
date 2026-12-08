@@ -789,3 +789,17 @@
     rim band at a 0.78 wash, which shows the backdrop enough to read as glass and still holds body
     copy, the Arabic line and the action at 200% text. `m3Surface` (A) stays for a surface that must
     not depend on its backdrop at all.
+
+100. **One entry point for the application, and the console is not on it (Dec 2026).** The Gradle
+    `application.mainClass` was `com.gym.MainApp`, so `./gradlew run` opened the m3fx component
+    gallery and the application itself needed the separate `runGym` task; a reader asking "where does
+    this start?" got a showcase window. `com.gym.Main` is now the single entry point and it starts the
+    GUI shell (`GymApp`); the gallery moved behind `./gradlew runSamples`. The terminal console was
+    already its own package (`com.gym.cli.GymCliApp`, `./gradlew runCli`), but the GUI's `DemoSeeder`
+    imported `com.gym.cli.SampleDataSeeder`, which made the app's data layer depend on the terminal
+    UI package; the seeder moved to `com.gym.data` and no production file outside `com.gym.cli`
+    imports that package now. `CrossEntryPointAgreementTest` still imports `GymRulesHelper` on
+    purpose: it pins the CLI and the DAOs to the same rules. The unused `pptx_build/` generator and
+    the `submission.rar` archive are deleted; `src/main/java/com/gym/tools/` stays, because six Gradle
+    tasks (`runSamples`, `runGym`, `screenshots`, `seedScreens`, `glassAb`, `motionStrip`) run those
+    classes and nothing else in the tree does their job.

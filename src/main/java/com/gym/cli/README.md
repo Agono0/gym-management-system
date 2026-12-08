@@ -129,7 +129,11 @@ public class GymBackupSnapshot implements Serializable {
 - Omitting `serialVersionUID = 1L` → class edits invalidate existing `.ser` backups (`InvalidClassException`).
 - Calling `.size()` without `!= null` in `totalRecordsCount()` → NPE on partial snapshots.
 
-### `SampleDataSeeder.java` — Repeatable gym seed & reset utility
+### `SampleDataSeeder` — repeatable gym seed & reset utility (lives in `com.gym.data`)
+
+> **Moved.** The class is shared with the GUI's `DemoSeeder`, so it moved out of this package to
+> `com.gym.data` (`docs/DECISIONS.md` 100). The console reaches it through one import; the rest of
+> this section still describes what it does.
 
 **Status:** done.
 **Canonical:** seeds all 13 tables via the 13 `com.gym.dao` classes (`docs/UML.md` §1, §3).
@@ -382,7 +386,8 @@ Review checklist:
 | File | Responsibility | Owner | Status |
 |---|---|---|---|
 | `CliTheme.java`, `CliInput.java`, `CliSession.java`, `GymCliApp.java` | ASCII rendering, Scanner safety, session flags, Login Gate & Dashboard | All (COMP 301 console layer) | Done |
-| `GymBackupSnapshot.java`, `SampleDataSeeder.java`, `GymRulesHelper.java` | 13-table `.ser` DTO, sample data, cross-entity Rules 1–19 engine | All | Done |
+| `GymBackupSnapshot.java`, `GymRulesHelper.java` | 13-table `.ser` DTO, cross-entity Rules 1–19 engine | All | Done |
+| `com.gym.data.SampleDataSeeder` | Sample data + reset, shared with the GUI (`DECISIONS.md` 100) | All | Done |
 | `MemberCliMenu.java`, `TrainerCliMenu.java`, `MembershipBillingCliMenu.java`, `ScheduleWorkoutCliMenu.java`, `FacilityAdminCliMenu.java` | Modules `[1]`–`[10]` interactive workflows & Floor Map / Live HUD | All | Done |
 | `TaShowcaseRunner.java` | Automated 22-scenario suite + interactive category picker `[T]` | All | Done |
 

@@ -18,6 +18,10 @@ workflow for getting code from your branch into `main`.
 >   `com.gym.controller.Screen` registry (`ScreenController` interface). Do not delete the
 >   `.fxml` files. Claim only "loads with FXMLLoader" until a screen is actually opened in
 >   Scene Builder.
+> - Entry points: `com.gym.Main` is the application entry point (`gradlew run`) and starts the GUI
+>   shell in `GymApp`; the terminal console is its own package (`com.gym.cli.GymCliApp`, `gradlew
+>   runCli`); the m3fx gallery is `com.gym.MainApp` (`gradlew runSamples`). No production file
+>   outside `com.gym.cli` imports that package.
 > - `m3fx-core` and `m3fx-controls` are the in-repo Material Design 3 library subprojects the
 >   GUI consumes; reference repos (`material-color-utilities-main/`, `material-web-2.5.0/`)
 >   sit at the repo root and are **read-only**.
@@ -37,8 +41,8 @@ workflow for getting code from your branch into `main`.
    converted screen needs a matching `fx:id` for every `@FXML` field (checked by
    `FxmlScreensTest`).
 2. **Do not edit** reference repos (`material-color-utilities-main/`, `material-web-2.5.0/`),
-   `m3fx-*` reference material, or anything in `backups/`, `lectures/`, `skills/`,
-   `submission.rar` without an explicit instruction.
+   `m3fx-*` reference material, or anything in `backups/`, `lectures/`, `skills/` without an
+   explicit instruction.
 3. **Tokens, not literals** inside `m3fx-*`: no hardcoded colors, radii, font sizes or
    durations in library controls — everything comes from the theme/token system.
 4. **No new dependencies** without explicit approval from the user.
@@ -176,7 +180,8 @@ Why this rule exists — keep the example, it happened:
 |---|---|
 | `./gradlew build` | Full build — **the merge gate** |
 | `./gradlew compileJava compileTestJava` | Fast compile check |
-| `./gradlew run` | m3fx gallery (samples showcase) |
+| `./gradlew run` | The application: GUI shell, entry point `com.gym.Main` |
+| `./gradlew runSamples` | m3fx component gallery (development showcase, `com.gym.MainApp`) |
 | `./gradlew runGym` | Full Gym Management System GUI shell |
 | `./gradlew runCli` | CLI application |
 | `./gradlew test` | Test suite, when tests exist for the touched area |

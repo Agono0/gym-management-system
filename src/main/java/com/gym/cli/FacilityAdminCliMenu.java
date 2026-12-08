@@ -3,6 +3,7 @@ package com.gym.cli;
 import com.gym.dao.AdministratorDao;
 import com.gym.dao.AttendanceDao;
 import com.gym.dao.EquipmentDao;
+import com.gym.data.SampleDataSeeder;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;

@@ -1,4 +1,4 @@
-package com.gym.cli;
+package com.gym.data;
 
 import com.gym.dao.AdministratorDao;
 import com.gym.dao.AttendanceDao;
@@ -46,7 +46,15 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 
-// Seeds repeatable sample gym data when the SQLite database starts empty
+/**
+ * Repeatable sample dataset for an empty database: 4 administrators, 3 trainers, 5 customers and one
+ * row set per remaining table, every insert through its DAO so the fixture passes the same validation
+ * the app does ({@code DECISIONS.md} 78).
+ *
+ * <p>Shared by both entry points: {@code com.gym.ui.DemoSeeder} extends it for the GUI and
+ * {@code com.gym.cli.GymCliApp} seeds through it, which is why it lives in {@code com.gym.data} and
+ * not in the console package ({@code DECISIONS.md} 100).
+ */
 public class SampleDataSeeder {
 
     private SampleDataSeeder() {

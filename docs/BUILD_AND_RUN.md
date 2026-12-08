@@ -26,7 +26,8 @@ cd gym-management-system
 .\gradlew.bat build                        # POSIX: ./gradlew build
 .\gradlew.bat runCli -q --console=plain    # POSIX: ./gradlew runCli -q --console=plain (or double-click run-cli.bat)
 .\gradlew.bat runGym                       # POSIX: ./gradlew runGym  (full Gym-OS JavaFX shell)
-.\gradlew.bat run                          # POSIX: ./gradlew run     (m3fx gallery showcase)
+.\gradlew.bat run                          # POSIX: ./gradlew run     (the application: GUI shell)
+.\gradlew.bat runSamples                   # POSIX: ./gradlew runSamples (m3fx gallery showcase)
 ```
 
 Out of scope here: the app's layers (each folder has its own `README.md`) and `m3fx` internals — `m3fx-core` and `m3fx-controls` are dependencies of the app, and that is all this guide needs to say.
@@ -128,7 +129,7 @@ The root build file is 102 lines. Read it in blocks:
 | 25–33 | `dependencies { … }` | `:m3fx-core`, `:m3fx-controls`, `sqlite-jdbc:3.45.1.0`, JUnit 5 (§4.3) |
 | 35–44 | `test { … }` | JUnit Platform config (root app currently has no `src/test/` — `DECISIONS.md` 77) |
 | 48–54 | `tasks.withType(JavaCompile)` | forces UTF-8, `--release 21` bytecode, `-Xlint:all,-processing`, `-Xmaxwarns 10000` |
-| 56–58 | `application { mainClass = … }` | `com.gym.MainApp` (`gradlew run`) (§4.5) |
+| 59–61 | `application { mainClass = … }` | `com.gym.Main` (`gradlew run` → GUI shell, §4.5) |
 | 61–72 | `tasks.register('runSamples', JavaExec)` | local-only window (`com.gym.M3Samples`) (§4.6) |
 | 75–86 | `tasks.register('runGym', JavaExec)` | full Gym-OS JavaFX application shell (`com.gym.GymApp`) |
 | 89–102 | `tasks.register('runCli', JavaExec)` | interactive CMD Terminal UI (`com.gym.cli.GymCliApp`, `standardInput = System.in`, `-Dfile.encoding=UTF-8`) |
@@ -216,7 +217,8 @@ Run everything from the **repository root** (the folder with `gradlew.bat`). In 
 |---|---|---|---|
 | Run the Gym-OS shell | `.\gradlew.bat runGym` | `./gradlew runGym` | compiles, then starts `com.gym.GymApp` (all 19 screens) |
 | Run the CMD Terminal UI | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) | `./gradlew runCli -q --console=plain` | starts `com.gym.cli.GymCliApp` interactive CMD workflow + `[T]` TA Suite |
-| Run the m3fx gallery | `.\gradlew.bat run` | `./gradlew run` | compiles, then starts `com.gym.MainApp` (component gallery + screen viewer) |
+| Run the application | `.\gradlew.bat run` | `./gradlew run` | compiles, then starts `com.gym.Main`, which opens the GUI shell (`com.gym.GymApp`) |
+| Run the m3fx gallery | `.\gradlew.bat runSamples` | `./gradlew runSamples` | compiles, then starts `com.gym.MainApp` (component gallery + screen viewer) |
 | Build everything | `.\gradlew.bat build` | `./gradlew build` | assemble + check for all three projects |
 | Build one library | `.\gradlew.bat :m3fx-core:build` | `./gradlew :m3fx-core:build` | only core and its tests (`:m3fx-controls:build` is the mirror image) |
 | Delete build output | `.\gradlew.bat clean` | `./gradlew clean` | removes every `build/` directory; never touches sources |

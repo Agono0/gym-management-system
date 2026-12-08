@@ -80,7 +80,7 @@ Static, Javadoc'd, zero SQL, zero business rules:
 First-run demo dataset built **through the DAOs, not around them** (every insert passes the
 DECISIONS 78 validation — that is the point of seeding through the rules):
 
-- Reuses `com.gym.cli.SampleDataSeeder.seedIfEmpty()` for the base dataset (4 administrators
+- Reuses `com.gym.data.SampleDataSeeder.seedIfEmpty()` for the base dataset (4 administrators
   incl. `admin`/ADMIN for rule 16, 3 trainers, 5 customers, memberships, medical profile,
   progress, programs, availability slots, subscription, sessions with one REQUESTED and one
   CONFIRMED (rule 1), equipment, attendance, payments incl. a voided+replacement pair
