@@ -64,7 +64,7 @@ Any parsing, reflection, or classloading exception is captured and cleanly rethr
 ---
 
 ## 3. Screen Inventory Under Test
-All 19 screens defined in `ORIGINAL_REQUEST.md` and `PROJECT.md` are covered:
+All 18 screens defined in `ORIGINAL_REQUEST.md` and `PROJECT.md` are covered:
 
 | # | Screen File | Target Specification |
 |---|---|---|
@@ -79,14 +79,13 @@ All 19 screens defined in `ORIGINAL_REQUEST.md` and `PROJECT.md` are covered:
 | 9 | `trainer-profile.fxml` | `docs/ui/trainers/TRAINER_PROFILE_UI.md` |
 | 10 | `availability.fxml` | `docs/ui/trainers/TRAINER_AVAILABILITY_UI.md` |
 | 11 | `workout.fxml` | `docs/ui/workouts/WORKOUT_BUILDER_UI.md` |
-| 12 | `live-workout-hud.fxml` | `docs/ui/workouts/LIVE_WORKOUT_HUD_UI.md` |
-| 13 | `schedule.fxml` | `docs/ui/workouts/SCHEDULE_CALENDAR_UI.md` |
-| 14 | `equipment.fxml` | `docs/ui/facility/EQUIPMENT_INVENTORY_UI.md` |
-| 15 | `gym-floor-map.fxml` | `docs/ui/facility/GYM_FLOOR_MAP_UI.md` |
-| 16 | `attendance.fxml` | `docs/ui/facility/ATTENDANCE_CHECKIN_UI.md` |
-| 17 | `membership.fxml` | `docs/ui/billing/MEMBERSHIP_PLANS_UI.md` |
-| 18 | `payment.fxml` | `docs/ui/billing/PAYMENT_BILLING_UI.md` |
-| 19 | `staff.fxml` | `docs/ui/admin/STAFF_MANAGEMENT_UI.md` |
+| 12 | `schedule.fxml` | `docs/ui/workouts/SCHEDULE_CALENDAR_UI.md` |
+| 13 | `equipment.fxml` | `docs/ui/facility/EQUIPMENT_INVENTORY_UI.md` |
+| 14 | `gym-floor-map.fxml` | `docs/ui/facility/GYM_FLOOR_MAP_UI.md` |
+| 15 | `attendance.fxml` | `docs/ui/facility/ATTENDANCE_CHECKIN_UI.md` |
+| 16 | `membership.fxml` | `docs/ui/billing/MEMBERSHIP_PLANS_UI.md` |
+| 17 | `payment.fxml` | `docs/ui/billing/PAYMENT_BILLING_UI.md` |
+| 18 | `staff.fxml` | `docs/ui/admin/STAFF_MANAGEMENT_UI.md` |
 
 ---
 
@@ -106,7 +105,7 @@ Command:
 ```
 
 ### 4.2 Strict Mode (Full Suite Verification)
-Enforces that **all 19 screens must exist on the classpath** and load cleanly. Missing any screen triggers an immediate assertion failure.
+Enforces that **all 18 screens must exist on the classpath** and load cleanly. Missing any screen triggers an immediate assertion failure.
 
 Command (PowerShell):
 ```powershell

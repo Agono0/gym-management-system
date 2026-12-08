@@ -1,5 +1,5 @@
 # Material Design 3 Expressive UI/UX Specification: Master Schedule & Class Timetable
-## Screen ID: `ACT-13-SCHEDULE` | Component Pairing: `ScheduleController.java` & `schedule.fxml`
+## Screen ID: `ACT-12-SCHEDULE` | Component Pairing: `ScheduleController.java` & `schedule.fxml`
 
 ---
 

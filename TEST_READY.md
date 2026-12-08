@@ -1,7 +1,7 @@
 > ## ⚠️ ARCHIVED — Historical FXML Harness Doc (`docs/DECISIONS.md` 77)
 > This document describes the legacy FXML E2E test suite (`src/test/java/com/gym/fxml/`).
 > Since this note was written:
-> 1. All 19 UI screens were converted from FXML to pure Java controllers implementing
+> 1. All 18 UI screens were converted from FXML to pure Java controllers implementing
 >    [`ScreenController`](src/main/java/com/gym/controller/ScreenController.java) (`javafx.fxml`
 >    was removed from `build.gradle`).
 > 2. Per `docs/DECISIONS.md` 77, **all application test files under `src/test/` have been removed**
@@ -15,7 +15,7 @@
 
 ## Status: READY
 
-The headless E2E verification suite for all 19 JavaFX 21 FXML screens (+ `app-shell.fxml` and the
+The headless E2E verification suite for all 18 JavaFX 21 FXML screens (+ `app-shell.fxml` and the
 controller-free `main.fxml` showcase) is established and green: `./gradlew test` runs **9 test
 classes / 59 tests** in the app module with 0 failures and 0 skips (JUnit XML totals in
 `build/test-results/test/`), plus the m3fx suites in `m3fx-core` (8 tests) and `m3fx-controls`
@@ -60,7 +60,7 @@ classes / 59 tests** in the app module with 0 failures and 0 skips (JUnit XML to
 
 ---
 
-## 3. Screen Coverage Inventory (19 Screens)
+## 3. Screen Coverage Inventory (18 Screens)
 | # | Screen File | Target Specification | Status in Harness |
 |---|---|---|---|
 | 1 | `login.fxml` | `docs/ui/auth/LOGIN_UI.md` | Configured & Monitored |
@@ -74,16 +74,15 @@ classes / 59 tests** in the app module with 0 failures and 0 skips (JUnit XML to
 | 9 | `trainer-profile.fxml` | `docs/ui/trainers/TRAINER_PROFILE_UI.md` | Configured & Monitored |
 | 10 | `availability.fxml` | `docs/ui/trainers/TRAINER_AVAILABILITY_UI.md` | Configured & Monitored |
 | 11 | `workout.fxml` | `docs/ui/workouts/WORKOUT_BUILDER_UI.md` | Configured & Monitored |
-| 12 | `live-workout-hud.fxml` | `docs/ui/workouts/LIVE_WORKOUT_HUD_UI.md` | Configured & Monitored |
-| 13 | `schedule.fxml` | `docs/ui/workouts/SCHEDULE_CALENDAR_UI.md` | Configured & Monitored |
-| 14 | `equipment.fxml` | `docs/ui/facility/EQUIPMENT_INVENTORY_UI.md` | Configured & Monitored |
-| 15 | `gym-floor-map.fxml` | `docs/ui/facility/GYM_FLOOR_MAP_UI.md` | Configured & Monitored |
-| 16 | `attendance.fxml` | `docs/ui/facility/ATTENDANCE_CHECKIN_UI.md` | Configured & Monitored |
-| 17 | `membership.fxml` | `docs/ui/billing/MEMBERSHIP_PLANS_UI.md` | Configured & Monitored |
-| 18 | `payment.fxml` | `docs/ui/billing/PAYMENT_BILLING_UI.md` | Configured & Monitored |
-| 19 | `staff.fxml` | `docs/ui/admin/STAFF_MANAGEMENT_UI.md` | Configured & Monitored |
+| 12 | `schedule.fxml` | `docs/ui/workouts/SCHEDULE_CALENDAR_UI.md` | Configured & Monitored |
+| 13 | `equipment.fxml` | `docs/ui/facility/EQUIPMENT_INVENTORY_UI.md` | Configured & Monitored |
+| 14 | `gym-floor-map.fxml` | `docs/ui/facility/GYM_FLOOR_MAP_UI.md` | Configured & Monitored |
+| 15 | `attendance.fxml` | `docs/ui/facility/ATTENDANCE_CHECKIN_UI.md` | Configured & Monitored |
+| 16 | `membership.fxml` | `docs/ui/billing/MEMBERSHIP_PLANS_UI.md` | Configured & Monitored |
+| 17 | `payment.fxml` | `docs/ui/billing/PAYMENT_BILLING_UI.md` | Configured & Monitored |
+| 18 | `staff.fxml` | `docs/ui/admin/STAFF_MANAGEMENT_UI.md` | Configured & Monitored |
 
-(`main.fxml` — the controller-free m3fx component showcase — sits outside the 19-screen app
+(`main.fxml` — the controller-free m3fx component showcase — sits outside the 18-screen app
 inventory and is covered by the integrity test's load pass.)
 
 ---

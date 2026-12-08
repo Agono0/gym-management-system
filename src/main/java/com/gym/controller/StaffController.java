@@ -45,7 +45,7 @@ import java.time.LocalDate;
 import java.util.Locale;
 
 /**
- * Controller for Staff RBAC Matrix &amp; Security Administration screen (ACT-19-STAFF), running
+ * Controller for Staff RBAC Matrix &amp; Security Administration screen (ACT-18-STAFF), running
  * on {@link AdministratorDao} (rule 16): the roster table is a real {@code findAll} snapshot,
  * row activation selects the administrator the toolbar acts on (edit profile, password reset,
  * disable/enable, delete), Add Staff inserts through the DAO with the role the person types

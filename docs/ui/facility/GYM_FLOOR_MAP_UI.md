@@ -1,5 +1,5 @@
 # 2.5D Interactive Blueprint & 3D Linking UI Specification
-## Screen: `GYM_FLOOR_MAP_UI.md` | Activity 15 of 19
+## Screen: `GYM_FLOOR_MAP_UI.md` | Activity 14 of 18
 
 > **Document Type:** Masterclass UI/UX Architectural Specification  
 > **Package / Target:** `com.gym.controller.GymFloorMapController` (`gym-floor-map.fxml`)  

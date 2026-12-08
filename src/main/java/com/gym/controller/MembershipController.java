@@ -54,7 +54,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Controller for Membership Plans & Subscription Tiers screen (ACT-17-MEMBERSHIP).
+ * Controller for Membership Plans & Subscription Tiers screen (ACT-16-MEMBERSHIP).
  *
  * <p>Data contract (DECISIONS.md 77/78, task C6): the tier carousel, agreement funnel, roster
  * and inspector run on real data through one {@link Data#loadAsync} snapshot (MembershipDao +
