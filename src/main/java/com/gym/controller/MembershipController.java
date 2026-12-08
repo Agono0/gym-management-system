@@ -45,6 +45,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,7 +62,9 @@ import java.util.Map;
  * {@code MembershipDao.update} mirroring the CLI's arithmetic — freeze stores the day counter
  * (ACTIVE-only), unfreeze shifts the end date and clears the counter, renew extends the plan
  * window and a CANCELLED renewal is refused; cancel is destructive and confirms with rule
- * copy. Sell inserts a real agreement for an ACTIVE customer at the plan price. The funnel is
+ * copy. Sell inserts a real agreement for an ACTIVE customer at the price that plan was last
+ * sold at, read through {@code MembershipDao.latestPriceForPlan} (no plan-catalogue table
+ * exists, so a plan with no recorded sale has no price and cannot be sold). The funnel is
  * an honest agreement history (sold -> paid -> active -> yearly) computed from Membership +
  * Payment rows — no invented conversion numbers. Every DAO {@code ValidationException}
  * surfaces verbatim in a snackbar.
@@ -392,15 +395,6 @@ public class MembershipController implements ScreenController {
             case MONTHLY -> I18n.tr("membership.plan.monthly");
             case QUARTERLY -> I18n.tr("membership.plan.quarterly");
             case YEARLY -> I18n.tr("membership.plan.yearly");
-        };
-    }
-
-    /** Plan list prices (the tier-card anchors, used when selling a new agreement). */
-    private static java.math.BigDecimal planPrice(PlanType plan) {
-        return switch (plan == null ? PlanType.MONTHLY : plan) {
-            case MONTHLY -> new java.math.BigDecimal("59.00");
-            case QUARTERLY -> new java.math.BigDecimal("149.00");
-            case YEARLY -> new java.math.BigDecimal("499.00");
         };
     }
 
@@ -880,12 +874,23 @@ public class MembershipController implements ScreenController {
                 error -> feedback.showSnackbar(I18n.tr("membership.snackbar.customersFailed", error.getMessage())));
     }
 
-    /** Inserts the agreement at the plan price, starting today (rule 7 window). */
+    /**
+     * Inserts the agreement at the price this plan was last sold at, starting today (rule 7
+     * window). There is no plan-catalogue table in the schema: the price lives on each
+     * agreement, so the newest agreement on the plan is the only real source for a new one. A
+     * plan the gym has never sold has no price on record, and the sale is refused rather than
+     * inventing a number.
+     */
     private void sellAgreement(int customerId, PlanType plan) {
         Data.submit(
                 () -> {
+                    BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
+                    if (price == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("membership.tier.noSalesCaption"));
+                    }
                     Membership membership = new Membership(0, customerId, plan,
-                            planPrice(plan), LocalDate.now().toString(),
+                            price, LocalDate.now().toString(),
                             LocalDate.now().plusDays(planDays(plan)).toString(),
                             MembershipStatus.ACTIVE, 0);
                     return new MembershipDao().insert(membership);
