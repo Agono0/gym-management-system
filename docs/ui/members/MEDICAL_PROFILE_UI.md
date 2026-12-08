@@ -191,6 +191,15 @@ A customer does not automatically have a medical profile upon gym registration:
   - It renders an expressive empty state pane: a medical shield illustration (`images/medical_shield.svg`), headline *"No Medical Profile Created Yet"*, supporting text *"Per Rule 3, medical profiles are generated on demand. Create a profile now to record blood type, allergies, injuries, and physician clearance."*, and a large filled `M3Button` *"Initialize Medical Profile (Ctrl+I)"*.
   - Clicking this button instantiates a fresh `MedicalProfile` entity with default clearance and binds the editor.
 
+**As built (Dec 2026).** The console shows no patient until it has one. The biometric cards, the allergy
+beacon and the injury line start neutral (`—` with "Not recorded", an `ONLINE` beacon, "No injury notes
+on record"), so this file previews in Scene Builder, and the frame before the first load lands, without
+inventing a member; `resetEmergencyCards()` restores that neutral HUD for a member with no profile and for
+Create-on-Demand instead of leaving the previously selected member's values on the cards. An empty roster
+gets its own state ("No members yet...") with no Create action, because a profile needs a member to belong
+to. A failed load puts its error state inside the same container and a successful Retry restores this
+designed empty state, Create action included.
+
 ### 6.4 Access Control & Trainer Reassignment (UML Rules 15 & 16)
 - **Rule 15:** Only the assigned coach (`Customer.trainerId`) or an operator with role `ADMIN`/`MANAGER` may view the medical profile. If an unauthorized trainer attempts to view this screen, `MedicalProfileService.getForTrainer()` throws an authorization exception, and the UI displays a blurred privacy shield (`M3GlassPane`) with the message:
   `[!] Restricted Access: You are not the assigned trainer for Marcus Vance. Medical data is protected.`
@@ -605,6 +614,8 @@ public class MedicalProfileController {
 - [x] Conforms to UML Rule 16: Admin role required for hard deletion operations.
 - [x] 100% compliant with `-md-sys-color-*` looked-up tokens; zero hardcoded RGB values.
 - [x] Phone number validated using `Validators.validPhone()`.
+- [x] The physician is optional (name and phone), as `MedicalProfileDao.validate` states; the number is
+  format-checked only when it is given.
 
 ### 10.2 Top 5 Developer Implementation Mistakes to Avoid
 1. **Throwing NullPointerExceptions on Unregistered Athletes:** Never assume an athlete has a medical profile. Check for `null` and activate `emptyStateContainer` per Rule 3.

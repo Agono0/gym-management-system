@@ -29,7 +29,13 @@
      hand: the M3StatCard <content> subtrees were the controls' own bound internals and are
      stripped (the controls rebuild them), runtime-computed accessible texts are dropped so the
      controls re-derive them, handlers moved into wireView(), and variant style classes
-     deduplicated (the variant attribute re-adds them). -->
+     deduplicated (the variant attribute re-adds them).
+
+     The biometric cards and the injury line carry the neutral "nothing recorded" copy, not a
+     patient: this file is what Scene Builder previews and what the screen shows for the frame
+     before the first load lands. MedicalProfileController.refreshEmergencyCards() writes the
+     loaded record over them, and resetEmergencyCards() puts them back for a member with no
+     record. -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -68,15 +74,14 @@
                                                                     <children>
                                                                         <M3StatCard
                                                                             fx:id="statBloodType"
-                                                                            deltaText="%medical.stat.rhPositive"
+                                                                            deltaText="%medical.stat.notRecorded"
                                                                             title="%medical.stat.bloodType"
-                                                                            value="O+"
+                                                                            value="—"
                                                                             HBox.hgrow="ALWAYS"/>
                                                                         <M3StatCard
                                                                             fx:id="statPhysician"
-                                                                            deltaText="01055443322"
                                                                             title="%medical.stat.physician"
-                                                                            value="Dr. Vance"
+                                                                            value="—"
                                                                             HBox.hgrow="ALWAYS"/>
                                                                     </children>
                                                                 </HBox>
@@ -93,7 +98,7 @@
                                                             <children>
                                                                 <HBox alignment="CENTER_LEFT" spacing="8">
                                                                     <children>
-                                                                        <M3PulseBeacon fx:id="beaconAllergyAlert" accessibleText="%medical.a11y.allergyCritical" status="CRITICAL"/>
+                                                                        <M3PulseBeacon fx:id="beaconAllergyAlert" accessibleText="%medical.a11y.allergyNormal" status="ONLINE"/>
                                                                         <Label text="%medical.allergies.title">
                                                                             <styleClass>
                                                                                 <String fx:value="title-small"/>
@@ -158,7 +163,7 @@
                                                                     </children>
                                                                 </HBox>
                                                                 <M3AnatomyViewer3D fx:id="anatomyViewer" prefHeight="480" prefWidth="420"/>
-                                                                <Label fx:id="lblActiveInjuryDetail" text="Active Hotspot: Right Patellar Tendinitis">
+                                                                <Label fx:id="lblActiveInjuryDetail" text="%medical.anatomy.noInjury">
                                                                     <styleClass>
                                                                         <String fx:value="body-small"/>
                                                                     </styleClass>

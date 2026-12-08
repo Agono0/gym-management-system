@@ -872,3 +872,32 @@
     prescription nobody entered, the header creator label follows the selected athlete instead of
     roster row 0, Duplicate copies the loaded version instead of opening the versions menu, the anatomy
     viewer follows the staged exercise, and an empty roster and a failed load get real states.
+
+104. **The medical console shows no patient until it has one (MedicalProfileController, Dec 2026).** Its
+    FXML carried the design mock as live preview values: blood type `O+`, `Dr. Vance` with the phone
+    number `01055443322`, a `CRITICAL` allergy beacon and the English line "Active Hotspot: Right
+    Patellar Tendinitis". Those are the values Scene Builder shows and the values the real screen showed
+    for the frame before the first load landed, and nothing overwrote them on the two paths that never
+    load a record: Create-on-Demand, and a member with no profile. Both paths also left the previous
+    member's blood type, physician and beacon on the cards, because only `refreshEmergencyCards()` ever
+    wrote them. The cards now start at `—` with "Not recorded", the beacon starts `ONLINE`, the injury
+    line uses `medical.anatomy.noInjury`, and `resetEmergencyCards()` puts that neutral HUD back on both
+    paths. Three more states were wrong for the same reason, that the screen answered with something it
+    did not have:
+
+    - The state container was also the designed rule-3 empty state, and the error and restricted states
+      replaced its children outright. After a failed load and a successful Retry the screen showed the
+      error pane where the empty state belonged, with no Create action left. The designed children are
+      now captured at construction and restored by `showDesignedEmptyState()`.
+    - An empty roster fell through to the rule-3 prompt, whose Create button then answered "select a
+      member first". It gets its own state (`medical.empty.noMembers`, no action): a profile belongs to a
+      member, so the roster is where a member is added.
+    - A delete left the record in the in-memory map, so selecting that member again rendered a record
+      that no longer existed and Save would have updated a row that was gone. `onDelete` removes the
+      entry and Undo puts it back.
+
+    The physician is optional here, as `MedicalProfileDao.validate` already says in its own comment (a
+    member with a condition but no doctor is a real member); the console required a name and a phone and
+    so could not save that member's profile at all. The phone is format-checked only when it is given,
+    and the blood type stays required because it is the one field the emergency card exists for.
+
