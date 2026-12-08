@@ -59,7 +59,6 @@
                                             variant="TONAL">
                                             <styleClass>
                                                 <String fx:value="m3-button-tonal"/>
-                                                <String fx:value="m3-button-tonal"/>
                                             </styleClass>
                                         </M3Button>
                                         <M3Button
@@ -69,7 +68,6 @@
                                             variant="OUTLINED">
                                             <styleClass>
                                                 <String fx:value="m3-button-outlined"/>
-                                                <String fx:value="m3-button-outlined"/>
                                             </styleClass>
                                         </M3Button>
                                         <M3Button
@@ -78,7 +76,6 @@
                                             text="%staff.action.disable"
                                             variant="OUTLINED">
                                             <styleClass>
-                                                <String fx:value="m3-button-outlined"/>
                                                 <String fx:value="m3-button-outlined"/>
                                             </styleClass>
                                         </M3Button>
@@ -120,7 +117,6 @@
                                                     HBox.hgrow="ALWAYS">
                                                     <styleClass>
                                                         <String fx:value="m3-button-tonal"/>
-                                                        <String fx:value="m3-button-tonal"/>
                                                     </styleClass>
                                                 </M3Button>
                                                 <M3Button
@@ -130,7 +126,6 @@
                                                     variant="OUTLINED"
                                                     HBox.hgrow="ALWAYS">
                                                     <styleClass>
-                                                        <String fx:value="m3-button-outlined"/>
                                                         <String fx:value="m3-button-outlined"/>
                                                     </styleClass>
                                                 </M3Button>
@@ -161,7 +156,7 @@
                     <children>
                         <M3TopAppBar accessibleText="Staff &amp; Access Governance toolbar, 1 navigation item" title="%staff.title">
                             <navigationIcon>
-                                <M3Icon id="m3-appbar-nav" accessibleText="arrow_back" symbolName="arrow_back"/>
+                                <M3Icon fx:id="navBackIcon" id="m3-appbar-nav" accessibleText="arrow_back" symbolName="arrow_back"/>
                             </navigationIcon>
                         </M3TopAppBar>
                         <HBox fillHeight="false" alignment="CENTER_LEFT" spacing="16">

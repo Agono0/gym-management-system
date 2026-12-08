@@ -286,6 +286,7 @@ public class FacilityAdminCliMenu {
                     if (name == null || user == null || pass == null) {
                         return;
                     }
+                    com.gym.util.Passwords.requireAcceptable(pass.toCharArray());
                     StaffRole role = readStaffRole();
                     String defaultEmail = user.isEmpty() ? "" : user + "@gymos.local";
                     String email = input.readOptionalString("Email", defaultEmail);
@@ -318,6 +319,7 @@ public class FacilityAdminCliMenu {
                         } else {
                             String newPassword = input.readOptionalString("New Password (blank keeps current)", "");
                             if (!newPassword.isBlank()) {
+                                com.gym.util.Passwords.requireAcceptable(newPassword.toCharArray());
                                 target.setPasswordHash(com.gym.util.Passwords.hash(newPassword.toCharArray()));
                             }
                             target.setRole(readStaffRole());
