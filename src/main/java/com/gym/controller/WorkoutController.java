@@ -322,10 +322,20 @@ public class WorkoutController implements ScreenController {
 
     // ---- Customer selectors: identity by roster row, never by display text ----
 
-    /** The customer label shown in the selectors ("FullName (M-0006)"). Display only. */
+    /**
+     * The customer label shown in the selectors ("FullName (M-0006)"). Display only: nothing
+     * reads an id back out of it. The number is pinned to {@link Locale#ROOT} so an ar-EG
+     * machine keeps Latin digits, and isolated so the Latin run cannot reorder against the
+     * Arabic copy around it.
+     */
     private static String customerLabel(Customer customer) {
         return I18n.tr("workout.customer.label", customer.getFullName(),
-                String.format("%04d", customer.getId()));
+                isolated(String.format(Locale.ROOT, "%04d", customer.getId())));
+    }
+
+    /** A Latin run (an id, a version, a date) isolated for RTL copy; blank stays blank. */
+    private static String isolated(String latin) {
+        return latin == null || latin.isBlank() ? "" : I18n.isolate(latin);
     }
 
     /** The athlete picked in the header, or null when nothing is selected. */
@@ -351,7 +361,7 @@ public class WorkoutController implements ScreenController {
         int row = rosterIndex(customerId);
         return row >= 0
                 ? customerLabel(customerRoster.get(row))
-                : I18n.tr("workout.customer.fallback", String.valueOf(customerId));
+                : I18n.tr("workout.customer.fallback", isolated(String.valueOf(customerId)));
     }
 
     /** The roster row holding a customer id, or -1 when the roster no longer has it. */
@@ -489,10 +499,6 @@ public class WorkoutController implements ScreenController {
         if (group != null) {
             anatomyViewer3D.setActiveMuscle(group);
         }
-    }
-
-    private static String orEmpty(String value) {
-        return value == null ? "" : value;
     }
 
     /** The staged routine serialized into the program record's exercise field. */
@@ -679,7 +685,7 @@ public class WorkoutController implements ScreenController {
                     }
                     setCreatorLabel(trainer == null
                             ? I18n.tr("workout.creator.unavailable")
-                            : trainer.getFullName() + " #" + trainer.getId());
+                            : trainer.getFullName() + " " + isolated("#" + trainer.getId()));
                 },
                 error -> {
                     if (selectedCustomerId() == customerId) {
@@ -794,8 +800,8 @@ public class WorkoutController implements ScreenController {
                     M3Menu menu = new M3Menu();
                     for (WorkoutProgram program : programs) {
                         menu.item(I18n.tr("workout.menu.item", program.getName(),
-                                        String.valueOf(program.getVersion()),
-                                        orEmpty(program.getCreatedDate())),
+                                        isolated(String.valueOf(program.getVersion())),
+                                        isolated(program.getCreatedDate())),
                                 () -> loadProgramIntoBuilder(program));
                     }
                     feedback.showSnackbar(I18n.tr("workout.snackbar.versionsAvailable",
@@ -901,7 +907,8 @@ public class WorkoutController implements ScreenController {
         M3Button delete = M3Button.text(I18n.tr("workout.dialog.confirm"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("workout.dialog.title"),
                 new Label(I18n.tr("workout.dialog.body", target.getName(),
-                        String.valueOf(target.getVersion()), orEmpty(target.getCreatedDate()),
+                        isolated(String.valueOf(target.getVersion())),
+                        isolated(target.getCreatedDate()),
                         customerLabelById(target.getCustomerId()))),
                 keep, delete);
         dialog.setDefaultAction(delete::activate);

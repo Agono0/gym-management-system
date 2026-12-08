@@ -804,7 +804,7 @@
     tasks (`runSamples`, `runGym`, `screenshots`, `seedScreens`, `glassAb`, `motionStrip`) run those
     classes and nothing else in the tree does their job.
 
-101. **A screen's identity never comes from a translated label (Workout Routine Builder, Dec 2026).** The
+103. **A screen's identity never comes from a translated label (Workout Routine Builder, Dec 2026).** The
     athlete selectors rendered `"{0} (M-{1})"` and parsed the id back out of that display string with
     `lastIndexOf("(M-")`. Arabic values cannot carry parentheses at all (`ArabicBundleBidiTest` bans them
     for bidi reasons), so in Arabic every label parsed to -1: Save, both presets, History, Delete and
