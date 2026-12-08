@@ -235,6 +235,15 @@ public class FacilityAdminCliMenu {
     }
 
     public void openStaffAdminMenu() {
+        // Rule 16: staff management is an administrator action. The menu used to print
+        // "[ADMIN Only]" next to create, edit and delete and enforce nothing, so a STAFF sign-in
+        // could add an administrator, promote itself, or delete another account.
+        Administrator actor = session.getCurrentUser();
+        if (actor == null || actor.getRole() != StaffRole.ADMIN) {
+            CliTheme.printValidationError(
+                    "Rule 16: staff management is an administrator action.");
+            return;
+        }
         while (!session.shouldStopSubMenu()) {
             try {
                 List<Administrator> list = adminDao.findAll();
