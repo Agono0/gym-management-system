@@ -1128,6 +1128,9 @@ public class AppShellController implements ScreenController {
         signedInName = name;
         signedInRole = role == null ? StaffRole.STAFF : role;
         userRoleChip.setText(I18n.tr("shell.user.chip", name, signedInRole));
+        // Rule 15: the screens that have to answer "may this viewer see that" read the operator
+        // from here, so the session is published the moment the gate authenticates it.
+        com.gym.ui.SessionContext.signedIn(name, signedInRole);
     }
 
     /**
@@ -1196,6 +1199,8 @@ public class AppShellController implements ScreenController {
         // Signing out drops the identity either way, so the next sign-in starts from a chrome
         // that names nobody rather than the account that just left.
         clearSignedInUser();
+        // The operator is gone: drop the published session before anything else can read it.
+        com.gym.ui.SessionContext.signedOut();
         // Real runs: sign out into the Apple-style login gate. Tests / gates-disabled runs keep
         // the original behavior (load the in-shell Authentication Vault screen).
         if (com.gym.GymApp.SHOW_LAUNCH_GATES) {

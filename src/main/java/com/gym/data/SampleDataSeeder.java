@@ -154,7 +154,8 @@ public class SampleDataSeeder {
         MedicalProfileDao medDao = new MedicalProfileDao();
         medDao.insert(new MedicalProfile(0, c1.getId(), "O+", "None",
                 "Penicillin", "None", "Mild right shoulder strain (2024)",
-                "Dr. Sherif Kamel", "01055556666", "Cleared for heavy compound lifts", today));
+                "Dr. Sherif Kamel", "01055556666", "Cleared for heavy compound lifts", today),
+                StaffRole.ADMIN);
 
         // 6. Progress Records
         ProgressRecordDao progDao = new ProgressRecordDao();

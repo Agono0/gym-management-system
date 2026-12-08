@@ -614,7 +614,7 @@ write. Adding a *method* to a controller is a `UML.md` change (§4 rule 21); ren
 | `DashboardController` | Main dashboard + navigation + logout | Abdel Raouf |
 | `CustomerListController` | Searchable customer list. `onOpenProfile(customerId)` is what carries the selected row into the profile screen. | Abdelrhman |
 | `CustomerProfileController` | Full member profile, editable medical section | Abdelrhman |
-| `MedicalProfileController` | Medical profile view/edit/delete per customer | Abdelrhman |
+| `MedicalProfileController` | Medical profile view/edit/delete per customer. Rule 15: the console loads only for an ADMIN or MANAGER operator; anyone else gets the restricted state and no profile is read. Rule 16: Delete Record is absent for a MANAGER and `onDelete` refuses a non-ADMIN anyway | Abdelrhman |
 | `TrainerListController` | Trainer roster + availability; `onOpenProfile(trainerId)` likewise | Ziad |
 | `TrainerProfileController` | Trainer profile, assigned customers, and `showMedicalProfile(customerId)` — the read-only medical section | Ziad |
 | `AvailabilityController` | Trainer calendar, per-slot caps, hourly slot publishing | Ziad |

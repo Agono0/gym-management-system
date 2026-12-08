@@ -449,18 +449,11 @@ public class GymRulesHelper {
         throw new ValidationException("No check-in record found for customer #" + customerId + " on " + dateIso);
     }
 
-    // Rule 15 & 3: Medical profile read check for assigned trainer
+    // Rule 15 & 3: Medical profile read check for assigned trainer. The check itself lives in
+    // MedicalProfileDao so the JavaFX screens answer the same rule instead of a second copy.
     public MedicalProfile getMedicalProfileForTrainer(int trainerId, int customerId)
             throws DatabaseException, ValidationException {
-        Customer c = customerDao.findById(customerId);
-        if (c == null) {
-            throw new ValidationException("Customer not found with id: " + customerId);
-        }
-        if (c.getTrainerId() == null || c.getTrainerId().intValue() != trainerId) {
-            throw new ValidationException("Rule 15: Access denied - trainer #" + trainerId
-                    + " is not the assigned trainer for customer #" + customerId);
-        }
-        return medicalDao.findByCustomerId(customerId);
+        return medicalDao.findByCustomerIdForTrainer(customerId, trainerId);
     }
 
     // Rule 6: Outstanding unpaid balance across memberships, subscriptions, and non-zero ad-hoc sessions

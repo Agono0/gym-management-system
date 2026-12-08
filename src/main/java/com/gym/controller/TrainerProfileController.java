@@ -32,12 +32,14 @@ import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
 import com.gym.model.Session;
 import com.gym.model.SessionStatus;
+import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.model.TrainerSubscription;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
@@ -430,8 +432,9 @@ public class TrainerProfileController implements ScreenController {
 
     /**
      * Loads the selected coach's real dossier on a background task: rule-15 assigned athletes,
-     * their subscriptions/programs/medical profiles (rule 15 access), the weekly CONFIRMED
-     * sessions and the rule-8 capacity sum. Shows loading/error states around the dossier.
+     * their subscriptions/programs/medical profiles (rule 15 access: the medical context loads
+     * only for an operator the rule lets read it), the weekly CONFIRMED sessions and the rule-8
+     * capacity sum. Shows loading/error states around the dossier.
      */
     private void loadProfile(int trainerId) {
         Data.loadAsync(contentHost,
@@ -441,6 +444,8 @@ public class TrainerProfileController implements ScreenController {
                 if (trainer == null) {
                     return new ProfileSnapshot(null, List.of(), new int[7][16], 0);
                 }
+                StaffRole operator = SessionContext.role();
+                boolean medicalVisible = MedicalProfileDao.operatorMayRead(operator);
                 List<AssignedAthlete> athletes = new ArrayList<>();
                 int weeklyCap = 0;
                 for (Customer customer : new CustomerDao().findAll()) {
@@ -456,8 +461,10 @@ public class TrainerProfileController implements ScreenController {
                             new WorkoutProgramDao().findByCustomerId(customer.getId());
                     WorkoutProgram program = programs.isEmpty() ? null
                             : programs.get(programs.size() - 1);
-                    MedicalProfile medical =
-                            new MedicalProfileDao().findByCustomerId(customer.getId());
+                    MedicalProfile medical = medicalVisible
+                            ? new MedicalProfileDao()
+                                    .findByCustomerIdForOperator(customer.getId(), operator)
+                            : null;
                     athletes.add(new AssignedAthlete(customer, subscription, program, medical));
                 }
                 for (TrainerAvailability slot :
@@ -786,15 +793,22 @@ public class TrainerProfileController implements ScreenController {
      */
     /**
      * Opens the clinical-dossier side sheet for an assigned athlete (rule 15 access): the
-     * medical profile loads from {@code MedicalProfileDao} (rule 3: zero or one per customer).
+     * medical profile loads from {@code MedicalProfileDao} (rule 3: zero or one per customer),
+     * and only for an operator the rule lets read medical data — anyone else gets the rule-15
+     * refusal and the sheet never opens, so no clinical value reaches a denied viewer.
      */
     public void showMedicalProfile(int customerId) {
+        StaffRole operator = SessionContext.role();
+        if (!MedicalProfileDao.operatorMayRead(operator)) {
+            feedback.showSnackbar(I18n.tr("coach.snackbar.medicalRestricted"));
+            return;
+        }
         Data.submit(
                 () -> {
                     Data.ensureReady();
                     Customer customer = new CustomerDao().findById(customerId);
-                    MedicalProfile medical =
-                            new MedicalProfileDao().findByCustomerId(customerId);
+                    MedicalProfile medical = new MedicalProfileDao()
+                            .findByCustomerIdForOperator(customerId, operator);
                     return new Object[] {customer, medical};
                 },
                 read -> {
