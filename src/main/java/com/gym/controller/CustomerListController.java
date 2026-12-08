@@ -73,8 +73,8 @@ import java.util.Set;
  * <p>UX contract: the search bar and filter chips filter the live roster (so the table's
  * empty states are reachable), Add Member opens a real entry dialog backed by
  * {@code CustomerDao}, delete implements rule 4 (status change to INACTIVE) with Undo,
- * export copies a CSV to the clipboard with its header in the UI language, and every answer
- * surfaces through an {@link M3Overlay} snackbar.
+ * export copies a CSV to the clipboard with its header in the UI language and a leading UTF-8
+ * BOM, and every answer surfaces through an {@link M3Overlay} snackbar.
  *
  * <p>Locale contract: the member number is formatted with {@link Locale#ROOT} so it keeps Latin
  * digits on an ar-EG machine, the join date is shown as a locale date instead of the stored ISO
@@ -105,6 +105,13 @@ public class CustomerListController implements ScreenController {
 
     /** The activity column counts attendance weeks within this many past days. */
     private static final int ACTIVITY_WINDOW_DAYS = 56;
+
+    /**
+     * Byte order mark at the head of the exported CSV. Excel on Windows reads a BOM-less UTF-8
+     * file as the local code page and turns Arabic names into mojibake; with the mark present it
+     * detects UTF-8. Spreadsheet and text tools skip it, so the first cell stays readable.
+     */
+    private static final String CSV_BOM = "\uFEFF";
 
     // ---- View fields (injected from the screen FXML) ----
     @FXML private StackPane rootContainer;
@@ -275,7 +282,7 @@ public class CustomerListController implements ScreenController {
             overlay.showSnackbar(I18n.tr("roster.snackbar.nothingToExport"));
             return;
         }
-        StringBuilder csv = new StringBuilder(csvHeader());
+        StringBuilder csv = new StringBuilder(CSV_BOM).append(csvHeader());
         for (Object[] row : visible) {
             csv.append(csvField(row[COL_ID])).append(',')
                     .append(csvField(row[COL_NAME])).append(',')
