@@ -571,7 +571,7 @@
     (5) **Service Layer Consolidation:** Retired the separate 11-service abstraction layer (`com.gym.service`) and
     extra planned utility helpers (`DbConnection`, `DaoException`, `GuardService`, etc.) to eliminate redundant
     multi-tier boilerplate for the beginner team; basic input checks throw `ValidationException` in DAOs, and UI
-    controllers (`Screen`/`ScreenController`) will call DAOs directly in Milestone 3.
+    controllers (`Screen`/`ScreenController`) call DAOs directly (Milestone 3 landed, entry 80).
     (6) **Automatic SQLite Bootstrapping:** Restored `org.xerial:sqlite-jdbc:3.45.1.0` in `build.gradle` and added
     `DatabaseConnection` (`setDbUrl`, `resetDbUrl`, `getDbUrl`, `getConnection`, `initializeDatabase`) with embedded
     `CREATE TABLE IF NOT EXISTS` DDL bootstrapping all 13 tables in `gym.db`.
