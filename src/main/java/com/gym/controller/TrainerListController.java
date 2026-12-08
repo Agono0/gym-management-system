@@ -45,6 +45,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -119,14 +120,28 @@ public class TrainerListController implements ScreenController {
     /** Immutable result of one background coach snapshot. */
     private record TrainerSnapshot(long trainerId, String name, String specialization,
                                    int years, double rate, int assignedAthletes,
-                                   int weeklySlotCap, int confirmedThisWeek,
+                                   int weeklySlotCap, int confirmedToday,
                                    int slotsToday, int slotsTodayCap, String email) {
     }
 
+    /**
+     * One finished roster read: the coaches plus the figures derived from the same queries, so
+     * every number on the screen comes from a single database snapshot and is computed off the
+     * FX thread. {@code bookingDensity} holds the week's CONFIRMED sessions per
+     * {@code [day][hour]} cell, days from Monday and hours from {@link #DENSITY_FIRST_HOUR}.
+     */
+    private record Roster(List<TrainerSnapshot> coaches, int bookedToday, int[][] bookingDensity) {
+    }
+
+    /** Heatmap window: the first hour it covers and how many hourly cells it has. */
+    private static final int DENSITY_FIRST_HOUR = 6;
+    private static final int DENSITY_HOURS = 16;
+
+    /** Shown where the data cannot support a figure (matches the markup's initial "-"). */
+    private static final String NOT_AVAILABLE = "-";
+
     /** Rows of the current snapshot in table order (id|name|spec|exp|rate|athletes|sat|email). */
     private final List<String> rosterRows = new ArrayList<>();
-    /** Sessions held today (confirmed or completed) across the roster, for the slots stat. */
-    private int bookedToday;
 
     /** Trainer id of the currently rendered snapshot (used by the domain chips' copy). */
     private final Map<String, Long> rowTrainerIds = new HashMap<>();
@@ -236,6 +251,9 @@ public class TrainerListController implements ScreenController {
         // The labeled txtSearch field above the table is this screen's search affordance; the
         // table's built-in unlabeled search bar would duplicate it, so it is not shown here.
         tableTrainers.getChildren().removeIf(n -> n instanceof M3SearchBar);
+        // m3fx's own placeholder is English-only ("No items"); the bundle key keeps an empty
+        // roster localized in the Arabic UI without adding a new key.
+        tableTrainers.setEmptyText(I18n.tr("table.empty"));
         tableTrainers.setOnRowAction(this::openProfileRow);
     }
 
@@ -327,9 +345,9 @@ public class TrainerListController implements ScreenController {
                 Data.ensureReady();
                 return buildSnapshot();
             },
-            snapshot -> {
+            roster -> {
                 contentHost.getChildren().set(0, workspaceView);
-                applySnapshot(snapshot);
+                applySnapshot(roster);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
@@ -341,7 +359,7 @@ public class TrainerListController implements ScreenController {
      * athletes per coach, rule-8 weekly slot caps, rule-17 CONFIRMED sessions this week and
      * today, and today's slot fill.
      */
-    private List<TrainerSnapshot> buildSnapshot() throws Exception {
+    private Roster buildSnapshot() throws Exception {
         Data.ensureReady();
         LocalDate today = LocalDate.now();
         LocalDate weekEnd = today.with(java.time.DayOfWeek.MONDAY).plusDays(6);
@@ -424,8 +442,39 @@ public class TrainerListController implements ScreenController {
                     todayCapByCoach.getOrDefault(id, 0),
                     trainer.getEmail() == null ? "" : trainer.getEmail()));
         }
-        bookedToday = bookedTodayByCoach.values().stream().mapToInt(Integer::intValue).sum();
-        return snapshot;
+        // Booking density for the heatmap, from the same session rows as the stat cards: the
+        // chart used to re-read the sessions table on the FX thread after the snapshot landed.
+        int[][] density = new int[7][DENSITY_HOURS];
+        LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+        for (Session session : sessions) {
+            if (session.getStatus() != SessionStatus.CONFIRMED
+                    || session.getDate() == null || session.getStartTime() == null) {
+                continue;
+            }
+            LocalDate date;
+            try {
+                date = LocalDate.parse(session.getDate().trim());
+            } catch (java.time.format.DateTimeParseException malformedDate) {
+                // One unreadable row is skipped instead of blanking the whole week.
+                continue;
+            }
+            long offset = java.time.temporal.ChronoUnit.DAYS.between(monday, date);
+            if (offset < 0 || offset > 6) {
+                continue;
+            }
+            int hour;
+            try {
+                hour = Integer.parseInt(session.getStartTime().trim().substring(0, 2));
+            } catch (NumberFormatException | IndexOutOfBoundsException malformedTime) {
+                continue;
+            }
+            int cell = hour - DENSITY_FIRST_HOUR;
+            if (cell >= 0 && cell < DENSITY_HOURS) {
+                density[(int) offset][cell]++;
+            }
+        }
+        int bookedToday = bookedTodayByCoach.values().stream().mapToInt(Integer::intValue).sum();
+        return new Roster(snapshot, bookedToday, density);
     }
 
     private static String displayValue(String value) {
@@ -452,32 +501,42 @@ public class TrainerListController implements ScreenController {
                 container.widthProperty()));
     }
 
-    /** Applies a finished snapshot: stats, carousel, roster rows, chips, radar and heatmap. */
-    private void applySnapshot(List<TrainerSnapshot> coaches) {
+    /** Applies a finished roster: stats, carousel, roster rows, chips, radar and heatmap. */
+    private void applySnapshot(Roster roster) {
+        List<TrainerSnapshot> coaches = roster.coaches();
         // Stat cards (all real).
         double avgRate = coaches.stream().mapToDouble(TrainerSnapshot::rate)
                 .average().orElse(0);
         int totalAthletes = coaches.stream().mapToInt(TrainerSnapshot::assignedAthletes).sum();
         int totalWeeklyCap = coaches.stream().mapToInt(TrainerSnapshot::weeklySlotCap).sum();
-        int confirmedToday = bookedToday;
+        int confirmedToday = roster.bookedToday();
         int todayCap = coaches.stream().mapToInt(TrainerSnapshot::slotsTodayCap).sum();
         double utilization = totalWeeklyCap == 0 ? 0
                 : Math.min(100.0, totalAthletes * 100.0 / totalWeeklyCap);
         statTotalCoaches.setValue(String.valueOf(coaches.size()));
         statTotalCoaches.setDeltaText(I18n.tr("trainers.stat.coachesHint"));
-        statCapacitySaturation.setValue(String.format(Locale.ROOT, "%.1f%%", utilization));
+        // No published slot this week leaves the ratio without a denominator, and 0.0% would
+        // read as an idle staff: the card shows the placeholder instead.
+        statCapacitySaturation.setValue(totalWeeklyCap == 0 ? NOT_AVAILABLE
+                : String.format(Locale.ROOT, "%.1f%%", utilization));
         statCapacitySaturation.setDeltaText(I18n.tr("trainers.stat.utilizationDetail",
                 totalAthletes, totalWeeklyCap));
         statTodaySlots.setValue(I18n.tr("trainers.stat.slotsValue", confirmedToday, todayCap));
         statTodaySlots.setDeltaText(todayCap == 0 ? I18n.tr("trainers.stat.noSlots")
                 : I18n.tr("trainers.stat.fillRate",
                         String.format(Locale.ROOT, "%.1f", confirmedToday * 100.0 / todayCap)));
-        statAverageRate.setValue(String.format(Locale.ROOT, "$%,.2f", avgRate));
-        double minRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).min().orElse(0);
-        double maxRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).max().orElse(0);
-        statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateRange",
-                String.format(Locale.ROOT, "%,.2f", minRate),
-                String.format(Locale.ROOT, "%,.2f", maxRate)));
+        // An empty roster has no rate to average: the placeholder, not a $0.00 nobody earns.
+        statAverageRate.setValue(coaches.isEmpty() ? NOT_AVAILABLE
+                : String.format(Locale.ROOT, "$%,.2f", avgRate));
+        if (coaches.isEmpty()) {
+            statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateHint"));
+        } else {
+            double minRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).min().orElse(0);
+            double maxRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).max().orElse(0);
+            statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateRange",
+                    String.format(Locale.ROOT, "%,.2f", minRate),
+                    String.format(Locale.ROOT, "%,.2f", maxRate)));
+        }
 
         // Carousel: one real card per coach with slots today (the on-duty coaches).
         carouselCoaches.getItems().clear();
@@ -488,7 +547,7 @@ public class TrainerListController implements ScreenController {
             }
             String initials = initials(coach.name());
             String detail = I18n.tr("trainers.carousel.detail", displayValue(coach.specialization()),
-                    coach.slotsTodayCap(), coach.confirmedThisWeek());
+                    coach.slotsTodayCap(), coach.confirmedToday());
             VBox body = new VBox(6);
             body.setAlignment(Pos.CENTER_LEFT);
             body.setPadding(new Insets(16));
@@ -539,8 +598,12 @@ public class TrainerListController implements ScreenController {
             rowTrainerIds.put(row, coach.trainerId());
         }
 
+        // The profile handoff reads the last successful roster; without this assignment the
+        // Open button and the row click answered "Coach #N is not on the roster" for every
+        // coach that was in fact on it.
+        lastCoaches = List.copyOf(coaches);
         relabelDomainChips(coaches);
-        populateCharts(coaches);
+        populateCharts(coaches, roster.bookingDensity());
         applyFilters();
     }
 
@@ -624,8 +687,14 @@ public class TrainerListController implements ScreenController {
         return translated.equals(key) ? word : translated;
     }
 
-    /** Fills the radar (real domain coverage counts) and the heatmap (real CONFIRMED sessions). */
-    private void populateCharts(List<TrainerSnapshot> coaches) {
+    /**
+     * Fills the radar (real domain coverage counts) and the heatmap from the CONFIRMED sessions
+     * already counted in the snapshot.
+     *
+     * @param coaches  the roster rows of the snapshot
+     * @param density  the week's CONFIRMED sessions per {@code [day][hour]} cell
+     */
+    private void populateCharts(List<TrainerSnapshot> coaches, int[][] density) {
         // Domain coverage: coaches counted per real specialization keyword, normalized to 100.
         Map<String, Integer> domainCounts = new TreeMap<>();
         for (TrainerSnapshot coach : coaches) {
@@ -653,43 +722,23 @@ public class TrainerListController implements ScreenController {
         }
         chartSpecialization.getSeriesList().addAll(coverage);
 
-        // Weekly booking density from real CONFIRMED sessions (rule 17), this week.
-        heatmapBookingDensity.setDimensions(7, 16);
+        // Weekly booking density: the snapshot's CONFIRMED sessions (rule 17) per day and hour,
+        // scaled to the busiest cell. Reading the sessions table again here ran a database query
+        // on the UI thread for rows the snapshot had already loaded.
+        heatmapBookingDensity.setDimensions(7, DENSITY_HOURS);
         heatmapBookingDensity.setRowLabels(List.of(I18n.tr("trainers.day.mon"),
                 I18n.tr("trainers.day.tue"), I18n.tr("trainers.day.wed"),
                 I18n.tr("trainers.day.thu"), I18n.tr("trainers.day.fri"),
                 I18n.tr("trainers.day.sat"), I18n.tr("trainers.day.sun")));
-        int[][] booked = new int[7][16];
-        try {
-            LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
-            for (Session session : new SessionDao().findAll()) {
-                if (session.getStatus() != SessionStatus.CONFIRMED
-                        || session.getDate() == null || session.getStartTime() == null) {
-                    continue;
-                }
-                LocalDate date = LocalDate.parse(session.getDate());
-                long offset = java.time.temporal.ChronoUnit.DAYS.between(monday, date);
-                if (offset < 0 || offset > 6) {
-                    continue;
-                }
-                int hour = Integer.parseInt(session.getStartTime().substring(0, 2)) - 6;
-                if (hour >= 0 && hour < 16) {
-                    booked[(int) offset][hour]++;
-                }
-            }
-        } catch (Exception e) {
-            // A failed session read leaves the heatmap at zero rather than inventing load.
-        }
         int peak = 1;
         for (int day = 0; day < 7; day++) {
-            for (int slot = 0; slot < 16; slot++) {
-                peak = Math.max(peak, booked[day][slot]);
+            for (int slot = 0; slot < DENSITY_HOURS; slot++) {
+                peak = Math.max(peak, density[day][slot]);
             }
         }
         for (int day = 0; day < 7; day++) {
-            for (int slot = 0; slot < 16; slot++) {
-                heatmapBookingDensity.setValue(day, slot,
-                        booked[day][slot] * 1.0 / peak);
+            for (int slot = 0; slot < DENSITY_HOURS; slot++) {
+                heatmapBookingDensity.setValue(day, slot, density[day][slot] * 1.0 / peak);
             }
         }
     }
@@ -796,9 +845,16 @@ public class TrainerListController implements ScreenController {
     }
 
     /**
-     * Onboards a real coach through {@code TrainerDao.insert}: the dialog collects the name
-     * and a rule-valid Egyptian phone, the DAO owns the email/rate/format validation, and any
-     * {@code ValidationException} surfaces verbatim.
+     * Onboards a real coach through {@code TrainerDao.insert}: the dialog collects the name, a
+     * rule-valid Egyptian phone, the primary specialization and the hourly rate the gym actually
+     * charges for that coach.
+     *
+     * <p>The rate is typed by the user rather than defaulted: it is NOT NULL in the schema, the
+     * Schedule dialog pre-fills a booking's price from it, and so a constant here would end up on
+     * receipts. Email and certifications stay unrecorded (the dossier shows "not on file") and
+     * the experience count starts at zero, because the onboarding form has no answer for them and
+     * a value invented from the name would be a claim about the coach. The DAO owns the
+     * phone/email/rate validation and any {@code ValidationException} surfaces verbatim.
      */
     public void onAdd() {
         M3TextField nameField = new M3TextField();
@@ -806,11 +862,15 @@ public class TrainerListController implements ScreenController {
         M3TextField phoneField = new M3TextField();
         phoneField.setLabelText(I18n.tr("trainers.dialog.phoneLabel"));
         phoneField.setSupportingText(I18n.tr("trainers.dialog.phoneHelper"));
+        M3TextField specializationField = new M3TextField();
+        specializationField.setLabelText(I18n.tr("trainers.col.specialization"));
+        M3TextField rateField = new M3TextField();
+        rateField.setLabelText(I18n.tr("trainers.col.rate"));
         M3Button cancel = M3Button.text(I18n.tr("trainers.action.cancel"));
         M3Button confirm = M3Button.filled(I18n.tr("trainers.action.confirm"));
         M3Dialog dialog = M3Dialog.basic(
                 I18n.tr("trainers.dialog.onboardTitle"),
-                new VBox(10, nameField, phoneField,
+                new VBox(10, nameField, phoneField, specializationField, rateField,
                         new Label(I18n.tr("trainers.dialog.onboardBody"))),
                 cancel, confirm);
         dialog.setDefaultAction(confirm::activate);
@@ -818,19 +878,22 @@ public class TrainerListController implements ScreenController {
         confirm.setOnAction(e -> {
             String name = nameField.getText() == null ? "" : nameField.getText().trim();
             String phone = phoneField.getText() == null ? "" : phoneField.getText().trim();
+            String specialization = specializationField.getText() == null
+                    ? "" : specializationField.getText().trim();
+            BigDecimal rate = parseRate(rateField.getText());
             boolean nameOk = !name.isEmpty();
             boolean phoneOk = com.gym.util.PhoneUtil.isValid(phone);
+            boolean rateOk = rate != null;
             nameField.setError(!nameOk);
             phoneField.setError(!phoneOk);
-            if (!nameOk || !phoneOk) {
+            rateField.setError(!rateOk);
+            if (!nameOk || !phoneOk || !rateOk) {
                 return;
             }
             dialog.hide();
-            Trainer trainer = new Trainer(0, name, phone,
-                    name.toLowerCase(Locale.ROOT).replace(' ', '.')
-                            + "@cybercoregym.io",
-                    "Strength & Conditioning", 0, "Onboarding", LocalDate.now().toString(),
-                    new java.math.BigDecimal("50.00"));
+            Trainer trainer = new Trainer(0, name, phone, null,
+                    specialization.isEmpty() ? null : specialization, 0, null,
+                    LocalDate.now().toString(), rate);
             Data.submit(
                     () -> new TrainerDao().insert(trainer),
                     inserted -> {
@@ -843,6 +906,24 @@ public class TrainerListController implements ScreenController {
         });
         feedback.showDialog(dialog);
         nameField.getInput().requestFocus();
+    }
+
+    /**
+     * Parses the rate field the way {@code TrainerDao} will judge it: a non-negative amount with
+     * at most two decimals, so money keeps the places a receipt needs. Null when the text is
+     * neither, which keeps the dialog open instead of writing a rate nobody typed.
+     *
+     * @param text the field's text
+     * @return the rate, or null when it is not a valid one
+     */
+    private static BigDecimal parseRate(String text) {
+        try {
+            BigDecimal rate = new BigDecimal(text == null ? "" : text.trim());
+            return rate.compareTo(BigDecimal.ZERO) < 0 || rate.stripTrailingZeros().scale() > 2
+                    ? null : rate;
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
     }
 
     /**
