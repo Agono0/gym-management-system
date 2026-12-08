@@ -8,10 +8,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 /**
  * Unified Live Smart Gym Workout HUD Cockpit bringing together kinetic rep counting,
@@ -30,7 +27,7 @@ public class M3WorkoutHUD extends VBox {
     private final M3IntervalTimer intervalTimer = new M3IntervalTimer(45, 15, 8);
     private final M3HeartRateZones heartRateZones = new M3HeartRateZones(190);
 
-    private final Label exerciseTitle = new Label("BARBELL BENCH PRESS — HYPERTROPHY PROTOCOL");
+    private final Label exerciseTitle = new Label();
 
     /** Creates a unified live workout HUD station. */
     public M3WorkoutHUD() {
@@ -38,9 +35,8 @@ public class M3WorkoutHUD extends VBox {
         setSpacing(20);
         setPadding(new Insets(16));
 
-        exerciseTitle.setFont(Font.font("Roboto", FontWeight.BOLD, 16));
+        exerciseTitle.getStyleClass().addAll("title-medium-emphasized", "m3-workout-hud-title");
         exerciseTitle.setWrapText(true);
-        exerciseTitle.setStyle("-fx-text-fill: -md-sys-color-primary;");
 
         // Upper Row: Rep Counter Card & Interval Timer Card
         M3Card repCard = new M3Card(CardVariant.OUTLINED);

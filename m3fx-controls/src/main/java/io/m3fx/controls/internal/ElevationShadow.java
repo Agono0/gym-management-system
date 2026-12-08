@@ -4,7 +4,6 @@ import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.theme.M3Theme;
 import io.m3fx.core.token.ElevationLevel;
 import io.m3fx.core.token.MotionTokens;
-import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;

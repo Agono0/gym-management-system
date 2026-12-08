@@ -1,5 +1,6 @@
 package io.m3fx.controls.data;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
@@ -212,16 +213,15 @@ public class M3DataTable<T> extends VBox {
         rowsContainer.getStyleClass().add("m3-data-table-rows");
 
         paginationBar.setAlignment(Pos.CENTER_RIGHT);
-        prevBtn.setAccessibleText("Previous page");
-        nextBtn.setAccessibleText("Next page");
         paginationBar.setPadding(new Insets(8, 12, 8, 12));
         pageInfoLabel.getStyleClass().add("m3-data-table-page-info");
         pageInfoLabel.setWrapText(true);
 
         prevBtn.setOnAction(e -> prevPage());
         nextBtn.setOnAction(e -> nextPage());
-        prevBtn.setAccessibleText("Previous page");
-        nextBtn.setAccessibleText("Next page");
+        prevBtn.setAccessibleText(
+                M3ControlText.text("control.dataTable.previousPage", "Previous page"));
+        nextBtn.setAccessibleText(M3ControlText.text("control.dataTable.nextPage", "Next page"));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -394,13 +394,13 @@ public class M3DataTable<T> extends VBox {
         if (query == null || query.isBlank()) {
             filteredItems.addAll(masterItems);
         } else {
-            String q = query.toLowerCase().trim();
+            String q = query.toLowerCase(java.util.Locale.ROOT).trim();
             for (T item : masterItems) {
                 boolean matches = false;
                 for (Column<T> col : columns) {
                     Function<T, String> extractor = col.getValueExtractor();
                     String val = extractor == null ? null : extractor.apply(item);
-                    if (val != null && val.toLowerCase().contains(q)) {
+                    if (val != null && val.toLowerCase(java.util.Locale.ROOT).contains(q)) {
                         matches = true;
                         break;
                     }
@@ -427,7 +427,7 @@ public class M3DataTable<T> extends VBox {
         Comparator<T> cmp = Comparator.comparing(
                 (T item) -> {
                     String s = extractor.apply(item);
-                    return s == null ? "" : s.toLowerCase();
+                    return s == null ? "" : s.toLowerCase(java.util.Locale.ROOT);
                 });
         if (!sortAscending) {
             cmp = cmp.reversed();
@@ -507,10 +507,14 @@ public class M3DataTable<T> extends VBox {
             return;
         }
         if (sortColumnIndex == colIndex) {
-            lbl.setAccessibleText("Sorted " + (sortAscending ? "ascending" : "descending")
-                    + " by " + col.getHeader());
+            lbl.setAccessibleText(sortAscending
+                    ? M3ControlText.text(
+                            "control.dataTable.sortedAscending", "Sorted ascending by {0}", col.getHeader())
+                    : M3ControlText.text(
+                            "control.dataTable.sortedDescending", "Sorted descending by {0}", col.getHeader()));
         } else {
-            lbl.setAccessibleText("Sort by " + col.getHeader());
+            lbl.setAccessibleText(
+                    M3ControlText.text("control.dataTable.sortBy", "Sort by {0}", col.getHeader()));
         }
     }
 

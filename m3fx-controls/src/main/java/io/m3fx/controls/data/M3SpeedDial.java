@@ -1,5 +1,6 @@
 package io.m3fx.controls.data;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.fab.FabSize;
 import io.m3fx.controls.fab.M3Fab;
 import io.m3fx.controls.icon.M3Icon;
@@ -104,7 +105,8 @@ public class M3SpeedDial extends StackPane {
         dialPane.setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
 
         triggerButton = new M3Fab(M3Icon.symbol("add"), FabSize.MEDIUM);
-        triggerButton.setAccessibleText("Expand Speed Dial");
+        triggerButton.setAccessibleText(
+                M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
         triggerButton.getTransforms().add(triggerRotate);
         triggerButton.setOnAction(e -> setExpanded(!isExpanded()));
 
@@ -163,7 +165,9 @@ public class M3SpeedDial extends StackPane {
             btn.setVisible(open);
         }
         triggerRotate.setAngle(open ? 45.0 : 0.0);
-        triggerButton.setAccessibleText(open ? "Collapse Speed Dial" : "Expand Speed Dial");
+        triggerButton.setAccessibleText(open
+                ? M3ControlText.text("control.speedDial.collapse", "Collapse Speed Dial")
+                : M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
     }
 
     /** Whether the dial is currently expanded. */
@@ -252,7 +256,9 @@ public class M3SpeedDial extends StackPane {
     private void animateDial(boolean open) {
         // Rotate trigger button (0 to 45 deg turning '+' into 'x')
         double targetAngle = open ? 45.0 : 0.0;
-        triggerButton.setAccessibleText(open ? "Collapse Speed Dial" : "Expand Speed Dial");
+        triggerButton.setAccessibleText(open
+                ? M3ControlText.text("control.speedDial.collapse", "Collapse Speed Dial")
+                : M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
         SpringAnimation.animate(triggerRotate.angleProperty(), targetAngle, SpringAnimation.BOUNCY, null);
 
         int n = actions.size();

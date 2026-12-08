@@ -176,8 +176,8 @@ public final class M3Theme {
     }
 
     /**
-     * Generates the theme stylesheet body: a {@code .root} block defining every
-     * {@code -md-sys-color-*} looked-up color plus the seed/variant marker classes.
+     * Generates the theme stylesheet body: one {@code .root} block defining every
+     * {@code -md-sys-color-*} looked-up color.
      *
      * <p>For every role, translucent state variants are also emitted
      * ({@code -md-sys-color-<role>-a08/-a10/-a12/-a15/-a16/-a18/-a20/-a22/-a25/-a38}) at

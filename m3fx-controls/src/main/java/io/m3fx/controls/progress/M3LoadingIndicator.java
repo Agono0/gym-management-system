@@ -1,5 +1,6 @@
 package io.m3fx.controls.progress;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.core.theme.ColorRole;
 import io.m3fx.core.token.MotionTokens;
@@ -72,7 +73,7 @@ public class M3LoadingIndicator extends Region {
     public M3LoadingIndicator(double size) {
         getStyleClass().add("m3-loading-indicator");
         setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
-        setAccessibleText("Loading");
+        setAccessibleText(M3ControlText.text("control.loadingIndicator.loading", "Loading"));
         getChildren().add(canvas);
         setSize(size);
         this.size.addListener((obs, oldValue, newValue) -> {

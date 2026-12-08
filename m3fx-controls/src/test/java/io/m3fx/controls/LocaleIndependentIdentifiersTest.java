@@ -11,6 +11,7 @@ import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
+import io.m3fx.controls.carousel.M3Carousel;
 import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.command.M3CommandPalette;
@@ -134,11 +135,16 @@ class LocaleIndependentIdentifiersTest {
             assertTrue(toolbar.getStyleClass().contains("m3-toolbar-vertical"),
                     "toolbar vertical: " + toolbar.getStyleClass());
 
+            M3Carousel carousel = new M3Carousel(M3Carousel.CarouselLayout.MULTI_BROWSE);
+            assertTrue(carousel.getStyleClass().contains("m3-carousel-multi_browse"),
+                    "carousel layout: " + carousel.getStyleClass());
+
             M3Fab fab = new M3Fab();
             fab.setSize(FabSize.LARGE);
             assertTrue(fab.getStyleClass().contains("m3-fab-large"), "fab: " + fab.getStyleClass());
 
-            List<Node> all = List.of(button, split, chip, card, field, iconButton, appBar, tabs, toolbar, fab);
+            List<Node> all = List.of(
+                    button, split, chip, card, field, iconButton, appBar, tabs, toolbar, fab, carousel);
             List<String> nonAscii = new ArrayList<>();
             for (Node node : all) {
                 for (String styleClass : node.getStyleClass()) {

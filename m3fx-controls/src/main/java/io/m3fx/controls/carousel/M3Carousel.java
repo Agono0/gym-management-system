@@ -1,5 +1,6 @@
 package io.m3fx.controls.carousel;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
@@ -14,7 +15,6 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -95,8 +95,9 @@ public class M3Carousel extends Region {
         clipRect.widthProperty().bind(viewport.widthProperty());
         clipRect.heightProperty().bind(viewport.heightProperty());
 
-        prevButton.setAccessibleText("Previous carousel item");
-        nextButton.setAccessibleText("Next carousel item");
+        prevButton.setAccessibleText(
+                M3ControlText.text("control.carousel.previous", "Previous carousel item"));
+        nextButton.setAccessibleText(M3ControlText.text("control.carousel.next", "Next carousel item"));
         prevButton.getStyleClass().add("m3-carousel-nav-prev");
         nextButton.getStyleClass().add("m3-carousel-nav-next");
 
@@ -223,7 +224,7 @@ public class M3Carousel extends Region {
     public void setLayoutMode(CarouselLayout layout) {
         this.layoutMode.set(layout);
         getStyleClass().removeIf(s -> s.startsWith("m3-carousel-"));
-        getStyleClass().add("m3-carousel-" + layout.name().toLowerCase());
+        getStyleClass().add("m3-carousel-" + layout.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     public IntegerProperty activeIndexProperty() {
@@ -256,11 +257,13 @@ public class M3Carousel extends Region {
     private void updateCarouselAccessibleText() {
         int count = items.size();
         if (count == 0) {
-            setAccessibleText("Empty carousel");
+            setAccessibleText(M3ControlText.text("control.carousel.empty", "Empty carousel"));
             return;
         }
         int index = Math.min(Math.max(getActiveIndex(), 0), count - 1);
-        setAccessibleText("Slide " + (index + 1) + " of " + count);
+        setAccessibleText(M3ControlText.text(
+                "control.carousel.slideOf", "Slide {0} of {1}",
+                String.valueOf(index + 1), String.valueOf(count)));
     }
 
     private double getItemOffset(int index) {

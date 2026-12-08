@@ -1,5 +1,6 @@
 package io.m3fx.controls.picker;
 
+import io.m3fx.controls.common.M3ControlText;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -51,9 +52,9 @@ public class M3TimePicker extends HBox {
         hourSpinner.getStyleClass().add("m3-time-spinner");
         minuteSpinner.getStyleClass().add("m3-time-spinner");
         amPmToggle.getStyleClass().add("m3-time-ampm");
-        hourSpinner.setAccessibleText("Hour");
-        minuteSpinner.setAccessibleText("Minute");
-        amPmToggle.setAccessibleText("AM or PM");
+        hourSpinner.setAccessibleText(M3ControlText.text("control.timePicker.hour", "Hour"));
+        minuteSpinner.setAccessibleText(M3ControlText.text("control.timePicker.minute", "Minute"));
+        amPmToggle.setAccessibleText(M3ControlText.text("control.timePicker.amPm", "AM or PM"));
         hourSpinner.setEditable(true);
         minuteSpinner.setEditable(true);
         Label colon = new Label(":");

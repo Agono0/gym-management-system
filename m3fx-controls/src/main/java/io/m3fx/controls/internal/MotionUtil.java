@@ -1,7 +1,6 @@
 package io.m3fx.controls.internal;
 
 import io.m3fx.core.token.MotionTokens;
-import io.m3fx.core.token.MotionTokens.MotionScheme;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;

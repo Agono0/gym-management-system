@@ -1,5 +1,6 @@
 package io.m3fx.controls.button;
 
+import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
@@ -109,7 +110,8 @@ public class M3SplitButton extends HBox {
         IconButtonVariant iconVariant = toIconButtonVariant(safeVariant);
         this.trailingButton = new M3IconButton(chevronIcon, iconVariant);
         this.trailingButton.getStyleClass().add("m3-split-button-trailing");
-        this.trailingButton.setAccessibleText("Open more options");
+        this.trailingButton.setAccessibleText(
+                M3ControlText.text("control.splitButton.moreOptions", "Open more options"));
 
         getChildren().addAll(leadingButton, divider, trailingButton);
 

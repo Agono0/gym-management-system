@@ -4,8 +4,6 @@ import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.chip.ChipVariant;
-import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.internal.ThemeColors;
 import io.m3fx.controls.scene3d.M3ModelViewer3D.ModelType;
 import io.m3fx.core.theme.ColorRole;
@@ -18,14 +16,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -344,8 +340,6 @@ public class M3GymFloorMap extends StackPane {
     }
 
     private void redraw() {
-        System.out.println("[redraw] w=" + getWidth() + " pinsVisible=" + pinsVisible.get()
-                + " pins=" + equipmentList.size());
         double w = getWidth();
         double h = getHeight();
         if (w <= 0 || h <= 0 || !Double.isFinite(w) || !Double.isFinite(h)) return;
@@ -398,7 +392,10 @@ public class M3GymFloorMap extends StackPane {
             boolean rtlTitle =
                     getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
             String zoneTitle = io.m3fx.controls.chart.M3ChartText.text(
-                    "floorMap.zone." + z.name.toLowerCase().replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", ""),
+                    "floorMap.zone."
+                            + z.name.toLowerCase(java.util.Locale.ROOT)
+                                    .replaceAll("[^a-z0-9]+", "_")
+                                    .replaceAll("^_|_$", ""),
                     z.name);
             zoneTitle = fitToWidth(zoneTitle, ZONE_TITLE_FONT, Math.max(24.0, zw - 24.0));
             gc.setTextAlign(rtlTitle ? TextAlignment.RIGHT : TextAlignment.LEFT);
