@@ -1,5 +1,5 @@
 # Material Design 3 Expressive UI/UX Specification: Cashless POS Register & Split Billing
-## Screen ID: `ACT-18-BILLING` | Component Pairing: `PaymentController.java` & `payment.fxml`
+## Screen ID: `ACT-17-BILLING` | Component Pairing: `PaymentController.java` & `payment.fxml`
 
 ---
 

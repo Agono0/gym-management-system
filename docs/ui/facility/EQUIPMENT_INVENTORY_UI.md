@@ -1,5 +1,5 @@
 # Equipment Catalog & 12 Procedural 3D Models UI Specification
-## Screen: `EQUIPMENT_INVENTORY_UI.md` | Activity 14 of 19
+## Screen: `EQUIPMENT_INVENTORY_UI.md` | Activity 13 of 18
 
 > **Document Type:** Masterclass UI/UX Architectural Specification  
 > **Package / Target:** `com.gym.controller.EquipmentController` (`equipment.fxml`)  

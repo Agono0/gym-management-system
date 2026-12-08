@@ -1,5 +1,5 @@
 # Material Design 3 Expressive UI/UX Specification: Fast-Lane Attendance & Turnstile Scanner
-## Screen ID: `ACT-16-ATTENDANCE` | Component Pairing: `AttendanceController.java` & `attendance.fxml`
+## Screen ID: `ACT-15-ATTENDANCE` | Component Pairing: `AttendanceController.java` & `attendance.fxml`
 
 ---
 

@@ -1,5 +1,5 @@
 # Material Design 3 Expressive UI/UX Specification: Membership Plans & Subscription Tiers
-## Screen ID: `ACT-17-MEMBERSHIP` | Component Pairing: `MembershipController.java` & `membership.fxml`
+## Screen ID: `ACT-16-MEMBERSHIP` | Component Pairing: `MembershipController.java` & `membership.fxml`
 
 ---
 
