@@ -44,9 +44,10 @@ import java.util.Locale;
  * Controller for Staff RBAC Matrix &amp; Security Administration screen (ACT-19-STAFF), running
  * on {@link AdministratorDao} (rule 16): the roster table is a real {@code findAll} snapshot,
  * row activation selects the administrator the toolbar acts on (edit profile, password reset,
- * disable/enable, delete), Add Staff inserts through the DAO with the role from the
- * {@link StaffRole} enum, and Disable/Enable flips the active flag with the rule-16 copy
- * (inactive accounts cannot sign in — the same guard the login gate's
+ * disable/enable, delete), Add Staff inserts through the DAO with the role the person types
+ * from the {@link StaffRole} enum (no default: an empty or unknown role is answered on the
+ * field instead of being silently replaced), and Disable/Enable flips the active flag with the
+ * rule-16 copy (inactive accounts cannot sign in — the same guard the login gate's
  * {@code Data.authenticate} applies). Passwords are stored as the DAO stores them and are
  * never displayed. The audit timeline is an honest empty state: the current data model does
  * not record administrator actions, and none are invented.
@@ -363,7 +364,13 @@ public class StaffController implements ScreenController {
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
         M3TextField roleField = new M3TextField(I18n.tr("staff.add.role"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        roleField.setText("STAFF");
+        // No role is pre-filled: the role is the account's permission level (rule 16), so the
+        // person creating the account states it instead of accepting a default they never saw.
+        // The label lists the accepted values; anything else is answered on the field itself.
+        roleField.getInput().textProperty().addListener((obs, oldText, newText) -> {
+            roleField.setError(false);
+            roleField.setSupportingText("");
+        });
         VBox form = new VBox(10, title,
                 UiKit.formRow(I18n.tr("staff.add.name"), nameField),
                 UiKit.formRow(I18n.tr("staff.add.row.username"), usernameField),
@@ -377,12 +384,19 @@ public class StaffController implements ScreenController {
         dialog.setDefaultAction(create::activate);
         cancel.setOnAction(e -> dialog.hide());
         create.setOnAction(e -> {
+            StaffRole role = parseRole(roleField.getText());
+            if (role == null) {
+                roleField.setError(true);
+                roleField.setSupportingText(roleField.getText() == null || roleField.getText().isBlank()
+                        ? I18n.tr("staff.field.required") : I18n.tr("staff.add.role"));
+                return;
+            }
             Administrator admin = new Administrator(0,
                     nameField.getText() == null ? "" : nameField.getText().trim(),
                     usernameField.getText() == null ? "" : usernameField.getText().trim(),
                     com.gym.util.Passwords.hash(
                             (passwordField.getText() == null ? "" : passwordField.getText()).toCharArray()),
-                    parseRole(roleField.getText()),
+                    role,
                     phoneField.getText() == null ? "" : phoneField.getText().trim(),
                     "", true, LocalDate.now().toString());
             Data.submit(
@@ -405,15 +419,19 @@ public class StaffController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /** Maps the role text onto the {@link StaffRole} enum, defaulting to STAFF. */
-    private static StaffRole parseRole(String text) {
+    /**
+     * Maps the typed role onto the {@link StaffRole} enum, or {@code null} when the text names no
+     * role. The form has no default, so an unknown value is answered on the field and the account
+     * is not created: a silent fallback would give the account a permission level nobody chose.
+     */
+    static StaffRole parseRole(String text) {
         String trimmed = text == null ? "" : text.trim().toUpperCase(Locale.ROOT);
         for (StaffRole role : StaffRole.values()) {
             if (role.name().equals(trimmed)) {
                 return role;
             }
         }
-        return StaffRole.STAFF;
+        return null;
     }
 
     /** Surfaces a DAO validation message on the field whose label the message names. */
