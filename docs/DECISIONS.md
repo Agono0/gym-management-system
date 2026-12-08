@@ -418,10 +418,16 @@
     `morphFromBounds` uses the verified JavaFX center-pivot scale formula
     `t = startMin − refMin − (1−s)·refSize/2`, probed empirically — JavaFX scales about the layout
     bounds center, not the top-left) + `MotionTokens.APPLE_SPLASH_DURATION`; all locked by
-    `MotionUtilTest`. App: `LaunchGateController` builds the splash and glass login card entirely
-    in code (no FXML/fx:ids/@FXML — the FXML test contracts stay byte-identical); `GymApp`
-    shows the gates only when `main()` sets `SHOW_LAUNCH_GATES=true`, so tests driving
-    `start()` directly get the pre-gate shell unchanged. Choreography: splash blooms in →
+    `MotionUtilTest`. App: `LaunchGateController` builds the splash and glass login card — in code
+    when this decision was taken, and since the FXML round-trip from `launch-gate.fxml` like every
+    other screen, loaded through `FxmlSupport` in its constructor and wired in `wireView()`; the gate
+    stays outside the `Screen` registry because the shell owns it as an overlay, not a routed
+    destination. `GymApp` decides the launch mode once, from the launch arguments: `main()` appends
+    `--launch-gates`, `start(Stage)` reads the arguments a single time and hands the answer to
+    `AppShellController` as an immutable value, so tests and the m3fx gallery that call `start()`
+    directly get the pre-gate shell unchanged and nothing can flip the choreography while the app is
+    running; the writable `SHOW_LAUNCH_GATES` static this entry used to name is gone.
+    Choreography: splash blooms in →
     progress fills while the dashboard prewarms → text dissolves while the brand mark reparents
     into the login card and springs into place (shared-element morph) → valid sign-in captures
     the card's scene bounds and the whole shell morphs out of that footprint (`morphFromBounds`)
@@ -565,13 +571,16 @@
     (5) **Service Layer Consolidation:** Retired the separate 11-service abstraction layer (`com.gym.service`) and
     extra planned utility helpers (`DbConnection`, `DaoException`, `GuardService`, etc.) to eliminate redundant
     multi-tier boilerplate for the beginner team; basic input checks throw `ValidationException` in DAOs, and UI
-    controllers (`Screen`/`ScreenController`) will call DAOs directly in Milestone 3.
+    controllers (`Screen`/`ScreenController`) call DAOs directly (Milestone 3 landed, entry 80).
     (6) **Automatic SQLite Bootstrapping:** Restored `org.xerial:sqlite-jdbc:3.45.1.0` in `build.gradle` and added
     `DatabaseConnection` (`setDbUrl`, `resetDbUrl`, `getDbUrl`, `getConnection`, `initializeDatabase`) with embedded
     `CREATE TABLE IF NOT EXISTS` DDL bootstrapping all 13 tables in `gym.db`.
     (7) **App Test Suite Removal:** Removed `src/test/java/com/gym/screen/` (and the earlier FXML harness) per
-    project preference so the gym app contains no test files, while keeping the JUnit 5 suites on `:m3fx-core`
-    and `:m3fx-controls`.
+    project preference, while keeping the JUnit 5 suites on `:m3fx-core` and `:m3fx-controls`. The app has
+    since grown its own suites again: 28 JUnit 5 test classes under `src/test/java/com/gym/` (`cli/`,
+    `controller/`, `dao/`, `ui/`, `util/`), which the root `:test` task runs through `useJUnitPlatform()`.
+    So the gym app does contain test files today; this entry records the removal as it was decided, not a
+    standing ban on app tests.
 
 78. **Terminal UI Workflow Console (`com.gym.cli`) & Upgraded DAO Validation (Nov 2026).**
     Added a complete Windows CMD interactive workflow console (`com.gym.cli`, 13 classes) and upgraded all
@@ -613,7 +622,7 @@
     The same class is copied into the standalone `submission/` build so both code trees enforce one rule.
 
 80. **Real-Data GUI Foundation: `com.gym.ui.Data` / `UiKit` (C0, Nov 2026).** Milestone 3 landed:
-    the 19 Java-built screens read and write live SQLite data through the concrete DAOs, with no
+    the 19 FXML-backed screens read and write live SQLite data through the concrete DAOs, with no
     restored service tier (per 77). Two shared classes own the cross-screen contracts:
     `com.gym.ui.Data` — `ensureReady()` (schema bootstrap + `DemoSeeder` seed), `loadAsync`
     (background Task + FX-thread result application with per-host generation counters and

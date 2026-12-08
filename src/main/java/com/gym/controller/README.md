@@ -1,18 +1,20 @@
 # `controller` — JavaFX UI Controllers (JavaFX branch)
 
-> **Status & Architecture Note (Updated for Milestone 2 & Pure-Java Migration):**
+> **Status & Architecture Note (Updated for Milestone 3):**
 > 1. **Shipped UI Spine:** All **19 UI screen controllers + `AppShellController` + `LaunchGateController`**
->    exist in this package today! In commit `fb3486d`, the screens were converted from FXML to pure Java
->    views implementing [`ScreenController`](ScreenController.java) (`getRoot()`) and registered in
->    [`Screen`](Screen.java) (`javafx.fxml` is no longer a project dependency).
+>    exist in this package today. Each implements [`ScreenController`](ScreenController.java) (`getRoot()`),
+>    is registered in [`Screen`](Screen.java), and loads its node tree from `src/main/resources/fxml/`
+>    through `FxmlSupport.load(this, "<name>")` (`javafx.fxml` is a declared module in `build.gradle`).
 > 2. **Real data (Milestone 3 landed, `docs/DECISIONS.md` 80-82):** every screen loads and mutates
 >    live SQLite data through the concrete `com.gym.dao.*` classes on background threads — the shared
 >    [`com.gym.ui.Data`](../ui/Data.java) snapshot/submit plumbing and
 >    [`com.gym.ui.UiKit`](../ui/UiKit.java) helpers (loading/empty/error states, confirm dialogs,
 >    theme-role colors) replaced the demo datasets. No service tier was restored (77); every DAO
 >    `ValidationException` surfaces verbatim in a snackbar or dialog, and business rules live only in
->    the DAOs (78). The real-data pattern per screen: `buildView()` wires static structure with
->    honest placeholders -> `loadX()` wraps a content host in `UiKit.loadingState()` -> a
+>    the DAOs (78). The real-data pattern per screen: the screen's `.fxml` (loaded in the
+>    constructor through `FxmlSupport.load`) supplies the static structure with honest
+>    placeholders and `wireView()` attaches behavior -> `loadX()` wraps a content host in
+>    `UiKit.loadingState()` -> a
 >    `Data.loadAsync` snapshot computes immutable display values off the FX thread ->
 >    `applySnapshot` lands them on the FX thread -> actions run through `Data.submit` and re-query.
 > 2b. **i18n:** every user-visible string a screen renders goes through
@@ -578,10 +580,10 @@ explicit.
     `io.m3fx.controls.internal` (`MotionUtil`, `SpringAnimation`) for the shell's page-transition
     and nav-pill motion — the shell is the app's one motion owner, exactly as `MainApp` already
     is for overlay/spring use. Screen controllers still consume public API only.
-    **Also excepted (DECISIONS.md 71):** `LaunchGateController` — the code-built splash + login
-    gate overlay owned by the shell (no FXML, no fx:ids, shown only when the shell was built with
-    `AppShellController(true)`, which `GymApp.start` does when the launch arguments ask for it).
-    It imports the same internals for the splash→login→shell morph
+    **Also excepted (DECISIONS.md 71):** `LaunchGateController` — the splash + login gate overlay
+    owned by the shell (`launch-gate.fxml`, loaded in its constructor, shown only when the shell was
+    built with `AppShellController(true)`, which `GymApp.start` does when the launch arguments ask
+    for it). It imports the same internals for the splash→login→shell morph
     choreography and sign-out flow. Both controllers also own the app's liquid-glass surfaces
     (DECISIONS.md 74): the splash's CLEAR glass brand panel over a particle backdrop, the REGULAR
     interactive login card, and the shell's command-palette card (docked app bar / rail stay
@@ -596,11 +598,11 @@ read-only, multi-service, list-binding pattern), then the rest grouped by area e
 screens are used day to day — customers, trainers, then the operational screens, then the record
 screens, then administration.
 
-**Status of the whole folder:** **all 22 Java files in this folder exist and compile** (`Screen.java`,
-`ScreenController.java`, `AppShellController.java`, `LaunchGateController.java`, and 18 screen
-controllers covering all `19` `Screen` enum destinations). All views run on demo data today and will
-be wired to concrete DAOs in **Milestone 3** (`docs/DECISIONS.md` 77; `docs/COVERAGE.md`). Legacy
-`.fxml` files in `src/main/resources/fxml/` are archived reference artifacts and are no longer loaded.
+**Status of the whole folder:** **all 23 Java files in this folder exist and compile** (`Screen.java`,
+`ScreenController.java`, `FxmlSupport.java`, `AppShellController.java`, `LaunchGateController.java`, and
+18 screen controllers covering all `19` `Screen` enum destinations). Every controller loads its node tree
+from `src/main/resources/fxml/` through `FxmlSupport.load(this, "<name>")` and calls the concrete DAOs
+(`docs/DECISIONS.md` 77/78; `docs/COVERAGE.md`); `main.fxml` is the one file nothing loads at runtime.
 
 **What `UML.md` does and does not own here.** §5 owns the class names, the **method list** and the
 `..>` service edges. It does **not** own `fx:id` values, `@FXML` field names, private helpers or node
@@ -2905,9 +2907,9 @@ its FXML, its controller, its emptiness/error states and its manual verification
 | Task | Owner | Status |
 |------|-------|--------|
 | Skeleton + folder README | Abdelrhman | Done |
-| `Screen` + `ScreenController` + `AppShellController` + `LaunchGateController` (Java-built UI spine) | Abdelrhman | Done (UI Demo) |
-| All 18 screen controllers (`LoginController` … `StaffController`) | Each owner | Done (UI Demo — demo data) |
-| Milestone 3 DAO wiring + error handling (`ValidationException` / `DatabaseException`) | Each owner | Planned (Milestone 3) |
+| `Screen` + `ScreenController` + `AppShellController` + `LaunchGateController` (screen UI spine) | Abdelrhman | Done (UI Demo) |
+| All 18 screen controllers (`LoginController` … `StaffController`) | Each owner | Done |
+| Milestone 3 DAO wiring + error handling (`ValidationException` / `DatabaseException`) | Each owner | Done (Milestone 3) |
 
 Port each finished screen to the `swing` branch per vertical slice instead of batching everything
 at the end. That branch uses pure Swing views over the same `model/`, `dao/`, `util/`, and

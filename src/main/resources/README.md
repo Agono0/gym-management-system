@@ -1,10 +1,11 @@
-# `resources` — Classpath assets: legacy FXML, DB docs, theme, images (JavaFX branch)
+# `resources` — Classpath assets: screen FXML, i18n bundles, DB docs, theme, images (JavaFX branch)
 
-> **Status note (updated after pure-Java screen migration + Milestone 2).**
-> - **`fxml/`:** All 20 `.fxml` files remain on disk as reference layout artifacts, **not loaded at
->   runtime** (screens migrated to pure Java controllers implementing
->   [`ScreenController`](../java/com/gym/controller/ScreenController.java) in commit `fb3486d`;
->   `javafx.fxml` was removed from `build.gradle`).
+> **Status note (updated after the FXML screen round-trip + Milestone 2).**
+> - **`fxml/`:** The `.fxml` files are the **live** node trees: each of the 19 screens, the app shell
+>   and the launch gate loads its own file through
+>   [`FxmlSupport`](../java/com/gym/controller/FxmlSupport.java) in its controller constructor, so the
+>   same markup opens in Scene Builder, and `javafx.fxml` is a declared JavaFX module in `build.gradle`.
+>   `main.fxml` is the one leftover from the pre-`GymApp` shell.
 > - **`i18n/`:** the bundle family [`I18n`](../java/com/gym/ui/I18n.java) reads —
 >   `messages.properties` (English base) + `messages_ar.properties` (Arabic, RTL) — plus
 >   `fragments/`, where each string-extraction lane records its `key = English text` pairs before
@@ -117,18 +118,19 @@ The concept names below match `docs/LEARNING_GUIDE.md` → "OOP concept index".
 
 ## 5. The files in this folder
 
-There is one real asset today (`fxml/main.fxml`) plus four sub-folders, each with its own focused
-README. Read them in this order: `fxml/` → `db/` → `theme/` → `images/`. The order follows what a
+The layout files live in `fxml/`, next to four sub-folders, each with its own focused README. Read them in this order: `fxml/` → `db/` → `theme/` → `images/`. The order follows what a
 screen needs first: a layout, then a table behind it, then a palette, then a picture.
 
-### `fxml/` — legacy declarative layout reference (owned by [`fxml/README.md`](fxml/README.md))
+### `fxml/` — the declarative screen layouts (owned by [`fxml/README.md`](fxml/README.md))
 
-**Status:** 20 legacy `.fxml` files (`app-shell.fxml`, `login.fxml`, …, `main.fxml`) stay on disk
-for reference only; runtime builds all views in pure Java (`Screen` / `ScreenController`).
+**Status:** 21 `.fxml` files (`app-shell.fxml`, `login.fxml`, …, `main.fxml`); the 19 registry
+screens, the shell and the launch gate load their file at runtime through
+`FxmlSupport.load(this, "<name>")`, and `main.fxml` is the leftover from the pre-`GymApp` shell.
 **Canonical:** `docs/UML.md` §5 and [`fxml/README.md`](fxml/README.md).
 
 **What it is.** One XML file per screen describing the node tree: containers, controls, their
-`fx:id`s, and which controller method each action calls. Sixteen screens are planned.
+`fx:id`s, and which controller method each action calls. One file per registry entry in
+`Screen.java`, plus the shell, the launch gate and `main.fxml`.
 
 **Why it is designed this way.** Hand-built node trees in Java hide the layout in 60 lines of
 `setPadding`/`setSpacing` calls that nobody can diff. FXML keeps the structure readable and lets the
@@ -214,10 +216,11 @@ turns into a light rectangle in dark mode; an asset with no licence record.
 
 ### `fxml/main.fxml` — legacy declaration showcase (unloaded)
 
-**Status:** exists (154 lines) as an archived XML declaration artifact. Runtime `MainApp` builds the
+**Status:** exists (154 lines) as a declaration artifact that nothing loads. `MainApp` builds the
 component gallery in Java, and `M3Samples.java` (`extends MainApp`, target of `gradlew runSamples`) is
-checked into `src/main/java/com/gym/M3Samples.java`. Neither `MainApp` nor `GymApp` loads XML files
-via `FXMLLoader`.
+checked into `src/main/java/com/gym/M3Samples.java`; the gallery itself loads no FXML. The screens it
+opens do: every controller loads its `fxml/*.fxml` through `FxmlSupport`, and `AppShellController`
+loads `app-shell.fxml`.
 
 ### Resource naming conventions
 
@@ -339,8 +342,8 @@ before you rename a file.
 |------|-------|--------|
 | Skeleton + sub-folder READMEs | Abdelrhman | Done |
 | 13-table SQLite schema (`DatabaseConnection.initializeDatabase()`) | Abdelrhman | Done (Milestone 2) |
-| M3 theme wiring (`M3Stylesheets.applyTo(scene, theme)`) + Java-built `AppShellController` | Abdelrhman | Done |
-| 19 pure-Java UI screens (`Screen` / `ScreenController`) + glass textures (`images/glass/*`) | Each owner | Done (UI Demo) |
+| M3 theme wiring (`M3Stylesheets.applyTo(scene, theme)`) + `AppShellController` (loads `app-shell.fxml`) | Abdelrhman | Done |
+| 19 FXML-backed UI screens (`Screen` / `ScreenController` + `FxmlSupport`) + glass textures (`images/glass/*`) | Each owner | Done |
 | Logo + placeholder images | Abdel Raouf | To Do |
 
 Rules: no hardcoded colors in UI styles/controllers — reference `-md-sys-color-*` theme lookups;

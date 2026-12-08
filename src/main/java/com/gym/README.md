@@ -1,7 +1,7 @@
 # `com.gym` — application entry points (JavaFX branch)
 
-> **Status note.** This package hosts the three JavaFX launcher classes plus the Java-built UI
-> runtime spine (`Screen`, `ScreenController`, `AppShellController`, `LaunchGateController`), alongside
+> **Status note.** This package hosts the three JavaFX launcher classes plus the screen runtime
+> spine (`Screen`, `ScreenController`, `AppShellController`, `LaunchGateController`), alongside
 > the companion **Terminal Workflow Console (`com.gym.cli`, `GymCliApp`)** added per `docs/DECISIONS.md` 78.
 > The application itself starts at **`Main`** (`gradlew run`), which opens the GUI shell in `GymApp`;
 > the console is a separate package reached only through `gradlew runCli` (`docs/DECISIONS.md` 100).
@@ -10,7 +10,7 @@
 > (`service/`) was removed per `docs/DECISIONS.md` 77 to fit COMP 301 Lectures 1–6 beginner scope.
 > **Milestone 3 has landed** (`docs/DECISIONS.md` 80-82): the JavaFX controllers read and write the
 > live DAOs through the `com.gym.ui.Data`/`UiKit` real-data layer — no service tier was restored,
-> and `src/test/` holds the rule-16 login test (`DataAuthenticateTest`).
+> and `src/test/` holds 28 JUnit 5 test classes, the rule-16 login test (`DataAuthenticateTest`) among them.
 >
 > **Signature authority:** `docs/UML.md` owns the domain model, DAOs, and runtime spine; the
 > launcher and shell details below match the shipped code (`GymApp.java`, `MainApp.java`,
@@ -25,7 +25,7 @@ application owns:
 | Class | Lines | What it is |
 |---|---|---|
 | `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
-| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 Java-built app screens (`Screen.values()`) and a button that launches the full app shell |
+| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 19 FXML app screens (`Screen.values()`) and a button that launches the full app shell |
 | `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
 | `GymApp.java` | 202 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when the launch arguments ask for it, which `main()` arranges) runs splash → login → shell launch gates |
 
@@ -43,8 +43,10 @@ window calls `System.exit(...)`, a co-open gallery window dies in the same JVM (
 `GymApp.stop()` calls `Platform.exit()` only); and if a UI freeze has no diagnostics, it hangs
 silently without console stack traces.
 
-**What this package deliberately does not do.** No SQL, no business validation, no FXML loading.
-`GymApp` creates `AppShellController` and passes the `Stage` lifecycle over to JavaFX.
+**What this package deliberately does not do.** No SQL and no business validation: the launchers
+only mount views. `GymApp` creates `AppShellController` (which loads `app-shell.fxml` in its
+constructor) and passes the `Stage` lifecycle over to JavaFX; every other view is loaded by the
+screen controller that owns it.
 
 ## 2. What you learn here (OOP concepts)
 
@@ -67,7 +69,7 @@ silently without console stack traces.
 | **Facade over the toolkit** | `M3Stylesheets.applyTo(scene, theme)`, `M3CommandPalette.attachGlobalShortcut(...)` | Application code asks for a themed scene once instead of wiring CSS internals | Duplicating stylesheet setup per screen causes cascade conflicts |
 | **Template method** (framework-defined) | `Application.start` / `Application.stop` | JavaFX controls startup threading and shutdown order | Blocking I/O inside `start` stalls the initial frame |
 | **Watchdog** | `startFreezeWatchdog()` | Samples FX thread CPU time; prints stack traces if busy > 60% for 4 s | Touching scene nodes from a background thread causes FX exceptions or freezes |
-| **Singleton — avoided** | No global `App.getInstance()` | Hidden globals tightly couple screens and survive across runs | Wire dependencies explicitly when Milestone 3 connects DAOs |
+| **Singleton — avoided** | No global `App.getInstance()` | Hidden globals tightly couple screens and survive across runs | Wire dependencies explicitly: a screen reaches its DAOs through `com.gym.ui.Data`, never a global |
 
 ## 4. Rules you must follow (and the bug each rule prevents)
 
@@ -86,8 +88,9 @@ silently without console stack traces.
    (`DECISIONS.md` 71).
 6. **The freeze watchdog never touches the scene graph.** It reads CPU metrics and thread stack
    traces only and stays `setDaemon(true)`.
-7. **Database startup belongs at composition boundaries (Milestone 3).** `DatabaseConnection.initializeDatabase()`
-   creates SQLite tables once when Milestone 3 activates live DAO persistence, never inside draw loops.
+7. **Database startup belongs at composition boundaries.** `Data.ensureReady()` calls
+   `DatabaseConnection.initializeDatabase()` once, on the first screen load, so the tables exist before
+   any query runs; table creation never happens inside a draw loop or a controller constructor.
 
 ## 5. The files in this package
 
@@ -110,10 +113,10 @@ component showcase directly in Java code:
 
 - `M3Overlay` overlay layer, `M3CommandPalette` (`Ctrl/Cmd+K`), and an `M3NavigationDrawer` with
   17 destinations covering M3 tokens, controls, pickers, overlays, spring physics, charts, 3D viewers,
-  effects, live workout HUD, gym floorplan, and **"Gym App Screens (19 Java-Built)"**.
+  effects, live workout HUD, gym floorplan, and **"Gym App Screens (19 FXML)"**.
 - Top theme strip with seed preset dots (`GymApp.SEED_PURPLE` plus 5 presets), `ColorPicker`,
   `ThemeVariant` selector, contrast selector, and physics toggle.
-- The "Gym App Screens (19 Java-Built)" page iterates `Screen.values()`, instantiates any screen via
+- The "Gym App Screens (19 FXML)" page iterates `Screen.values()`, instantiates any screen via
   `screen.create().getRoot()`, and offers buttons to launch `new GymApp().start(new Stage())` or a
   standalone `Screen.LOGIN` window.
 - Scene `1220×840`, themed via `M3Stylesheets.applyTo`, title `"m3fx — Material Design 3 & Expressive Showcase"`.
@@ -130,15 +133,15 @@ component showcase directly in Java code:
 1. Creates `M3Theme.fromSeed(SEED_PURPLE, ThemeVariant.TONAL_SPOT, true)` and registers it via
    `M3Stylesheets.setLatestTheme(theme)`.
 2. Constructs `AppShellController shellController = new AppShellController()` and gets
-   `Parent root = shellController.getRoot()` (pure Java view — zero FXML loaded).
+   `Parent root = shellController.getRoot()` (the shell view, loaded from `app-shell.fxml`).
 3. Creates `new Scene(root, 1280, 800)` and calls `M3Stylesheets.applyTo(scene, theme)`; title
    `"GYM-OS // Enterprise Gym Management System (2026)"`; min size `1024×700`.
 4. Sets `setOnCloseRequest(e -> Platform.exit())`, `setMaximized(true)`, `stage.show()`, and
    `startFreezeWatchdog()`.
 5. If the launch arguments contain `--launch-gates` (as `main()` makes them), calls
    `shellController.beginLaunchGates()` for
-   the splash → login → shell morph choreography (`DECISIONS.md` 71; demo login accepts any email +
-   4+ character password until Milestone 3).
+   the splash → login → shell morph choreography (`DECISIONS.md` 71; the login screen checks the
+   credential against `AdministratorDao` through `Data.authenticate`, rule 16 — no client-side bypass).
 
 **The freeze watchdog** (`startFreezeWatchdog`): daemon thread sampling JavaFX Application Thread CPU
 via `ThreadMXBean`; dumps FX and `QuantumRenderer-0` stacks to stderr (at most once every 30 s) if
@@ -161,10 +164,10 @@ busy above 60% for 4 consecutive seconds (`DECISIONS.md` 70).
 | `M3Samples` | `MainApp.main` | JVM, Gradle `runSamples` task |
 | `cli.GymCliApp` | Interactive CMD menus (`com.gym.cli.*`), `GymRulesHelper`, `com.gym.data.SampleDataSeeder`, all 13 `com.gym.dao.*`, `SerializationUtil` | JVM (`main`), Gradle `runCli` task, `run-cli.bat` (`cli/README.md`) |
 
-**Milestone 3 planned wiring:** At startup (or in `GymApp.start`), calling
-`DatabaseConnection.initializeDatabase()` prepares `gym.db`, and screen controllers instantiate and call
-concrete `com.gym.dao.*` classes cleanly wrapped in `ValidationException` / `DatabaseException`
-handlers.
+**Milestone 3 wiring (shipped):** `Data.ensureReady()` runs `DatabaseConnection.initializeDatabase()` and
+the demo seed through the DAOs on the first screen load, and every screen then calls the concrete
+`com.gym.dao.*` classes off the FX thread through `Data.loadAsync` / `Data.submit`, with
+`ValidationException` / `DatabaseException` surfacing verbatim in a snackbar or dialog.
 
 ## 7. Common mistakes and review checklist
 
@@ -194,8 +197,8 @@ Checklist for a change here:
    `watchdog.start()`?
 4. **Single-JVM launch.** Inside `MainApp`, clicking "Launch Full Application Shell Window" calls
    `new GymApp().start(new Stage())`. What bug would appear if `GymApp.stop()` called `System.exit(0)`?
-5. **Milestone 3 connection.** Look at `DatabaseConnection.initializeDatabase()` in `com.gym.util`.
-   Where should startup database table creation happen once Milestone 3 begins, and which checked
+5. **Database startup.** Look at `DatabaseConnection.initializeDatabase()` in `com.gym.util` and at
+   `Data.ensureReady()`. Where does table creation happen in the shipped app, and which checked
    exception must be caught?
 
 <details>
@@ -213,8 +216,9 @@ Checklist for a change here:
    `true` ensures the watchdog dies cleanly when the application exits.
 4. Both `MainApp` and `GymApp` share the same JVM process; `System.exit(0)` would force-terminate the
    entire VM and kill the user's open gallery window.
-5. Call `DatabaseConnection.initializeDatabase()` once before screens query tables (in bootstrap /
-   startup), catching `DatabaseException` cleanly with a readable message instead of crashing silently.
+5. `Data.ensureReady()` calls `DatabaseConnection.initializeDatabase()` once, on the first screen load,
+   before any screen queries a table, catching `DatabaseException` with a readable message instead of
+   crashing silently.
 
 </details>
 
@@ -225,7 +229,7 @@ Checklist for a change here:
 | `MainApp.java` | m3fx gallery: pages, theme bar, command palette, 19-screen viewer | Abdelrhman | Done |
 | `M3Samples.java` | Gallery alias launcher | Abdelrhman | Done |
 | `GymApp.java` | App shell launcher: theme, window, watchdog, launch gates | Abdelrhman | Done |
-| Startup `DatabaseConnection.initializeDatabase()` call (Milestone 3) | Abdelrhman | Planned — Milestone 3 |
+| `com.gym.ui.Data` | `ensureReady()`: schema bootstrap + `DemoSeeder` seed at the first screen load | Abdelrhman | Done |
 
 ### Definition of done for a change in this package
 

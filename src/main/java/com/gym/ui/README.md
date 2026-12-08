@@ -1,4 +1,4 @@
-# `ui` — shared real-data layer for the Java-built screens (Milestone 3)
+# `ui` — shared real-data layer for the screen controllers (Milestone 3)
 
 > Added per `docs/DECISIONS.md` 80-82 (tasks C0-C10). Three classes own everything the 19 screen
 > controllers share when talking to the DAO layer — so no screen keeps its own copy of the
@@ -20,7 +20,8 @@
 Every DAO call opens a JDBC connection and blocks on SQLite I/O, so no DAO call may run on the
 JavaFX Application Thread. The contract, per screen:
 
-1. `buildView()` builds static structure with honest placeholders (`-`, "No X loaded").
+1. The screen's `.fxml` supplies the static structure with honest placeholders (`-`, "No X
+   loaded"); `wireView()` attaches behavior to the injected nodes.
 2. `loadX()` calls `Data.loadAsync(contentHost, work, onSuccess, onError)` — the content host
    swaps to `UiKit.loadingState()`, `work` runs off-thread (queries + immutable snapshot record),
    and the callbacks land on the FX thread with the original content restored.

@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Dev-only visual regression tool (QA lane): snapshots every Java-built screen and the app shell
+ * Dev-only visual regression tool (QA lane): snapshots every screen and the app shell
  * into PNGs so the multi-agent review loop can compare renders against the M3 spec notes and the
  * anti-slop checklist without manually clicking through the app.
  *
