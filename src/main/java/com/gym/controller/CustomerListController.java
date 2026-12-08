@@ -47,6 +47,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -71,8 +73,14 @@ import java.util.Set;
  * <p>UX contract: the search bar and filter chips filter the live roster (so the table's
  * empty states are reachable), Add Member opens a real entry dialog backed by
  * {@code CustomerDao}, delete implements rule 4 (status change to INACTIVE) with Undo,
- * export copies a CSV to the clipboard, and every answer surfaces through an
- * {@link M3Overlay} snackbar.
+ * export copies a CSV to the clipboard with its header in the UI language, and every answer
+ * surfaces through an {@link M3Overlay} snackbar.
+ *
+ * <p>Locale contract: the member number is formatted with {@link Locale#ROOT} so it keeps Latin
+ * digits on an ar-EG machine, the join date is shown as a locale date instead of the stored ISO
+ * string, and the Latin runs that sit inside Arabic copy (the member id and that date) are
+ * wrapped in {@link I18n#isolate(String)} so the bidi algorithm cannot reorder them against the
+ * surrounding words.
  *
  * <p>The node tree is loaded from {@code customer-list.fxml} (Scene Builder compatible) and
  * wired in {@link #wireView()}: app bar, KPI cards, search + filter chips, master table,
@@ -267,7 +275,7 @@ public class CustomerListController implements ScreenController {
             overlay.showSnackbar(I18n.tr("roster.snackbar.nothingToExport"));
             return;
         }
-        StringBuilder csv = new StringBuilder("ID,Name,Phone,Email,Status,Trainer,8-Wk Activity,Joined\n");
+        StringBuilder csv = new StringBuilder(csvHeader());
         for (Object[] row : visible) {
             csv.append(csvField(row[COL_ID])).append(',')
                     .append(csvField(row[COL_NAME])).append(',')
@@ -290,6 +298,55 @@ public class CustomerListController implements ScreenController {
     /** Quotes one CSV cell (RFC 4180): a name or email with a comma used to split columns. */
     private static String csvField(Object value) {
         return '"' + String.valueOf(value).replace("\"", "\"\"") + '"';
+    }
+
+    /**
+     * The CSV header line, built from the same bundle keys as the table headers so the export
+     * follows the UI language instead of shipping English column names in an Arabic app. The
+     * join-date column reuses {@code roster.peek.sinceTitle}, the app's own label for that field,
+     * because the bundles are serial and held by another lane.
+     * Package-private for {@code CustomerListLocaleTest}.
+     */
+    static String csvHeader() {
+        return String.join(",",
+                csvField(I18n.tr("roster.column.id")),
+                csvField(I18n.tr("roster.column.name")),
+                csvField(I18n.tr("roster.column.phone")),
+                csvField(I18n.tr("roster.column.email")),
+                csvField(I18n.tr("roster.column.status")),
+                csvField(I18n.tr("roster.column.trainer")),
+                csvField(I18n.tr("roster.column.activity")),
+                csvField(I18n.tr("roster.peek.sinceTitle")))
+                + '\n';
+    }
+
+    /**
+     * The zero-padded member number behind the display id, pinned to Latin digits with
+     * {@link Locale#ROOT}: the default locale prints Arabic-Indic digits under ar-EG, which would
+     * give the same member a different id depending on the machine it runs on.
+     * Package-private for {@code CustomerListLocaleTest}.
+     */
+    static String memberNumber(int customerId) {
+        return String.format(Locale.ROOT, "%04d", customerId);
+    }
+
+    /**
+     * A stored {@code yyyy-MM-dd} join date as the app shows dates elsewhere: a locale month name,
+     * never the raw ISO string. Text that is not a date is returned unchanged, so a legacy or
+     * empty value cannot blank the line.
+     * Package-private for {@code CustomerListLocaleTest}.
+     */
+    static String joinedForDisplay(Object raw) {
+        String text = raw == null ? "" : String.valueOf(raw).trim();
+        if (text.isEmpty()) {
+            return "";
+        }
+        try {
+            return LocalDate.parse(text)
+                    .format(DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale()));
+        } catch (DateTimeParseException notADate) {
+            return text;
+        }
     }
 
     /** Explains the roster screen in a dismissible dialog (real content, not a stub). */
@@ -358,7 +415,7 @@ public class CustomerListController implements ScreenController {
                         chipFilterAll.setSelected(true);
                         loadRoster();
                         overlay.showSnackbar(I18n.tr("roster.snackbar.added",
-                                inserted.getFullName(), String.format("%04d", inserted.getId())));
+                                inserted.getFullName(), memberNumber(inserted.getId())));
                     },
                     error -> overlay.showSnackbar(
                             I18n.tr("roster.snackbar.addFailed", error.getMessage())));
@@ -400,7 +457,8 @@ public class CustomerListController implements ScreenController {
             });
             return;
         }
-        overlay.showSnackbar(I18n.tr("roster.snackbar.profileWindow", name, memberId));
+        overlay.showSnackbar(I18n.tr("roster.snackbar.profileWindow", name,
+                I18n.isolate(memberId)));
     }
 
     /**
@@ -517,7 +575,7 @@ public class CustomerListController implements ScreenController {
                     : Math.min(100, weeks.size() * 100 / (ACTIVITY_WINDOW_DAYS / 7));
 
             rows.add(new Object[] {
-                    "M-" + String.format("%04d", customer.getId()),
+                    "M-" + memberNumber(customer.getId()),
                     customer.getFullName(),
                     customer.getPhone(),
                     customer.getEmail() == null ? "" : customer.getEmail(),
@@ -544,7 +602,7 @@ public class CustomerListController implements ScreenController {
         int newThisMonth = 0;
         LocalDate today = LocalDate.now();
         String monthPrefix = today.getYear() + "-"
-                + String.format("%02d", today.getMonthValue());
+                + String.format(Locale.ROOT, "%02d", today.getMonthValue());
         for (Object[] row : roster) {
             CustomerStatus status = (CustomerStatus) row[COL_RAW_STATUS];
             if (status == CustomerStatus.ACTIVE) {
@@ -715,7 +773,11 @@ public class CustomerListController implements ScreenController {
     private VBox identityPass(Object[] row) {
         Label name = new Label((String) row[COL_NAME]);
         name.getStyleClass().add("m3-list-headline");
-        Label meta = new Label(I18n.tr("roster.peek.meta", row[COL_ID], row[COL_STATUS], row[COL_JOINED]));
+        // The sheet is 380 px wide, so a long name wraps instead of running off the card.
+        name.setWrapText(true);
+        Label meta = new Label(I18n.tr("roster.peek.meta",
+                I18n.isolate(String.valueOf(row[COL_ID])), row[COL_STATUS],
+                I18n.isolate(joinedForDisplay(row[COL_JOINED]))));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
         return new VBox(6, name, meta);
@@ -727,7 +789,8 @@ public class CustomerListController implements ScreenController {
         items.add(listItem("person", I18n.tr("roster.peek.statusTitle"),
                 I18n.tr("roster.peek.statusDetail", row[COL_STATUS], row[COL_ACTIVITY])));
         items.add(listItem("group", I18n.tr("roster.peek.coachTitle"), String.valueOf(row[COL_TRAINER])));
-        items.add(listItem("calendar", I18n.tr("roster.peek.sinceTitle"), String.valueOf(row[COL_JOINED])));
+        items.add(listItem("calendar", I18n.tr("roster.peek.sinceTitle"),
+                joinedForDisplay(row[COL_JOINED])));
         return items;
     }
 
@@ -770,7 +833,8 @@ public class CustomerListController implements ScreenController {
                                 hideSideSheet();
                             }
                             loadRoster();
-                            overlay.showSnackbar(I18n.tr("roster.snackbar.inactive", name, memberId),
+                            overlay.showSnackbar(I18n.tr("roster.snackbar.inactive", name,
+                                    I18n.isolate(memberId)),
                                     I18n.tr("roster.snackbar.undo"),
                                     () -> restoreStatus(customerId, name, previousStatus));
                         },
