@@ -9,8 +9,8 @@ import com.gym.ui.AppTheme;
 import com.gym.ui.I18n;
 import com.gym.ui.ThemeManager;
 import com.gym.ui.ThemePreferences;
-import com.gym.ui.UiKit;
 import io.m3fx.controls.selection.M3RadioButton;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,9 +69,9 @@ class SettingsControllerTest {
             Parent root = controller.getRoot();
             assertNotNull(root, "settings.fxml loads through the screen's own controller");
 
-            M3RadioButton light = radio(root, "rbThemeLight");
-            M3RadioButton dark = radio(root, "rbThemeDark");
-            Label state = (Label) UiKit.findById(root, "lblThemeState");
+            M3RadioButton light = radio(controller, "rbThemeLight");
+            M3RadioButton dark = radio(controller, "rbThemeDark");
+            Label state = (Label) field(controller, "lblThemeState");
             assertNotNull(state, "the screen names the theme in force");
 
             assertTrue(light.isSelected(), "a fresh install opens on the light theme");
@@ -103,19 +103,36 @@ class SettingsControllerTest {
 
         fx(() -> {
             ThemeManager.install(store);
-            Parent root = new SettingsController().getRoot();
-            assertTrue(radio(root, "rbThemeDark").isSelected(), "the stored choice is the one shown");
-            assertFalse(radio(root, "rbThemeLight").isSelected());
+            SettingsController controller = new SettingsController();
+            assertNotNull(controller.getRoot(), "settings.fxml loads");
+            assertTrue(radio(controller, "rbThemeDark").isSelected(),
+                    "the stored choice is the one shown");
+            assertFalse(radio(controller, "rbThemeLight").isSelected());
             return null;
         });
     }
 
-    /** The radio button with the given id, or a failure that names what is missing. */
-    private static M3RadioButton radio(Parent root, String id) {
-        Object found = UiKit.findById(root, id);
-        assertNotNull(found, "settings.fxml has no node with fx:id " + id);
-        assertTrue(found instanceof M3RadioButton, id + " is a " + found.getClass().getSimpleName());
+    /**
+     * The radio button the screen injected into the named {@code @FXML} field. Read through the
+     * controller rather than searched for by id: a ScrollPane keeps its content out of its own
+     * children list, so a tree walk stops at the viewport and never reaches the radios.
+     */
+    private static M3RadioButton radio(SettingsController controller, String name) {
+        Object found = field(controller, name);
+        assertNotNull(found, "settings.fxml injected no " + name);
+        assertTrue(found instanceof M3RadioButton, name + " is a " + found.getClass().getSimpleName());
         return (M3RadioButton) found;
+    }
+
+    /** The value of one {@code @FXML} field, as the loader injected it. */
+    private static Object field(Object target, String name) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (ReflectiveOperationException problem) {
+            throw new AssertionError("SettingsController has no readable field " + name, problem);
+        }
     }
 
     /** Polls the preference file until it holds the expected line, or fails after five seconds. */
