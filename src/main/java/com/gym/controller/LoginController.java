@@ -25,6 +25,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -72,6 +74,8 @@ public class LoginController implements ScreenController {
     @FXML private M3GlassPane glassCanopy;
     @FXML private HBox mainHBox;
     @FXML private VBox heroViewport;
+    @FXML private HBox brandRow;
+    @FXML private HBox telemetryBar;
     @FXML private M3GyroRing3D kineticGyro;
     @FXML private M3Scanline hologramScanline;
     @FXML private M3PulseBeacon statusBeacon;
@@ -84,13 +88,17 @@ public class LoginController implements ScreenController {
     @FXML private Label feedbackLabel;
     @FXML private M3TextField usernameField;
     @FXML private Label usernameHelper;
+    /** The password field and its eye toggle, as one row that follows the reading direction. */
+    @FXML private HBox passwordRow;
     /** Password input: M3 wrapper whose inner input swaps masked (PasswordField) ↔ plain. */
     @FXML private M3TextField passwordField;
     private PasswordField passwordMasked;
     @FXML private M3IconButton passwordToggleBtn;
     @FXML private Label capsLockAlert;
     @FXML private M3CheckBox rememberMeCheckBox;
+    @FXML private HBox rememberRow;
     @FXML private M3Button loginButton;
+    @FXML private M3Icon loginArrow;
     @FXML private M3CircularProgress loginSpinner;
     @FXML private M3Button forgotPasswordButton;
     /** Cooldown row: radial countdown plus its copy, hidden until the lockout starts. */
@@ -135,6 +143,7 @@ public class LoginController implements ScreenController {
 
         installFeedbackLayer(rootPane);
         installCapsLockWatch();
+        applyTextDirection();
         restoreRememberedIdentifier();
         rememberMeCheckBox.selectedProperty()
                 .addListener((obs, wasSelected, selected) -> onRememberMeChanged(selected));
@@ -504,6 +513,34 @@ public class LoginController implements ScreenController {
     }
 
     // ------------------------------------------------------------------
+    // Reading direction
+    // ------------------------------------------------------------------
+
+    /**
+     * Pins this screen's start-aligned groups to the reading start, and turns the submit arrow
+     * with them. {@code Pos.CENTER_LEFT} is physical, so on its own it keeps the brand block and
+     * the form rows on the left even when the shell mirrors the window for Arabic; the start
+     * edge is the right one there, and an arrow that points forward in English points backwards
+     * in Arabic. The direction is read from the node, not from a hardcoded language, so the
+     * screen follows whatever the shell resolved for the scene.
+     */
+    private void applyTextDirection() {
+        boolean rightToLeft =
+                rootPane.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        Pos start = rightToLeft ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT;
+        heroViewport.setAlignment(start);
+        brandRow.setAlignment(start);
+        telemetryBar.setAlignment(start);
+        feedbackBox.setAlignment(start);
+        passwordRow.setAlignment(start);
+        rememberRow.setAlignment(start);
+        lockoutRow.setAlignment(start);
+        String arrow = rightToLeft ? "arrow_back" : "arrow_forward";
+        loginArrow.setSymbolName(arrow);
+        loginArrow.setAccessibleText(arrow);
+    }
+
+    // ------------------------------------------------------------------
     // Shell handoff
     // ------------------------------------------------------------------
 
@@ -609,6 +646,11 @@ public class LoginController implements ScreenController {
             if (scene != null && scene.getRoot() instanceof Pane root
                     && !root.getChildren().contains(feedback)) {
                 root.getChildren().add(feedback);
+            }
+            if (scene != null) {
+                // The scene is where the shell's orientation reaches this screen, so the
+                // reading direction is settled here, not only at construction.
+                applyTextDirection();
             }
             if (oldScene != null && oldScene.getRoot() instanceof Pane oldRoot) {
                 // Deferred so a screen swap that is mid-mutation of the pane hosting the screen

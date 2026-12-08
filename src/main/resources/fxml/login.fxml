@@ -55,7 +55,7 @@
                         <String fx:value="hero-container"/>
                     </styleClass>
                     <children>
-                        <HBox alignment="CENTER_LEFT" spacing="12">
+                        <HBox fx:id="brandRow" alignment="CENTER_LEFT" spacing="12">
                             <children>
                                 <M3Icon accessibleText="stats" symbolName="stats">
                                     <styleClass>
@@ -82,7 +82,7 @@
                                 </M3Scanline>
                             </children>
                         </StackPane>
-                        <HBox alignment="CENTER_LEFT" spacing="16">
+                        <HBox fx:id="telemetryBar" alignment="CENTER_LEFT" spacing="16">
                             <styleClass>
                                 <String fx:value="telemetry-bar"/>
                             </styleClass>
@@ -147,7 +147,7 @@
                                         </VBox>
                                         <VBox spacing="6">
                                             <children>
-                                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                                <HBox fx:id="passwordRow" alignment="CENTER_LEFT" spacing="8">
                                                     <children>
                                                         <M3TextField
                                                             fx:id="passwordField"
@@ -172,7 +172,7 @@
                                                 </Label>
                                             </children>
                                         </VBox>
-                                        <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <HBox fx:id="rememberRow" alignment="CENTER_LEFT" spacing="8">
                                             <children>
                                                 <M3CheckBox fx:id="rememberMeCheckBox" text="%login.action.remember"/>
                                             </children>
@@ -185,7 +185,7 @@
                                                     prefHeight="56"
                                                     text="%login.action.submit">
                                                     <graphic>
-                                                        <M3Icon accessibleText="arrow_forward" symbolName="arrow_forward"/>
+                                                        <M3Icon fx:id="loginArrow" accessibleText="arrow_forward" symbolName="arrow_forward"/>
                                                     </graphic>
                                                     <styleClass>
                                                         <String fx:value="btn-primary-action"/>
