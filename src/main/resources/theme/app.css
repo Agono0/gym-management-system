@@ -257,6 +257,26 @@
     -fx-background-radius: 20px;
 }
 
+/* The register is two cards on the page surface: the settle form and the ledger. One radius so
+ * they read as a pair; the form keeps the library's filled tone because it is the working
+ * surface, and the ledger stays outlined so its table keeps the page's contrast. */
+.register-card,
+.ledger-card {
+    -fx-background-radius: 24px;
+}
+
+/* The register column scrolls as one surface: the viewport must not paint a second tone over the
+ * page, and the page keeps the only visible edge. */
+.register-scroll,
+.register-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.register-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
 /* A receipt is paper: the lowest surface in the scheme, with an edge to tear along. */
 .receipt-paper-surface {
     -fx-background-color: -md-sys-color-surface-container-lowest;

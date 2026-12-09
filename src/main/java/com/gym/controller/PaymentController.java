@@ -24,6 +24,7 @@ import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
+import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
@@ -37,9 +38,9 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Label;
-import javafx.scene.control.RadioButton;
-import javafx.scene.control.SplitPane;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
@@ -85,11 +86,12 @@ public class PaymentController implements ScreenController {
     @FXML private StackPane viewRoot;
     @FXML private M3TextField txtSearchReceipt;
     @FXML private M3TextField txtCustomerLookup;
+    @FXML private Label lblCustomerMeta;
     @FXML private Label lblCustomerName;
     @FXML private Label lblCustomerBalance;
-    @FXML private RadioButton rbMembership;
-    @FXML private RadioButton rbSubscription;
-    @FXML private RadioButton rbSession;
+    @FXML private M3Chip chgMembership;
+    @FXML private M3Chip chgSubscription;
+    @FXML private M3Chip chgSession;
     @FXML private M3Chip chipMethodCard;
     @FXML private M3Chip chipMethodCash;
     @FXML private M3Chip chipMethodTransfer;
@@ -118,11 +120,17 @@ public class PaymentController implements ScreenController {
 
     /** Exclusive single-selection group behind the three tender-method chips. */
     private ToggleGroup methodGroup;
+    /** Exclusive single-selection group behind the three charge-item chips. */
+    private ToggleGroup chargeGroup;
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The workspace node, restored after loading/error states. */
-    @FXML private Node workspaceView;
+    /** The page's scroll area: its viewport height is the budget the form card may use. */
+    @FXML private ScrollPane workspaceScroll;
+    /** The form card's scrolling body; the money row and Record action sit below it. */
+    @FXML private ScrollPane registerBodyScroll;
+    /** The pinned money row (amount, quick tender) and Record action: always on screen. */
+    @FXML private VBox actionDock;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyBillingLayout) ----
     /** Desktop top row: title, spacer, receipt search and the lookup action share one line. */
@@ -135,33 +143,30 @@ public class PaymentController implements ScreenController {
     @FXML private Label topTitle;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
     @FXML private Region topSpacer;
-    /** The top app bar container (the row/stack swap target). */
-    @FXML private VBox topBarBox;
+    /** The header band whose first child is the desktop row or the compact stack. */
+    @FXML private VBox headerBand;
     /** The receipt lookup action, shared by both top-bar layouts. */
     @FXML private M3Button lookupReceiptBtn;
-    /** The customer name / unpaid balance pair, side by side at desktop widths. */
-    @FXML private HBox balanceRow;
-    /** Compact counterpart of the balance pair: the SAME labels stacked. Starts EMPTY. */
-    @FXML private VBox balanceStack;
-    /** The desktop balance pair's grow spacer (moved back in on the expanded swap). */
-    @FXML private Region balanceSpacer;
-    /** The register pane (left of the desktop split; full-width first at compact). */
-    @FXML private VBox registerPane;
+    /** The settle form's card: left of the ledger at desktop widths, first when stacked. */
+    @FXML private M3Card registerCard;
+    /** The settle sections (item, method, amount): shown only with an athlete resolved. */
+    @FXML private VBox formSections;
+    /** The athlete card: the name above the balance, on screen in both states. */
+    @FXML private VBox balanceCard;
     @FXML private VBox settleEmptyState;
     @FXML private M3Button emptyLookupBtn;
-    @FXML private javafx.scene.Node balanceCard;
-    /** The ledger pane (right of the desktop split; full-width second at compact). */
-    @FXML private VBox ledgerPane;
-    /** The two financial stat cards, side by side at desktop widths. */
-    @FXML private HBox telemetryRow;
-    /** Compact counterpart of the telemetry pair: the SAME cards stacked. Starts EMPTY. */
-    @FXML private VBox telemetryStack;
-    /** Compact counterpart of the workspace: the SAME panes stacked full-width. */
+    /** The ledger card: KPIs, table and the receipt/void actions, right of the register. */
+    @FXML private M3Card ledgerCard;
+    /** The two cards side by side at desktop widths. */
+    @FXML private HBox workspaceRow;
+    /** The scrolling column that holds the row, or the stacked cards at compact widths. */
+    @FXML private VBox workspaceColumn;
+    /** Compact counterpart of the workspace: the SAME cards stacked full-width. Starts EMPTY. */
     @FXML private VBox compactWorkspace;
-    /** Desktop workspace split: register left (44%), ledger right. */
-    private SplitPane workspaceSplit;
-    /** Current window width class driving the top-bar, balance and workspace swaps. */
+    /** Current window width class driving the top-bar and telemetry swaps. */
     private WindowSizeClass billingWidthClass = WindowSizeClass.EXPANDED;
+    /** Whether the page is currently too narrow for the two cards to sit side by side. */
+    private boolean twoCardRowTooNarrow;
 
     /** The customer resolved by the last balance lookup, or null. */
     private Customer resolvedCustomer;
@@ -192,6 +197,14 @@ public class PaymentController implements ScreenController {
     /** How many times a record retries when another insert takes the receipt number first. */
     private static final int RECEIPT_ATTEMPTS = 3;
 
+    /** The settle form's card width at desktop widths; the ledger card takes the rest. */
+    private static final double REGISTER_CARD_WIDTH = 500;
+    /** Never squeeze the form card below its pinned action plus one field row. */
+    private static final double REGISTER_CARD_MIN_HEIGHT = 260;
+
+    /** Below this page width the two cards stack instead of squeezing the ledger's columns. */
+    private static final double TWO_CARD_MIN_WIDTH = 1230;
+
     /** Builds one payment once its receipt number is known (the retry loop re-invokes it). */
     private interface ReceiptedPayment {
         Payment withReceipt(String receiptNo);
@@ -211,6 +224,7 @@ public class PaymentController implements ScreenController {
         wireView();
 
         keepPaymentMethodsExclusive();
+        keepChargeItemsExclusive();
         wireLedgerColumns();
         installFeedbackLayer(viewRoot);
         loadPayments();
@@ -225,23 +239,45 @@ public class PaymentController implements ScreenController {
      * PaymentDao.validate(); this is the early refusal for the user's benefit.
      */
     private void applyAthletePresence(boolean present) {
-        for (javafx.scene.Node child : registerPane.getChildren()) {
-            if (child == settleEmptyState || child == balanceCard) {
-                continue;
-            }
-            child.setVisible(present);
-            child.setManaged(present);
-        }
+        formSections.setVisible(present);
+        formSections.setManaged(present);
+        actionDock.setVisible(present);
+        actionDock.setManaged(present);
+        // With no athlete there is no form to scroll: the empty state stands on its own, so the
+        // body is out of the layout entirely instead of leaving a scroll edge to cut its button.
+        registerBodyScroll.setVisible(present);
+        registerBodyScroll.setManaged(present);
         settleEmptyState.setVisible(!present);
         settleEmptyState.setManaged(!present);
         actionSplitButton.setDisable(!present);
-        // The who/owes-what line belongs to a resolved athlete: with none it would either
-        // claim a zero balance or truncate into "Athlete: No...", so the empty state below
-        // says it instead.
-        lblCustomerName.setVisible(present);
-        lblCustomerName.setManaged(present);
-        lblCustomerBalance.setVisible(present);
-        lblCustomerBalance.setManaged(present);
+    }
+
+    /**
+     * Shows the resolved athlete in the athlete card: their name and member id on one wrapping
+     * line, their rule-6 balance under it. With nobody resolved the card says so and the balance
+     * is a dash, so the two lines never abut or truncate into each other.
+     *
+     * @param customer    the resolved athlete, or null
+     * @param outstanding their rule-6 balance, or null
+     */
+    private void showAthlete(Customer customer, BigDecimal outstanding) {
+        if (customer == null) {
+            // The empty state below already says nobody is selected: the card only keeps its
+            // balance caption instead of repeating the same sentence twice on one screen.
+            lblCustomerMeta.setText("");
+            lblCustomerName.setText("");
+            lblCustomerName.setVisible(false);
+            lblCustomerName.setManaged(false);
+            lblCustomerBalance.setText("-");
+            return;
+        }
+        lblCustomerName.setVisible(true);
+        lblCustomerName.setManaged(true);
+        // The member id is its own caption: inside one line with an Arabic name, the Latin id and
+        // its parentheses land on the wrong side of the sentence.
+        lblCustomerMeta.setText(I18n.tr("register.athlete.meta", String.format("%04d", customer.getId())));
+        lblCustomerName.setText(customer.getFullName());
+        lblCustomerBalance.setText(money(outstanding));
     }
 
     /**
@@ -275,6 +311,7 @@ public class PaymentController implements ScreenController {
             customerTypeahead.hide();
             onCheckBalanceClick();
         });
+        showAthlete(null, null);
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
@@ -282,12 +319,19 @@ public class PaymentController implements ScreenController {
 
         // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
         // toggle keeps working, and keeps the sheet's size cap.
+        // A message must never sit on the pinned dock: the fallback strip keeps the dock's own
+        // height plus its gap under it, so RECORD PAYMENT and its dropdown stay reachable while a
+        // status is up. With no athlete the dock is gone and the strip goes back to the edge.
+        Runnable keepStatusClearOfDock = () -> feedback.setStatusBottomMargin(
+                actionDock.isVisible() && actionDock.getHeight() > 0
+                        ? actionDock.getHeight() + 32
+                        : 32);
+        actionDock.heightProperty().addListener((obs, oldHeight, height) -> keepStatusClearOfDock.run());
+        actionDock.visibleProperty().addListener((obs, was, now) -> keepStatusClearOfDock.run());
+        keepStatusClearOfDock.run();
+
         receiptGlass.visibleProperty().bind(receiptBottomSheet.visibleProperty());
         receiptGlass.setMaxSize(receiptBottomSheet.getMaxWidth(), receiptBottomSheet.getMaxHeight());
-
-        // Compact counterparts: the SAME nodes are re-parented by applyBillingLayout on the
-        // class swap, so these containers start empty.
-        workspaceSplit = (SplitPane) workspaceView;
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout): swaps the top bar, the balance pair and the register/ledger
@@ -299,11 +343,24 @@ public class PaymentController implements ScreenController {
                 return;
             }
             WindowSizeClass next = WindowSizeClass.forWidth(w);
-            if (next == billingWidthClass) {
+            boolean classChanged = next != billingWidthClass;
+            boolean cardRowChanged = (w < TWO_CARD_MIN_WIDTH) != twoCardRowTooNarrow;
+            if (!classChanged && !cardRowChanged) {
                 return;
             }
             billingWidthClass = next;
+            twoCardRowTooNarrow = w < TWO_CARD_MIN_WIDTH;
             javafx.application.Platform.runLater(this::applyBillingLayout);
+        });
+
+        // The form card is capped by the viewport, so its pinned Record Payment row is on screen
+        // at every window height: on a short window the fields scroll inside the card instead of
+        // pushing the one control the page exists for below the fold.
+        workspaceScroll.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+            double viewportHeight = bounds.getHeight();
+            registerCard.setMaxHeight(viewportHeight > 0
+                    ? Math.max(REGISTER_CARD_MIN_HEIGHT, viewportHeight - 8)
+                    : Double.MAX_VALUE);
         });
     }
 
@@ -316,36 +373,46 @@ public class PaymentController implements ScreenController {
      * 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
      */
     private void applyBillingLayout() {
-        // Compact treatment covers COMPACT and MEDIUM: the 44/56 split gives the register
-        // ~250px at 700dp — the athlete/balance pair abutted and slivered each other
-        // ("Athlete: Not Sele…Unpaid Balance: $…"), so both widths stack.
-        boolean compact = billingWidthClass != WindowSizeClass.EXPANDED;
+        // Compact treatment covers COMPACT and MEDIUM: two cards side by side below 840dp leaves
+        // the settle form narrower than its own chip rows, so both widths stack the cards.
+        // Two cards side by side need ~1040dp before the ledger's amount column starts wrapping
+        // and the settle form loses its chip rows, so this page stacks earlier than the library's
+        // 840dp EXPANDED breakpoint. The class still decides the top bar and the telemetry pair.
+        boolean compact = billingWidthClass != WindowSizeClass.EXPANDED
+                || viewRoot.getWidth() < TWO_CARD_MIN_WIDTH;
         if (compact) {
             topControlsRow.getChildren().setAll(txtSearchReceipt, lookupReceiptBtn);
             HBox.setHgrow(txtSearchReceipt, Priority.ALWAYS);
             topStack.getChildren().setAll(topTitle, topControlsRow);
-            topBarBox.getChildren().set(0, topStack);
-            balanceStack.getChildren().setAll(lblCustomerName, lblCustomerBalance);
-            balanceRow.getChildren().setAll(balanceStack);
-            telemetryStack.getChildren().setAll(statRevenueCard, statUnpaidCard);
-            ledgerPane.getChildren().set(0, telemetryStack);
-            compactWorkspace.getChildren().setAll(registerPane, ledgerPane);
-            contentHost.getChildren().set(0, compactWorkspace);
+            showFirst(headerBand, topStack);
+            registerCard.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            compactWorkspace.getChildren().setAll(registerCard, ledgerCard);
+            showFirst(workspaceColumn, compactWorkspace);
             return;
         }
         topRow.getChildren().setAll(topTitle, topSpacer, txtSearchReceipt, lookupReceiptBtn);
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
         HBox.setHgrow(txtSearchReceipt, Priority.NEVER);
-        topBarBox.getChildren().set(0, topRow);
-        balanceRow.getChildren().setAll(lblCustomerName, balanceSpacer, lblCustomerBalance);
-        ledgerPane.getChildren().set(0, telemetryRow);
-        if (workspaceSplit.getItems().isEmpty()) {
-            workspaceSplit.getItems().setAll(registerPane, ledgerPane);
-            workspaceSplit.setDividerPositions(0.44);
-        }
-        contentHost.getChildren().set(0, workspaceSplit);
+        showFirst(headerBand, topRow);
+        registerCard.setPrefWidth(REGISTER_CARD_WIDTH);
+        workspaceRow.getChildren().setAll(registerCard, ledgerCard);
+        showFirst(workspaceColumn, workspaceRow);
     }
 
+
+    /**
+     * Puts {@code target} at the head of {@code host}, unless it is already there. The width
+     * listener fires on every class or card-row change, and re-setting a child that already sits
+     * at that index throws "duplicate children added".
+     */
+    private static void showFirst(javafx.scene.layout.Pane host, Node target) {
+        if (host.getChildren().size() == 1 && host.getChildren().get(0) == target) {
+            return;
+        }
+        // setAll, not set(0, ...): the FXML declares both arrangements, so the target can already
+        // be a child at another index, and set(0, ...) refuses a node the list already holds.
+        host.getChildren().setAll(target);
+    }
 
     @Override
     public Parent getRoot() {
@@ -361,15 +428,15 @@ public class PaymentController implements ScreenController {
     private void wireLedgerColumns() {
         paymentDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.date"),
-                        r -> orEmpty(r.date()), 88),
+                        r -> orEmpty(r.date()), 96),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.member"),
-                        this::memberLabel, 150),
+                        this::memberLabel, 170),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.method"),
-                        r -> methodLabel(r.method()), 120),
+                        r -> methodLabel(r.method()), 130),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.amount"),
-                        r -> money(r.amount()), 96),
+                        r -> money(r.amount()), 120),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.status"),
-                        r -> statusLabel(r.voided()), 72)));
+                        r -> statusLabel(r.voided()), 84)));
     }
 
     /** The member's name, or the id-based fallback when their row is gone. */
@@ -418,15 +485,10 @@ public class PaymentController implements ScreenController {
                 Data.ensureReady();
                 return buildSnapshot();
             },
-            snapshot -> {
-                // Restore whichever workspace layout the width class currently selects (the
-                // compact stack replaces the desktop split below the EXPANDED breakpoint —
-                // the same rule applyBillingLayout swaps on, so a refresh at 600-840dp
-                // cannot resurrect the squeezed desktop split).
-                contentHost.getChildren().set(0, billingWidthClass != WindowSizeClass.EXPANDED
-                        ? compactWorkspace : workspaceView);
-                applySnapshot(snapshot);
-            },
+            // Data.loadAsync restores the content host itself, so the workspace keeps whichever
+            // arrangement applyBillingLayout last applied: a refresh can no longer resurrect a
+            // stale layout.
+            snapshot -> applySnapshot(snapshot),
             error -> contentHost.getChildren().setAll(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
                     this::loadPayments)));
@@ -587,6 +649,57 @@ public class PaymentController implements ScreenController {
     private void keepPaymentMethodsExclusive() {
         methodGroup = new ToggleGroup();
         methodGroup.getToggles().addAll(chipMethodCard, chipMethodCash, chipMethodTransfer);
+        selectDefault(chipMethodCard);
+        // A click on the already-selected chip must not leave the register with no tender type:
+        // selectedMethod() would fall back to CARD and record a cash payment as a card payment.
+        keepOneSelected(methodGroup);
+    }
+
+    /**
+     * Puts the three charge-item chips in one ToggleGroup: a settlement is exactly one item
+     * (rule 12), so the group may never end up empty either.
+     */
+    private void keepChargeItemsExclusive() {
+        chargeGroup = new ToggleGroup();
+        chargeGroup.getToggles().addAll(chgMembership, chgSubscription, chgSession);
+        selectDefault(chgMembership);
+        keepOneSelected(chargeGroup);
+    }
+
+    /**
+     * Selects a chip once its skin exists. A FILTER chip that is already selected when its skin is
+     * built keeps a stray close icon: the chip's skin shows the checkmark and returns before it
+     * hides the close slot, so the slot stays at its default (visible). Running the unselected
+     * pass first (which the skin does at build time) clears it, and the chip then takes the
+     * selection. Reported upstream; nothing in the shared component is changed here.
+     *
+     * @param chip the chip that carries a default selection
+     */
+    private static void selectDefault(M3Chip chip) {
+        chip.skinProperty().addListener((obs, oldSkin, skin) -> {
+            if (skin != null && !chip.isSelected()) {
+                chip.setSelected(true);
+            }
+        });
+    }
+
+    /** Re-selects the previous toggle when a click would clear an exclusive single-choice group. */
+    static void keepOneSelected(ToggleGroup group) {
+        keepOneSelected(group.selectedToggleProperty(), previous -> previous.setSelected(true));
+    }
+
+    /**
+     * The guard itself, on the selection rather than on the group, so the rule can be tested without
+     * a live chip: when an exclusive group's selection falls to nothing, the toggle that was
+     * selected is chosen again. Without it a second tap on Cash empties the group and
+     * {@link #resolveMethod} falls through to CARD, which records a cash payment as a card payment.
+     */
+    static void keepOneSelected(ObservableValue<Toggle> selection, java.util.function.Consumer<Toggle> reselect) {
+        selection.addListener((obs, previous, current) -> {
+            if (current == null && previous != null) {
+                reselect.accept(previous);
+            }
+        });
     }
 
     /**
@@ -653,7 +766,7 @@ public class PaymentController implements ScreenController {
                         resolvedCustomer = null;
                         unpaidByType.clear();
                         lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
-                        lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                        lblCustomerBalance.setText("-");
                         applyAthletePresence(false);
                         feedback.showStatus(I18n.tr("payment.status.noCustomer", query));
                         return;
@@ -661,13 +774,10 @@ public class PaymentController implements ScreenController {
                     resolvedCustomer = hit;
                     unpaidByType.clear();
                     unpaidByType.putAll(unpaid);
-                    lblCustomerName.setText(I18n.tr("payment.customer.found", hit.getFullName(),
-                            String.format("%04d", hit.getId())));
-                    lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
-                            money(outstanding)));
+                    showAthlete(hit, outstanding);
                     applyAthletePresence(true);
-                    feedback.showStatus(I18n.tr("payment.status.balance", hit.getFullName(),
-                            money(outstanding)));
+                    feedback.showStatus(I18n.tr("payment.status.balance",
+                            I18n.isolate(hit.getFullName()), money(outstanding)));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
                         error.getMessage())));
@@ -757,8 +867,7 @@ public class PaymentController implements ScreenController {
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
                     unpaidByType.clear();
-                    lblCustomerName.setText(I18n.tr("payment.customer.notSelected"));
-                    lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                    showAthlete(null, null);
                     applyAthletePresence(false);
                     loadPayments();
                 },
@@ -858,8 +967,7 @@ public class PaymentController implements ScreenController {
                         // than letting Record charge against a list that no longer matches the DB.
                         resolvedCustomer = null;
                         unpaidByType.clear();
-                        lblCustomerName.setText(I18n.tr("payment.customer.notSelected"));
-                        lblCustomerBalance.setText(I18n.tr("payment.balance.noAthlete"));
+                        showAthlete(null, null);
                         applyAthletePresence(false);
                         offerReplacementPayment(voided);
                         loadPayments();
@@ -1059,24 +1167,32 @@ public class PaymentController implements ScreenController {
 
     /** Tender chip selection mapped to the PaymentMethod vocabulary; Card is the default. */
     private PaymentMethod selectedMethod() {
-        if (methodGroup != null) {
-            Toggle selected = methodGroup.getSelectedToggle();
-            if (selected == chipMethodCash) {
-                return PaymentMethod.CASH;
-            }
-            if (selected == chipMethodTransfer) {
-                return PaymentMethod.TRANSFER;
-            }
+        return resolveMethod(methodGroup == null ? null : methodGroup.getSelectedToggle(),
+                chipMethodCash, chipMethodTransfer);
+    }
+
+    /**
+     * The tender the selected chip stands for. Card is the default, which is exactly why an empty
+     * group is a money bug rather than a cosmetic one: a cleared selection used to record a cash
+     * payment as a card payment. {@link #keepOneSelected} is what keeps the group from going empty.
+     */
+    static PaymentMethod resolveMethod(Toggle selected, Toggle cash, Toggle transfer) {
+        if (selected == cash) {
+            return PaymentMethod.CASH;
+        }
+        if (selected == transfer) {
+            return PaymentMethod.TRANSFER;
         }
         return PaymentMethod.CARD;
     }
 
-    /** Charge radio selection mapped to the rule-12 item type key. */
+    /** Charge-item chip selection mapped to the rule-12 item type key. */
     private String selectedChargeItem() {
-        if (rbSubscription.isSelected()) {
+        Toggle selected = chargeGroup == null ? null : chargeGroup.getSelectedToggle();
+        if (selected == chgSubscription) {
             return "subscription";
         }
-        if (rbSession.isSelected()) {
+        if (selected == chgSession) {
             return "session";
         }
         return "membership";

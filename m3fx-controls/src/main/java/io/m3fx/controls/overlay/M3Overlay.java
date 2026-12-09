@@ -55,6 +55,9 @@ public class M3Overlay extends StackPane {
      */
     private static final double STATUS_BOTTOM_MARGIN = 32;
 
+    /** The room this overlay's fallback strip keeps under it; a page can raise it. */
+    private double statusBottomMargin = STATUS_BOTTOM_MARGIN;
+
     /** Creates a new public M3 overlay container. */
     public M3Overlay() {
         getChildren().add(layer);
@@ -184,10 +187,27 @@ public class M3Overlay extends StackPane {
             // of the window with nothing under it. When the page names an anchor, alignStatusBar()
             // replaces the bottom inset with one that puts the strip level with that node.
             StackPane.setMargin(floatingStatusBar, new Insets(
-                    0, STATUS_MARGIN, STATUS_BOTTOM_MARGIN, STATUS_MARGIN));
+                    0, STATUS_MARGIN, statusBottomMargin, STATUS_MARGIN));
             getChildren().add(floatingStatusBar);
         }
         return floatingStatusBar;
+    }
+
+    /**
+     * Sets the room this overlay's fallback strip keeps under it, so it can rest above a pinned
+     * action instead of over it. A page that pins a footer passes that footer's height plus its
+     * gap; the strip then floats above the footer and the footer stays reachable while a message
+     * is up. Only the fallback strip moves: when the scene carries an inline bar, that bar is
+     * where messages go and this has no effect.
+     *
+     * @param bottomMargin the space to keep under the strip, in pixels
+     */
+    public void setStatusBottomMargin(double bottomMargin) {
+        statusBottomMargin = Math.max(0, bottomMargin);
+        if (floatingStatusBar != null && statusAnchor == null) {
+            StackPane.setMargin(floatingStatusBar, new Insets(
+                    0, STATUS_MARGIN, statusBottomMargin, STATUS_MARGIN));
+        }
     }
 
     /**

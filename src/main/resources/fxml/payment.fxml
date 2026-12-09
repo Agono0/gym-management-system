@@ -12,15 +12,20 @@
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.RadioButton?>
-<?import javafx.scene.control.SplitPane?>
-<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
+<!-- The register is a page, not a wall of controls: one header line, then two cards side by side
+     (the settle form on the left, the ledger on the right). Every row that can hold more than one
+     control is a wrapping container, so nothing is clipped or pushed under a neighbour when the
+     column narrows; the athlete line stacks its name above its balance instead of letting the two
+     labels run into each other. Compact widths stack the two cards (applyBillingLayout swaps the
+     SAME nodes into compactWorkspace). -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -31,190 +36,19 @@
     </styleClass>
     <children>
         <BorderPane>
-            <center>
-                <StackPane fx:id="contentHost">
-                    <children>
-                        <SplitPane fx:id="workspaceView" dividerPositions="0.44">
-                            <items>
-                                <VBox fx:id="registerPane" spacing="16">
-                                    <padding>
-                                        <Insets top="16" right="16" bottom="64" left="16"/>
-                                    </padding>
-                                    <styleClass>
-                                        <String fx:value="register-pane"/>
-                                    </styleClass>
-                                    <children>
-                                        <M3Card fx:id="balanceCard" variant="OUTLINED">
-                                            <content>
-                                                <VBox spacing="8">
-                                                    <children>
-                                                        <Label text="%payment.lookup.header">
-                                                            <styleClass>
-                                                                <String fx:value="label-small"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                        <HBox spacing="8">
-                                                            <children>
-                                                                <M3TextField fx:id="txtCustomerLookup" labelText="%payment.lookup.prompt" HBox.hgrow="ALWAYS"/>
-                                                                <M3Button fx:id="balanceBtn" text="%payment.action.checkBalance" variant="OUTLINED"/>
-                                                            </children>
-                                                        </HBox>
-                                                        <HBox fx:id="balanceRow" alignment="CENTER_LEFT">
-                                                            <children>
-                                                                <Label fx:id="lblCustomerName" text="%payment.customer.notSelected">
-                                                                    <styleClass>
-                                                                        <String fx:value="title-medium"/>
-                                                                    </styleClass>
-                                                                </Label>
-                                                                <Region fx:id="balanceSpacer" HBox.hgrow="ALWAYS"/>
-                                                                <Label fx:id="lblCustomerBalance" text="%payment.balance.noAthlete">
-                                                                    <styleClass>
-                                                                        <String fx:value="headline-small"/>
-                                                                    </styleClass>
-                                                                </Label>
-                                                            </children>
-                                                        </HBox>
-                                                    </children>
-                                                </VBox>
-                                            </content>
-                                            <padding>
-                                                <Insets topRightBottomLeft="12"/>
-                                            </padding>
-                                            <styleClass>
-                                                <String fx:value="customer-balance-card"/>
-                                            </styleClass>
-                                        </M3Card>
-                                        <VBox spacing="8">
-                                            <children>
-                                                <Label text="%payment.item.header">
-                                                    <styleClass>
-                                                        <String fx:value="label-small"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <RadioButton fx:id="rbMembership" selected="true" text="%payment.item.membership">
-                                                    <toggleGroup>
-                                                        <ToggleGroup fx:id="itemGroup"/>
-                                                    </toggleGroup>
-                                                </RadioButton>
-                                                <RadioButton fx:id="rbSubscription" text="%payment.item.subscription">
-                                                    <toggleGroup>
-                                                        <fx:reference source="itemGroup"/>
-                                                    </toggleGroup>
-                                                </RadioButton>
-                                                <RadioButton fx:id="rbSession" text="%payment.item.session">
-                                                    <toggleGroup>
-                                                        <fx:reference source="itemGroup"/>
-                                                    </toggleGroup>
-                                                </RadioButton>
-                                            </children>
-                                        </VBox>
-                                        <VBox spacing="8">
-                                            <children>
-                                                <Label text="%payment.method.header">
-                                                    <styleClass>
-                                                        <String fx:value="label-small"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <HBox spacing="8">
-                                                    <children>
-                                                        <M3Chip
-                                                            fx:id="chipMethodCard"
-                                                            accessibleText="%payment.method.card"
-                                                            selected="true"
-                                                            text="%payment.method.card"/>
-                                                        <M3Chip fx:id="chipMethodCash" accessibleText="%payment.method.cash" text="%payment.method.cash"/>
-                                                        <M3Chip fx:id="chipMethodTransfer" accessibleText="%payment.method.transfer" text="%payment.method.transfer"/>
-                                                    </children>
-                                                </HBox>
-                                            </children>
-                                        </VBox>
-                                        <VBox spacing="10">
-                                            <children>
-                                                <Label text="%payment.amount.header">
-                                                    <styleClass>
-                                                        <String fx:value="label-small"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <M3TextField fx:id="txtPaymentAmount">
-                                                    <styleClass>
-                                                        <String fx:value="currency-hero-field"/>
-                                                    </styleClass>
-                                                </M3TextField>
-                                                <HBox spacing="8">
-                                                    <children>
-                                                        <M3Button fx:id="tender20" text="%payment.tender.20" variant="TONAL"/>
-                                                        <M3Button fx:id="tender50" text="%payment.tender.50" variant="TONAL"/>
-                                                        <M3Button fx:id="tender100" text="%payment.tender.100" variant="TONAL"/>
-                                                        <M3Button fx:id="tenderExact" text="%payment.tender.exact" variant="OUTLINED"/>
-                                                    </children>
-                                                </HBox>
-                                            </children>
-                                        </VBox>
-                                        <Region VBox.vgrow="ALWAYS"/>
-                                        <M3SplitButton fx:id="actionSplitButton" maxWidth="1.7976931348623157E308" text="%payment.action.record"/>
-                                        <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
-                                            <children>
-                                                <Label text="%payment.empty.title">
-                                                    <styleClass>
-                                                        <String fx:value="title-medium"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <Label text="%payment.empty.body" wrapText="true">
-                                                    <styleClass>
-                                                        <String fx:value="label-small"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <M3Button fx:id="emptyLookupBtn" text="%payment.empty.action" variant="TONAL"/>
-                                            </children>
-                                        </VBox>
-                                    </children>
-                                </VBox>
-                                <VBox fx:id="ledgerPane" spacing="16">
-                                    <padding>
-                                        <Insets top="16" right="16" bottom="64" left="16"/>
-                                    </padding>
-                                    <children>
-                                        <HBox fx:id="telemetryRow" spacing="16">
-                                            <children>
-                                                <M3StatCard
-                                                    fx:id="statRevenueCard"
-                                                    deltaText="%payment.kpi.revenue.delta"
-                                                    title="%payment.kpi.revenue.title"
-                                                    value="-"
-                                                    HBox.hgrow="ALWAYS"/>
-                                                <M3StatCard
-                                                    fx:id="statUnpaidCard"
-                                                    deltaText="%payment.kpi.receivable.delta"
-                                                    title="%payment.kpi.receivable.title"
-                                                    value="-"
-                                                    HBox.hgrow="ALWAYS"/>
-                                            </children>
-                                        </HBox>
-                                        <M3DataTable fx:id="paymentDataTable" VBox.vgrow="ALWAYS"/>
-                                        <HBox alignment="CENTER_RIGHT" spacing="12">
-                                            <children>
-                                                <M3Button fx:id="btnShowReceipt" text="%payment.action.receipt" variant="TONAL"/>
-                                                <M3Button fx:id="btnVoidPayment" text="%payment.action.voidPayment" variant="TEXT">
-                                                </M3Button>
-                                            </children>
-                                        </HBox>
-                                    </children>
-                                </VBox>
-                            </items>
-                        </SplitPane>
-                    </children>
-                </StackPane>
-            </center>
+            <styleClass>
+                <String fx:value="billing-base-pane"/>
+            </styleClass>
             <top>
-                <VBox fx:id="topBarBox" spacing="8">
+                <VBox fx:id="headerBand" spacing="8">
                     <styleClass>
                         <String fx:value="top-bar-container"/>
                     </styleClass>
+                    <padding>
+                        <Insets top="12" right="24" bottom="6" left="24"/>
+                    </padding>
                     <children>
-                        <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="16">
-                            <padding>
-                                <Insets top="16" right="24" bottom="16" left="24"/>
-                            </padding>
+                        <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="12">
                             <children>
                                 <Label fx:id="topTitle" text="%payment.title" wrapText="true">
                                     <styleClass>
@@ -225,19 +59,269 @@
                                 <M3TextField
                                     fx:id="txtSearchReceipt"
                                     labelText="%payment.search.prompt"
-                                    maxWidth="1.7976931348623157E308"
-                                    minWidth="240"
-                                    prefWidth="280"/>
+                                    minWidth="180"
+                                    prefWidth="300"/>
                                 <M3Button fx:id="lookupReceiptBtn" text="%payment.action.lookup" variant="TONAL"/>
                             </children>
                         </HBox>
                     </children>
                 </VBox>
             </top>
-            <styleClass>
-                <String fx:value="billing-base-pane"/>
-            </styleClass>
+            <center>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <ScrollPane fx:id="workspaceScroll" fitToWidth="true" hbarPolicy="NEVER">
+                            <styleClass>
+                                <String fx:value="register-scroll"/>
+                            </styleClass>
+                            <content>
+                                <VBox fx:id="workspaceColumn" spacing="16">
+                                    <padding>
+                                        <Insets top="8" right="24" bottom="16" left="24"/>
+                                    </padding>
+                                    <children>
+                                        <HBox fx:id="workspaceRow" spacing="16">
+                                            <children>
+                                                <M3Card
+                                                    fx:id="registerCard"
+                                                    minWidth="360"
+                                                    prefWidth="420"
+                                                    variant="FILLED">
+                                                    <styleClass>
+                                                        <String fx:value="register-card"/>
+                                                    </styleClass>
+                                                    <content>
+                                                        <VBox spacing="12" minHeight="0">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                        <!-- The fields scroll; the money row and the action never do. A cashier who cannot
+                                                             see Record Payment reads the page as broken, so it is pinned to the bottom of the
+                                                             card and the body above it takes the overflow. -->
+                                                        <ScrollPane fx:id="registerBodyScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
+                                                            <styleClass>
+                                                                <String fx:value="register-body-scroll"/>
+                                                            </styleClass>
+                                                            <content>
+                                                                <VBox spacing="10">
+                                                                    <children>
+                                                                        <VBox spacing="4">
+                                                                            <children>
+                                                                                <Label text="%register.form.title">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="title-medium"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                                <Label text="%register.form.caption" wrapText="true">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="body-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                            </children>
+                                                                        </VBox>
+
+                                                                        <!-- Lookup: the field shrinks, the action never does. -->
+                                                                        <HBox alignment="BOTTOM_LEFT" spacing="8">
+                                                                            <children>
+                                                                                <M3TextField
+                                                                                    fx:id="txtCustomerLookup"
+                                                                                    labelText="%register.lookup.label"
+                                                                                    minWidth="0"
+                                                                                    HBox.hgrow="ALWAYS"/>
+                                                                                <M3Button
+                                                                                    fx:id="balanceBtn"
+                                                                                    minWidth="-Infinity"
+                                                                                    text="%payment.action.checkBalance"
+                                                                                    variant="TONAL"/>
+                                                                            </children>
+                                                                        </HBox>
+
+                                                                        <!-- Who / owes what: name above balance, never side by side. -->
+                                                                        <VBox fx:id="balanceCard" spacing="6">
+                                                                            <styleClass>
+                                                                                <String fx:value="customer-balance-card"/>
+                                                                            </styleClass>
+                                                                            <padding>
+                                                                                <Insets topRightBottomLeft="14"/>
+                                                                            </padding>
+                                                                            <children>
+                                                                                <Label fx:id="lblCustomerMeta" text="">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="label-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                                <!-- Name left, money right: two separate labels, so an Arabic name can never push
+                                                                                     the amount or its currency out of order. -->
+                                                                                <HBox alignment="BOTTOM_LEFT" spacing="12">
+                                                                                    <children>
+                                                                                        <Label fx:id="lblCustomerName" text="%register.athlete.none" wrapText="true" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS">
+                                                                                            <styleClass>
+                                                                                                <String fx:value="title-medium"/>
+                                                                                            </styleClass>
+                                                                                        </Label>
+                                                                                        <HBox alignment="BOTTOM_RIGHT" spacing="8">
+                                                                                            <children>
+                                                                                                <Label text="%register.balance.caption" HBox.hgrow="NEVER">
+                                                                                                    <styleClass>
+                                                                                                        <String fx:value="label-small"/>
+                                                                                                    </styleClass>
+                                                                                                </Label>
+                                                                                                <Label fx:id="lblCustomerBalance" text="-" wrapText="true">
+                                                                                                    <styleClass>
+                                                                                                        <String fx:value="headline-small"/>
+                                                                                                    </styleClass>
+                                                                                                </Label>
+                                                                                            </children>
+                                                                                        </HBox>
+                                                                                    </children>
+                                                                                </HBox>
+                                                                            </children>
+                                                                        </VBox>
+
+                                                                        <!-- The settle form: only meaningful with an athlete resolved. -->
+                                                                        <VBox fx:id="formSections" spacing="12">
+                                                                            <children>
+                                                                                <VBox spacing="8">
+                                                                                    <children>
+                                                                                        <Label text="%register.item.header">
+                                                                                            <styleClass>
+                                                                                                <String fx:value="label-small"/>
+                                                                                            </styleClass>
+                                                                                        </Label>
+                                                                                        <FlowPane hgap="8" vgap="8">
+                                                                                            <children>
+                                                                                                <M3Chip fx:id="chgMembership" text="%register.item.membership" variant="FILTER"/>
+                                                                                                <M3Chip fx:id="chgSubscription" text="%register.item.subscription" variant="FILTER"/>
+                                                                                                <M3Chip fx:id="chgSession" text="%register.item.session" variant="FILTER"/>
+                                                                                            </children>
+                                                                                        </FlowPane>
+                                                                                    </children>
+                                                                                </VBox>
+                                                                                <VBox spacing="8">
+                                                                                    <children>
+                                                                                        <Label text="%register.method.header">
+                                                                                            <styleClass>
+                                                                                                <String fx:value="label-small"/>
+                                                                                            </styleClass>
+                                                                                        </Label>
+                                                                                        <FlowPane hgap="8" vgap="8">
+                                                                                            <children>
+                                                                                                <M3Chip fx:id="chipMethodCard" text="%payment.method.card" variant="FILTER"/>
+                                                                                                <M3Chip fx:id="chipMethodCash" text="%payment.method.cash" variant="FILTER"/>
+                                                                                                <M3Chip fx:id="chipMethodTransfer" text="%payment.method.transfer" variant="FILTER"/>
+                                                                                            </children>
+                                                                                        </FlowPane>
+                                                                                    </children>
+                                                                                </VBox>
+                                                                            </children>
+                                                                        </VBox>
+
+
+                                                                    </children>
+                                                                </VBox>
+                                                            </content>
+                                                        </ScrollPane>
+
+                                                        <!-- The money row and the action are pinned together: nobody scrolls to find the
+                                                             amount field, the quick tender chips or Record Payment. -->
+                                                        <!-- The empty state sits outside the scrolling body: with no athlete there is no
+                                                             form to scroll, and a state that scrolls can leave its own button half cut at the edge. -->
+                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
+                                                                <children>
+                                                                    <Label text="%payment.empty.title">
+                                                                        <styleClass>
+                                                                            <String fx:value="title-medium"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <Label text="%payment.empty.body" wrapText="true">
+                                                                        <styleClass>
+                                                                            <String fx:value="body-small"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <M3Button fx:id="emptyLookupBtn" text="%payment.empty.action" variant="TONAL"/>
+                                                                </children>
+                                                            </VBox>
+                                                        <VBox fx:id="actionDock" spacing="8">
+                                                            <children>
+                                                                <VBox spacing="8">
+                                                                    <children>
+                                                                        <M3TextField fx:id="txtPaymentAmount" labelText="%register.amount.label"/>
+                                                                        <FlowPane hgap="8" vgap="8">
+                                                                            <children>
+                                                                                <M3Button fx:id="tender20" text="%payment.tender.20" variant="TONAL"/>
+                                                                                <M3Button fx:id="tender50" text="%payment.tender.50" variant="TONAL"/>
+                                                                                <M3Button fx:id="tender100" text="%payment.tender.100" variant="TONAL"/>
+                                                                                <M3Button fx:id="tenderExact" text="%payment.tender.exact" variant="OUTLINED"/>
+                                                                            </children>
+                                                                        </FlowPane>
+                                                                    </children>
+                                                                </VBox>
+                                                                <M3SplitButton fx:id="actionSplitButton" maxWidth="1.7976931348623157E308" text="%payment.action.record"/>
+                                                            </children>
+                                                        </VBox>
+
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+
+                                                <M3Card fx:id="ledgerCard" minWidth="0" variant="FILLED" HBox.hgrow="ALWAYS">
+                                                    <styleClass>
+                                                        <String fx:value="ledger-card"/>
+                                                    </styleClass>
+                                                    <content>
+                                                        <VBox spacing="16">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="20"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox spacing="16">
+                                                                    <children>
+                                                                        <M3StatCard
+                                                                            fx:id="statRevenueCard"
+                                                                            deltaText="%payment.kpi.revenue.delta"
+                                                                            title="%payment.kpi.revenue.title"
+                                                                            value="-"
+                                                                            HBox.hgrow="ALWAYS"/>
+                                                                        <M3StatCard
+                                                                            fx:id="statUnpaidCard"
+                                                                            deltaText="%payment.kpi.receivable.delta"
+                                                                            title="%payment.kpi.receivable.title"
+                                                                            value="-"
+                                                                            HBox.hgrow="ALWAYS"/>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3DataTable fx:id="paymentDataTable" VBox.vgrow="ALWAYS"/>
+                                                                <HBox alignment="CENTER_RIGHT" spacing="12">
+                                                                    <children>
+                                                                        <M3Button fx:id="btnShowReceipt" text="%payment.action.receipt" variant="TONAL"/>
+                                                                        <M3Button fx:id="btnVoidPayment" text="%payment.action.voidPayment" variant="TEXT"/>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </HBox>
+                                        <!-- Compact counterpart of the two cards: the SAME nodes stacked
+                                             full width. Declared empty so the file carries every container;
+                                             applyBillingLayout fills it on the first compact swap. -->
+                                        <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </StackPane>
+            </center>
         </BorderPane>
+
+        <!-- Compact counterpart of the header row: the SAME title and controls stacked. -->
+        <VBox fx:id="topStack" spacing="8" pickOnBounds="false"/>
+        <HBox fx:id="topControlsRow" spacing="8" pickOnBounds="false"/>
+
         <M3GlassPane
             fx:id="receiptGlass"
             cornerRadius="28"
@@ -265,7 +349,7 @@
                                         <String fx:value="banner-title"/>
                                     </styleClass>
                                 </Label>
-                                <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder">
+                                <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder" wrapText="true">
                                     <styleClass>
                                         <String fx:value="body-medium"/>
                                     </styleClass>
@@ -281,15 +365,5 @@
                 </M3BottomSheet>
             </content>
         </M3GlassPane>
-
-        <!-- Responsive counterparts of the desktop header row, the athlete/balance row, the
-             telemetry row and the register/ledger split: the same nodes stacked. Declared here,
-             empty, so the file carries every container of the screen; applyBillingLayout() fills
-             them and mounts them on the first compact swap, and they take no space until then. -->
-        <VBox fx:id="topStack" spacing="12" pickOnBounds="false"/>
-        <HBox fx:id="topControlsRow" spacing="16" pickOnBounds="false"/>
-        <VBox fx:id="balanceStack" spacing="4" pickOnBounds="false"/>
-        <VBox fx:id="telemetryStack" spacing="16" pickOnBounds="false"/>
-        <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>
