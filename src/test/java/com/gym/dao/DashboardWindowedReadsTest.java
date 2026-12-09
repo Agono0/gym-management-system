@@ -80,7 +80,7 @@ class DashboardWindowedReadsTest {
         LocalDate today = LocalDate.now();
         AttendanceDao dao = new AttendanceDao();
         int checkedInBefore = dao.countOn(today);
-        int insideBefore = dao.countInsideOn(today);
+        int insideBefore = dao.findOpenVisits().size();
 
         checkIn(today, null);
         checkIn(today.minusDays(30), "10:00");
@@ -89,7 +89,7 @@ class DashboardWindowedReadsTest {
         assertTrue(window.stream().noneMatch(record -> record.getDate().equals(today.minusDays(30).toString())),
                 "a check-in from 30 days ago is outside the dashboard's window");
         assertEquals(checkedInBefore + 1, dao.countOn(today));
-        assertEquals(insideBefore + 1, dao.countInsideOn(today));
+        assertEquals(insideBefore + 1, dao.findOpenVisits().size());
         assertEquals(window.stream().filter(r -> r.getDate().equals(today.toString())).count(),
                 (long) dao.countOn(today),
                 "the count and the rows in the window agree about today");
