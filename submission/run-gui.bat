@@ -50,26 +50,39 @@ if not defined JDK (
   exit /b 1
 )
 
-echo Using JDK: %JDK%
-
-if not exist "out" mkdir "out"
-dir /s /b src\*.java > out\sources.txt
-echo main.java >> out\sources.txt
-"%JDK%\bin\javac.exe" --release 21 -encoding UTF-8 -cp "lib\*" -d out @out\sources.txt
-if errorlevel 1 (
-  echo.
-  echo [ERROR] Compilation failed. Check the messages above.
-  pause
-  exit /b 1
+rem Compile only when something actually changed: the classes in out\ are reused
+rem otherwise, so a normal run starts the app straight away.
+set "STALE="
+if not exist "out\main.class" set "STALE=1"
+if not exist "out\.compiled" set "STALE=1"
+if not defined STALE (
+  for /f "delims=" %%F in ('xcopy /D /L /S /Y "src\*.java" "out\" 2^>nul ^| findstr /i "\.java"') do set "STALE=1"
+)
+if not defined STALE (
+  for /f "delims=" %%F in ('xcopy /D /L /Y "main.java" "out\" 2^>nul ^| findstr /i "main.java"') do set "STALE=1"
 )
 
-xcopy /y /q /s /e src\fxml out\fxml >nul
-xcopy /y /q /s /e src\theme out\theme >nul
-xcopy /y /q /s /e src\images out\images >nul
-xcopy /y /q /s /e src\com\gym\i18n out\com\gym\i18n >nul
-xcopy /y /q /s /e src\io\m3fx\css out\io\m3fx\css >nul
-xcopy /y /q /s /e src\io\m3fx\fonts out\io\m3fx\fonts >nul
-xcopy /y /q /s /e src\io\m3fx\i18n out\io\m3fx\i18n >nul
+if defined STALE (
+  echo Compiling...
+  if not exist "out" mkdir "out"
+  dir /s /b src\*.java > out\sources.txt
+  echo main.java >> out\sources.txt
+  "%JDK%\bin\javac.exe" --release 21 -encoding UTF-8 -cp "lib\*" -d out @out\sources.txt
+  if errorlevel 1 (
+    echo.
+    echo [ERROR] Compilation failed. Check the messages above.
+    pause
+    exit /b 1
+  )
+  xcopy /y /q /s /e src\fxml out\fxml >nul
+  xcopy /y /q /s /e src\theme out\theme >nul
+  xcopy /y /q /s /e src\images out\images >nul
+  xcopy /y /q /s /e src\com\gym\i18n out\com\gym\i18n >nul
+  xcopy /y /q /s /e src\io\m3fx\css out\io\m3fx\css >nul
+  xcopy /y /q /s /e src\io\m3fx\fonts out\io\m3fx\fonts >nul
+  xcopy /y /q /s /e src\io\m3fx\i18n out\io\m3fx\i18n >nul
+  echo compiled> "out\.compiled"
+)
 
 echo Starting the Gym Management System...
 "%JDK%\bin\java.exe" -Dfile.encoding=UTF-8 -cp "out;lib\*" main

@@ -48,18 +48,28 @@ if [ -z "$JDK" ]; then
     exit 1
 fi
 
-echo "Using JDK: $JDK"
+# Compile only when something actually changed: the classes in out/ are reused
+# otherwise, so a normal run starts the app straight away.
+stale=0
+if [ ! -f out/.compiled ] || [ ! -f out/main.class ]; then
+    stale=1
+elif [ -n "$(find src main.java -newer out/.compiled -print -quit 2>/dev/null)" ]; then
+    stale=1
+fi
 
-mkdir -p out
-find src -name '*.java' > out/sources.txt
-echo main.java >> out/sources.txt
-"$JDK/bin/javac" --release 21 -encoding UTF-8 -cp "lib/*" -d out @out/sources.txt || {
-    echo
-    echo "[ERROR] Compilation failed. Check the messages above."
-    exit 1
-}
-
-(cd src && find . -type f ! -name '*.java' -exec cp --parents {} ../out/ \;)
+if [ "$stale" = 1 ]; then
+    echo "Compiling..."
+    mkdir -p out
+    find src -name '*.java' > out/sources.txt
+    echo main.java >> out/sources.txt
+    "$JDK/bin/javac" --release 21 -encoding UTF-8 -cp "lib/*" -d out @out/sources.txt || {
+        echo
+        echo "[ERROR] Compilation failed. Check the messages above."
+        exit 1
+    }
+    (cd src && find . -type f ! -name '*.java' -exec cp --parents {} ../out/ \;)
+    : > out/.compiled
+fi
 
 echo "Starting the Gym Management System..."
 exec "$JDK/bin/java" -Dfile.encoding=UTF-8 -cp "out:lib/*" main
