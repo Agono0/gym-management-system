@@ -2,7 +2,7 @@
 
 > **What this file owns:** the Gradle build, the exact run commands, the local SQLite file, the IntelliJ setup, and the checks to run before you say a task is done.
 > **What it does not own:** class names, fields and rules (`docs/UML.md`), the *why* behind a choice (`docs/DECISIONS.md`), or layer teaching (the folder `README.md` files under `src/main/java/com/gym/`). `docs/DOCS_STANDARD.md` sets the voice; this is a build guide, so it uses the ten sections below instead of the layer-README skeleton.
-> **Verified on:** Windows 11, `.\gradlew.bat --version` → **Gradle 9.8.0**, launcher JVM **27** (Oracle 27+35-2325), `JAVA_HOME=C:\Users\pc\.jdks\openjdk-27`, `.\gradlew.bat build` → `BUILD SUCCESSFUL`. Anything not verified that way is marked ⚠️.
+> **Build configuration:** the wrapper pins Gradle 9.9.3. The Java toolchain is Java 21 by default; `-PjavaVersion=NN` overrides the requested version. The Foojay resolver in `settings.gradle` lets Gradle download a missing JDK. The Gradle launcher JVM and compiler toolchain are separate.
 
 ---
 
@@ -12,7 +12,7 @@ This guide takes a fresh clone to a running window, and tells you how to check t
 
 | Path | Command | What it uses |
 |---|---|---|
-| Terminal GUI (recommended) | `.\gradlew.bat runGym` or `.\gradlew.bat run` (the same app: splash, login gate, shell) | the committed Gradle wrapper, which pins Gradle 9.8.0 |
+| Terminal GUI (recommended) | `.\gradlew.bat runGym` or `.\gradlew.bat run` (the same app: splash, login gate, shell) | the committed Gradle wrapper, which pins Gradle 9.9.3 |
 | Terminal CMD UI / TA Suite | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) | runs `com.gym.cli.GymCliApp` in interactive 80-col ASCII CMD mode |
 | IntelliJ IDEA | Gradle tool window → Tasks → application → `runGym` / `run` / `runCli` | the same wrapper IntelliJ imported |
 
@@ -38,32 +38,29 @@ Out of scope here: the app's layers (each folder has its own `README.md`) and `m
 
 | Requirement | Exact value | Where it comes from | How to check |
 |---|---|---|---|
-| JDK | **27** | `build.gradle` lines 10–14 (`JavaLanguageVersion.of(27)`) | `java -version`; `.\gradlew.bat -q javaToolchains` |
-| `JAVA_HOME` | your JDK 27 install | the Gradle daemon starts on the current JVM | `$env:JAVA_HOME` (PowerShell), `echo $JAVA_HOME` (POSIX) |
-| IntelliJ project SDK | `openjdk-27` | `.idea/misc.xml` line 7 — the only `.idea` file we commit | File → Project Structure → Project → SDK |
-| Gradle | **9.8.0** via the wrapper — never installed by hand | `gradle/wrapper/gradle-wrapper.properties` line 3 | `.\gradlew.bat --version` |
-| Network (first build only) | mavenCentral | `build.gradle` line 17 | the first `build` downloads SQLite JDBC, JavaFX, and the Gradle distribution |
+| JDK toolchain | **21 by default**; override with `-PjavaVersion=NN` | root and both `m3fx` build files | `.\gradlew.bat -q javaToolchains` |
+| Gradle launcher JVM | Any compatible installed JDK; separate from the compiler toolchain | Gradle starts on the selected JVM | `$env:JAVA_HOME` (PowerShell), `echo $JAVA_HOME` (POSIX) |
+| IntelliJ project SDK | IDE configuration; separate from the compiler toolchain | `.idea/misc.xml` | File → Project Structure → Project → SDK |
+| Gradle | **9.9.3** via the wrapper — never installed by hand | `gradle/wrapper/gradle-wrapper.properties` | `.\gradlew.bat --version` |
+| Network (first build) | Maven Central, Gradle Plugin Portal, and Foojay API/downloads if the requested JDK is missing | dependencies, settings plugin, and toolchain resolver | first build downloads dependencies and Gradle; a missing toolchain JDK is downloaded by Foojay |
 
 ### 2.1 Why the `java { toolchain { … } }` block matters
 
-A **toolchain** is Gradle's way of saying "compile this project with JDK 27, whatever `java` is on my `PATH`". Three consequences you can rely on:
+A **toolchain** tells Gradle which JDK to use for Java compile tasks. This build requests Java 21 by default, using the same `javaVersion` Gradle property in the root and both `m3fx` modules. Pass `-PjavaVersion=NN` to request a different toolchain. `options.release` remains 21, so the output targets Java 21 bytecode.
 
-1. **A wrong JDK fails loudly and early.** With no JDK 27 available, Gradle stops with its *no matching toolchains found* error naming `languageVersion=27` — instead of compiling happily and throwing `UnsupportedClassVersionError` at runtime, which is the confusing failure this block prevents.
-2. **Gradle 9.8 can provision the JDK itself.** Verified: `.\gradlew.bat -q javaToolchains` prints `Auto-detection: Enabled`, `Auto-download: Enabled`, our Oracle JDK 27 as *Current JVM*, **and** an Eclipse Temurin JDK 17 that Gradle downloaded on its own into `%USERPROFILE%\.gradle\jdks`. A missing JDK 27 is therefore either downloaded (needs network) or reported clearly. ⚠️ That auto-provisioning is built into Gradle 9; a Gradle 8 setup needed an extra resolver plugin in `settings.gradle`, which this repo does not have.
-3. **The IDE must agree.** `.idea/misc.xml` pins `openjdk-27`, the JDK the toolchain asks for. If IntelliJ sits on 21 while Gradle compiles with 27, the editor marks red on code that builds.
+If the requested JDK is installed, Gradle uses it. Otherwise, the Foojay resolver convention plugin in `settings.gradle` registers a toolchain download repository, allowing Gradle to download a matching JDK. This requires network access. Gradle does not automatically provision toolchains without a configured download repository. The launcher JVM can be a different version from the compiler toolchain.
 
 ### 2.2 The Gradle wrapper — never install Gradle by hand
 
-`gradlew.bat` (Windows) and `gradlew` (POSIX) read `gradle/wrapper/gradle-wrapper.properties`, download that exact distribution once into `%USERPROFILE%\.gradle\wrapper\dists` (POSIX `~/.gradle/wrapper/dists`), and run it. Verified: this machine already caches `gradle-9.8.0-bin`, so `gradlew` starts without network.
+`gradlew.bat` (Windows) and `gradlew` (POSIX) read `gradle/wrapper/gradle-wrapper.properties`, download that exact distribution once into `%USERPROFILE%\.gradle\wrapper\dists` (POSIX `~/.gradle/wrapper/dists`), and run it. The wrapper downloads the pinned Gradle 9.9.3 distribution if it is not already cached.
 
 - **Always use `gradlew`/`gradlew.bat`, never a globally installed `gradle`.** A system Gradle can resolve plugins differently, and the grader's machine has only what the wrapper brings.
 - **The wrapper JAR is present and tracked.** Verified: `gradle/wrapper/gradle-wrapper.jar` exists (48,462 bytes) and `git ls-files gradle/wrapper` lists it. `.gitignore` line 3 ignores `*.jar`, but lines 29–32 re-include the wrapper JAR, so a fresh clone can run `gradlew` immediately. Do not delete it, and do not re-generate the wrapper casually — that changes the pinned version for everyone.
-- ⚠️ `README.md` §5 says "Gradle 8+"; the wrapper argues for **9.8.0 exactly**. Use the wrapper and the looser wording never matters.
 
 ### 2.3 IntelliJ IDEA setup
 
 1. **File → Open** the repository root (the folder holding `build.gradle` and `settings.gradle`). IntelliJ imports it as a Gradle project; `settings.gradle` (§3) creates the three projects.
-2. **Confirm the SDK.** `.idea/misc.xml` already names `openjdk-27`; if your JDK 27 lives elsewhere, point the project SDK at your own JDK 27 — do not downgrade to 21.
+2. **Confirm the SDK.** IntelliJ project SDK is an IDE setting; Gradle uses the configured Java toolchain (Java 21 by default) for compilation, independently.
 3. **Annotation processing is not needed.** No annotation processor is configured anywhere: no Lombok, no MapStruct, no `annotationProcessor` entry in `build.gradle`, `m3fx-core/build.gradle` or `m3fx-controls/build.gradle`. Leave *Settings → Build → Compiler → Annotation Processors* alone.
 4. `.idea/*` is git-ignored except `misc.xml` (`.gitignore` lines 34–39), so window layouts and run configurations stay local — that is intended, not a mistake to "fix".
 
@@ -71,9 +68,13 @@ A **toolchain** is Gradle's way of saying "compile this project with JDK 27, wha
 
 ## 3. `settings.gradle` line by line
 
-The whole file (4 lines):
+The settings file configures the Foojay toolchain resolver and includes the two library modules. The plugins DSL resolves the resolver plugin from the Gradle Plugin Portal by default, so a separate `pluginManagement` repositories block is not needed:
 
 ```groovy
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'gym-management-system-javafx'
 
 include('m3fx-core')
@@ -82,9 +83,11 @@ include('m3fx-controls')
 
 | Line | Code | What it does |
 |---|---|---|
-| 1 | `rootProject.name = 'gym-management-system-javafx'` | names the **root project**: the build's name in the IDE, the prefix of the artifacts (`build/libs/gym-management-system-javafx-1.0.0.jar`), and the answer to `gradlew projects` |
-| 3 | `include('m3fx-core')` | adds the folder `m3fx-core/` as subproject `:m3fx-core`; the argument is a path **relative to this file** |
-| 4 | `include('m3fx-controls')` | the same for the second library module, `:m3fx-controls` |
+| 1–3 | `plugins { … }` | applies Foojay resolver convention 1.0.0, providing a repository for downloading missing Java toolchains |
+| 5 | `rootProject.name = …` | names the root project and prefixes its artifacts |
+| 7 | `include('m3fx-core')` | adds the `m3fx-core/` folder as subproject `:m3fx-core` |
+| 8 | `include('m3fx-controls')` | adds the `m3fx-controls/` folder as subproject `:m3fx-controls` |
+
 
 **What a multi-project build is.** One Gradle invocation drives three projects that share a version, a wrapper and a task graph. `settings.gradle` decides **membership**; each `build.gradle` decides what a member *does*. Two practical effects:
 
@@ -123,7 +126,7 @@ The root build file is 102 lines. Read it in blocks:
 |---|---|---|
 | 1–5 | `plugins { … }` | `java`, `application`, `org.openjfx.javafxplugin` (§4.1) |
 | 7–8 | `group` / `version` | `com.gym` and `1.0.0` — the coordinates written into the jar |
-| 10–14 | `java { toolchain { … } }` | JDK **27** toolchain for running Gradle compile tasks (§2.1) |
+| 10–14 | `java { toolchain { … } }` | Java 21 toolchain by default; `-PjavaVersion=NN` overrides the requested version (§2.1) |
 | 16–18 | `repositories { mavenCentral() }` | where `sqlite-jdbc`, JUnit, and JavaFX come from |
 | 20–23 | `javafx { version; modules }` | JavaFX `21.0.4` with `javafx.controls` (§4.4) |
 | 25–33 | `dependencies { … }` | `:m3fx-core`, `:m3fx-controls`, `sqlite-jdbc:3.45.1.0`, JUnit 5 (§4.3) |
@@ -147,7 +150,7 @@ The version `0.1.0` is declared **once**, here; the two module builds apply the 
 ### 4.2 `group`, `version`, toolchain and Java 21 release target
 
 - `group = 'com.gym'`, `version = '1.0.0'` → the jar is `gym-management-system-javafx-1.0.0.jar`.
-- `java { toolchain { languageVersion = JavaLanguageVersion.of(27) } }` → Gradle runs javac from JDK 27.
+- The toolchain requests Java 21 by default; `-PjavaVersion=NN` overrides the requested version. The Foojay resolver downloads a matching JDK when it is not installed locally.
 - **`options.release = 21` everywhere (`DECISIONS.md` 2, 73).** All three projects (`build.gradle`, `m3fx-core/build.gradle`, `m3fx-controls/build.gradle`) compile with `options.release = 21` and `options.encoding = 'UTF-8'`, producing Java 21 bytecode (`class-file major 65`) with strict lint checking (`-Xlint:all,-processing`).
 
 ### 4.3 `repositories` and `dependencies`
@@ -320,8 +323,8 @@ Use this when you want an IntelliJ-native config with program arguments or a cus
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `Error: JavaFX runtime components are missing, and the JavaFX modules are required to be on the module path` | JavaFX classes sit on the classpath only: a bare `java -cp …`, or a §7.2 config without VM options | run `.\gradlew.bat runGym` (§7.1); or add `--module-path … --add-modules javafx.controls` |
-| `UnsupportedClassVersionError` / "Unsupported class file major version" | an older JDK runs classes compiled with `--release 21` (major version `65`) | compare `java -version` with `.\gradlew.bat -q javaToolchains`; point IntelliJ's SDK and `JAVA_HOME` at JDK 21/27, then `.\gradlew.bat clean build` |
-| Gradle reports *no matching toolchains found*, naming `languageVersion=27` | no JDK 27 on the machine | install JDK 27 or adjust `org.gradle.java.installations.paths` |
+| `UnsupportedClassVersionError` / "Unsupported class file major version" | an older JDK runs classes compiled with `--release 21` (major version `65`) | compare `java -version` with `.\gradlew.bat -q javaToolchains`; use the configured toolchain (Java 21 by default), then `.\gradlew.bat clean build` |
+| Gradle cannot find a matching Java toolchain | the requested JDK is not installed and Foojay cannot be reached | check network access and the resolver in `settings.gradle`; requested version is Java 21 by default or the value passed with `-PjavaVersion=NN` |
 | `Error: Could not find or load main class com.gym.Main` | `application { mainClass }` and compiled output disagree | run `.\gradlew.bat classes` then `.\gradlew.bat run` |
 | `DatabaseException: Could not connect to SQLite database` (`No suitable driver found`) | `sqlite-jdbc` (or transitive `slf4j-api` in manual CLI runs) missing from classpath | run via Gradle (`.\gradlew.bat build` / `runGym`), or put both `sqlite-jdbc` and `slf4j-api` on `-cp` |
 | `SQLITE_BUSY` / `The database file is locked` | two writers at once or unclosed JDBC resource | always use `DatabaseConnection.getConnection()` inside try-with-resources; keep writes short |
