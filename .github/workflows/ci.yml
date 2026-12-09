@@ -62,7 +62,7 @@ jobs:
             shot() { name="$1"; shift; ./gradlew screenshots --no-daemon -PshooterArgs="$* build/screens/$name" -Dorg.gradle.jvmargs=-Xmx1g | tee "build/probe/$name.log" || fail=1; }
             shot chips --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=3000 --act=click:#chipFilterStrength
             shot chips-press --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=3000 --act=press:#chipFilterStrength
-            shot arrows --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800
+            shot arrows --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800 --late-shot=trainer-list --late-delay=3000 --act=click:#btnCarouselNext
             shot rate --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act=type:#txtHourlyRate=75;key:ENTER --expect-text=#txtHourlyRate=75.00
             shot reopen --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --expect-text=#txtHourlyRate=75.00
             shot reopen-list --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400

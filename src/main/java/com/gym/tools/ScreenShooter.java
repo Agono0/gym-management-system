@@ -237,6 +237,8 @@ public final class ScreenShooter extends Application {
      * value on screen is compared with the value the run asked for.
      */
     private List<String> expectText = List.of();
+    /** How long an act step waits for its node to be attached before calling it missing. */
+    private static final long ACT_NODE_WAIT_MS = 20_000L;
 
     /**
      * Photographs a page inside the app shell instead of on its own (--shell-screen=trainer-profile),
@@ -1389,9 +1391,10 @@ public final class ScreenShooter extends Application {
      */
     private void clickForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId,
                                boolean inProcess) throws Exception {
-        javafx.scene.Node control = nodeById(stage, fxId);
+        javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
         if (control == null) {
-            throw new IllegalArgumentException("no node with fx:id " + fxId);
+            throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
+                    + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
         java.util.concurrent.atomic.AtomicBoolean wasSelected =
                 new java.util.concurrent.atomic.AtomicBoolean();
@@ -1460,6 +1463,43 @@ public final class ScreenShooter extends Application {
             return "";
         }
         return "the pointer is not over it and nothing took focus, so the click did not land";
+    }
+
+    /**
+     * Waits for a selector's node to appear, polling with the same lookup the assertions use.
+     *
+     * <p>The act script starts a fixed 300 ms after the capture begins, but the screen it is meant
+     * to drive is attached later: the launch gate has to sign in, and the page then loads its data
+     * on a background task. Looking the node up once, that early, is why every act step reported
+     * "no node with fx:id" for ids that were plainly on screen in the still taken seconds later.
+     *
+     * @param stage the capture stage
+     * @param fxId the id to wait for
+     * @param timeoutMs how long to keep looking
+     * @return the node, or null if it never appeared
+     */
+    private static javafx.scene.Node awaitNode(Stage stage, String fxId, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            java.util.concurrent.FutureTask<javafx.scene.Node> task =
+                    new java.util.concurrent.FutureTask<>(() -> nodeById(stage, fxId));
+            javafx.application.Platform.runLater(task);
+            try {
+                javafx.scene.Node found = task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+                if (found != null) {
+                    return found;
+                }
+            } catch (Exception ex) {
+                // A pending layout or a half-built page; keep looking until the deadline.
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        return null;
     }
 
     /** The node a selector names: a scene lookup, with a walk of the tree behind it. */
@@ -1616,9 +1656,10 @@ public final class ScreenShooter extends Application {
         String text = step.substring(eq + 1);
         clickForRobot(stage, robot, fxId, false);
         Thread.sleep(250);
-        javafx.scene.Node control = nodeById(stage, fxId);
+        javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
         if (control == null) {
-            throw new IllegalArgumentException("no node with fx:id " + fxId);
+            throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
+                    + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
         java.util.concurrent.FutureTask<Boolean> focused =
                 new java.util.concurrent.FutureTask<>(() -> holdsFocus(control));
