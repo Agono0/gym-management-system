@@ -122,11 +122,23 @@ public class Attendance implements Serializable {
         }
         FieldRules.requireIsoTime(checkOut, "Attendance.checkOut");
         if (checkIn != null && !checkIn.isEmpty()
-                && LocalTime.parse(checkOut.trim()).isBefore(LocalTime.parse(checkIn))) {
+                && LocalTime.parse(checkOut.trim()).isBefore(LocalTime.parse(checkIn))
+                && !crossesMidnight()) {
             throw new InvalidFieldException("Attendance.checkOut (" + checkOut.trim()
                     + ") cannot precede Attendance.checkIn (" + checkIn + ")");
         }
         this.checkOut = checkOut.trim();
+    }
+
+    private boolean crossesMidnight() {
+        if (date == null || date.isBlank()) {
+            return false;
+        }
+        try {
+            return java.time.LocalDate.parse(date).isBefore(java.time.LocalDate.now());
+        } catch (java.time.format.DateTimeParseException notADate) {
+            return false;
+        }
     }
 
     /**

@@ -100,6 +100,16 @@ public final class SeedGymDb {
     public static void main(String[] args) throws Exception {
         // Seeding writes rows before any sign-in exists, so it declares itself an admin here
         // rather than letting the permission matrix refuse every insert.
+        // More than one test seeds in the same JVM (SeedGymDbTest and SeededAccountsSignInTest), so
+        // the lists have to start empty: a second run used to inherit the first run's trainers and
+        // then hand out a positional trainer id past the rows this run had inserted.
+        TRAINERS.clear();
+        CUSTOMERS.clear();
+        MEMBERSHIPS.clear();
+        SUBSCRIPTIONS.clear();
+        SLOTS.clear();
+        SESSIONS.clear();
+        REFUSALS.clear();
         com.gym.ui.SessionContext.signedIn("seed", com.gym.model.StaffRole.ADMIN);
         Path db = Path.of(args.length > 0 ? args[0] : "gym.db");
         if (db.toAbsolutePath().getParent() != null) {
@@ -219,7 +229,7 @@ public final class SeedGymDb {
                     "أسرة " + r[0], "0100999" + (1000 + i),
                     CustomerStatus.valueOf(r[4]),
                     LocalDate.now().minusDays(20L + i * 9).format(DATE),
-                    1 + (i % TRAINERS.size()));
+                    TRAINERS.get(i % TRAINERS.size()).getId());
             CUSTOMERS.add(dao.insert(c));
         }
     }
