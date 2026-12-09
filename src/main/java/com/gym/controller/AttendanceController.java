@@ -502,6 +502,11 @@ public class AttendanceController implements ScreenController {
      *
      * @param query the partial text to put in the field
      */
+    /** Capture probe: the lookup list's text, contents and place. */
+    public String probeLookupForCapture() {
+        return customerTypeahead.probeForCapture();
+    }
+
     public void showLookupSuggestionsForCapture(String query) {
         customerTypeahead.showSuggestionsForCapture(query);
     }

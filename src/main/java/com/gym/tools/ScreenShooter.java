@@ -398,6 +398,7 @@ public final class ScreenShooter extends Application {
             keys.add(screen.key());
         }
         keys.add(SHELL_DASHBOARD_KEY);
+        keys.add(OVERLAY_LEAK_KEY);
         keys.add(ANALYTICS_KEY);
         keys.add(LAUNCH_GATE_KEY);
         keys.add(ICON_SHEET_KEY);
@@ -1331,6 +1332,10 @@ public final class ScreenShooter extends Application {
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
         if (staffProbe != null && lateSuffix.equals(nameSuffix)) {
             System.out.println("LEAK-PROBE " + staffProbe.leakProbeForCapture());
+        }
+        if (attendanceLookup != null
+                && pageController instanceof com.gym.controller.AttendanceController gateway) {
+            System.out.println("ATTEND-PROBE " + gateway.probeLookupForCapture());
         }
         Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
