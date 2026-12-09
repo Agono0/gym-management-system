@@ -115,14 +115,20 @@ public class PaymentDao {
     public void update(Payment payment) throws DatabaseException, ValidationException {
         Permissions.require(Permission.PAYMENT_WRITE);
         // Rule 19 keeps a voided payment as history; who may void one, and who may change what a
-        // recorded payment says, are both manager decisions.
+        // recorded payment says, are both manager decisions. The link is neither: it is the
+        // payment's identity, so it is refused to every role.
         Payment stored = findById(payment.getId());
         if (stored != null) {
+            requireLinkUnchanged(stored, payment);
             if (!stored.isVoided() && payment.isVoided()) {
                 Permissions.require(Permission.PAYMENT_VOID);
             }
-            if (stored.getAmount().compareTo(payment.getAmount()) != 0) {
+            if (stored.getAmount() != null && payment.getAmount() != null
+                    && stored.getAmount().compareTo(payment.getAmount()) != 0) {
                 Permissions.require(Permission.PAYMENT_REPRICE);
+            }
+            if (correctsSettlement(stored, payment)) {
+                Permissions.require(Permission.PAYMENT_CORRECT);
             }
         }
         validate(payment, true);
@@ -170,6 +176,68 @@ public class PaymentDao {
         } catch (SQLException e) {
             throw new DatabaseException("Failed to update payment with id: " + payment.getId(), e);
         }
+    }
+
+    /**
+     * Refuses an update that moves a saved payment to another member or another target.
+     *
+     * <p>What a payment is against is what it settled: the member it belongs to and the one
+     * membership, subscription or session it paid for. Changing that is not a correction of this
+     * payment, it is a different transaction wearing the same row, and the money would move
+     * between members with nothing in the ledger to say so. The audit-clean route already exists -
+     * rule 19's void plus a replacement payment - so this is refused for every role, admin
+     * included, and the refusal names the route.
+     *
+     * @param stored the row as it is saved
+     * @param requested the row as the caller wants it
+     * @throws ValidationException naming what changed and how to record it instead
+     */
+    private void requireLinkUnchanged(Payment stored, Payment requested) throws ValidationException {
+        boolean moved = stored.getCustomerId() != requested.getCustomerId()
+                || !java.util.Objects.equals(stored.getMembershipId(), requested.getMembershipId())
+                || !java.util.Objects.equals(stored.getSubscriptionId(), requested.getSubscriptionId())
+                || !java.util.Objects.equals(stored.getSessionId(), requested.getSessionId());
+        if (!moved) {
+            return;
+        }
+        throw new ValidationException("Payment #" + stored.getId() + " is recorded against "
+                + describeTarget(stored) + " and cannot be moved to " + describeTarget(requested)
+                + "; void it and record the new payment instead");
+    }
+
+    /** The member and the one target a payment is recorded against, for a refusal that names both. */
+    private String describeTarget(Payment payment) {
+        String target;
+        if (payment.getMembershipId() != null) {
+            target = "membership #" + payment.getMembershipId();
+        } else if (payment.getSubscriptionId() != null) {
+            target = "coach subscription #" + payment.getSubscriptionId();
+        } else if (payment.getSessionId() != null) {
+            target = "session #" + payment.getSessionId();
+        } else {
+            target = "no target";
+        }
+        return "member #" + payment.getCustomerId() + " for " + target;
+    }
+
+    /**
+     * Whether an update changes how the payment was taken - its method, its receipt number or the
+     * day on it - as opposed to its void fields, which rule 19 handles on its own. These are the
+     * facts the ledger and the paper receipt are reconciled on, so a change to one is a
+     * correction that has to be asked for by someone who may make it.
+     */
+    private boolean correctsSettlement(Payment stored, Payment requested) {
+        if (stored.getMethod() != requested.getMethod()) {
+            return true;
+        }
+        String storedDate = stored.getDate() == null ? "" : stored.getDate().trim();
+        String requestedDate = requested.getDate() == null ? "" : requested.getDate().trim();
+        if (!storedDate.equals(requestedDate)) {
+            return true;
+        }
+        String storedReceipt = stored.getReceiptNo() == null ? "" : stored.getReceiptNo().trim();
+        String requestedReceipt = requested.getReceiptNo() == null ? "" : requested.getReceiptNo().trim();
+        return !storedReceipt.equals(requestedReceipt);
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
@@ -337,6 +405,11 @@ public class PaymentDao {
                     throw new ValidationException("Rule 19: Payment #" + p.getId()
                             + " is voided, so its amount cannot be edited (was EGP "
                             + existing.getAmount().toPlainString() + ")");
+                }
+                if (correctsSettlement(existing, p)) {
+                    throw new ValidationException("Rule 19: Payment #" + p.getId()
+                            + " is voided, so its method, receipt number and date are history and"
+                            + " cannot be edited; record a replacement payment instead");
                 }
             }
         }
