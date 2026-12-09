@@ -375,14 +375,12 @@ public class MembershipController implements ScreenController {
         // Summed in BigDecimal: money is exact end to end (DECISIONS 31), and a KPI that adds
         // payments as double disagrees with the ledger it came from.
         Map<Integer, BigDecimal> paidByMembership = new HashMap<>();
-        BigDecimal paidRevenue = BigDecimal.ZERO;
         for (com.gym.model.Payment payment : payments) {
             if (payment.isVoided() || payment.getMembershipId() == null) {
                 continue;
             }
             paidByMembership.merge(payment.getMembershipId(),
                     payment.getAmount(), BigDecimal::add);
-            paidRevenue = paidRevenue.add(payment.getAmount());
         }
 
         Map<Integer, Membership> heldByMember = new HashMap<>();
@@ -449,8 +447,7 @@ public class MembershipController implements ScreenController {
             avgPriceByPlan.put(entry.getKey(), Money.average(entry.getValue()));
         }
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
-                memberships.size(), paidCount, paidRevenue, activeCount, paidRevenue,
-                yearlyActive, paidRevenue);
+                memberships.size(), paidCount, activeCount, yearlyActive);
     }
 
     private static boolean laterEnd(String candidate, String current) {
@@ -590,9 +587,8 @@ public class MembershipController implements ScreenController {
                                       Map<PlanType, Integer> soldPlans,
                                       Map<PlanType, Integer> activePlans,
                                       Map<PlanType, BigDecimal> avgPriceByPlan,
-                                      int totalSold, int paidCount, BigDecimal paidRevenue,
-                                      int activeCount, BigDecimal activeRevenue,
-                                      int yearlyActive, BigDecimal yearlyRevenue) {
+                                      int totalSold, int paidCount,
+                                      int activeCount, int yearlyActive) {
     }
 
     /** Applies a finished snapshot: tier cards, funnel, roster rows and filters. */
