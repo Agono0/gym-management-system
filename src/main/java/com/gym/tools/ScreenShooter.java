@@ -1584,6 +1584,7 @@ public final class ScreenShooter extends Application {
                 }
             }
             probeNodes(stage, "before");
+            guardPropsBeforeAct(stage);
             for (String raw : actionScript) {
                 String step = raw.trim();
                 if (step.isEmpty()) {
@@ -1884,6 +1885,39 @@ public final class ScreenShooter extends Application {
             } catch (Exception ex) {
                 System.out.println("[ScreenShooter] probe " + phase + " #" + id
                         + " could not be read: " + ex);
+            }
+        }
+    }
+
+    /**
+     * Reads each --expect-prop before the act script runs and fails the step when it already holds
+     * the value the step is waiting for. A property that never moved cannot show that the gesture
+     * changed anything: the shot is a still of the state it started in, and a "matched" line on it
+     * reads as proof when it is the opposite.
+     *
+     * @param stage the capture stage
+     */
+    private void guardPropsBeforeAct(Stage stage) {
+        for (String raw : expectProps) {
+            String spec = raw.trim();
+            int eq = spec.lastIndexOf('=');
+            if (spec.isEmpty() || eq <= 0) {
+                continue;
+            }
+            String path = spec.substring(0, eq).trim();
+            String want = spec.substring(eq + 1).trim();
+            int dot = path.lastIndexOf('.');
+            if (dot <= 0) {
+                continue;
+            }
+            String id = selector(path.substring(0, dot));
+            String prop = path.substring(dot + 1).trim();
+            String before = readProp(stage, id, prop);
+            System.out.println("[ScreenShooter] before #" + id + "." + prop + " reads \"" + before
+                    + "\", expected to change to \"" + want + "\"");
+            if (want.equals(before)) {
+                failures.add("#" + id + "." + prop + " already read \"" + before
+                        + "\" before the action, so the still cannot show that anything changed");
             }
         }
     }
