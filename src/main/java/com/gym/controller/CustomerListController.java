@@ -531,7 +531,7 @@ public class CustomerListController implements ScreenController {
     /**
      * Assembles the table rows off the FX thread (no JavaFX types touched here).
      * Presentation-only derivations, owned by C3 to revisit: display status "Expiring" means
-     * an ACTIVE customer whose latest ACTIVE membership ends within {@link #EXPIRING_DAYS}
+     * an ACTIVE customer whose latest ACTIVE membership ends within {@link com.gym.data.MemberStanding}
      * days; "8-Wk Activity %" is the share of the past 8 weeks (of 8) with at least one
      * attendance check-in. These are UI metrics, not business rules.
      */
