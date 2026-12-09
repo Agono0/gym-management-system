@@ -249,6 +249,9 @@ public class DashboardController implements ScreenController {
         equipmentDonutChart.setId("equipmentDonutChart");
         planBarChart.setId("planBarChart");
         quickActionSpeedDial.setId("quickActionSpeedDial");
+        // The status strip and the speed dial are one line along the bottom edge: the overlay
+        // takes the dial's own bottom inset and height, so the two stay level if the dial moves.
+        overlay.setStatusAnchor(quickActionSpeedDial);
         dashboardSnackbar.setId("dashboardSnackbar");
         wireSpeedDial();
     }

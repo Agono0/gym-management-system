@@ -6,6 +6,7 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.status.M3StatusBar;
 import io.m3fx.controls.status.M3StatusStrip;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -40,6 +41,9 @@ public class M3Overlay extends StackPane {
 
     /** The fallback bar, created on first use when the scene has no inline bar. */
     private M3StatusBar floatingStatusBar;
+
+    /** The node the floating strip keeps its centre line level with (a page's FAB), or null. */
+    private Node statusAnchor;
 
     /** The margin a floating strip keeps from the window's sides. */
     private static final double STATUS_MARGIN = 24;
@@ -172,14 +176,74 @@ public class M3Overlay extends StackPane {
             floatingStatusBar.setMaxWidth(M3StatusBar.FLOATING_MAX_WIDTH);
             floatingStatusBar.setMaxHeight(Region.USE_PREF_SIZE);
             StackPane.setAlignment(floatingStatusBar, Pos.BOTTOM_CENTER);
+            // Re-aligns after the strip is laid out (its height is 0 until the first message).
+            floatingStatusBar.layoutBoundsProperty().addListener(
+                    (obs, oldBounds, bounds) -> alignStatusBar());
             // A floating strip sits over the page, so it keeps its distance from every edge it can
             // touch: a little more under it than beside it, instead of resting flush on the bottom
-            // of the window with nothing under it.
+            // of the window with nothing under it. When the page names an anchor, alignStatusBar()
+            // replaces the bottom inset with one that puts the strip level with that node.
             StackPane.setMargin(floatingStatusBar, new Insets(
                     0, STATUS_MARGIN, STATUS_BOTTOM_MARGIN, STATUS_MARGIN));
             getChildren().add(floatingStatusBar);
         }
         return floatingStatusBar;
+    }
+
+    /**
+     * Keeps the floating status strip's centre line level with a node on the page, so a strip and
+     * a floating action button read as one line along the bottom edge. The strip takes the
+     * anchor's own bottom inset plus half the height difference, which keeps the two centres
+     * together even if the anchor moves or changes size.
+     *
+     * @param anchor the node to stay level with, or {@code null} to use the plain edge margin
+     */
+    public void setStatusAnchor(Node anchor) {
+        statusAnchor = anchor;
+        if (anchor != null) {
+            anchor.layoutBoundsProperty().addListener((obs, oldBounds, bounds) -> alignStatusBar());
+        }
+        alignStatusBar();
+    }
+
+    /** Re-applies the floating strip's placement so its centre line meets the anchor's. */
+    private void alignStatusBar() {
+        if (floatingStatusBar == null) {
+            return;
+        }
+        if (statusAnchor == null || getScene() == null || getHeight() <= 0) {
+            if (floatingStatusBar.getTranslateY() != 0) {
+                floatingStatusBar.setTranslateY(0);
+            }
+            return;
+        }
+        // The bar is laid out at the overlay's bottom edge; the offset then lifts it until its
+        // centre line meets the anchor's. Both are read in this overlay's own coordinates, so the
+        // two stay level even when they sit in different containers: the page's dial lives in the
+        // content host, not in the overlay, and a margin could not express the difference.
+        Bounds anchor = sceneToLocal(statusAnchor.localToScene(statusAnchor.getLayoutBounds()));
+        double barHeight = floatingStatusBar.getHeight() > 0
+                ? floatingStatusBar.getHeight()
+                : floatingStatusBar.prefHeight(-1);
+        if (anchor.getHeight() <= 0 || barHeight <= 0 || floatingStatusBar.getHeight() <= 0) {
+            return;
+        }
+        double anchorCentre = anchor.getMinY() + anchor.getHeight() / 2;
+        double barCentre = floatingStatusBar.getLayoutY() + floatingStatusBar.getHeight() / 2;
+        double offset = anchorCentre - barCentre;
+        if (Math.abs(floatingStatusBar.getTranslateY() - offset) > 0.5) {
+            floatingStatusBar.setTranslateY(offset);
+        }
+    }
+
+    /**
+     * Lays the overlay's children out, then keeps the floating strip on the anchor's line: the
+     * strip's height and the anchor's place are only known once both are laid out.
+     */
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        alignStatusBar();
     }
 
     /**
