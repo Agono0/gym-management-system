@@ -29,13 +29,7 @@ public enum AppTheme {
     DARK("dark", "settings.theme.dark.name", "settings.theme.dark.detail",
             true, M3Theme.CONTRAST_STANDARD);
 
-    /**
-     * The brand seed every theme derives its palette from. It is the palette's input, not a
-     * styled colour: nothing paints with it, the resolved roles paint.
-     */
-    public static final Color SEED = Color.web("#6750A4");
-
-    /** The scheme family: one brand, two readings of it. */
+    /** The scheme family: one palette, two readings of it. */
     private static final ThemeVariant VARIANT = ThemeVariant.TONAL_SPOT;
 
     /** The theme a fresh install starts on, and the fallback when a stored choice is unusable. */
@@ -93,9 +87,27 @@ public enum AppTheme {
         return I18n.tr(detailKey);
     }
 
-    /** Resolves this theme's token values. */
+    /**
+     * Resolves this theme's token values from the palette in force.
+     *
+     * <p>The mode is this enum; the colour is the {@link ThemePalette} the user picked, held by
+     * {@link ThemeManager} so there is one answer to "which palette" for every screen. That is
+     * why a palette change needs no per-screen patch: every screen already asks this method.
+     */
     public M3Theme resolve() {
-        return M3Theme.fromSeed(SEED, VARIANT, dark, contrast);
+        return resolveWith(ThemeManager.palette().seed());
+    }
+
+    /**
+     * Resolves this mode's token values from an arbitrary seed. The theme picker's preview uses
+     * it so a swatch shows the roles the library would derive, from the same variant, mode and
+     * contrast as the theme in force - not a tinted accent.
+     *
+     * @param seed the seed colour to derive from
+     */
+    public M3Theme resolveWith(Color seed) {
+        return M3Theme.fromSeed(seed == null ? ThemePalette.DEFAULT.seed() : seed,
+                VARIANT, dark, contrast);
     }
 
     /**

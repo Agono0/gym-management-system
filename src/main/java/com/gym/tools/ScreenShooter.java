@@ -3,6 +3,7 @@ package com.gym.tools;
 import com.gym.controller.AppShellController;
 import com.gym.controller.Screen;
 import com.gym.ui.AppTheme;
+import com.gym.ui.ThemePalette;
 import com.gym.ui.ThemeManager;
 import com.gym.ui.ThemePreferences;
 import io.m3fx.controls.M3Stylesheets;
@@ -167,6 +168,16 @@ public final class ScreenShooter extends Application {
      */
     private java.util.function.BooleanSupplier pendingPageReady;
 
+    /**
+     * The palette the capture runs in (--palette=teal, or --palette=custom:#0f6e5c). It goes
+     * through {@link ThemeManager#selectPalette}, the same call Settings makes, so a still can
+     * prove a colour change that needs no restart.
+     */
+    private String palette;
+
+    /** Prefixes the shot name as theme_&lt;screen&gt;_&lt;label&gt; (--theme-shot=a). */
+    private String themeShot;
+
     /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
 
@@ -247,6 +258,10 @@ public final class ScreenShooter extends Application {
                 quickCommand = arg.substring("--quickcommand=".length());
             } else if (arg.startsWith("--equipment-status=")) {
                 equipmentStatus = arg.substring("--equipment-status=".length());
+            } else if (arg.startsWith("--palette=")) {
+                palette = arg.substring("--palette=".length());
+            } else if (arg.startsWith("--theme-shot=")) {
+                themeShot = arg.substring("--theme-shot=".length());
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -312,6 +327,11 @@ public final class ScreenShooter extends Application {
         // counted as an app surface by anyone reviewing the output.
         String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key
                 : (quickCommand != null && APP_SHELL_KEY.equals(key) ? "quickcommand" : key);
+        if (themeShot != null) {
+            // The same screen in another palette: its own name keeps it from overwriting the
+            // plain shot of that screen.
+            shot = "theme_" + key + "_" + themeShot;
+        }
         return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
     }
 
@@ -326,7 +346,7 @@ public final class ScreenShooter extends Application {
         if (membershipSheet && "membership".equals(key)) {
             return "_sheet";
         }
-        if (scrollBottom && "availability".equals(key)) {
+        if (scrollBottom && ("availability".equals(key) || "settings".equals(key))) {
             return "_bottom";
         }
         if (revealPassword && "login".equals(key)) {
@@ -387,6 +407,7 @@ public final class ScreenShooter extends Application {
             // harness selects the theme it is photographing instead of only painting it on.
             AppTheme captureTheme = capture.dark() ? AppTheme.DARK : AppTheme.LIGHT;
             ThemeManager.select(captureTheme);
+            ThemeManager.selectPalette(paletteForCapture());
             M3Theme theme = captureTheme.resolve();
 
             pendingPageReady = null;
@@ -607,6 +628,30 @@ public final class ScreenShooter extends Application {
             openMembershipSheetWhenLoaded(membership);
         }
         return controller.getRoot();
+    }
+
+    /**
+     * The palette a capture runs in: the quick theme named by --palette, the custom seed after
+     * {@code custom:#rrggbb}, and the palette in force when the flag is absent.
+     */
+    private ThemePalette paletteForCapture() {
+        if (palette == null) {
+            return ThemeManager.palette();
+        }
+        String value = palette.trim();
+        if (value.toLowerCase(java.util.Locale.ROOT).startsWith("custom:")) {
+            try {
+                return ThemePalette.custom(javafx.scene.paint.Color.web(
+                        value.substring("custom:".length()).trim()));
+            } catch (IllegalArgumentException notAColour) {
+                failures.add("--palette=" + palette + " is not a colour; using the default palette");
+                return ThemePalette.DEFAULT;
+            }
+        }
+        return ThemePalette.byId(value).orElseGet(() -> {
+            failures.add("--palette=" + palette + " is not a quick theme; using the default palette");
+            return ThemePalette.DEFAULT;
+        });
     }
 
     /** The asset id behind --equipment-status; anything unreadable falls back to the seeded row 1. */

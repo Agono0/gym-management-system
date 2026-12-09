@@ -17,11 +17,12 @@ import javafx.scene.Scene;
 /**
  * The one place that knows which {@link AppTheme} is in force, and the only code that paints it.
  *
- * <p>It holds a value, not a palette: the token values stay in the library, which resolves them
- * from the theme ({@link AppTheme#resolve()}) and writes them onto a scene through
- * {@link M3Stylesheets#applyTo(Scene, M3Theme)}. Switching is therefore one call that repaints
- * every node, not a stylesheet swap: this class owns no CSS, no colour and no component rule, so
- * it cannot drift from the theme the library generated.
+ * <p>It holds the pair the theme is made of - the base mode ({@link AppTheme}) and the palette
+ * ({@link ThemePalette}) - and nothing else: the token values stay in the library, which resolves
+ * them from the pair ({@link AppTheme#resolve()}) and writes them onto a scene through
+ * {@link M3Stylesheets#applyTo(Scene, M3Theme)}. Switching either half is therefore one call that
+ * repaints every node, not a stylesheet swap: this class owns no CSS, no colour and no component
+ * rule, so it cannot drift from the theme the library generated.
  *
  * <p>Two rules make it the single source of truth:
  * <ul>
@@ -40,9 +41,16 @@ import javafx.scene.Scene;
  */
 public final class ThemeManager {
 
-    /** The theme in force; listeners repaint whatever shows the current choice. */
+    /** The base mode in force (light or dark); listeners repaint whatever shows the current choice. */
     private static final ReadOnlyObjectWrapper<AppTheme> current =
             new ReadOnlyObjectWrapper<>(AppTheme.DEFAULT);
+
+    /**
+     * The palette in force: the seed every role of the mode above is derived from. Both halves
+     * are held here and nowhere else, so "which theme is it" has one answer for the whole app.
+     */
+    private static final ReadOnlyObjectWrapper<ThemePalette> palette =
+            new ReadOnlyObjectWrapper<>(ThemePalette.DEFAULT);
 
     /** Scenes this class painted, weakly held so a closed window is not kept alive. */
     private static final Map<Scene, Boolean> painted =
@@ -71,6 +79,9 @@ public final class ThemeManager {
     public static synchronized void install(ThemePreferences store) {
         preferences = store == null ? ThemePreferences.defaultStore() : store;
         AppTheme stored = preferences.load();
+        // The palette first: resolve() reads it, so the latest theme published below is the pair
+        // the user stored, not the default colour with a stored mode.
+        palette.set(preferences.loadPalette());
         current.set(stored);
         M3Stylesheets.setLatestTheme(stored.resolve());
     }
@@ -83,6 +94,16 @@ public final class ThemeManager {
     /** Fires whenever the theme in force changes, so a control can show the current choice. */
     public static ReadOnlyObjectProperty<AppTheme> currentThemeProperty() {
         return current.getReadOnlyProperty();
+    }
+
+    /** The palette in force: the seed the theme's roles are derived from. */
+    public static ThemePalette palette() {
+        return palette.get();
+    }
+
+    /** Fires whenever the palette in force changes, so a control can show the current choice. */
+    public static ReadOnlyObjectProperty<ThemePalette> currentPaletteProperty() {
+        return palette.getReadOnlyProperty();
     }
 
     /** The token values of the theme in force. */
@@ -128,6 +149,35 @@ public final class ThemeManager {
         }
         if (changed) {
             SAVER.submit(() -> preferences.save(theme));
+        }
+    }
+
+    /**
+     * Makes {@code palette} the colour of the theme in force: repaints every live scene from it,
+     * publishes it for controls that resolve roles in Java, and stores it for the next launch.
+     * The base mode is untouched, so a colour can be picked in light and in dark.
+     *
+     * @param palette the palette the user picked; {@code null} or the one already in force is a
+     *     no-op
+     */
+    public static void selectPalette(ThemePalette palette) {
+        if (palette == null) {
+            return;
+        }
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(() -> selectPalette(palette));
+            return;
+        }
+        boolean changed = !palette.id().equals(ThemeManager.palette.get().id())
+                || !palette.seedHex().equals(ThemeManager.palette.get().seedHex());
+        ThemeManager.palette.set(palette);
+        M3Theme resolved = current.get().resolve();
+        M3Stylesheets.setLatestTheme(resolved);
+        for (Scene scene : liveScenes()) {
+            M3Stylesheets.applyTo(scene, resolved);
+        }
+        if (changed) {
+            SAVER.submit(() -> preferences.savePalette(palette));
         }
     }
 

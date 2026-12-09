@@ -6,6 +6,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -25,7 +26,7 @@
         <String fx:value="settings-root"/>
     </styleClass>
     <children>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+        <ScrollPane fx:id="pageScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
             <content>
                 <VBox alignment="TOP_CENTER" spacing="20">
                     <padding>
@@ -99,6 +100,38 @@
                                     </children>
                                 </VBox>
                                 <Label fx:id="lblThemeState" text="%settings.appearance.current">
+                                    <styleClass>
+                                        <String fx:value="settings-theme-state"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox maxWidth="880" spacing="12">
+                            <padding>
+                                <Insets top="20" right="20" bottom="20" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="settings-card"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%settings.palette.title">
+                                    <styleClass>
+                                        <String fx:value="card-section-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.palette.hint" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.palette.quick">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <FlowPane fx:id="quickThemesPane" hgap="8" vgap="8"/>
+                                <VBox fx:id="seedPickerHost" spacing="10"/>
+                                <Label fx:id="lblPaletteState">
                                     <styleClass>
                                         <String fx:value="settings-theme-state"/>
                                     </styleClass>
