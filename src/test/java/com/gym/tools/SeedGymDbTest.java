@@ -11,6 +11,10 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.util.DatabaseConnection;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,6 +35,42 @@ class SeedGymDbTest {
 
     @TempDir
     Path temp;
+
+    /**
+     * Two seeds in one JVM, the way two capture runs happen: the second must not inherit the
+     * first one's rows, and every member it writes must point at a coach that exists in its own
+     * database. The seed used to take the trainer id as {@code 1 + index} and keep its collected
+     * rows in static lists, so the second run in a process pointed members at ids that only the
+     * first database had ("Assigned trainer does not exist with id: 7").
+     */
+    @Test
+    void aSecondSeedInTheSameJvmStillPointsMembersAtItsOwnTrainers() throws Exception {
+        Path first = temp.resolve("first.db");
+        SeedGymDb.main(new String[] {first.toString()});
+        assertEveryMemberHasARealCoach("the first run");
+
+        Path second = temp.resolve("second.db");
+        SeedGymDb.main(new String[] {second.toString()});
+        assertEveryMemberHasARealCoach("a second run in the same JVM");
+    }
+
+    /** Every member's assigned coach is a row in this database, and there is at least one. */
+    private static void assertEveryMemberHasARealCoach(String what) throws Exception {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement orphans = conn.prepareStatement(
+                    "SELECT id FROM customers WHERE trainer_id IS NOT NULL"
+                            + " AND trainer_id NOT IN (SELECT id FROM trainers)");
+                    ResultSet row = orphans.executeQuery()) {
+                assertFalse(row.next(), what + " left a member pointing at a coach that does not"
+                        + " exist: customer #" + (row.next() ? row.getInt(1) : 0));
+            }
+            try (Statement count = conn.createStatement();
+                    ResultSet coaches = count.executeQuery("SELECT COUNT(*) FROM trainers")) {
+                coaches.next();
+                assertTrue(coaches.getInt(1) > 0, what + " wrote no coaches at all");
+            }
+        }
+    }
 
     @Test
     void theSeedRunsAndLeavesMembersInEveryStandingItClaims() throws Exception {
