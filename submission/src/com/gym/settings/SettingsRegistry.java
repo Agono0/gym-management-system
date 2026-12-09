@@ -36,7 +36,11 @@ public final class SettingsRegistry {
             new SettingDefinition(GYM_NAME, SettingGroup.IDENTITY, SettingTag.SAFE,
                     DEFAULT_GYM_NAME, Pattern.compile("[^\\s].{0,59}"), 1, 60),
             new SettingDefinition(CURRENCY_CODE, SettingGroup.PAYMENTS, SettingTag.DANGEROUS,
-                    DEFAULT_CURRENCY, Pattern.compile("[A-Z]{3}"), 3, 3),
+                    DEFAULT_CURRENCY, Pattern.compile("[A-Z]{3}"), 3, 3,
+                    // The row's helper says "Three capital letters", so a refusal that only said
+                    // "does not match the format" told the operator nothing. This field's refusal
+                    // names its own rule.
+                    "settings.error.currencyCode"),
             new SettingDefinition(RECEIPT_PREFIX, SettingGroup.PAYMENTS, SettingTag.BUSINESS,
                     DEFAULT_RECEIPT_PREFIX, Pattern.compile("[A-Z][A-Z0-9]{0,5}"), 1, 6));
 

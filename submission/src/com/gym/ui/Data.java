@@ -200,7 +200,12 @@ public final class Data {
      * lets the caller give each failure its own copy; {@code fullName}/{@code role} are the real
      * signed-in identity when {@code kind} is {@link Status#OK}.
      */
-    public record AuthResult(Status kind, String fullName, StaffRole role, String error) {
+    public record AuthResult(Status kind, String fullName, StaffRole role, String error,
+                             Integer administratorId) {
+
+        public AuthResult(Status kind, String fullName, StaffRole role, String error) {
+            this(kind, fullName, role, error, null);
+        }
 
         /** Why a sign-in attempt failed (or did not). */
         public enum Status { OK, INVALID_CREDENTIALS, INACTIVE }
@@ -250,7 +255,8 @@ public final class Data {
             return new AuthResult(AuthResult.Status.INACTIVE, null, admin.getRole(),
                     "This account is inactive, so it cannot sign in (rule 16).");
         }
-        return new AuthResult(AuthResult.Status.OK, admin.getFullName(), admin.getRole(), null);
+        return new AuthResult(AuthResult.Status.OK, admin.getFullName(), admin.getRole(), null,
+                admin.getId());
     }
 
     /** Issues the next load generation for the host and returns it (FX thread only). */

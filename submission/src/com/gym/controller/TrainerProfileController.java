@@ -125,6 +125,7 @@ public class TrainerProfileController implements ScreenController {
     @FXML private M3Card cardTimeline;
     @FXML private M3Timeline timelineCertifications;
     @FXML private Label lblValidationStatus;
+    @FXML private Label lblSavePermission;
     @FXML private M3Button btnCancel;
     @FXML private M3Button btnSave;
     @FXML private M3SideSheet sideSheetMedicalProfile;
@@ -310,6 +311,16 @@ public class TrainerProfileController implements ScreenController {
 
         // The rate lands on receipts, so editing coach data is a manager's call.
         com.gym.ui.PermissionGate.apply(txtHourlyRate, com.gym.model.Permission.TRAINER_EDIT);
+        boolean mayEditCoach = com.gym.ui.PermissionGate.apply(btnSave,
+                com.gym.model.Permission.TRAINER_EDIT);
+        lblSavePermission.setVisible(!mayEditCoach);
+        lblSavePermission.setManaged(!mayEditCoach);
+        if (!mayEditCoach) {
+            lblSavePermission.setText(com.gym.ui.PermissionGate.line(
+                    com.gym.model.Permission.TRAINER_EDIT,
+                    com.gym.model.Permission.TRAINER_EDIT.minimumRole(),
+                    com.gym.ui.SessionContext.role()));
+        }
         if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
             rateSupport.setWrapText(true);
         }

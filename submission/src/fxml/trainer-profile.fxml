@@ -329,6 +329,11 @@
                                         <String fx:value="body-small"/>
                                     </styleClass>
                                 </Label>
+                                <Label fx:id="lblSavePermission" visible="false" managed="false">
+                                    <styleClass>
+                                        <String fx:value="body-small"/>
+                                    </styleClass>
+                                </Label>
                                 <M3Button fx:id="btnCancel" text="%coach.action.cancel" variant="OUTLINED"/>
                                 <M3Button fx:id="btnSave" text="%coach.action.save"/>
                             </children>

@@ -53,6 +53,9 @@ public final class CustomerTypeahead {
     /** How many matches the list shows before it stops; the field narrows the rest. */
     private static final int LIMIT = 6;
 
+    /** Set by {@link #openDirectory()} when the directory is still loading. */
+    private boolean openDirectoryOnLoad;
+
     /** The room the list keeps between the field and its first row. */
     private static final double GAP = 4;
 
@@ -132,6 +135,32 @@ public final class CustomerTypeahead {
     }
 
     /**
+     * Opens the list on the whole directory, for a page whose empty state offers a lookup before
+     * anything has been typed. An empty query has nothing to filter by, so the first
+     * {@link #LIMIT} members stand in for it; a field that already holds text filters as usual.
+     */
+    public void openDirectory() {
+        String query = field.getText() == null ? "" : field.getText().trim();
+        if (!query.isEmpty()) {
+            update(query);
+            return;
+        }
+        if (directory.isEmpty()) {
+            openDirectoryOnLoad = true;
+            loadOnce();
+            return;
+        }
+        render(directoryHead());
+    }
+
+    /** The first {@link #LIMIT} members of the directory, by id: what an empty query offers. */
+    private List<Customer> directoryHead() {
+        List<Customer> all = new ArrayList<>(directory);
+        all.sort(Comparator.comparingInt(Customer::getId));
+        return all.size() > LIMIT ? new ArrayList<>(all.subList(0, LIMIT)) : all;
+    }
+
+    /**
      * Capture seam: fills the field the way typing does, with the directory already loaded, so a
      * still can show the suggestion list. Not part of the page's behaviour.
      *
@@ -194,6 +223,11 @@ public final class CustomerTypeahead {
             hide();
             return;
         }
+        render(matches);
+    }
+
+    /** Draws the rows for the members the field currently offers. */
+    private void render(List<Customer> matches) {
         if (panel == null) {
             panel = buildPanel();
         }
@@ -496,6 +530,13 @@ public final class CustomerTypeahead {
                 loaded -> {
                     directory.clear();
                     directory.addAll(loaded);
+                    String query = field.getText() == null ? "" : field.getText().trim();
+                    if (openDirectoryOnLoad && query.isEmpty()) {
+                        openDirectoryOnLoad = false;
+                        render(directoryHead());
+                        return;
+                    }
+                    openDirectoryOnLoad = false;
                     update(field.getText());
                 },
                 error -> {

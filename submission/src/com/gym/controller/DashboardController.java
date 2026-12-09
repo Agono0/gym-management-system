@@ -62,6 +62,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -356,10 +357,10 @@ public class DashboardController implements ScreenController {
      * keeps all FX access inside {@link #applySnapshot}.
      */
     private record DashboardSnapshot(int totalMembers, int activeMembers,
-                                     double revenueToday, int paymentsToday,
+                                     BigDecimal revenueToday, int paymentsToday,
                                      List<Object[]> agendaRows, int pendingSessions,
                                      double[] todayHourlyLoad, double[] baselineHourlyLoad,
-                                     double[] memberTrend, double[] revenueTrend,
+                                     double[] memberTrend, BigDecimal[] revenueTrend,
                                      int equipmentAvailable, int equipmentInMaintenance,
                                      int equipmentRetired, int equipmentTotal,
                                      Map<PlanType, Integer> activePlans,
@@ -373,6 +374,59 @@ public class DashboardController implements ScreenController {
      * cards, charts and agenda on the FX thread. Shows {@link UiKit#loadingState()} while
      * running and {@link UiKit#errorState()} with retry on failure.
      */
+    /**
+     * One pass of money over the payments: today revenue, the same figure for each of the last
+     * {@code days} days, and how many payments made up today figure. Voided rows never count
+     * (rules 6/19), and every total is added in BigDecimal so the card, the sparkline and the
+     * ledger cannot disagree about a piastre.
+     *
+     * @param payments every payment row
+     * @param today the day today means for this snapshot
+     * @param days how many days of trend to produce, ending with today
+     * @return the totals and today payment count
+     */
+    static Revenue revenue(List<Payment> payments, LocalDate today, int days) {
+        BigDecimal todayTotal = BigDecimal.ZERO;
+        int paymentsToday = 0;
+        BigDecimal[] trend = new BigDecimal[days];
+        java.util.Arrays.fill(trend, BigDecimal.ZERO);
+        if (payments != null) {
+            for (Payment payment : payments) {
+                if (payment.isVoided() || payment.getDate() == null || payment.getAmount() == null) {
+                    continue;
+                }
+                long daysAgo;
+                try {
+                    daysAgo = ChronoUnit.DAYS.between(LocalDate.parse(payment.getDate().trim()), today);
+                } catch (java.time.format.DateTimeParseException malformed) {
+                    continue;
+                }
+                if (daysAgo == 0) {
+                    todayTotal = todayTotal.add(payment.getAmount());
+                    paymentsToday++;
+                }
+                if (daysAgo >= 0 && daysAgo < days) {
+                    int index = days - 1 - (int) daysAgo;
+                    trend[index] = trend[index].add(payment.getAmount());
+                }
+            }
+        }
+        return new Revenue(todayTotal, trend, paymentsToday);
+    }
+
+    /** The money a dashboard snapshot reports, and how many payments made up today figure. */
+    record Revenue(BigDecimal today, BigDecimal[] trend, int paymentsToday) {
+    }
+
+    /** A money series as chart points: a chart plots doubles, the money stays exact until here. */
+    private static double[] chartPoints(BigDecimal[] amounts) {
+        double[] values = new double[amounts == null ? 0 : amounts.length];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = amounts[i] == null ? 0 : amounts[i].doubleValue();
+        }
+        return values;
+    }
+
     /** The revenue figure the last applied snapshot drew, in the snapshot's own units. */
     public double revenueForCapture() {
         return drawnRevenueToday;
@@ -436,23 +490,12 @@ public class DashboardController implements ScreenController {
             }
         }
 
-        // Revenue today (voided payments never count, rules 6/19) and the 14-day revenue trend.
-        double revenueToday = 0;
-        int paymentsToday = 0;
-        double[] revenueTrend = new double[14];
-        for (Payment payment : payments) {
-            if (payment.isVoided() || payment.getDate() == null) {
-                continue;
-            }
-            long daysAgo = ChronoUnit.DAYS.between(LocalDate.parse(payment.getDate()), today);
-            if (daysAgo == 0) {
-                revenueToday += payment.getAmount().doubleValue();
-                paymentsToday++;
-            }
-            if (daysAgo >= 0 && daysAgo < 14) {
-                revenueTrend[13 - (int) daysAgo] += payment.getAmount().doubleValue();
-            }
-        }
+        // Revenue today (voided payments never count, rules 6/19) and the 14-day revenue trend,
+        // summed in BigDecimal so the card reports the ledger total rather than a double idea of it.
+        Revenue revenue = revenue(payments, today, 14);
+        BigDecimal revenueToday = revenue.today();
+        int paymentsToday = revenue.paymentsToday();
+        BigDecimal[] revenueTrend = revenue.trend();
 
         // Attendance: today's hourly load, the trailing-14-day hourly baseline and the live
         // occupancy figures. The member trend is its own series (memberships), not check-ins.
@@ -690,7 +733,7 @@ public class DashboardController implements ScreenController {
 
         statActiveMembers.setValue(String.valueOf(snapshot.activeMembers()));
         statDailyRevenue.setValue(Money.format(snapshot.revenueToday()));
-        drawnRevenueToday = snapshot.revenueToday();
+        drawnRevenueToday = snapshot.revenueToday().doubleValue();
         statTodaySessions.setValue(I18n.tr("dashboard.kpi.sessions.value", snapshot.agendaRows().size()));
         double operational = snapshot.equipmentTotal() == 0 ? 0
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
@@ -711,7 +754,7 @@ public class DashboardController implements ScreenController {
                 snapshot.activeMembers(), snapshot.checkedInToday()));
 
         mountSparkline(statActiveMembers, memberSparkline, snapshot.memberTrend());
-        mountSparkline(statDailyRevenue, revenueSparkline, snapshot.revenueTrend());
+        mountSparkline(statDailyRevenue, revenueSparkline, chartPoints(snapshot.revenueTrend()));
 
         // The chip used to carry a hardcoded "+8/MIN". Show the real figure instead: the
         // check-ins recorded in the hour we are in (the chart's 06:00-21:00 buckets).
