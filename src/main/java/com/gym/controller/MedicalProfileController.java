@@ -171,6 +171,10 @@ public class MedicalProfileController implements ScreenController {
             }
             menu.showBelow(btnCustomerPicker);
         });
+        // The blood type is a Latin token with a trailing neutral sign, so in the RTL paragraph
+        // the "+" detaches and draws to the left of the letter ("+O" for the stored "O+"). The
+        // field keeps its own LTR direction, the same fix the typeahead rows use for Latin data.
+        txtBloodType.setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
         // Pressing Enter in the allergies field tags the chip (no mouse detour needed).
         txtAllergies.getInput().setOnAction(e -> onAddAllergyTag());
     }
