@@ -229,7 +229,7 @@ public final class AnalyticsPage {
     M3RadarChart radarChart = new M3RadarChart(
             "STRENGTH", "ENDURANCE", "AGILITY", "FLEXIBILITY", "SPEED", "RECOVERY"
     );
-    M3DataSeries currentProfile = new M3DataSeries("Current Athlete Profile");
+    M3DataSeries currentProfile = new M3DataSeries("Current Customer Profile");
     currentProfile.getData().addAll(
             new M3DataPoint("STRENGTH", 88),
             new M3DataPoint("ENDURANCE", 74),
@@ -273,7 +273,7 @@ public final class AnalyticsPage {
     gaugeColumn.setAlignment(Pos.CENTER);
 
     HBox radarAndGaugeRow = new HBox(24,
-            new VBox(10, new Label("Multidimensional Athlete Skill Radar (Hover vertices for values)"), radarChart),
+            new VBox(10, new Label("Multidimensional Customer Skill Radar (Hover vertices for values)"), radarChart),
             new VBox(10, new Label("Biometric Radial Telemetry Gauges (Spring Physics)"), gaugeColumn)
     );
     radarAndGaugeRow.setAlignment(Pos.CENTER_LEFT);
@@ -334,7 +334,7 @@ public final class AnalyticsPage {
             new M3FunnelStage("Free 3-Day VIP Trial Passes Claimed", 5200, Color.web("#5C6BC0")),
             new M3FunnelStage("Attended Facility Tour & First Workout", 3400, Color.web("#26A69A")),
             new M3FunnelStage("Converted to Paid Tier (Basic / Premium / Pro)", 1850, Color.web("#4CAF50")),
-            new M3FunnelStage("Retained Active at 90+ Days (Sticky Athletes)", 1520, Color.web("#29B6F6"))
+            new M3FunnelStage("Retained Active at 90+ Days (Sticky Customers)", 1520, Color.web("#29B6F6"))
     );
 
     M3ActivityCalendar activityCalendar = new M3ActivityCalendar(2026);
