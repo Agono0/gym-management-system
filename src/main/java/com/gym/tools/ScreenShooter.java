@@ -154,6 +154,19 @@ public final class ScreenShooter extends Application {
     /** Types into Quick Command and activates the first row (--quickcommand=), then photographs it. */
     private String quickCommand;
 
+    /**
+     * Edits one asset's status through the equipment inspector and photographs the ledger after
+     * the write (--equipment-status=assetId). The row has to show the new status: that is the one
+     * thing a stale table cannot fake.
+     */
+    private String equipmentStatus;
+
+    /**
+     * Set when a page state has to finish before the snapshot: the settle step re-checks it and
+     * shoots only once it answers true (or records a failure when it never does).
+     */
+    private java.util.function.BooleanSupplier pendingPageReady;
+
     /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
 
@@ -232,6 +245,8 @@ public final class ScreenShooter extends Application {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
                 quickCommand = arg.substring("--quickcommand=".length());
+            } else if (arg.startsWith("--equipment-status=")) {
+                equipmentStatus = arg.substring("--equipment-status=".length());
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -326,6 +341,9 @@ public final class ScreenShooter extends Application {
         if (attendanceLookup != null && "attendance".equals(key)) {
             return "number".equals(attendanceLookup) ? "_lookup_number" : "_lookup_name";
         }
+        if (equipmentStatus != null && "equipment".equals(key)) {
+            return "_status_after";
+        }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
         }
@@ -371,6 +389,7 @@ public final class ScreenShooter extends Application {
             ThemeManager.select(captureTheme);
             M3Theme theme = captureTheme.resolve();
 
+            pendingPageReady = null;
             Parent root = buildRoot(capture);
             Scene scene = new Scene(root, capture.width(), heightFor(capture.width()));
             M3Stylesheets.applyTo(scene, theme);
@@ -407,39 +426,63 @@ public final class ScreenShooter extends Application {
 
         long settleMs = SHELL_DASHBOARD_KEY.equals(capture.key()) ? SHELL_SETTLE_MS : screenSettleMs;
         PauseTransition settle = new PauseTransition(Duration.millis(settleMs));
-        settle.setOnFinished(e -> {
-            try {
-                // Async screen loads (Data.loadAsync) can momentarily collapse the root's
-                // layout height (the loading state's pref is small), which produced sliver
-                // captures; force the root back to the capture size before snapping.
-                Parent root = stage.getScene().getRoot();
-                root.resize(capture.width(), heightFor(capture.width()));
-                root.applyCss();
-                if (scrollBottom) {
-                    scrollToBottom(root);
-                }
-                writeSnapshot(stage, capture, "");
-                if (lateShotKey != null && lateShotKey.equals(capture.key())) {
-                    // The same live scene, photographed again a moment later: one still cannot show
-                    // that a control has stopped moving, two frames of the same page can.
-                    PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
-                    late.setOnFinished(ignored -> {
-                        try {
-                            writeSnapshot(stage, capture, "_late");
-                        } catch (Exception ex) {
-                            failures.add(capture.shot() + "_late — snapshot failed: " + ex);
-                        }
-                        renderNext(stage, captures, index + 1);
-                    });
-                    late.play();
-                    return;
-                }
-            } catch (Exception ex) {
-                failures.add(capture.shot() + " — snapshot failed: " + ex);
-            }
-            renderNext(stage, captures, index + 1);
-        });
+        settle.setOnFinished(e -> snapshotWhenPageReady(stage, capture, captures, index, 0));
         settle.play();
+    }
+
+    /** How long a page state may take before the still is taken anyway, with a recorded failure. */
+    private static final int PAGE_READY_RETRIES = 60;
+    private static final long PAGE_READY_STEP_MS = 120;
+
+    /**
+     * Takes the still once the page state has finished. A status edit is written on a background
+     * task, and photographing before it lands would show the row the capture exists to disprove.
+     */
+    private void snapshotWhenPageReady(Stage stage, Capture capture, List<Capture> captures,
+                                       int index, int attempt) {
+        java.util.function.BooleanSupplier ready = pendingPageReady;
+        if (ready != null && !ready.getAsBoolean()) {
+            if (attempt < PAGE_READY_RETRIES) {
+                PauseTransition again = new PauseTransition(Duration.millis(PAGE_READY_STEP_MS));
+                again.setOnFinished(e ->
+                        snapshotWhenPageReady(stage, capture, captures, index, attempt + 1));
+                again.play();
+                return;
+            }
+            failures.add(capture.shot()
+                    + " — the page state never finished, so the still does not show it");
+        }
+        pendingPageReady = null;
+        try {
+            // Async screen loads (Data.loadAsync) can momentarily collapse the root's
+            // layout height (the loading state's pref is small), which produced sliver
+            // captures; force the root back to the capture size before snapping.
+            Parent root = stage.getScene().getRoot();
+            root.resize(capture.width(), heightFor(capture.width()));
+            root.applyCss();
+            if (scrollBottom) {
+                scrollToBottom(root);
+            }
+            writeSnapshot(stage, capture, "");
+            if (lateShotKey != null && lateShotKey.equals(capture.key())) {
+                // The same live scene, photographed again a moment later: one still cannot show
+                // that a control has stopped moving, two frames of the same page can.
+                PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
+                late.setOnFinished(ignored -> {
+                    try {
+                        writeSnapshot(stage, capture, "_late");
+                    } catch (Exception ex) {
+                        failures.add(capture.shot() + "_late — snapshot failed: " + ex);
+                    }
+                    renderNext(stage, captures, index + 1);
+                });
+                late.play();
+                return;
+            }
+        } catch (Exception ex) {
+            failures.add(capture.shot() + " — snapshot failed: " + ex);
+        }
+        renderNext(stage, captures, index + 1);
     }
 
     /**
@@ -531,6 +574,14 @@ public final class ScreenShooter extends Application {
             pendingPageState = () -> gateway.showLookupSuggestionsForCapture(
                     lookupQuery(attendanceLookup));
         }
+        if (equipmentStatus != null
+                && controller instanceof com.gym.controller.EquipmentController equipment) {
+            // After setScene: the press runs the page's own write path (status control -> DAO ->
+            // ledger row), and the snapshot waits until the row draws the new status.
+            int assetId = parseAssetId(equipmentStatus);
+            pendingPageState = () -> equipment.applyStatusForCapture(assetId);
+            pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
         if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
             // Deferred to the settle step, which runs after setScene: the field's input row only
             // exists once the page is in a scene.
@@ -556,6 +607,15 @@ public final class ScreenShooter extends Application {
             openMembershipSheetWhenLoaded(membership);
         }
         return controller.getRoot();
+    }
+
+    /** The asset id behind --equipment-status; anything unreadable falls back to the seeded row 1. */
+    private static int parseAssetId(String raw) {
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     /**
