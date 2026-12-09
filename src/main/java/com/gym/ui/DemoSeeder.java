@@ -449,12 +449,8 @@ public final class DemoSeeder {
         };
     }
 
-    /** List price per plan (mirrors the CLI base seeder). */
+    /** List price per plan: the same source a sale charges from. */
     private static BigDecimal planPrice(PlanType plan) {
-        return switch (plan) {
-            case MONTHLY -> new BigDecimal("60.00");
-            case QUARTERLY -> new BigDecimal("150.00");
-            case YEARLY -> new BigDecimal("500.00");
-        };
+        return com.gym.model.PlanCatalogue.priceOf(plan).orElseThrow();
     }
 }

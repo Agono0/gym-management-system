@@ -8,6 +8,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Payment;
 import com.gym.model.PaymentMethod;
+import com.gym.model.PlanCatalogue;
 import com.gym.model.PlanType;
 import com.gym.ui.I18n;
 
@@ -23,9 +24,10 @@ import java.util.List;
  * revenue: the dashboard sums {@code payments}, so an agreement without its payment is a sale
  * that never happened as far as the money figures are concerned.
  *
- * <p>There is no plan-catalogue table in the schema, so the price of a new agreement is the
- * price the plan was last sold at ({@link MembershipDao#latestPriceForPlan}). A plan the gym has
- * never sold has no price on record, and the sale is refused rather than inventing a number.
+ * <p>The price of a new agreement is the plan's own price ({@link PlanCatalogue}), never the
+ * price of the last agreement sold on it: a comped or discounted row is a fact about one sale,
+ * and copying it into the next one gives the plan away. A plan that carries no price is refused
+ * by name rather than sold at whatever sold last.
  */
 public final class MembershipSales {
 
@@ -70,10 +72,9 @@ public final class MembershipSales {
             throw new ValidationException(
                     I18n.tr("sale.error.memberSuspended", buyer.getFullName()));
         }
-        BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
-        if (price == null) {
-            throw new ValidationException(I18n.tr("membership.tier.noSalesCaption"));
-        }
+        BigDecimal price = PlanCatalogue.priceOf(plan)
+                .orElseThrow(() -> new ValidationException(
+                        I18n.tr("sale.error.noPlanPrice", planLabel(plan))));
         LocalDate today = LocalDate.now();
         // A member who is still in term buys the next term on top of what they have left; one
         // whose agreement has lapsed starts again today.
@@ -154,6 +155,15 @@ public final class MembershipSales {
         throw lastRefusal == null
                 ? new ValidationException("Could not allocate a receipt number")
                 : lastRefusal;
+    }
+
+    /** The plan's name as the operator reads it, for the refusals a sale gives by name. */
+    private static String planLabel(PlanType plan) {
+        return switch (plan) {
+            case MONTHLY -> I18n.tr("membership.plan.monthly");
+            case QUARTERLY -> I18n.tr("membership.plan.quarterly");
+            case YEARLY -> I18n.tr("membership.plan.yearly");
+        };
     }
 
     /**

@@ -67,9 +67,9 @@ import java.util.Map;
  * {@code MembershipDao.update} mirroring the CLI's arithmetic — freeze stores the day counter
  * (ACTIVE-only), unfreeze shifts the end date and clears the counter, renew extends the plan
  * window and a CANCELLED renewal is refused; cancel is destructive and confirms with rule
- * copy. Sell inserts a real agreement for an ACTIVE customer at the price that plan was last
- * sold at, read through {@code MembershipDao.latestPriceForPlan} (no plan-catalogue table
- * exists, so a plan with no recorded sale has no price and cannot be sold). The funnel is
+ * copy. Sell inserts a real agreement for an ACTIVE customer at the plan's own price, read
+ * through {@code PlanCatalogue} (a plan that carries no price is refused by name rather than
+ * sold at whatever sold last). The funnel is
  * an honest agreement history (sold -> paid -> active -> yearly) computed from Membership +
  * Payment rows — no invented conversion numbers. Every DAO {@code ValidationException}
  * surfaces verbatim in a status message.
@@ -1134,16 +1134,11 @@ public class MembershipController implements ScreenController {
         return row;
     }
 
-    /** The price a plan was last sold at and the term it buys, or the reason it has no price. */
+    /** The plan's own price and the term it buys, or the reason it has no price. */
     private String planTerms(PlanType plan) {
-        BigDecimal price;
-        try {
-            price = new MembershipDao().latestPriceForPlan(plan);
-        } catch (Exception ex) {
-            return I18n.tr("membership.tier.noSalesCaption");
-        }
+        BigDecimal price = com.gym.model.PlanCatalogue.priceOf(plan).orElse(null);
         if (price == null) {
-            return I18n.tr("membership.tier.noSalesCaption");
+            return I18n.tr("membership.picker.noPrice");
         }
         String term = I18n.tr("membership.picker.planTerm", MembershipSales.planDays(plan));
         return I18n.tr("membership.picker.planRow", I18n.isolate(Money.format(price)),
