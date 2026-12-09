@@ -679,6 +679,28 @@ public class PaymentController implements ScreenController {
      *
      * @param query the partial text to put in the field
      */
+    /**
+     * Capture seam: fills the lookup field from the first suggestion and then runs the balance
+     * lookup the button runs, so a still shows the field filled and the balance live.
+     *
+     * @param query the partial text to type before picking
+     */
+    public void pickSuggestionForCapture(String query) {
+        if (customerTypeahead.pickFirstSuggestionForCapture(query)) {
+            onCheckBalanceClick();
+        }
+    }
+
+    /** Capture seam: true once a balance lookup has resolved a customer. */
+    public boolean lookupReadyForCapture() {
+        return resolvedCustomer != null;
+    }
+
+    /** Capture probe: is the feedback overlay on the page, and what does the typeahead hold. */
+    public String probeLookupForCapture() {
+        return "ov" + (feedback.getScene() != null ? 1 : 0) + "-" + customerTypeahead.probeForCapture();
+    }
+
     public void showLookupSuggestionsForCapture(String query) {
         customerTypeahead.showSuggestionsForCapture(query);
     }

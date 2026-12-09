@@ -105,6 +105,38 @@ public final class CustomerTypeahead {
         field.setText(query == null ? "" : query);
     }
 
+    /** Capture probe: the typeahead's own state, for a still that has to prove the list opens. */
+    public String probeForCapture() {
+        String query = field.getText() == null ? "" : field.getText().trim();
+        String panelState = panel == null ? "none" : (panel.getScene() == null ? "detached" : "shown");
+        String bounds = "-";
+        if (panel != null && panel.getScene() != null) {
+            javafx.geometry.Bounds b = panel.localToScene(panel.getBoundsInLocal());
+            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
+        }
+        boolean window = field.getScene() != null && field.getScene().getWindow() != null;
+        return "dir" + directory.size() + "-m" + matches(query).size() + "-p" + panelState
+                + "-b" + bounds + "-win" + (window ? 1 : 0);
+    }
+
+    /**
+     * Capture seam: types the prefix, then picks the first row the way a click on it does, so a
+     * still can show the field filled from a suggestion and the page carrying on from the pick.
+     * Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field first
+     * @return true when there was a suggestion to pick
+     */
+    public boolean pickFirstSuggestionForCapture(String query) {
+        showSuggestionsForCapture(query);
+        List<Customer> found = matches(query == null ? "" : query.trim());
+        if (found.isEmpty()) {
+            return false;
+        }
+        pick(found.get(0));
+        return true;
+    }
+
     /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();

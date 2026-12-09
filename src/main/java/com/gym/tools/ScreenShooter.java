@@ -156,6 +156,7 @@ public final class ScreenShooter extends Application {
 
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
+    private String paymentPick;
 
     /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
@@ -316,6 +317,8 @@ public final class ScreenShooter extends Application {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
             } else if (arg.startsWith("--payment-lookup=")) {
                 paymentLookup = arg.substring("--payment-lookup=".length());
+            } else if (arg.startsWith("--payment-pick=")) {
+                paymentPick = arg.substring("--payment-pick=".length());
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
@@ -457,6 +460,9 @@ public final class ScreenShooter extends Application {
         if (revealPassword && "login".equals(key)) {
             return "_revealed";
         }
+        if (paymentPick != null && "payment".equals(key)) {
+            return "number".equals(paymentPick) ? "_picked_number" : "_picked_name";
+        }
         if (paymentLookup != null && "payment".equals(key)) {
             return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
         }
@@ -588,6 +594,10 @@ public final class ScreenShooter extends Application {
                     + " — the page state never finished, so the still does not show it");
         }
         pendingPageReady = null;
+        if (paymentLookup != null
+                && pageController instanceof com.gym.controller.PaymentController paymentProbe) {
+            System.out.println("LOOKUP-PROBE " + paymentProbe.probeLookupForCapture());
+        }
         try {
             // Async screen loads (Data.loadAsync) can momentarily collapse the root's
             // layout height (the loading state's pref is small), which produced sliver
@@ -777,6 +787,13 @@ public final class ScreenShooter extends Application {
             // After setScene: the suggestion list is anchored to a field that must be in a window.
             pendingPageState = () -> payment.showLookupSuggestionsForCapture(
                     lookupQuery(paymentLookup));
+        }
+        if (paymentPick != null
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: type the prefix, pick the first suggestion, then the page's own
+            // balance lookup runs; the still waits until it has resolved a customer.
+            pendingPageState = () -> payment.pickSuggestionForCapture(lookupQuery(paymentPick));
+            pendingPageReady = payment::lookupReadyForCapture;
         }
         if (attendanceLookup != null
                 && controller instanceof com.gym.controller.AttendanceController gateway) {
@@ -1153,16 +1170,39 @@ public final class ScreenShooter extends Application {
         boolean byNumber = "number".equals(mode);
         try {
             com.gym.ui.Data.ensureReady();
-            for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {
-                if (byNumber) {
+            java.util.List<com.gym.model.Customer> directory =
+                    new com.gym.dao.CustomerDao().findAll();
+            if (byNumber) {
+                for (com.gym.model.Customer customer : directory) {
                     String phone = customer.getPhone() == null ? "" : customer.getPhone();
                     if (phone.length() >= 4) {
                         return phone.substring(0, 4);
                     }
-                } else {
+                }
+            } else {
+                // A still has to show a list, not one row: take the first Latin fragment of a name
+                // that at least two people match, so the panel has candidates under the field.
+                for (com.gym.model.Customer customer : directory) {
                     String name = customer.getFullName() == null ? "" : customer.getFullName();
-                    if (name.matches(".*[A-Za-z].*")) {
-                        return name.length() > 3 ? name.substring(0, 3) : name;
+                    for (int start = 0; start + 2 <= name.length(); start++) {
+                        for (int len = 2; len <= 4 && start + len <= name.length(); len++) {
+                            String fragment = name.substring(start, start + len);
+                            if (!fragment.matches("[A-Za-z]+")) {
+                                continue;
+                            }
+                            int hits = 0;
+                            for (com.gym.model.Customer other : directory) {
+                                String otherName =
+                                        other.getFullName() == null ? "" : other.getFullName();
+                                if (otherName.toLowerCase(java.util.Locale.ROOT)
+                                        .contains(fragment.toLowerCase(java.util.Locale.ROOT))) {
+                                    hits++;
+                                }
+                            }
+                            if (hits >= 2 && hits <= 5) {
+                                return fragment;
+                            }
+                        }
                     }
                 }
             }
