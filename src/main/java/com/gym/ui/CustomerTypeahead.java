@@ -78,6 +78,10 @@ public final class CustomerTypeahead {
         highlight(-1);
     }
 
+    public void openList() {
+        update(field.getText());
+    }
+
     public void showSuggestionsForCapture(String query) {
         try {
             Data.ensureReady();
@@ -151,7 +155,8 @@ public final class CustomerTypeahead {
             String name = customer.getFullName() == null ? "" : customer.getFullName();
             String phone = customer.getPhone() == null ? "" : customer.getPhone();
             boolean hit = idOrPhone
-                    ? String.valueOf(customer.getId()).contains(digits) || phone.contains(digits)
+                    ? com.gym.ui.MemberLookup.idMatches(customer, digits, lowered)
+                            || phone.contains(digits)
                     : name.toLowerCase(Locale.ROOT).contains(lowered);
             if (hit) {
                 found.add(customer);
@@ -359,11 +364,10 @@ public final class CustomerTypeahead {
     }
 
     private boolean pickHighlighted() {
-        int index = highlighted >= 0 ? highlighted : 0;
-        if (index >= shown.size()) {
+        if (highlighted < 0 || highlighted >= shown.size()) {
             return false;
         }
-        pick(shown.get(index));
+        pick(shown.get(highlighted));
         return true;
     }
 

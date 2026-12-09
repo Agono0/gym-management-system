@@ -136,7 +136,7 @@ public class PaymentController implements ScreenController {
     }
 
     private record LookupResult(Customer customer, BigDecimal outstanding,
-                                Map<String, List<UnpaidItem>> unpaid) {
+                                Map<String, List<UnpaidItem>> unpaid, boolean ambiguous) {
     }
 
     private static final int RECEIPT_ATTEMPTS = 3;
@@ -210,13 +210,21 @@ public class PaymentController implements ScreenController {
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
         com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
-        emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
+        emptyLookupBtn.setOnAction(e -> {
+            txtCustomerLookup.requestFocus();
+            customerTypeahead.openList();
+        });
         customerTypeahead = CustomerTypeahead.install(txtCustomerLookup,
                 customer -> String.format("M-%04d", customer.getId()),
                 picked -> onCheckBalanceClick());
         txtCustomerLookup.getInput().setOnAction(e -> {
             customerTypeahead.hide();
             onCheckBalanceClick();
+        });
+        txtCustomerLookup.getInput().focusedProperty().addListener((obs, was, focused) -> {
+            if (focused) {
+                txtCustomerLookup.getInput().selectAll();
+            }
         });
         showAthlete(null, null);
         applyAthletePresence(false);
@@ -534,31 +542,12 @@ public class PaymentController implements ScreenController {
                 () -> {
                     Data.ensureReady();
                     List<Customer> customers = new CustomerDao().findAll();
-                    Customer hit = null;
-                    if (normalized.matches("(?i)M-?\\d{1,6}")) {
-                        int id = Integer.parseInt(normalized.replaceAll("(?i)M-?", ""));
-                        for (Customer customer : customers) {
-                            if (customer.getId() == id) {
-                                hit = customer;
-                            }
-                        }
-                    } else if (PhoneUtil.isValid(normalized)) {
-                        for (Customer customer : customers) {
-                            if (normalized.equals(customer.getPhone())) {
-                                hit = customer;
-                            }
-                        }
-                    } else {
-                        for (Customer customer : customers) {
-                            if (customer.getFullName() != null && customer.getFullName()
-                                    .toLowerCase(Locale.ROOT)
-                                    .contains(normalized.toLowerCase(Locale.ROOT))) {
-                                hit = customer;
-                            }
-                        }
-                    }
+                    List<Customer> matches = com.gym.ui.MemberLookup.resolveAll(normalized,
+                            customers);
+                    Customer hit = matches.size() == 1 ? matches.get(0) : null;
+                    boolean ambiguous = matches.size() > 1;
                     if (hit == null) {
-                        return new LookupResult(null, BigDecimal.ZERO, Map.of());
+                        return new LookupResult(null, BigDecimal.ZERO, Map.of(), ambiguous);
                     }
                     List<Payment> payments = new PaymentDao().findAll();
                     List<Membership> memberships = new MembershipDao().findAll();
@@ -568,7 +557,7 @@ public class PaymentController implements ScreenController {
                             memberships, subscriptions, sessions);
                     Map<String, List<UnpaidItem>> unpaid =
                             unpaidItemsFor(hit.getId(), payments, memberships, subscriptions, sessions);
-                    return new LookupResult(hit, outstanding, unpaid);
+                    return new LookupResult(hit, outstanding, unpaid, false);
                 },
                 result -> {
                     Customer hit = result.customer();
@@ -577,10 +566,17 @@ public class PaymentController implements ScreenController {
                     if (hit == null) {
                         resolvedCustomer = null;
                         unpaidByType.clear();
-                        lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
+                        lblCustomerName.setText(result.ambiguous()
+                                ? I18n.tr("payment.customer.ambiguous", query)
+                                : I18n.tr("payment.customer.notFound", query));
                         lblCustomerBalance.setText("-");
                         applyAthletePresence(false);
-                        feedback.showStatus(I18n.tr("payment.status.noCustomer", query));
+                        if (result.ambiguous()) {
+                            customerTypeahead.openList();
+                        }
+                        feedback.showStatus(result.ambiguous()
+                                ? I18n.tr("payment.status.ambiguous", query)
+                                : I18n.tr("payment.status.noCustomer", query));
                         return;
                     }
                     resolvedCustomer = hit;
@@ -654,6 +650,7 @@ public class PaymentController implements ScreenController {
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
                     unpaidByType.clear();
+                    showReceipt(recorded);
                     showAthlete(null, null);
                     applyAthletePresence(false);
                     loadPayments();

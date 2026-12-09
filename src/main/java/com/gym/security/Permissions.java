@@ -27,7 +27,10 @@ public final class Permissions {
     }
 
     public static void require(Permission permission) throws PermissionDeniedException {
-        StaffRole role = SessionContext.role();
+        require(permission, SessionContext.role());
+    }
+
+    public static void require(Permission permission, StaffRole role) throws PermissionDeniedException {
         if (allows(role, permission)) {
             return;
         }

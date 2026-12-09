@@ -22,7 +22,15 @@ public final class MembershipSales {
     private MembershipSales() {
     }
 
+    public record Sale(Membership membership, String receiptNo) {
+    }
+
     public static Membership sell(int customerId, PlanType plan)
+            throws DatabaseException, ValidationException {
+        return sellForReceipt(customerId, plan).membership();
+    }
+
+    public static Sale sellForReceipt(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
         com.gym.model.Customer buyer = new com.gym.dao.CustomerDao().findById(customerId);
         if (buyer == null) {
@@ -46,8 +54,9 @@ public final class MembershipSales {
         Membership sold = new MembershipDao().insert(new Membership(0, customerId, plan, price,
                 base.toString(), base.plusDays(planDays(plan)).toString(),
                 MembershipStatus.ACTIVE, 0));
+        String receiptNo;
         try {
-            recordSalePayment(sold, price);
+            receiptNo = recordSalePayment(sold, price);
         } catch (DatabaseException | ValidationException failed) {
             try {
                 new MembershipDao().delete(sold.getId());
@@ -55,7 +64,7 @@ public final class MembershipSales {
             }
             throw failed;
         }
-        return sold;
+        return new Sale(sold, receiptNo);
     }
 
     private static LocalDate latestEnd(int customerId) throws DatabaseException {
@@ -74,7 +83,7 @@ public final class MembershipSales {
         return latest;
     }
 
-    private static void recordSalePayment(Membership sold, BigDecimal price)
+    private static String recordSalePayment(Membership sold, BigDecimal price)
             throws DatabaseException, ValidationException {
         String today = LocalDate.now().toString();
         PaymentDao dao = new PaymentDao();
@@ -86,7 +95,7 @@ public final class MembershipSales {
                     PaymentMethod.CASH, today, receipt);
             try {
                 dao.insert(payment);
-                return;
+                return receipt;
             } catch (ValidationException refusal) {
                 if (!PaymentDao.isDuplicateReceipt(refusal)) {
                     throw refusal;

@@ -99,7 +99,7 @@ public class TrainerListController implements ScreenController {
     @FXML private Node workspaceView;
 
     private record TrainerSnapshot(long trainerId, String name, String specialization,
-                                   int years, double rate, int assignedAthletes,
+                                   int years, BigDecimal rate, int assignedAthletes,
                                    int weeklySlotCap, int confirmedToday,
                                    int slotsToday, int slotsTodayCap, String email) {
     }
@@ -355,7 +355,7 @@ public class TrainerListController implements ScreenController {
             int saturation = weeklyCap == 0 ? 0 : Math.min(100, athletes * 100 / weeklyCap);
             snapshot.add(new TrainerSnapshot(id, trainer.getFullName(),
                     displayValue(trainer.getSpecialization()), trainer.getExperienceYears(),
-                    trainer.getHourlyRate() == null ? 0 : trainer.getHourlyRate().doubleValue(),
+                    trainer.getHourlyRate() == null ? BigDecimal.ZERO : trainer.getHourlyRate(),
                     athletes, weeklyCap, confirmedTodayByCoach.getOrDefault(id, 0),
                     todaySlotsByCoach.getOrDefault(id, 0),
                     todayCapByCoach.getOrDefault(id, 0),
@@ -410,8 +410,7 @@ public class TrainerListController implements ScreenController {
 
     private void applySnapshot(Roster roster) {
         List<TrainerSnapshot> coaches = roster.coaches();
-        double avgRate = coaches.stream().mapToDouble(TrainerSnapshot::rate)
-                .average().orElse(0);
+        BigDecimal avgRate = Money.average(coaches.stream().map(TrainerSnapshot::rate).toList());
         int totalAthletes = coaches.stream().mapToInt(TrainerSnapshot::assignedAthletes).sum();
         int totalWeeklyCap = coaches.stream().mapToInt(TrainerSnapshot::weeklySlotCap).sum();
         int confirmedToday = roster.bookedToday();
@@ -433,8 +432,10 @@ public class TrainerListController implements ScreenController {
         if (coaches.isEmpty()) {
             statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateHint"));
         } else {
-            double minRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).min().orElse(0);
-            double maxRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).max().orElse(0);
+            BigDecimal minRate = coaches.stream().map(TrainerSnapshot::rate)
+                    .min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
+            BigDecimal maxRate = coaches.stream().map(TrainerSnapshot::rate)
+                    .max(Comparator.naturalOrder()).orElse(BigDecimal.ZERO);
             statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateRange",
                     Money.format(minRate),
                     Money.format(maxRate)));
@@ -686,7 +687,7 @@ public class TrainerListController implements ScreenController {
         TrainerProfileController.TrainerSnapshot payload =
                 new TrainerProfileController.TrainerSnapshot(
                         (int) coach.trainerId(), coach.name(), coach.specialization(),
-                        coach.years(), coach.rate(), coach.assignedAthletes(),
+                        coach.years(), coach.rate().doubleValue(), coach.assignedAthletes(),
                         coach.weeklySlotCap() == 0 ? 0
                                 : Math.min(100, coach.assignedAthletes() * 100 / coach.weeklySlotCap()),
                         coach.email());

@@ -2,7 +2,9 @@ package com.gym.settings;
 
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
+import com.gym.model.Permission;
 import com.gym.model.StaffRole;
+import com.gym.security.Permissions;
 import com.gym.ui.SessionContext;
 import com.gym.util.DatabaseConnection;
 import java.sql.Connection;
@@ -49,7 +51,8 @@ public final class SettingsService {
     public synchronized void set(String key, String raw, StaffRole actor)
             throws ValidationException, DatabaseException {
         SettingDefinition definition = SettingsRegistry.require(key);
-        if (actor != StaffRole.ADMIN) {
+        if (!Permissions.allows(actor, Permission.SETTINGS_WRITE)
+                || !Permissions.allows(Permission.SETTINGS_WRITE)) {
             throw new ValidationException("settings.error.readOnly");
         }
         String clean;

@@ -95,6 +95,34 @@
                                                                 <Insets topRightBottomLeft="16"/>
                                                             </padding>
                                                             <children>
+                                                        <VBox spacing="4">
+                                                            <children>
+                                                                <Label text="%register.form.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%register.form.caption" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                        <HBox alignment="BOTTOM_LEFT" spacing="8">
+                                                            <children>
+                                                                <M3TextField
+                                                                    fx:id="txtCustomerLookup"
+                                                                    labelText="%register.lookup.label"
+                                                                    minWidth="0"
+                                                                    HBox.hgrow="ALWAYS"/>
+                                                                <M3Button
+                                                                    fx:id="balanceBtn"
+                                                                    minWidth="-Infinity"
+                                                                    text="%payment.action.checkBalance"
+                                                                    variant="TONAL"/>
+                                                            </children>
+                                                        </HBox>
                                                         <ScrollPane fx:id="registerBodyScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
                                                             <styleClass>
                                                                 <String fx:value="register-body-scroll"/>
@@ -102,35 +130,6 @@
                                                             <content>
                                                                 <VBox spacing="10">
                                                                     <children>
-                                                                        <VBox spacing="4">
-                                                                            <children>
-                                                                                <Label text="%register.form.title">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="title-medium"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                                <Label text="%register.form.caption" wrapText="true">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="body-small"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                            </children>
-                                                                        </VBox>
-
-                                                                        <HBox alignment="BOTTOM_LEFT" spacing="8">
-                                                                            <children>
-                                                                                <M3TextField
-                                                                                    fx:id="txtCustomerLookup"
-                                                                                    labelText="%register.lookup.label"
-                                                                                    minWidth="0"
-                                                                                    HBox.hgrow="ALWAYS"/>
-                                                                                <M3Button
-                                                                                    fx:id="balanceBtn"
-                                                                                    minWidth="-Infinity"
-                                                                                    text="%payment.action.checkBalance"
-                                                                                    variant="TONAL"/>
-                                                                            </children>
-                                                                        </HBox>
 
                                                                         <VBox fx:id="balanceCard" spacing="6">
                                                                             <styleClass>
@@ -213,14 +212,19 @@
                                                             </content>
                                                         </ScrollPane>
 
-                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
+                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false" maxHeight="-Infinity">
                                                                 <children>
                                                                     <Label text="%payment.empty.title">
                                                                         <styleClass>
                                                                             <String fx:value="title-medium"/>
                                                                         </styleClass>
                                                                     </Label>
-                                                                    <Label text="%payment.empty.body" wrapText="true">
+                                                                    <Label text="%payment.empty.body" wrapText="true" minWidth="0">
+                                                                        <styleClass>
+                                                                            <String fx:value="body-small"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <Label text="%payment.empty.bodyHint" wrapText="true" minWidth="0">
                                                                         <styleClass>
                                                                             <String fx:value="body-small"/>
                                                                         </styleClass>

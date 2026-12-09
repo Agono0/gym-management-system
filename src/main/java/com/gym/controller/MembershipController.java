@@ -276,15 +276,13 @@ public class MembershipController implements ScreenController {
             customerNames.put(customer.getId(), customer.getFullName());
         }
 
-        Map<Integer, Double> paidByMembership = new HashMap<>();
-        double paidRevenue = 0;
+        Map<Integer, BigDecimal> paidByMembership = new HashMap<>();
         for (com.gym.model.Payment payment : payments) {
             if (payment.isVoided() || payment.getMembershipId() == null) {
                 continue;
             }
             paidByMembership.merge(payment.getMembershipId(),
-                    payment.getAmount().doubleValue(), Double::sum);
-            paidRevenue += payment.getAmount().doubleValue();
+                    payment.getAmount(), BigDecimal::add);
         }
 
         Map<Integer, Membership> heldByMember = new HashMap<>();
@@ -307,17 +305,17 @@ public class MembershipController implements ScreenController {
         List<AgreementRow> rows = new ArrayList<>();
         Map<PlanType, Integer> soldPlans = new HashMap<>();
         Map<PlanType, Integer> activePlans = new HashMap<>();
-        Map<PlanType, List<Double>> pricesByPlan = new HashMap<>();
+        Map<PlanType, List<BigDecimal>> pricesByPlan = new HashMap<>();
         int paidCount = 0;
         int activeCount = 0;
         int yearlyActive = 0;
         for (Membership membership : memberships) {
             PlanType plan = membership.getPlan() == null ? PlanType.MONTHLY : membership.getPlan();
             soldPlans.merge(plan, 1, Integer::sum);
-            double price = membership.getPrice() == null ? 0 : membership.getPrice().doubleValue();
+            BigDecimal price = membership.getPrice() == null ? BigDecimal.ZERO : membership.getPrice();
             pricesByPlan.computeIfAbsent(plan, k -> new ArrayList<>()).add(price);
-            double paid = paidByMembership.getOrDefault(membership.getId(), 0.0);
-            if (paid > 0) {
+            BigDecimal paid = paidByMembership.getOrDefault(membership.getId(), BigDecimal.ZERO);
+            if (paid.compareTo(BigDecimal.ZERO) > 0) {
                 paidCount++;
             }
             boolean cancelled = membership.getStatus() == MembershipStatus.CANCELLED;
@@ -346,18 +344,12 @@ public class MembershipController implements ScreenController {
                     heldEnd == null ? "-" : heldEnd));
         }
 
-        Map<PlanType, Double> avgPriceByPlan = new HashMap<>();
-        for (Map.Entry<PlanType, List<Double>> entry : pricesByPlan.entrySet()) {
-            double sum = 0;
-            for (double value : entry.getValue()) {
-                sum += value;
-            }
-            avgPriceByPlan.put(entry.getKey(),
-                    entry.getValue().isEmpty() ? 0 : sum / entry.getValue().size());
+        Map<PlanType, BigDecimal> avgPriceByPlan = new HashMap<>();
+        for (Map.Entry<PlanType, List<BigDecimal>> entry : pricesByPlan.entrySet()) {
+            avgPriceByPlan.put(entry.getKey(), Money.average(entry.getValue()));
         }
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
-                memberships.size(), paidCount, paidRevenue, activeCount, paidRevenue,
-                yearlyActive, paidRevenue);
+                memberships.size(), paidCount, activeCount, yearlyActive);
     }
 
     private static boolean laterEnd(String candidate, String current) {
@@ -471,10 +463,9 @@ public class MembershipController implements ScreenController {
     private record MembershipSnapshot(List<AgreementRow> rows,
                                       Map<PlanType, Integer> soldPlans,
                                       Map<PlanType, Integer> activePlans,
-                                      Map<PlanType, Double> avgPriceByPlan,
-                                      int totalSold, int paidCount, double paidRevenue,
-                                      int activeCount, double activeRevenue,
-                                      int yearlyActive, double yearlyRevenue) {
+                                      Map<PlanType, BigDecimal> avgPriceByPlan,
+                                      int totalSold, int paidCount,
+                                      int activeCount, int yearlyActive) {
     }
 
     private void applySnapshot(MembershipSnapshot snapshot) {
@@ -494,7 +485,7 @@ public class MembershipController implements ScreenController {
     private VBox tierCardContent(String title, PlanType plan, MembershipSnapshot snapshot) {
         int active = snapshot.activePlans().getOrDefault(plan, 0);
         int sold = snapshot.soldPlans().getOrDefault(plan, 0);
-        double avgPrice = snapshot.avgPriceByPlan().getOrDefault(plan, 0.0);
+        BigDecimal avgPrice = snapshot.avgPriceByPlan().getOrDefault(plan, BigDecimal.ZERO);
         Label headline = styledLabel(sold == 0 ? I18n.tr("membership.tier.noSales")
                 : Money.format(avgPrice),
                 "headline-medium");
@@ -503,6 +494,7 @@ public class MembershipController implements ScreenController {
         M3Button sell = new M3Button(I18n.tr("membership.action.sellPlan", planLabel(plan)), ButtonVariant.OUTLINED);
         sell.getStyleClass().add("m3-button-outlined");
         sell.setMaxWidth(Double.MAX_VALUE);
+        sell.setId("btnSellPlan" + plan.name());
         sell.setOnAction(e -> onSell(plan));
         return new VBox(10,
                 styledLabel(title, "title-medium"),
@@ -924,14 +916,45 @@ public class MembershipController implements ScreenController {
 
     private void sellAgreement(int customerId, PlanType plan) {
         Data.submit(
-                () -> com.gym.data.MembershipSales.sell(customerId, plan),
-                sold -> {
+                () -> com.gym.data.MembershipSales.sellForReceipt(customerId, plan),
+                sale -> {
+                    com.gym.model.Membership sold = sale.membership();
                     feedback.showStatus(I18n.tr("membership.status.sold", planLabel(sold.getPlan()),
                             sold.getCustomerId(), sold.getEndDate()));
+                    showSaleReceipt(sold, sale.receiptNo());
                     loadAgreements();
                 },
                 error -> feedback.showStatus(I18n.tr("membership.status.sellFailed",
                         error.getMessage())));
+    }
+
+    private void showSaleReceipt(com.gym.model.Membership sold, String receiptNo) {
+        VBox lines = new VBox(6,
+                new Label(I18n.tr("membership.receipt.number", receiptNo)),
+                new Label(I18n.tr("membership.inspector.customer",
+                        customerName(sold.getCustomerId()))),
+                new Label(I18n.tr("membership.inspector.status", planLabel(sold.getPlan()),
+                        I18n.tr("membership.receipt.sold"))),
+                new Label(I18n.tr("membership.inspector.dates", orEmpty(sold.getStartDate()),
+                        orEmpty(sold.getEndDate()))),
+                new Label(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice()))));
+        lines.getStyleClass().add("receipt-paper-surface");
+        M3Button done = M3Button.text(I18n.tr("membership.receipt.close"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), lines, done);
+        dialog.setDefaultAction(done::activate);
+        done.setOnAction(e -> dialog.hide());
+        feedback.showDialog(dialog);
+    }
+
+    private String customerName(int customerId) {
+        try {
+            com.gym.model.Customer customer = new com.gym.dao.CustomerDao().findById(customerId);
+            return customer == null
+                    ? I18n.tr("membership.customerFallback", customerId)
+                    : customer.getFullName();
+        } catch (Exception ex) {
+            return I18n.tr("membership.customerFallback", customerId);
+        }
     }
 
     private Double parseDays(M3TextField field) {

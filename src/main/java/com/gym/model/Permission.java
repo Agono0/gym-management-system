@@ -5,6 +5,7 @@ public enum Permission {
     PAYMENT_WRITE(StaffRole.STAFF, "record a payment"),
     PAYMENT_VOID(StaffRole.MANAGER, "void a payment"),
     PAYMENT_REPRICE(StaffRole.MANAGER, "change a payment amount"),
+    PAYMENT_CORRECT(StaffRole.MANAGER, "correct a settled payment"),
 
     MEMBERSHIP_SELL(StaffRole.STAFF, "sell a plan"),
     MEMBERSHIP_WRITE(StaffRole.STAFF, "change a membership"),

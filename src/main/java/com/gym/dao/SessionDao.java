@@ -48,8 +48,14 @@ public class SessionDao {
     }
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
+        return insert(session, null);
+    }
+
+    public Session insert(Session session, String overrideReason)
+            throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
-        validate(session, false);
+        boolean override = requireOverride(overrideReason);
+        validate(session, false, override);
         if (session.getId() != 0) {
             throw new ValidationException("Session #" + session.getId()
                     + " is already saved; update it instead of inserting it again.");
@@ -98,8 +104,14 @@ public class SessionDao {
     }
 
     public void update(Session session) throws DatabaseException, ValidationException {
+        update(session, null);
+    }
+
+    public void update(Session session, String overrideReason)
+            throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
-        validate(session, true);
+        boolean override = requireOverride(overrideReason);
+        validate(session, true, override);
         String sql = "UPDATE sessions SET customer_id = ?, trainer_id = ?, session_date = ?, start_time = ?, "
                 + "duration_min = ?, status = ?, availability_id = ?, subscription_id = ?, "
                 + "price = ?, cancel_reason = ?, session_notes = ? WHERE id = ?";
@@ -223,7 +235,16 @@ public class SessionDao {
         return s;
     }
 
-    private void validate(Session s, boolean isUpdate) throws ValidationException, DatabaseException {
+    private boolean requireOverride(String overrideReason) throws ValidationException {
+        if (overrideReason == null || overrideReason.isBlank()) {
+            return false;
+        }
+        Permissions.require(Permission.BOOKING_OVERRIDE);
+        return true;
+    }
+
+    private void validate(Session s, boolean isUpdate, boolean override)
+            throws ValidationException, DatabaseException {
         if (s == null) {
             throw new ValidationException("Session cannot be null");
         }
@@ -265,11 +286,13 @@ public class SessionDao {
                 throw new ValidationException("Availability slot does not exist with id: " + slotId);
             }
             SessionStatus status = s.getStatus();
-            if (status == SessionStatus.CONFIRMED) {
+            if (status == SessionStatus.CONFIRMED && !override) {
                 requireSlotHasRoom(slotId, s.getId());
             }
         }
-        requireTrainerIsFree(s);
+        if (!override) {
+            requireTrainerIsFree(s);
+        }
         if (isUpdate) {
             Session existing = findById(s.getId());
             SessionStatus newStatus = s.getStatus();

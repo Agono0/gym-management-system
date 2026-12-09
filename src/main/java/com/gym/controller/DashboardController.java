@@ -62,6 +62,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -264,15 +265,55 @@ public class DashboardController implements ScreenController {
     }
 
     private record DashboardSnapshot(int totalMembers, int activeMembers,
-                                     double revenueToday, int paymentsToday,
+                                     BigDecimal revenueToday, int paymentsToday,
                                      List<Object[]> agendaRows, int pendingSessions,
                                      double[] todayHourlyLoad, double[] baselineHourlyLoad,
-                                     double[] memberTrend, double[] revenueTrend,
+                                     double[] memberTrend, BigDecimal[] revenueTrend,
                                      int equipmentAvailable, int equipmentInMaintenance,
                                      int equipmentRetired, int equipmentTotal,
                                      Map<PlanType, Integer> activePlans,
                                      int insideNow, int checkedInToday,
                                      List<Customer> checkableCustomers) {
+    }
+
+    static Revenue revenue(List<Payment> payments, LocalDate today, int days) {
+        BigDecimal todayTotal = BigDecimal.ZERO;
+        int paymentsToday = 0;
+        BigDecimal[] trend = new BigDecimal[days];
+        java.util.Arrays.fill(trend, BigDecimal.ZERO);
+        if (payments != null) {
+            for (Payment payment : payments) {
+                if (payment.isVoided() || payment.getDate() == null || payment.getAmount() == null) {
+                    continue;
+                }
+                long daysAgo;
+                try {
+                    daysAgo = ChronoUnit.DAYS.between(LocalDate.parse(payment.getDate().trim()), today);
+                } catch (java.time.format.DateTimeParseException malformed) {
+                    continue;
+                }
+                if (daysAgo == 0) {
+                    todayTotal = todayTotal.add(payment.getAmount());
+                    paymentsToday++;
+                }
+                if (daysAgo >= 0 && daysAgo < days) {
+                    int index = days - 1 - (int) daysAgo;
+                    trend[index] = trend[index].add(payment.getAmount());
+                }
+            }
+        }
+        return new Revenue(todayTotal, trend, paymentsToday);
+    }
+
+    record Revenue(BigDecimal today, BigDecimal[] trend, int paymentsToday) {
+    }
+
+    private static double[] chartPoints(BigDecimal[] amounts) {
+        double[] values = new double[amounts == null ? 0 : amounts.length];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = amounts[i] == null ? 0 : amounts[i].doubleValue();
+        }
+        return values;
     }
 
     public double revenueForCapture() {
@@ -326,22 +367,10 @@ public class DashboardController implements ScreenController {
             }
         }
 
-        double revenueToday = 0;
-        int paymentsToday = 0;
-        double[] revenueTrend = new double[14];
-        for (Payment payment : payments) {
-            if (payment.isVoided() || payment.getDate() == null) {
-                continue;
-            }
-            long daysAgo = ChronoUnit.DAYS.between(LocalDate.parse(payment.getDate()), today);
-            if (daysAgo == 0) {
-                revenueToday += payment.getAmount().doubleValue();
-                paymentsToday++;
-            }
-            if (daysAgo >= 0 && daysAgo < 14) {
-                revenueTrend[13 - (int) daysAgo] += payment.getAmount().doubleValue();
-            }
-        }
+        Revenue revenue = revenue(payments, today, 14);
+        BigDecimal revenueToday = revenue.today();
+        int paymentsToday = revenue.paymentsToday();
+        BigDecimal[] revenueTrend = revenue.trend();
 
         double[] todayHourly = new double[CHART_HOURS];
         double[] baselineHourly = new double[CHART_HOURS];
@@ -551,7 +580,7 @@ public class DashboardController implements ScreenController {
 
         statActiveMembers.setValue(String.valueOf(snapshot.activeMembers()));
         statDailyRevenue.setValue(Money.format(snapshot.revenueToday()));
-        drawnRevenueToday = snapshot.revenueToday();
+        drawnRevenueToday = snapshot.revenueToday().doubleValue();
         statTodaySessions.setValue(I18n.tr("dashboard.kpi.sessions.value", snapshot.agendaRows().size()));
         double operational = snapshot.equipmentTotal() == 0 ? 0
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
@@ -567,7 +596,7 @@ public class DashboardController implements ScreenController {
                 snapshot.activeMembers(), snapshot.checkedInToday()));
 
         mountSparkline(statActiveMembers, memberSparkline, snapshot.memberTrend());
-        mountSparkline(statDailyRevenue, revenueSparkline, snapshot.revenueTrend());
+        mountSparkline(statDailyRevenue, revenueSparkline, chartPoints(snapshot.revenueTrend()));
 
         int velocityBucket = Math.max(0,
                 Math.min(CHART_HOURS - 1, LocalTime.now().getHour() - CHART_FIRST_HOUR));

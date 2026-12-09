@@ -88,7 +88,7 @@ and `validate`:
 | `WorkoutProgramDao.java` | `workout_programs` | `findByCustomerId(int)` | Non-null, existing `customerId`/`creatorTrainerId`, `name`, `version >= 1`, unique `(customerId, version)`, ISO `createdDate` |
 | `TrainerAvailabilityDao.java` | `trainer_availability` | `findByTrainerId(int)` | Non-null, existing `trainerId`, ISO `date`, `HH:mm` `startTime < endTime` (rule 8), `maxCustomers > 0` (rule 8) |
 | `TrainerSubscriptionDao.java` | `trainer_subscriptions` | `findByCustomerId(int)` | Non-null, existing `customerId`/`trainerId`, `subscription.trainerId == customer.trainerId` (rule 11), ISO `startDate <= endDate`, `ratePerPeriod >= 0` |
-| `SessionDao.java` | `sessions` | `findByTrainerId(int)` | Non-null, existing `customerId`/`trainerId`, ISO `date` & `HH:mm` `startTime` (rule 9), `durationMin > 0`, `price >= 0`, rule 11 sub match & `price == 0`, rule 18 status transitions on `update` |
+| `SessionDao.java` | `sessions` | `findByTrainerId(int)` | Non-null, existing `customerId`/`trainerId`, ISO `date` & `HH:mm` `startTime` (rule 9), `durationMin > 0`, `price >= 0`, rule 11 sub match & `price == 0`, rule 18 status transitions on `update`, rule 17 capacity and rule 20 coach clash unless an admin passes an override reason (BOOKING_OVERRIDE) |
 | `AttendanceDao.java` | `attendance` | `findByCustomerId(int)` | Non-null, existing `customerId`, ISO `date`, `HH:mm` `checkIn`/`checkOut >= checkIn`, rule 5 (`ACTIVE` member + unexpired plan), blocks duplicate same-day insert |
 | `ProgressRecordDao.java` | `progress_records` | `findByCustomerId(int)` | Non-null, existing `customerId`, ISO `date`, `weightKg > 0`, `0 <= bodyFatPct <= 100`, nullable `targetWeightKg > 0` |
 | `PaymentDao.java` | `payments` | `findByReceiptNo(String)`, `findByCustomerId(int)` | Non-null, existing `customerId`, `amount > 0`, non-null `method`, ISO `date`/`voidedDate`, unique `receiptNo`, rule 12 strict XOR target link + owner `customerId` match |
@@ -134,6 +134,13 @@ private void validate(Payment p) throws ValidationException {
     }
 }
 ```
+
+What `update` may change is part of the guard, not left to the screen that calls it. The member and
+the one target a payment is recorded against are its identity: moving them is a different
+transaction, so it is refused to every role with the route to take instead (rule 19's void plus a
+replacement payment). The amount is `PAYMENT_REPRICE`, the void is `PAYMENT_VOID`, and how the money
+was taken - the method, the receipt number, the date - is `PAYMENT_CORRECT`; all three are the
+manager's line. A voided row is history and keeps its amount, method, receipt and date.
 
 ## 6. How this layer connects to the others
 
