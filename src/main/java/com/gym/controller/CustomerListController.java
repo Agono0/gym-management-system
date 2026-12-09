@@ -307,7 +307,8 @@ public class CustomerListController implements ScreenController {
         try {
             Clipboard.getSystemClipboard()
                     .setContent(Map.of(DataFormat.PLAIN_TEXT, csv.toString()));
-            overlay.showStatus(I18n.tr("roster.status.exported", visible.size()));
+            overlay.showStatus(I18n.countCopy("roster.status.exported.one",
+                    "roster.status.exported.few", "roster.status.exported", visible.size()));
         } catch (RuntimeException clipboardUnavailable) {
             overlay.showStatus(I18n.tr("roster.status.clipboardUnavailable"));
         }
@@ -614,12 +615,17 @@ public class CustomerListController implements ScreenController {
             }
         }
         cardTotalActive.setValue(String.valueOf(loadedCounts.active()));
-        cardTotalActive.setDeltaText(I18n.tr("roster.kpi.active.deltaFull", roster.size()));
+        cardTotalActive.setDeltaText(rosterActiveDeltaCopy(roster.size()));
         cardExpiringSoon.setValue(String.valueOf(loadedCounts.expiring()));
         cardSuspended.setValue(String.valueOf(loadedCounts.suspended()));
         cardNewThisMonth.setValue(String.valueOf(newThisMonth));
         cardNewThisMonth.setDeltaText(I18n.tr("roster.kpi.new.deltaFull",
                 today.getMonth().getDisplayName(TextStyle.SHORT, I18n.locale())));
+    }
+
+    static String rosterActiveDeltaCopy(int members) {
+        return I18n.countCopy("roster.kpi.active.deltaFull.one",
+                "roster.kpi.active.deltaFull.few", "roster.kpi.active.deltaFull", members);
     }
 
     /**

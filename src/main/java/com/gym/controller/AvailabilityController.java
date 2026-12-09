@@ -245,7 +245,7 @@ public class AvailabilityController implements ScreenController {
         lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
                 I18n.tr("availability.slot.nonePicker")));
         lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", 4));
+        lblSlotCapValue.setText(slotCapCopy(4));
     }
 
     @Override
@@ -298,11 +298,15 @@ public class AvailabilityController implements ScreenController {
      * listener that announced the flip as a demo is exactly the stale copy this screen no
      * longer carries.
      */
+    private static String slotCapCopy(int athletes) {
+        return I18n.countCopy("availability.slot.capAthletes.one",
+                "availability.slot.capAthletes.few", "availability.slot.capAthletes", athletes);
+    }
+
     private void wireSlotControls() {
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes",
-                (int) sliderSlotCap.getValue()));
+        lblSlotCapValue.setText(slotCapCopy((int) sliderSlotCap.getValue()));
         sliderSlotCap.valueProperty().addListener((obs, o, v) ->
-                lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", v.intValue())));
+                lblSlotCapValue.setText(slotCapCopy(v.intValue())));
     }
 
     /**
@@ -538,7 +542,7 @@ public class AvailabilityController implements ScreenController {
                 selectedSlot.getMaxCustomers()));
         sliderSlotCap.setValue(Math.max(sliderSlotCap.getMin(),
                 Math.min(sliderSlotCap.getMax(), selectedSlot.getMaxCustomers())));
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", selectedSlot.getMaxCustomers()));
+        lblSlotCapValue.setText(slotCapCopy(selectedSlot.getMaxCustomers()));
         setSlotSwitch(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
     }
 

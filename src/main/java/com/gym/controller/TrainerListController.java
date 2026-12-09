@@ -555,7 +555,9 @@ public class TrainerListController implements ScreenController {
         // read as an idle staff: the card shows the placeholder instead.
         statCapacitySaturation.setValue(totalWeeklyCap == 0 ? NOT_AVAILABLE
                 : String.format(Locale.ROOT, "%.1f%%", utilization));
-        statCapacitySaturation.setDeltaText(I18n.tr("trainers.stat.utilizationDetail",
+        statCapacitySaturation.setDeltaText(I18n.countCopy("trainers.stat.utilizationDetail.one",
+                "trainers.stat.utilizationDetail.few",
+                "trainers.stat.utilizationDetail", totalAthletes,
                 totalAthletes, totalWeeklyCap));
         statTodaySlots.setValue(I18n.tr("trainers.stat.slotsValue", confirmedToday, todayCap));
         statTodaySlots.setDeltaText(todayCap == 0 ? I18n.tr("trainers.stat.noSlots")
