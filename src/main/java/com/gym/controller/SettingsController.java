@@ -18,6 +18,7 @@ import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.dialog.M3Dialog;
+import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.selection.M3RadioButton;
@@ -248,6 +249,15 @@ public class SettingsController implements ScreenController {
         range.getStyleClass().add("label-small");
         Label tag = new Label(I18n.tr(definition.tag().labelKey()));
         tag.getStyleClass().addAll("label-small", "settings-tag");
+        if (definition.tag() == SettingTag.DANGEROUS) {
+            // The one tag that has to read as a warning rather than a category: it marks the value
+            // that can make every amount in the app mean something else. The field beside it stays
+            // ordinary on purpose - an admin editing a value should not be looking at a red box.
+            tag.getStyleClass().add("settings-tag-dangerous");
+            tag.setGraphic(M3Icon.symbol("warning"));
+            tag.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
+            tag.setGraphicTextGap(6);
+        }
         VBox words = new VBox(4, name, hint, range);
         words.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(words, Priority.ALWAYS);

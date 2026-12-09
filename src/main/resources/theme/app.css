@@ -670,6 +670,19 @@
 
 /* The tag on a stored setting: Safe, Business, Dangerous. A word on its own read like stray
  * text beside the value, so it wears a quiet outline and a little air instead. */
+/* Dangerous is not a category, it is a warning: it marks the value that relabels every recorded
+ * amount without converting any of them. Error container and on-error text, with the warning glyph
+ * inside the pill, while the field it belongs to stays an ordinary field. */
+.settings-tag-dangerous {
+    -fx-background-color: -md-sys-color-error-container;
+    -fx-text-fill: -md-sys-color-on-error-container;
+    -fx-border-color: transparent;
+}
+
+.settings-tag-dangerous .m3-icon-svg {
+    -fx-fill: -md-sys-color-on-error-container;
+}
+
 .settings-tag {
     -fx-padding: 2 10 2 10;
     -fx-background-radius: 999;
