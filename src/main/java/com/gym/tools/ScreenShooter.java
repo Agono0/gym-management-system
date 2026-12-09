@@ -847,7 +847,6 @@ public final class ScreenShooter extends Application {
                 if (!probeIds.isEmpty()) {
                     runActionScript(stage);
                 }
-                }
             }
             writeSnapshot(stage, tagShot(
                     renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
