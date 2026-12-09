@@ -696,11 +696,6 @@ public class PaymentController implements ScreenController {
         return resolvedCustomer != null;
     }
 
-    /** Capture probe: is the feedback overlay on the page, and what does the typeahead hold. */
-    public String probeLookupForCapture() {
-        return "ov" + (feedback.getScene() != null ? 1 : 0) + "-" + customerTypeahead.probeForCapture();
-    }
-
     public void showLookupSuggestionsForCapture(String query) {
         customerTypeahead.showSuggestionsForCapture(query);
     }

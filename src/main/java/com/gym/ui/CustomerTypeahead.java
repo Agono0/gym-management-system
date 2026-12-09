@@ -105,20 +105,6 @@ public final class CustomerTypeahead {
         field.setText(query == null ? "" : query);
     }
 
-    /** Capture probe: the typeahead's own state, for a still that has to prove the list opens. */
-    public String probeForCapture() {
-        String query = field.getText() == null ? "" : field.getText().trim();
-        String panelState = panel == null ? "none" : (panel.getScene() == null ? "detached" : "shown");
-        String bounds = "-";
-        if (panel != null && panel.getScene() != null) {
-            javafx.geometry.Bounds b = panel.localToScene(panel.getBoundsInLocal());
-            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
-        }
-        boolean window = field.getScene() != null && field.getScene().getWindow() != null;
-        return "dir" + directory.size() + "-m" + matches(query).size() + "-p" + panelState
-                + "-b" + bounds + "-win" + (window ? 1 : 0);
-    }
-
     /**
      * Capture seam: types the prefix, then picks the first row the way a click on it does, so a
      * still can show the field filled from a suggestion and the page carrying on from the pick.
