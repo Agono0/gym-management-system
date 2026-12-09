@@ -222,7 +222,8 @@ public final class CustomerTypeahead {
             String name = customer.getFullName() == null ? "" : customer.getFullName();
             String phone = customer.getPhone() == null ? "" : customer.getPhone();
             boolean hit = idOrPhone
-                    ? String.valueOf(customer.getId()).contains(digits) || phone.contains(digits)
+                    ? com.gym.ui.MemberLookup.idMatches(customer, digits, lowered)
+                            || phone.contains(digits)
                     : name.toLowerCase(Locale.ROOT).contains(lowered);
             if (hit) {
                 found.add(customer);

@@ -76,4 +76,12 @@ class MemberLookupTest {
         assertTrue(MemberLookup.resolve("M-0021", List.of()).isEmpty());
         assertTrue(MemberLookup.resolve("M-0021", null).isEmpty());
     }
+
+    @Test
+    void theListMatchesAFormattedMemberId() {
+        Customer twentyOne = DIRECTORY.get(2);
+        assertTrue(MemberLookup.idMatches(twentyOne, "0021", "m-0021"));
+        assertTrue(MemberLookup.idMatches(twentyOne, "21", "21"));
+        assertTrue(!MemberLookup.idMatches(DIRECTORY.get(0), "0021", "m-0021"));
+    }
 }
