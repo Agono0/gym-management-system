@@ -13,6 +13,7 @@ import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
@@ -20,6 +21,7 @@ import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.CardVariant;
+import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3DonutChart;
 import io.m3fx.controls.chip.M3Chip;
@@ -41,6 +43,8 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -61,6 +65,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -350,7 +355,7 @@ public class ScheduleController implements ScreenController {
             dialog.hide();
             setRange(start, end);
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     public void applyRangeForCapture(LocalDate start, LocalDate end) {
@@ -892,8 +897,7 @@ public class ScheduleController implements ScreenController {
 
     public void onBook() {
         M3Menu menu = new M3Menu();
-        menu.item(I18n.tr("schedule.menu.bookInside"), () ->
-                openSlotPickerMenu(SessionStatus.CONFIRMED, true));
+        menu.item(I18n.tr("schedule.menu.bookInside"), () -> openSlotPickerDialog(null));
         menu.item(I18n.tr("schedule.menu.requestOutside"), () ->
                 openTrainerPickerMenu(SessionStatus.REQUESTED, false));
         if (SessionContext.role() == StaffRole.ADMIN) {
@@ -904,38 +908,203 @@ public class ScheduleController implements ScreenController {
                 I18n.tr("schedule.status.bookingStandalone"));
     }
 
-    private void openSlotPickerMenu(SessionStatus target, boolean useSlot) {
-        M3Menu menu = new M3Menu();
-        boolean any = false;
+    private static final double PICKER_WIDTH = 440;
+
+    private record BookableSlot(int trainerId, String coach, LocalDate day, String start,
+                                int slotId, int booked, int capacity) {
+    }
+
+    private List<BookableSlot> bookableSlots() {
+        List<BookableSlot> open = new ArrayList<>();
         for (TrainerAvailability slot : weekSlots) {
-            if (slot.getStatus() == AvailabilityStatus.CLOSED
-                    || !inRenderedWeek(LocalDate.parse(slot.getDate()))) {
+            if (slot.getStatus() == AvailabilityStatus.CLOSED) {
                 continue;
             }
-            int confirmed = 0;
+            LocalDate day = LocalDate.parse(slot.getDate());
+            if (!inRenderedWeek(day)) {
+                continue;
+            }
+            int booked = 0;
             for (SessionRecord session : weekSessions) {
-                if (session.availabilityId() != null
-                        && session.availabilityId() == slot.getId()
+                if (session.availabilityId() != null && session.availabilityId() == slot.getId()
                         && session.status() == SessionStatus.CONFIRMED) {
-                    confirmed++;
+                    booked++;
                 }
             }
-            if (confirmed >= slot.getMaxCustomers()) {
+            if (booked >= slot.getMaxCustomers()) {
                 continue;
             }
-            any = true;
-            String trainerName = trainerName(slot.getTrainerId());
-            menu.item(I18n.tr("schedule.menu.slotEntry",
-                            dayFmt().format(LocalDate.parse(slot.getDate())), slot.getStartTime(),
-                            trainerName, confirmed, slot.getMaxCustomers()),
-                    () -> openCustomerMenu(slot.getTrainerId(), target, slot.getId(),
-                            slot.getDate(), slot.getStartTime()));
+            open.add(new BookableSlot(slot.getTrainerId(), trainerName(slot.getTrainerId()), day,
+                    slot.getStartTime(), slot.getId(), booked, slot.getMaxCustomers()));
         }
-        if (!any) {
-            menu.item(I18n.tr("schedule.menu.noOpenSlots"), () -> { });
+        return open;
+    }
+
+    private void openSlotPickerDialog(String typedSearch) {
+        List<BookableSlot> open = bookableSlots();
+        VBox body = new VBox(12);
+        body.setId("slotPickerBody");
+        body.setPrefWidth(PICKER_WIDTH);
+        body.setMaxWidth(PICKER_WIDTH);
+        M3Button cancel = M3Button.text(I18n.tr("availability.batch.cancel"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("schedule.action.book"), body, cancel);
+        cancel.setOnAction(e -> dialog.hide());
+        dialog.setDefaultAction(cancel::activate);
+        if (open.isEmpty()) {
+            Label none = new Label(I18n.tr("schedule.menu.noOpenSlots"));
+            none.getStyleClass().add("body-medium");
+            none.setWrapText(true);
+            body.getChildren().add(none);
+            Dialogs.show(feedback, dialog);
+            return;
         }
-        showMenuBelow(actionSplitButton, menu,
-                I18n.tr("schedule.status.bookingWindow"));
+
+        M3TextField search = new M3TextField(I18n.tr("schedule.book.search"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        search.setId("slotPickerSearch");
+        if (typedSearch != null) {
+            search.setText(typedSearch);
+        }
+
+        javafx.scene.layout.FlowPane coachRow = new javafx.scene.layout.FlowPane(8, 8);
+        coachRow.setId("slotPickerCoaches");
+        coachRow.setPrefWrapLength(PICKER_WIDTH - 16);
+        javafx.scene.layout.FlowPane dayRow = new javafx.scene.layout.FlowPane(8, 8);
+        dayRow.setId("slotPickerDays");
+        dayRow.setPrefWrapLength(PICKER_WIDTH - 16);
+        VBox rows = new VBox(6);
+        rows.setId("slotPickerRows");
+        ScrollPane scroller = new ScrollPane(rows);
+        scroller.setId("slotPickerScroll");
+        scroller.setFitToWidth(true);
+        scroller.setPrefViewportWidth(PICKER_WIDTH - 16);
+        scroller.setPrefHeight(260);
+        scroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        Map<Integer, String> coaches = new LinkedHashMap<>();
+        for (BookableSlot slot : open) {
+            coaches.putIfAbsent(slot.trainerId(), slot.coach());
+        }
+        java.util.concurrent.atomic.AtomicReference<Integer> coach =
+                new java.util.concurrent.atomic.AtomicReference<>(coaches.keySet().iterator().next());
+        java.util.concurrent.atomic.AtomicReference<LocalDate> day =
+                new java.util.concurrent.atomic.AtomicReference<>(null);
+
+        Runnable[] render = new Runnable[1];
+        Runnable renderDays = () -> {
+            dayRow.getChildren().clear();
+            ToggleGroup group = new ToggleGroup();
+            java.util.List<LocalDate> days = new ArrayList<>();
+            for (BookableSlot slot : open) {
+                if (slot.trainerId() == coach.get() && !days.contains(slot.day())) {
+                    days.add(slot.day());
+                }
+            }
+            if (day.get() == null || !days.contains(day.get())) {
+                day.set(days.isEmpty() ? null : days.get(0));
+            }
+            for (LocalDate candidate : days) {
+                M3Chip chip = new M3Chip(dayFmt().format(candidate), ChipVariant.FILTER);
+                chip.setSelected(candidate.equals(day.get()));
+                chip.setToggleGroup(group);
+                chip.setOnAction(e -> {
+                    day.set(candidate);
+                    render[0].run();
+                });
+                dayRow.getChildren().add(chip);
+            }
+        };
+        render[0] = () -> {
+            rows.getChildren().clear();
+            String query = search.getText() == null ? "" : search.getText().trim().toLowerCase();
+            for (BookableSlot slot : open) {
+                if (slot.trainerId() != coach.get() || !slot.day().equals(day.get())) {
+                    continue;
+                }
+                String line = I18n.tr("schedule.book.places",
+                        I18n.isolate(String.valueOf(slot.booked())),
+                        I18n.isolate(String.valueOf(slot.capacity())));
+                if (!query.isEmpty()
+                        && !(slot.start() + " " + slot.coach() + " " + line)
+                                .toLowerCase(Locale.ROOT).contains(query)) {
+                    continue;
+                }
+                Label time = new Label(slot.start());
+                time.getStyleClass().add("title-medium");
+                Label detail = new Label(slot.coach() + " · " + line);
+                detail.getStyleClass().add("body-small");
+                VBox row = new VBox(2, time, detail);
+                row.setId("slotPickerRow" + slot.slotId());
+                row.setMaxWidth(Double.MAX_VALUE);
+                row.getStyleClass().add("slot-picker-row");
+                row.setOnMouseClicked(clicked -> {
+                    dialog.hide();
+                    openCustomerMenu(slot.trainerId(), SessionStatus.CONFIRMED, slot.slotId(),
+                            slot.day().toString(), slot.start());
+                });
+                rows.getChildren().add(row);
+            }
+            if (rows.getChildren().isEmpty()) {
+                Label empty = new Label(I18n.tr("table.noMatch"));
+                empty.getStyleClass().add("body-small");
+                rows.getChildren().add(empty);
+            }
+        };
+
+        ToggleGroup coachGroup = new ToggleGroup();
+        Map<Integer, M3Chip> coachChips = new LinkedHashMap<>();
+        for (Map.Entry<Integer, String> entry : coaches.entrySet()) {
+            M3Chip chip = new M3Chip(entry.getValue(), ChipVariant.FILTER);
+            chip.setSelected(entry.getKey().equals(coach.get()));
+            chip.setToggleGroup(coachGroup);
+            chip.setOnAction(e -> {
+                coach.set(entry.getKey());
+                day.set(null);
+                renderDays.run();
+                render[0].run();
+            });
+            coachChips.put(entry.getKey(), chip);
+            coachRow.getChildren().add(chip);
+        }
+        Runnable followTheSearch = () -> {
+            String typed = search.getText() == null
+                    ? "" : search.getText().trim().toLowerCase(Locale.ROOT);
+            if (typed.isEmpty()) {
+                return;
+            }
+            for (Map.Entry<Integer, String> entry : coaches.entrySet()) {
+                if (entry.getKey() != coach.get()
+                        && entry.getValue().toLowerCase(Locale.ROOT).contains(typed)) {
+                    coach.set(entry.getKey());
+                    day.set(null);
+                    coachChips.get(entry.getKey()).setSelected(true);
+                    renderDays.run();
+                    return;
+                }
+            }
+        };
+        search.textProperty().addListener((obs, was, now) -> {
+            followTheSearch.run();
+            render[0].run();
+        });
+        followTheSearch.run();
+        renderDays.run();
+        render[0].run();
+        body.getChildren().addAll(coachRow, dayRow, search, scroller);
+        Dialogs.show(feedback, dialog);
+    }
+
+    public void openSlotPickerForCapture(String query) {
+        openSlotPickerWhenLoaded(query == null || query.isBlank() ? null : query, 0);
+    }
+
+    private void openSlotPickerWhenLoaded(String query, int attempt) {
+        if (weekSlots.isEmpty() && attempt < 60) {
+            Platform.runLater(() -> openSlotPickerWhenLoaded(query, attempt + 1));
+            return;
+        }
+        openSlotPickerDialog(query);
+        System.out.println("SHOOTDIAG slots=" + weekSlots.size() + " query=" + query);
     }
 
     private void openTrainerPickerMenu(SessionStatus target, boolean useSlot) {
@@ -1115,7 +1284,7 @@ public class ScheduleController implements ScreenController {
                             I18n.tr("schedule.status.bookError", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     private String trainerName(int trainerId) {
@@ -1211,7 +1380,7 @@ public class ScheduleController implements ScreenController {
                     error -> feedback.showStatus(
                             I18n.tr("schedule.status.cancelError", error.getMessage())));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     public void showAvailableTrainers() {

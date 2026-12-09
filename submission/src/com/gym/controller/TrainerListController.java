@@ -11,6 +11,7 @@ import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
@@ -774,7 +775,7 @@ public class TrainerListController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("trainers.status.onboardError",
                             com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
         nameField.getInput().requestFocus();
     }
 
@@ -825,6 +826,6 @@ public class TrainerListController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("trainers.status.removeError",
                             com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 }

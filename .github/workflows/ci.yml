@@ -192,3 +192,56 @@ jobs:
             build/screens/**/*.png
             build/probe/*.log
           if-no-files-found: ignore
+
+  submission-launch:
+    name: Submission folder compiles and launches
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install virtual display and font/GL libraries for JavaFX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox libgtk-3-0 libgl1 libxtst6 fonts-dejavu-core
+
+      # The delivery copy is not built from the app: it carries its own sources and its own
+      # lib/, and he runs it with run-linux.sh. So it is compiled here exactly the way that
+      # script compiles it, and nothing from the app's build is on the classpath.
+      - name: Compile the delivery copy from its own sources
+        run: |
+          cd submission
+          mkdir -p out
+          find src -name '*.java' > out/sources.txt
+          echo main.java >> out/sources.txt
+          javac --release 21 -encoding UTF-8 -cp "lib/*" -d out @out/sources.txt
+          (cd src && find . -type f ! -name '*.java' -exec cp --parents {} ../out/ \;)
+
+      - name: Launch it and photograph the dashboard
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          cd submission
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
+            openbox &
+            sleep 2
+            java -Dfile.encoding=UTF-8 -Dshooter.settleMs=3000 -cp "out:lib/*" \
+              com.gym.tools.AppLauncher com.gym.tools.ScreenShooter out/screens \
+              --screens=app-shell --signin-admin --widths=1280 --themes=light --height=800 \
+              --expect-on-screen=#navCustomers
+          '
+          ls -l out/screens/*.png
+
+      - name: Upload the delivery-copy capture
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: submission-launch
+          path: submission/out/screens/**/*.png
+          if-no-files-found: ignore

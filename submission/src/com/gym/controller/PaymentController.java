@@ -19,6 +19,7 @@ import com.gym.model.SubscriptionStatus;
 import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.settings.SettingsService;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.UiKit;
@@ -151,7 +152,7 @@ public class PaymentController implements ScreenController {
     }
 
     private record PaymentSnapshot(List<LedgerRow> ledgerRows, BigDecimal revenueToday,
-                                   BigDecimal totalOutstanding) {
+                                   BigDecimal totalOutstanding, int owingMembers, int rosterSize) {
     }
 
     public PaymentController() {
@@ -368,6 +369,16 @@ public class PaymentController implements ScreenController {
         return revenue;
     }
 
+    /** Money as the screen shows it, through the app's one money format. */
+    private static String receivableLine(int owing, int roster) {
+        if (owing <= 0) {
+            return I18n.tr("payment.kpi.receivable.delta.none");
+        }
+        return owing == 1
+                ? I18n.tr("payment.kpi.receivable.delta.one", owing, roster)
+                : I18n.tr("payment.kpi.receivable.delta.many", owing, roster);
+    }
+
     private static String money(BigDecimal value) {
         return Money.format(value);
     }
@@ -412,12 +423,18 @@ public class PaymentController implements ScreenController {
         }
 
         BigDecimal totalOutstanding = BigDecimal.ZERO;
+        int owingMembers = 0;
         for (Customer customer : customers) {
-            totalOutstanding = totalOutstanding.add(outstandingTotal(customer.getId(), payments,
-                    memberships, subscriptions, sessions));
+            BigDecimal owed = outstandingTotal(customer.getId(), payments,
+                    memberships, subscriptions, sessions);
+            if (owed.compareTo(BigDecimal.ZERO) > 0) {
+                owingMembers++;
+            }
+            totalOutstanding = totalOutstanding.add(owed);
         }
 
-        return new PaymentSnapshot(rows, revenueToday, totalOutstanding);
+        return new PaymentSnapshot(rows, revenueToday, totalOutstanding, owingMembers,
+                customers.size());
     }
 
     private static BigDecimal sumNonVoidedForItem(List<Payment> payments, String type, int itemId) {
@@ -510,6 +527,7 @@ public class PaymentController implements ScreenController {
         selectedPaymentRow = null;
         statRevenueCard.setValue(money(snapshot.revenueToday()));
         statUnpaidCard.setValue(money(snapshot.totalOutstanding()));
+        statUnpaidCard.setDeltaText(receivableLine(snapshot.owingMembers(), snapshot.rosterSize()));
     }
 
     private void keepPaymentMethodsExclusive() {
@@ -763,7 +781,7 @@ public class PaymentController implements ScreenController {
                     },
                     error -> feedback.showStatus(I18n.tr("payment.status.voidFailed", com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private void offerReplacementPayment(Payment voided) {
@@ -794,7 +812,7 @@ public class PaymentController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("payment.status.replaceFailed",
                             com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     public void onReceiptLookupClick() {

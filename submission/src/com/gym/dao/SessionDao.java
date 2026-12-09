@@ -30,6 +30,10 @@ public class SessionDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
+    /** The shape SQLite's datetime() compares against: {@code yyyy-MM-dd HH:mm:ss}. */
+    private static final java.time.format.DateTimeFormatter END_TIME_FORMAT =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     public static final int FREE_CANCEL_MINUTES = 120;
 
     public long cancelNoticeMinutes(Session session, LocalDateTime now) throws ValidationException {
@@ -171,6 +175,40 @@ public class SessionDao {
             }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete session with id: " + id, e);
+        }
+    }
+
+    /**
+     * Marks every CONFIRMED session whose end time has already passed as COMPLETED.
+     *
+     * <p>A session that has been booked and confirmed is over when its start time plus its
+     * duration has gone by; leaving it CONFIRMED afterwards keeps the roster, the trainer's day
+     * and the dashboard showing a session that is still "on" long after everyone has left. The
+     * sweep is what closes those, so nobody has to click Complete on a session that has already
+     * happened.
+     *
+     * <p>Only CONFIRMED sessions move: {@link SessionStatus#canTransitionTo} lets CONFIRMED become
+     * COMPLETED and nothing else can, so a REQUESTED session that was never confirmed, a
+     * CANCELLED one and a NO_SHOW one are all left exactly as they are. The end time is computed
+     * in SQLite from the stored date, start time and duration, so the rule holds for the rows
+     * already in the database as well as for new ones.
+     *
+     * @param now the instant to judge the sessions against (tests pass a fixed one)
+     * @return how many sessions this call completed
+     */
+    public int completeSessionsThatHaveEnded(LocalDateTime now)
+            throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
+        String sql = "UPDATE sessions SET status = 'COMPLETED' WHERE status = 'CONFIRMED' "
+                + "AND datetime(session_date || ' ' || start_time, "
+                + "'+' || duration_min || ' minutes') <= datetime(?)";
+        String cutoff = now.format(END_TIME_FORMAT);
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, cutoff);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to complete the sessions that have ended", e);
         }
     }
 

@@ -232,8 +232,10 @@ public class MembershipDao {
         if (from == null || to == null || from == to) {
             return;
         }
-        if (from == MembershipStatus.CANCELLED) {
-            throw new ValidationException("A cancelled membership cannot be renewed or reactivated");
+        if (from == MembershipStatus.CANCELLED
+                && (to != MembershipStatus.ACTIVE
+                        || !LocalDate.parse(next.getEndDate().trim()).isAfter(LocalDate.now()))) {
+            throw new ValidationException(I18n.tr("membership.error.renewCancelled"));
         }
         if (to == MembershipStatus.FROZEN && from != MembershipStatus.ACTIVE) {
             throw new ValidationException("Only an ACTIVE membership can be frozen (current status: " + from + ")");

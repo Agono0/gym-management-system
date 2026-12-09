@@ -277,7 +277,6 @@
                                                                             HBox.hgrow="ALWAYS"/>
                                                                         <M3StatCard
                                                                             fx:id="statUnpaidCard"
-                                                                            deltaText="%payment.kpi.receivable.delta"
                                                                             title="%payment.kpi.receivable.title"
                                                                             value="-"
                                                                             HBox.hgrow="ALWAYS"/>

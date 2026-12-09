@@ -6,6 +6,7 @@ import com.gym.model.EquipmentStatus;
 import com.gym.dao.EquipmentDao;
 import com.gym.exception.ValidationException;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
@@ -521,6 +522,7 @@ public class EquipmentController implements ScreenController {
                 return;
             }
             EquipmentDao dao = new EquipmentDao();
+            Dialogs.setBusy(dialog, true);
             Data.submit(
                     () -> dao.insert(new Equipment(0, name, category,
                             purchase.isEmpty() ? null : purchase,
@@ -531,11 +533,14 @@ public class EquipmentController implements ScreenController {
                         overlay.showStatus(I18n.tr("equipment.status.added",
                                 inserted.getName(), inserted.getId()));
                     },
-                    error -> overlay.showStatus(
-                            I18n.tr("equipment.status.addFailed", error.getMessage())));
+                    error -> {
+                        Dialogs.setBusy(dialog, false);
+                        overlay.showStatus(
+                                I18n.tr("equipment.status.addFailed", error.getMessage()));
+                    });
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void handleLogMaintenanceToday() {
