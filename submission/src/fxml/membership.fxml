@@ -131,7 +131,7 @@
                                                 <!-- The distribution card keeps its own height: the roster beside it is
                                                      taller, and a stretched card reads as an empty panel with a chart
                                                      stuck at the top of it. -->
-                                                <VBox spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
+                                                <VBox fx:id="funnelCard" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
                                                       GridPane.valignment="TOP" maxHeight="-Infinity">
                                                     <padding>
                                                         <Insets topRightBottomLeft="16"/>
@@ -163,6 +163,7 @@
                                                     </children>
                                                 </VBox>
                                                 <VBox
+                                                    fx:id="rosterCard"
                                                     spacing="12"
                                                     GridPane.columnIndex="1"
                                                     GridPane.rowIndex="0"

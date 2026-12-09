@@ -24,6 +24,8 @@ import java.util.List;
 // Database operations for memberships
 public class MembershipDao {
 
+    public static final int MAX_FROZEN_DAYS = 365;
+
     /**
      * The date a new term runs from: the later of today and the agreement's current expiry.
      *
@@ -230,6 +232,10 @@ public class MembershipDao {
         }
         if (m.getFrozenDays() < 0) {
             throw new ValidationException("Frozen days cannot be negative");
+        }
+        if (m.getFrozenDays() > MAX_FROZEN_DAYS) {
+            throw new ValidationException("Rule 7: a freeze cannot exceed " + MAX_FROZEN_DAYS
+                    + " days (this membership asks for " + m.getFrozenDays() + ")");
         }
         if (isUpdate) {
             Membership existing = findById(m.getId());

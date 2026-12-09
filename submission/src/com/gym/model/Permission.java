@@ -6,8 +6,8 @@ package com.gym.model;
  * <p>The matrix is the user's answer to the desk's three questions, recorded once so the screens,
  * the console and the DAOs cannot drift apart: a manager runs staff accounts exactly as an admin
  * does; a staff member takes bookings, sells plans, records payments and writes medical notes, but
- * may not void or re-price a payment, change a plan or its price, edit coach data, or delete a
- * coach; deleting medical data is an admin's call.
+ * may not void, re-price or otherwise correct a payment, change a plan or its price, edit coach
+ * data, or delete a coach; deleting medical data is an admin's call.
  *
  * <p>Expressed as a floor rather than a list per role, because every decision the user gave is a
  * floor: whoever may do the manager's work may also do the staff's. If that ever stops being true,
@@ -21,6 +21,13 @@ public enum Permission {
     PAYMENT_VOID(StaffRole.MANAGER, "void a payment"),
     /** Changes what a recorded payment says. */
     PAYMENT_REPRICE(StaffRole.MANAGER, "change a payment amount"),
+    /**
+     * Corrects how a settled payment was taken - its method, its receipt number or its date -
+     * without touching the money. A cash payment turning into a card payment after the fact is a
+     * correction, not a sale, so it sits on the manager's line with void and re-price rather than
+     * with the desk's own writes.
+     */
+    PAYMENT_CORRECT(StaffRole.MANAGER, "correct a settled payment"),
 
     /** Sells a plan to a member. */
     MEMBERSHIP_SELL(StaffRole.STAFF, "sell a plan"),
