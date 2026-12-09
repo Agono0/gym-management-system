@@ -148,6 +148,12 @@ public class M3StatCard extends M3Card {
         deltaTextLabel.setMinWidth(0);
         deltaTextLabel.setMaxWidth(Double.MAX_VALUE);
         deltaTextLabel.setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
+        // A horizontal box asks a child for its one-line height, so a wrapped label would be given
+        // room for one line and silently clip the rest. The label states the height it needs at the
+        // width it actually got, and the pill and card follow it.
+        deltaTextLabel.minHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> deltaTextLabel.prefHeight(deltaTextLabel.getWidth()),
+                deltaTextLabel.widthProperty(), deltaTextLabel.textProperty()));
         deltaBadge.setMinWidth(0);
         // The badge keeps its content width (the chip shape) and is only squeezed when the card is
         // narrower than the text, where the label wraps instead of clipping. The row that holds it
