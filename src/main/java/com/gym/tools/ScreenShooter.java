@@ -297,6 +297,8 @@ public final class ScreenShooter extends Application {
      */
     private List<String> expectProps = List.of();
 
+    private String focusAfterId = "";
+
     /**
      * How long a --expect-prop may take to come true before the step fails. A single read 400ms
      * after the act cannot tell a slow refresh from a screen that never changed; --prop-wait=
@@ -441,6 +443,8 @@ public final class ScreenShooter extends Application {
                 probeIds = List.of(arg.substring("--probe=".length()).split(","));
             } else if (arg.startsWith("--expect-prop=")) {
                 expectProps = List.of(arg.substring("--expect-prop=".length()).split(","));
+            } else if (arg.startsWith("--focus-after=")) {
+                focusAfterId = arg.substring("--focus-after=".length()).trim();
             } else if (arg.startsWith("--expect-text=")) {
                 expectText = List.of(arg.substring("--expect-text=".length()).split(","));
             } else if (arg.startsWith("--expect-on-screen=")) {
@@ -1921,8 +1925,21 @@ public final class ScreenShooter extends Application {
             throw new IllegalStateException(fxId + ": " + problem);
         }
         Thread.sleep(350);
+        javafx.scene.Node focusAfter = focusAfterId.isEmpty() ? null
+                : awaitNode(stage, focusAfterId, ACT_NODE_WAIT_MS);
+        if (focusAfter != null) {
+            java.util.concurrent.FutureTask<Boolean> held =
+                    new java.util.concurrent.FutureTask<>(() -> holdsFocus(focusAfter));
+            javafx.application.Platform.runLater(held);
+            System.out.println("[ScreenShooter] act focusAfter #" + focusAfterId
+                    .replaceFirst("^#", "") + " held=" + held.get(5,
+                            java.util.concurrent.TimeUnit.SECONDS));
+        } else if (!focusAfterId.isEmpty()) {
+            System.out.println("[ScreenShooter] act focusAfter #" + focusAfterId
+                    + " not found, so it cannot count as where the focus went");
+        }
         java.util.concurrent.FutureTask<String> verdict = new java.util.concurrent.FutureTask<>(
-                () -> clickVerdict(control, wasDisabled));
+                () -> clickVerdict(control, wasDisabled, focusAfter));
         javafx.application.Platform.runLater(verdict);
         String why = verdict.get(5, java.util.concurrent.TimeUnit.SECONDS);
         System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #" + fxId
@@ -1941,7 +1958,8 @@ public final class ScreenShooter extends Application {
      * @param wasDisabled whether the control was already disabled before the gesture
      * @return the reason, or "" when the click reached it
      */
-    private static String clickVerdict(javafx.scene.Node control, boolean wasDisabled) {
+    private static String clickVerdict(javafx.scene.Node control, boolean wasDisabled,
+                                       javafx.scene.Node focusAfter) {
         // No state check here: whether the page answered is what a step's own --expect-prop
         // asserts, and a momentary button has no toggle flag to change.
         if (control.getScene() == null || !control.isVisible()) {
@@ -1957,6 +1975,11 @@ public final class ScreenShooter extends Application {
             return "";
         }
         if (control.isHover() || holdsFocus(control)) {
+            return "";
+        }
+        if (focusAfter != null && holdsFocus(focusAfter)) {
+            // The control handed the focus on deliberately (a button that opens a field and puts
+            // the caret in it is the plainest case). Landing on that field is the page answering.
             return "";
         }
         return "the pointer is not over it and nothing took focus, so the click did not land";
