@@ -68,12 +68,18 @@ class M3StatCardDeltaWrapTest {
     private static String renderedDelta(M3StatCard card) {
         Label label = (Label) card.lookup(".m3-stat-delta-text");
         assertNotNull(label, "the delta text label is on the card");
+        // A wrapped Label renders one Text node per line, so the rendered text is the
+        // concatenation of every line node, not the first one.
+        StringBuilder rendered = new StringBuilder();
         for (Node n : label.lookupAll(".text")) {
             if (n instanceof Text t && n.getParent() == label) {
-                return t.getText();
+                rendered.append(t.getText());
             }
         }
-        throw new AssertionError("no rendered text node under the delta label");
+        if (rendered.isEmpty()) {
+            throw new AssertionError("no rendered text node under the delta label");
+        }
+        return rendered.toString();
     }
 
     private static void settle(Scene scene) {
