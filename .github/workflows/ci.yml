@@ -43,6 +43,36 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Capture the trainer list and dossier fixes (temporary)
+        id: probe
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=2500 --act=click:#chipFilterStrength build/screens/chips" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/chips.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=2500 --act=click:#chipFilterStrength;wait:900;click:#chipFilterAll build/screens/chips-back" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/chips-back.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800 --late-shot=trainer-list --late-delay=2000 --act=click:#btnCarouselNext build/screens/arrows" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/arrows.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=3500 --act=type:#txtHourlyRate=75;key:ENTER build/screens/rate" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/rate.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-profile,trainer-list --trainer=1 --widths=1280 --themes=light --height=800 build/screens/reopen" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/reopen.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=2500 --act=type:#txtHourlyRate=abc;key:ENTER build/screens/invalid" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/invalid.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --signin-admin --shell-screen=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3000 --act=click:#btnBack build/screens/back" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/back.log
+          '
+
+      - name: Upload the trainer captures (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-trainer-fixes
+          path: |
+            build/screens/**/*.png
+            build/probe/*.log
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7

@@ -215,6 +215,22 @@ public final class ScreenShooter extends Application {
     /** Runs just before the late snapshot's pause, for state that has to change between stills. */
     private Runnable pendingLateState;
 
+    /**
+     * Scripted interactions between the two stills of a run (--act=), so the second still shows
+     * what a click or a keystroke actually did instead of a log line that says a property was set.
+     * Steps are separated by {@code ;}: {@code click:#fxId}, {@code type:#fxId=text},
+     * {@code key:ENTER}, {@code wait:800}. The script runs on its own thread, so the FX thread is
+     * free to deliver the very events it is sending.
+     */
+    private List<String> actionScript = List.of();
+
+    /**
+     * Photographs a page inside the app shell instead of on its own (--shell-screen=trainer-profile),
+     * reached through the rail the way the roster's Open button reaches it. Only that shape can
+     * show shell navigation, such as the dossier's back arrow, doing its job.
+     */
+    private String shellScreen;
+
     /** The screen controller the current capture built, so a late step can reach its page. */
     private Object pageController;
 
@@ -319,6 +335,10 @@ public final class ScreenShooter extends Application {
                 lateShotKey = arg.substring("--late-shot=".length());
             } else if (arg.startsWith("--late-delay=")) {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
+            } else if (arg.startsWith("--act=")) {
+                actionScript = List.of(arg.substring("--act=".length()).split(";"));
+            } else if (arg.startsWith("--shell-screen=")) {
+                shellScreen = arg.substring("--shell-screen=".length()).trim();
             } else if (arg.startsWith("--payment-lookup=")) {
                 paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--payment-pick=")) {
@@ -454,6 +474,9 @@ public final class ScreenShooter extends Application {
 
     /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
+        if (shellScreen != null && APP_SHELL_KEY.equals(key)) {
+            return "_" + shellScreen;
+        }
         if (paletteShowcase && "app-shell".equals(key)) {
             return "_palette";
         }
@@ -636,7 +659,9 @@ public final class ScreenShooter extends Application {
             writeSnapshot(stage, tagShot(
                     renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
-                if (pendingLateState != null) {
+                if (!actionScript.isEmpty()) {
+                    runActionScript(stage);
+                } else if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
                     pendingLateState = null;
                     javafx.application.Platform.runLater(lateState);
@@ -747,6 +772,14 @@ public final class ScreenShooter extends Application {
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
+            if (shellScreen != null) {
+                Screen target = Screen.byKey(shellScreen);
+                if (target == null) {
+                    throw new IllegalArgumentException("unknown shell screen: " + shellScreen);
+                }
+                shell.openScreenViaRail(railKeyFor(target), target, shellSetup(target));
+                return shell.getRoot();
+            }
             if (paletteShowcase) {
                 shell.onOpenCommandPalette();
             }
@@ -1194,6 +1227,177 @@ public final class ScreenShooter extends Application {
         return new Capture("dashboard_revenue_" + when + "_"
                 + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
                 capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * The rail destination that owns a shell screen, so a shell capture reaches a page the way a
+     * rail click does. Only the destinations the captures use are mapped; anything else fails
+     * loudly instead of silently photographing the dashboard.
+     *
+     * @param screen the screen to reach
+     * @return the rail button key
+     */
+    private static String railKeyFor(Screen screen) {
+        return switch (screen) {
+            case TRAINER_PROFILE, TRAINER_LIST -> "navTrainers";
+            default -> throw new IllegalArgumentException(
+                    "--shell-screen has no rail destination for " + screen.key());
+        };
+    }
+
+    /**
+     * The handoff a shell capture runs once its page controller exists: the same one the roster's
+     * Open button performs, so the dossier is opened by production code, not by a test hook.
+     *
+     * @param target the screen being opened
+     * @return the setup consumer, or null when the page needs none
+     */
+    private java.util.function.Consumer<Object> shellSetup(Screen target) {
+        if (target == Screen.TRAINER_PROFILE && trainerId > 0) {
+            return controller -> {
+                if (controller instanceof com.gym.controller.TrainerProfileController profile) {
+                    profile.showTrainer(new com.gym.controller.TrainerProfileController.TrainerSnapshot(
+                            trainerId, "", "", 0, 0, 0, 0, ""));
+                }
+            };
+        }
+        return null;
+    }
+
+    /**
+     * Runs the --act script on its own thread. The FX thread stays free to deliver the clicks and
+     * keystrokes, which is what makes the second still show a real interaction: a robot click goes
+     * through X11 hit testing, so a control that is covered, disabled or missing its handler still
+     * photographs as unchanged.
+     *
+     * @param stage the capture stage
+     */
+    private void runActionScript(Stage stage) {
+        Thread worker = new Thread(() -> {
+            javafx.scene.robot.Robot robot;
+            try {
+                robot = robotOnFx();
+            } catch (Exception ex) {
+                failures.add("act script — no robot on this display: " + ex);
+                return;
+            }
+            for (String raw : actionScript) {
+                String step = raw.trim();
+                if (step.isEmpty()) {
+                    continue;
+                }
+                try {
+                    if (step.startsWith("wait:")) {
+                        Thread.sleep(Long.parseLong(step.substring("wait:".length()).trim()));
+                    } else if (step.startsWith("click:")) {
+                        clickForRobot(stage, robot, step.substring("click:".length()).trim());
+                        Thread.sleep(400);
+                    } else if (step.startsWith("type:")) {
+                        typeForRobot(stage, robot, step.substring("type:".length()).trim());
+                        Thread.sleep(400);
+                    } else if (step.startsWith("key:")) {
+                        pressKey(robot, step.substring("key:".length()).trim());
+                        Thread.sleep(400);
+                    } else {
+                        failures.add("act script — unknown step: " + step);
+                    }
+                } catch (Exception ex) {
+                    failures.add("act script — " + step + ": " + ex);
+                }
+            }
+        }, "screenshooter-actions");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
+    private javafx.scene.robot.Robot robotOnFx() throws Exception {
+        java.util.concurrent.FutureTask<javafx.scene.robot.Robot> task =
+                new java.util.concurrent.FutureTask<>(javafx.scene.robot.Robot::new);
+        javafx.application.Platform.runLater(task);
+        return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /**
+     * Clicks a node's centre with the real mouse, through X11 hit testing. The robot calls are
+     * posted to the FX thread and this method's thread sleeps afterwards, so the FX thread is free
+     * to deliver the click it just sent.
+     */
+    private void clickForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId)
+            throws Exception {
+        javafx.scene.Node node = stage.getScene().lookup("#" + fxId);
+        if (node == null) {
+            throw new IllegalArgumentException("no node with fx:id " + fxId);
+        }
+        java.util.concurrent.FutureTask<javafx.geometry.Bounds> task =
+                new java.util.concurrent.FutureTask<>(() -> node.localToScreen(node.getLayoutBounds()));
+        javafx.application.Platform.runLater(task);
+        javafx.geometry.Bounds box = task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
+            throw new IllegalStateException(fxId + " has no on-screen box to click");
+        }
+        double x = box.getMinX() + box.getWidth() / 2;
+        double y = box.getMinY() + box.getHeight() / 2;
+        javafx.application.Platform.runLater(() -> {
+            robot.mouseMove(x, y);
+            robot.mousePress(javafx.scene.input.MouseButton.PRIMARY);
+            robot.mouseRelease(javafx.scene.input.MouseButton.PRIMARY);
+        });
+    }
+
+    /** Clicks a field, selects what is there and types the given text as real keystrokes. */
+    private void typeForRobot(Stage stage, javafx.scene.robot.Robot robot, String step)
+            throws Exception {
+        int eq = step.indexOf('=');
+        if (eq < 0) {
+            throw new IllegalArgumentException("type needs #fxId=text");
+        }
+        clickForRobot(stage, robot, step.substring(0, eq).trim());
+        Thread.sleep(300);
+        javafx.application.Platform.runLater(() -> {
+            robot.keyPress(javafx.scene.input.KeyCode.CONTROL);
+            robot.keyPress(javafx.scene.input.KeyCode.A);
+            robot.keyRelease(javafx.scene.input.KeyCode.A);
+            robot.keyRelease(javafx.scene.input.KeyCode.CONTROL);
+        });
+        Thread.sleep(200);
+        for (char c : step.substring(eq + 1).toCharArray()) {
+            javafx.scene.input.KeyCode code = keyFor(c);
+            javafx.application.Platform.runLater(() -> {
+                robot.keyPress(code);
+                robot.keyRelease(code);
+            });
+            Thread.sleep(60);
+        }
+    }
+
+    /** Presses one named key (--act=key:ENTER). */
+    private void pressKey(javafx.scene.robot.Robot robot, String name) throws InterruptedException {
+        javafx.scene.input.KeyCode code = javafx.scene.input.KeyCode.valueOf(
+                name.toUpperCase(java.util.Locale.ROOT));
+        javafx.application.Platform.runLater(() -> {
+            robot.keyPress(code);
+            robot.keyRelease(code);
+        });
+    }
+
+    /** The key code that types one character of a scripted text. */
+    private static javafx.scene.input.KeyCode keyFor(char c) {
+        if (c >= '0' && c <= '9') {
+            return javafx.scene.input.KeyCode.valueOf("DIGIT" + c);
+        }
+        if (c >= 'a' && c <= 'z') {
+            return javafx.scene.input.KeyCode.valueOf(String.valueOf(Character.toUpperCase(c)));
+        }
+        if (c >= 'A' && c <= 'Z') {
+            return javafx.scene.input.KeyCode.valueOf(String.valueOf(c));
+        }
+        return switch (c) {
+            case '.' -> javafx.scene.input.KeyCode.PERIOD;
+            case '-' -> javafx.scene.input.KeyCode.MINUS;
+            case ' ' -> javafx.scene.input.KeyCode.SPACE;
+            default -> throw new IllegalArgumentException("no key for '" + c + "'");
+        };
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
