@@ -1,5 +1,6 @@
 package com.gym.controller;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -55,6 +56,26 @@ class CustomerProfileCrashTest {
         return result.get(30, TimeUnit.SECONDS);
     }
 
+
+    /** Every line of text the screen is showing, so the test can see the load landed. */
+    private static String shownText(javafx.scene.Node node) {
+        StringBuilder text = new StringBuilder();
+        collectText(node, text);
+        return text.toString();
+    }
+
+    private static void collectText(javafx.scene.Node node, StringBuilder text) {
+        if (node instanceof javafx.scene.control.Labeled labeled && labeled.getText() != null
+                && labeled.isVisible() && labeled.getParent() != null) {
+            text.append(labeled.getText()).append('\n');
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                collectText(child, text);
+            }
+        }
+    }
+
     @Test
     void openingAMemberInsideTheShellSurvivesTheCssPass() throws Exception {
         UNCAUGHT.clear();
@@ -106,6 +127,11 @@ class CustomerProfileCrashTest {
         }
 
         assertTrue(UNCAUGHT.isEmpty(), "the FX thread threw while opening a member: " + UNCAUGHT);
+        String showing = shownText(root);
+        assertFalse(showing.contains(com.gym.ui.I18n.tr("ui.state.loading")),
+                "the loading state was still on screen after the load: " + showing);
+        assertFalse(showing.contains(com.gym.ui.I18n.tr("ui.state.error", "")),
+                "the error state was on screen after the load: " + showing);
     }
 
     /**
@@ -155,5 +181,10 @@ class CustomerProfileCrashTest {
             });
         }
         assertTrue(UNCAUGHT.isEmpty(), "the FX thread threw opening a member in the shell: " + UNCAUGHT);
+        String showing = shownText(root);
+        assertFalse(showing.contains(com.gym.ui.I18n.tr("ui.state.loading")),
+                "the loading state was still on screen after the load: " + showing);
+        assertFalse(showing.contains(com.gym.ui.I18n.tr("ui.state.error", "")),
+                "the error state was on screen after the load: " + showing);
     }
 }

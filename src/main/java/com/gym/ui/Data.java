@@ -129,6 +129,44 @@ public final class Data {
     }
 
     /**
+     * {@link #loadAsync} without the content swap, for a host whose children must not be touched.
+     * Taking a node out of the scene and putting it back rebuilds its skin, and a skin rebuilt
+     * while the pulse is still walking the scene is how a children list changes under the CSS
+     * pass; a screen that shows its own loading and error state over the content uses this, and
+     * the caller owns both states. The staleness guard is the same one {@code loadAsync} keeps.
+     */
+    public static <T> void loadInPlace(Pane host, ThrowingSupplier<T> work,
+                                       Consumer<T> onSuccess, Consumer<Exception> onError) {
+        if (!Platform.isFxApplicationThread()) {
+            throw new IllegalStateException(
+                    "Data.loadInPlace must be called on the JavaFX Application Thread");
+        }
+        int generation = nextGeneration(host);
+        Task<T> task = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return work.get();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            if (isStale(host, generation)) {
+                return;
+            }
+            onSuccess.accept(task.getValue());
+        });
+        task.setOnFailed(event -> {
+            if (isStale(host, generation)) {
+                return;
+            }
+            Throwable failure = task.getException();
+            onError.accept(failure instanceof Exception exception
+                    ? exception : new IllegalStateException(failure));
+        });
+        Thread thread = new Thread(task, "gym-data-load");
+        thread.start();
+    }
+
+    /**
      * The write-path counterpart of {@link #loadAsync} for DAO inserts/updates that must not
      * blank a content region: runs {@code work} on a background {@link Task} and delivers
      * the result or the exception to the callbacks on the FX thread. Must be called on the

@@ -136,6 +136,8 @@ public class CustomerProfileController implements ScreenController {
 
     /** Content host around the dossier: swaps loading/error states around DAO loads. */
     @FXML private BorderPane contentHost;
+    /** Loading and error state, floating over the dossier rather than replacing it. */
+    @FXML private javafx.scene.layout.StackPane dossierStatus;
     /** The scrollable dossier node, restored after loading/error states. */
     @FXML private javafx.scene.Node cockpitDossier;
     /** Desktop cockpit grid: the three zones in 28/44/28 percent columns. */
@@ -373,7 +375,12 @@ public class CustomerProfileController implements ScreenController {
      * the summary can say "restricted" instead of pretending no profile exists.
      */
     private void loadMember(int customerId) {
-        Data.loadAsync(contentHost,
+        // The dossier is never taken out of the scene: the status floats over it. Removing a
+        // ScrollPane and putting it back disposes and rebuilds its skin, and a skin rebuilt while
+        // the pulse is still walking the scene leaves the CSS pass reading a children list whose
+        // length changed, which took the whole window down when a member was opened.
+        showDossierStatus(UiKit.loadingState());
+        Data.loadInPlace(contentHost,
             () -> {
                 Data.ensureReady();
                 StaffRole operator = SessionContext.role();
@@ -399,23 +406,33 @@ public class CustomerProfileController implements ScreenController {
                         medicalVisible, trainers);
             },
             snapshot -> {
-                // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
-                // center slot: the dossier is no longer among the children while the pane still
-                // believes it is centred. Re-seat it in one move, and do it on the next pulse
-                // rather than inside the one that is finishing: taking a ScrollPane out of the
-                // scene and putting it back disposes and rebuilds its skin, and doing that while
-                // the pulse is still walking the scene is how a children list changes under the
-                // CSS pass and the window dies with an IndexOutOfBoundsException.
-                javafx.application.Platform.runLater(() -> {
-                    contentHost.setCenter(null);
-                    contentHost.getChildren().remove(cockpitDossier);
-                    contentHost.setCenter(cockpitDossier);
-                    applyProfile(snapshot);
-                });
+                hideDossierStatus();
+                applyProfile(snapshot);
             },
-            error -> contentHost.setCenter(UiKit.errorState(
+            error -> showDossierStatus(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
                     () -> loadMember(customerId))));
+    }
+
+    /**
+     * Puts a loading or error state over the dossier. The dossier stays in the scene underneath
+     * and stops taking input, so the two states can swap without the profile's node tree moving.
+     *
+     * @param state the state to show, from {@link UiKit}
+     */
+    private void showDossierStatus(javafx.scene.Node state) {
+        dossierStatus.getChildren().setAll(state);
+        dossierStatus.setManaged(true);
+        dossierStatus.setVisible(true);
+        contentHost.setMouseTransparent(true);
+    }
+
+    /** Takes the loading or error state away and hands the dossier back to the pointer. */
+    private void hideDossierStatus() {
+        dossierStatus.getChildren().clear();
+        dossierStatus.setVisible(false);
+        dossierStatus.setManaged(false);
+        contentHost.setMouseTransparent(false);
     }
 
     /**
