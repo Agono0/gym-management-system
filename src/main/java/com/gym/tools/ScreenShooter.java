@@ -1820,6 +1820,7 @@ public final class ScreenShooter extends Application {
                                     + "#" + focusOwner.getId()));
             return null;
         });
+        boolean wasDisabled = "true".equals(readProp(stage, fxId, "disabled"));
         javafx.application.Platform.runLater(gesture);
         String problem = gesture.get(5, java.util.concurrent.TimeUnit.SECONDS);
         if (problem != null) {
@@ -1827,7 +1828,7 @@ public final class ScreenShooter extends Application {
         }
         Thread.sleep(350);
         java.util.concurrent.FutureTask<String> verdict = new java.util.concurrent.FutureTask<>(
-                () -> clickVerdict(control));
+                () -> clickVerdict(control, wasDisabled));
         javafx.application.Platform.runLater(verdict);
         String why = verdict.get(5, java.util.concurrent.TimeUnit.SECONDS);
         System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #" + fxId
@@ -1843,15 +1844,22 @@ public final class ScreenShooter extends Application {
      * photographs exactly like a fix that does nothing.
      *
      * @param control the control the script named
+     * @param wasDisabled whether the control was already disabled before the gesture
      * @return the reason, or "" when the click reached it
      */
-    private static String clickVerdict(javafx.scene.Node control) {
+    private static String clickVerdict(javafx.scene.Node control, boolean wasDisabled) {
         // No state check here: whether the page answered is what a step's own --expect-prop
         // asserts, and a momentary button has no toggle flag to change.
         if (control.getScene() == null || !control.isVisible()) {
             // The control left the page when the gesture landed (a back button that navigates
             // away is the plainest case). It cannot be hovered any more, and what it did is what
             // the step's own expectation asserts.
+            return "";
+        }
+        if (!wasDisabled && control.isDisabled()) {
+            // The control switched itself off in answer to the gesture. An unfreeze that leaves
+            // its own button disabled is the page answering, and a disabled node cannot keep
+            // focus or hover, so the checks below would call that a miss.
             return "";
         }
         if (control.isHover() || holdsFocus(control)) {
