@@ -1627,7 +1627,12 @@ public final class ScreenShooter extends Application {
      * @param timeoutMs how long to keep looking
      * @return the node, or null if it never appeared
      */
-    private static javafx.scene.Node awaitNode(Stage stage, String fxId, long timeoutMs) {
+    private static javafx.scene.Node awaitNode(Stage stage, String rawId, long timeoutMs) {
+        // The act scripts name their target the way the assertions do, with a leading "#"
+        // (--act=click:#navCustomers). The lookup below adds its own "#", so an unstripped
+        // selector searched for "##navCustomers" and never matched: every act step waited out the
+        // full timeout for a node the probe had printed a line earlier, and no click ever landed.
+        String fxId = rawId.trim().replaceFirst("^#", "");
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
             java.util.concurrent.FutureTask<javafx.scene.Node> task =

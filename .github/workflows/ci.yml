@@ -67,11 +67,11 @@ jobs:
             shot control-trainers --screens=app-shell --signin-admin --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3000 --act=click:#navTrainers --expect-before=#navTrainers --expect-after=#chipFilterStrength --probe=#navTrainers
             shot chips --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=3000 --act=click:#chipFilterStrength --probe=#chipFilterStrength,#tableTrainers
             shot chips-press --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=3000 --act=press:#chipFilterStrength --probe=#chipFilterStrength,#tableTrainers
-            shot arrows --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800 --late-shot=trainer-list --late-delay=3000 --act=click:#btnCarouselNext --probe=#btnCarouselNext
-            shot rate --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act=type:#txtHourlyRate=75;key:ENTER --probe=#txtHourlyRate --expect-text=#txtHourlyRate=75.00
+            shot arrows --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800 --late-shot=trainer-list --late-delay=3000 --act=click:#btnCarouselNext --probe=#btnCarouselNext,#carouselCoaches
+            shot rate --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act="type:#txtHourlyRate=75;key:ENTER" --probe=#txtHourlyRate --expect-text=#txtHourlyRate=75.00
             shot reopen --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --expect-text=#txtHourlyRate=75.00
             shot reopen-list --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400
-            shot invalid --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act=type:#txtHourlyRate=abc;key:ENTER --expect-text=#txtHourlyRate=abc
+            shot invalid --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act="type:#txtHourlyRate=abc;key:ENTER" --expect-text=#txtHourlyRate=abc
             shot back --screens=app-shell --signin-admin --shell-screen=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3500 --act=click:#btnBack --expect-before=#btnBack --expect-after=#chipFilterStrength
             exit $fail
           '
