@@ -48,7 +48,6 @@ import io.m3fx.controls.effect.M3Scanline;
 import io.m3fx.controls.fab.FabSize;
 import io.m3fx.controls.fab.M3Fab;
 import io.m3fx.controls.fab.M3FabMenu;
-import io.m3fx.controls.floorplan.M3GymFloorMap;
 import io.m3fx.controls.glass.GlassAdaptivity;
 import io.m3fx.controls.glass.GlassEffectParams;
 import io.m3fx.controls.glass.GlassMorph;

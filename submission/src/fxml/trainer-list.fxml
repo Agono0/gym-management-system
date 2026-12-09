@@ -127,6 +127,7 @@
                                                             HBox.hgrow="ALWAYS"/>
                                                         <Separator orientation="VERTICAL"/>
                                                         <M3SplitButton fx:id="btnSortOptions" text="%trainers.sort.name"/>
+                                                        <M3Button fx:id="btnWorkingHours" text="%trainers.action.workingHours" variant="OUTLINED"/>
                                                         <M3Button fx:id="btnAddTrainer" text="%trainers.action.onboard"/>
                                                     </children>
                                                 </HBox>

@@ -219,6 +219,20 @@ public class AvailabilityController implements ScreenController {
         btnCoachSelector.setMenu(coachMenu);
     }
 
+    public void focusCoach(int trainerId) {
+        if (trainerId <= 0) {
+            return;
+        }
+        selectedTrainerId = trainerId;
+        for (Trainer trainer : trainerRoster) {
+            if (trainer.getId() == trainerId) {
+                btnCoachSelector.setText(coachLabel(trainer));
+                break;
+            }
+        }
+        loadSchedule();
+    }
+
     private void selectCoach(int trainerId) {
         selectedTrainerId = trainerId;
         for (Trainer trainer : trainerRoster) {

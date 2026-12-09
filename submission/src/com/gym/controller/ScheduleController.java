@@ -104,6 +104,7 @@ public class ScheduleController implements ScreenController {
     @FXML private Label lblPriceOrSub;
     @FXML private Label lblNotes;
     @FXML private M3DonutChart slotDonutChart;
+    @FXML private Label lblSlotCapacity;
     @FXML private M3Timeline sessionTimeline;
     @FXML private M3Button btnConfirmAction;
     @FXML private M3Button btnCompleteAction;
@@ -153,6 +154,8 @@ public class ScheduleController implements ScreenController {
     private final List<Customer> bookableCustomers = new ArrayList<>();
 
     private final List<M3Card> agendaCards = new ArrayList<>();
+    private final List<Integer> coachRailIds = new ArrayList<>();
+    private Integer coachFilterId;
 
     private SessionRecord selectedSession;
 
@@ -196,6 +199,7 @@ public class ScheduleController implements ScreenController {
         subtitleRow.getChildren().add(headerSubtitle);
 
         wireCoachRailSearch();
+        wireCoachRailFilter();
         applyHeaderLayout();
 
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
@@ -244,10 +248,35 @@ public class ScheduleController implements ScreenController {
                 applyCoachRail());
     }
 
+    private void wireCoachRailFilter() {
+        trainerListView.setOnMouseClicked(e -> toggleCoachFilter(
+                trainerListView.getSelectionModel().getSelectedIndex()));
+        trainerListView.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ENTER
+                    || e.getCode() == javafx.scene.input.KeyCode.SPACE) {
+                toggleCoachFilter(trainerListView.getSelectionModel().getSelectedIndex());
+                e.consume();
+            }
+        });
+    }
+
+    private void toggleCoachFilter(int railIndex) {
+        if (railIndex < 0 || railIndex >= coachRailIds.size()) {
+            return;
+        }
+        int trainerId = coachRailIds.get(railIndex);
+        coachFilterId = coachFilterId != null && coachFilterId == trainerId ? null : trainerId;
+        if (coachFilterId == null) {
+            trainerListView.getSelectionModel().clearSelection();
+        }
+        applyAgendaFilter();
+    }
+
     private void applyCoachRail() {
         String query = searchTrainerField.getInput().getText() == null
                 ? "" : searchTrainerField.getInput().getText().trim().toLowerCase(Locale.ROOT);
         List<String> visible = new ArrayList<>();
+        coachRailIds.clear();
         for (Trainer trainer : trainerRoster) {
             if (showingAvailableOnly && openSlotCount(trainer.getId()) == 0) {
                 continue;
@@ -258,9 +287,17 @@ public class ScheduleController implements ScreenController {
             if (query.isEmpty()
                     || searchable.toLowerCase(Locale.ROOT).contains(query)) {
                 visible.add(summary);
+                coachRailIds.add(trainer.getId());
             }
         }
         trainerListView.getItems().setAll(visible);
+        trainerListView.getSelectionModel().clearSelection();
+        if (coachFilterId != null) {
+            int index = coachRailIds.indexOf(coachFilterId);
+            if (index >= 0) {
+                trainerListView.getSelectionModel().select(index);
+            }
+        }
     }
 
     private int openSlotCount(int trainerId) {
@@ -314,7 +351,10 @@ public class ScheduleController implements ScreenController {
     private void applyAgendaFilter() {
         for (M3Card card : agendaCards) {
             Object status = card.getProperties().get("sessionStatus");
-            boolean show = switch (String.valueOf(status)) {
+            Object trainer = card.getProperties().get("trainerId");
+            boolean coachShown = coachFilterId == null
+                    || (trainer instanceof Integer id && id.intValue() == coachFilterId);
+            boolean show = coachShown && switch (String.valueOf(status)) {
                 case "CONFIRMED" -> chipFilterConfirmed.isSelected();
                 case "REQUESTED" -> chipFilterRequested.isSelected();
                 case "CANCELLED" -> chipFilterCancelled.isSelected();
@@ -415,6 +455,10 @@ public class ScheduleController implements ScreenController {
     }
 
     public void showAllStatuses() {
+        coachFilterId = null;
+        if (trainerListView != null) {
+            trainerListView.getSelectionModel().clearSelection();
+        }
         syncingStatusFilters = true;
         try {
             chipFilterConfirmed.setSelected(true);
@@ -443,7 +487,9 @@ public class ScheduleController implements ScreenController {
             actionLabel = I18n.tr("schedule.dialog.book");
             action = this::onBook;
         } else if (agendaCards.stream().noneMatch(Node::isVisible)) {
-            message = I18n.tr("schedule.empty.filtered");
+            message = coachFilterId != null
+                    ? I18n.tr("schedule.empty.coachFiltered")
+                    : I18n.tr("schedule.empty.filtered");
             actionLabel = I18n.tr("schedule.empty.showAll");
             action = this::showAllStatuses;
         }
@@ -718,6 +764,7 @@ public class ScheduleController implements ScreenController {
         card.setPadding(new Insets(6, 8, 6, 8));
         card.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         card.getProperties().put("sessionStatus", session.status().name());
+        card.getProperties().put("trainerId", session.trainerId());
         card.getProperties().put("sessionId", session.sessionId());
         card.setOnMouseClicked(e -> openInspector(session));
         card.setOnKeyPressed(e -> {
@@ -784,6 +831,7 @@ public class ScheduleController implements ScreenController {
         setLine(lblNotes, null);
         slotDonutChart.getRings().clear();
         slotDonutChart.setCenterHeadline("—");
+        setLine(lblSlotCapacity, null);
         sessionTimeline.getItems().clear();
         com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
                 com.gym.model.Permission.BOOKING_WRITE, true);
@@ -832,8 +880,11 @@ public class ScheduleController implements ScreenController {
                             slotCap - session.confirmedInSlot(), slotCap,
                             UiKit.themeRole(ColorRole.SECONDARY)));
             slotDonutChart.setCenterHeadline(session.confirmedInSlot() + "/" + slotCap);
+            setLine(lblSlotCapacity, I18n.tr("schedule.inspector.slotCapacity",
+                    session.confirmedInSlot(), slotCap));
         } else {
             slotDonutChart.setCenterHeadline("—");
+            setLine(lblSlotCapacity, null);
         }
         sessionTimeline.getItems().clear();
         sessionTimeline.addItem(session.date().toString(), I18n.tr("schedule.timeline.booked"),
@@ -1412,6 +1463,7 @@ public class ScheduleController implements ScreenController {
     public Label getLblSessionTime() { return lblSessionTime; }
     public Label getLblPriceOrSub() { return lblPriceOrSub; }
     public M3DonutChart getSlotDonutChart() { return slotDonutChart; }
+    public Label getLblSlotCapacity() { return lblSlotCapacity; }
     public M3Timeline getSessionTimeline() { return sessionTimeline; }
     public M3Button getBtnConfirmAction() { return btnConfirmAction; }
     public M3Button getBtnCompleteAction() { return btnCompleteAction; }

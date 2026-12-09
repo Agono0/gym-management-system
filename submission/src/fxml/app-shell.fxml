@@ -112,6 +112,17 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
+                                <ToggleButton fx:id="navAvailability" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.availability">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="event_available" symbolName="event_available"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
                                 <ToggleButton fx:id="navMemberships" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.plans">
                                     <toggleGroup>
                                         <fx:reference source="railNavGroup"/>

@@ -116,6 +116,7 @@ public class AppShellController implements ScreenController {
     @FXML private ToggleButton navCustomers;
     @FXML private ToggleButton navTrainers;
     @FXML private ToggleButton navSchedule;
+    @FXML private ToggleButton navAvailability;
     @FXML private ToggleButton navMemberships;
     @FXML private ToggleButton navEquipment;
     @FXML private ToggleButton navAttendance;
@@ -171,6 +172,7 @@ public class AppShellController implements ScreenController {
         navCustomers.setOnAction(e -> onNavCustomers());
         navTrainers.setOnAction(e -> onNavTrainers());
         navSchedule.setOnAction(e -> onNavSchedule());
+        navAvailability.setOnAction(e -> onNavAvailability());
         navMemberships.setOnAction(e -> onNavMemberships());
         navEquipment.setOnAction(e -> onNavEquipment());
         navAttendance.setOnAction(e -> onNavAttendance());
@@ -319,6 +321,7 @@ public class AppShellController implements ScreenController {
 
     private void openCompactMoreMenu() {
         M3Menu menu = new M3Menu();
+        menu.item(I18n.tr("shell.rail.availability"), M3Icon.symbol("event_available"), () -> navigateFromCompact("navAvailability"));
         menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("star"), () -> navigateFromCompact("navMemberships"));
         menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("fitness_center"), () -> navigateFromCompact("navEquipment"));
         menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("assignment_turned_in"), () -> navigateFromCompact("navAttendance"));
@@ -352,6 +355,7 @@ public class AppShellController implements ScreenController {
         navButtons.add(navCustomers);
         navButtons.add(navTrainers);
         navButtons.add(navSchedule);
+        navButtons.add(navAvailability);
         navButtons.add(navMemberships);
         navButtons.add(navEquipment);
         navButtons.add(navAttendance);
@@ -449,6 +453,13 @@ public class AppShellController implements ScreenController {
         }
     }
 
+    public void openAvailabilityFor(int trainerId) {
+        loadScreen(Screen.AVAILABILITY);
+        if (lastLoadedController instanceof AvailabilityController availability) {
+            availability.focusCoach(trainerId);
+        }
+    }
+
     public void openScreenViaRail(String railButtonKey, Screen screen, Consumer<Object> setup) {
         fireRailButton(railButtonKey);
         loadScreen(screen);
@@ -483,6 +494,7 @@ public class AppShellController implements ScreenController {
             case "navCustomers" -> navCustomers;
             case "navTrainers" -> navTrainers;
             case "navSchedule" -> navSchedule;
+            case "navAvailability" -> navAvailability;
             case "navMemberships" -> navMemberships;
             case "navEquipment" -> navEquipment;
             case "navAttendance" -> navAttendance;
@@ -736,7 +748,6 @@ public class AppShellController implements ScreenController {
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.10.title"), I18n.tr("shell.palette.10.subtitle"), "stats", () -> loadScreen(Screen.WORKOUT));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.12.title"), I18n.tr("shell.palette.12.subtitle"), "calendar", () -> loadScreen(Screen.SCHEDULE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.13.title"), I18n.tr("shell.palette.13.subtitle"), "settings", () -> loadScreen(Screen.EQUIPMENT));
-        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.14.title"), I18n.tr("shell.palette.14.subtitle"), "home", () -> loadScreen(Screen.GYM_FLOOR_MAP));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.15.title"), I18n.tr("shell.palette.15.subtitle"), "check", () -> loadScreen(Screen.ATTENDANCE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.16.title"), I18n.tr("shell.palette.16.subtitle"), "favorite", () -> loadScreen(Screen.MEMBERSHIP));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.17.title"), I18n.tr("shell.palette.17.subtitle"), "money", () -> loadScreen(Screen.PAYMENT));
@@ -864,6 +875,7 @@ public class AppShellController implements ScreenController {
         navCustomers.setText(I18n.tr("shell.rail.members"));
         navTrainers.setText(I18n.tr("shell.rail.trainers"));
         navSchedule.setText(I18n.tr("shell.rail.schedule"));
+        navAvailability.setText(I18n.tr("shell.rail.availability"));
         navMemberships.setText(I18n.tr("shell.rail.plans"));
         navEquipment.setText(I18n.tr("shell.rail.equipment"));
         navAttendance.setText(I18n.tr("shell.rail.attendance"));
@@ -971,6 +983,10 @@ public class AppShellController implements ScreenController {
 
     public void onNavSchedule() {
         loadScreen(Screen.SCHEDULE);
+    }
+
+    public void onNavAvailability() {
+        loadScreen(Screen.AVAILABILITY);
     }
 
     public void onNavMemberships() {

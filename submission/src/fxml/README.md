@@ -153,7 +153,6 @@ runtime.
 | `workout.fxml` | 348 | `StackPane` | `WorkoutController` | 31 | Workout routine builder |
 | `schedule.fxml` | 246 | `StackPane` | `ScheduleController` | 33 | Master schedule & booking |
 | `equipment.fxml` | 381 | `StackPane` | `EquipmentController` | 33 | Equipment inventory |
-| `gym-floor-map.fxml` | 327 | `StackPane` | `GymFloorMapController` | 28 | Facility blueprint map |
 | `attendance.fxml` | 282 | `StackPane` | `AttendanceController` | 30 | Fast-lane attendance check-in |
 | `membership.fxml` | 315 | `StackPane` | `MembershipController` | 29 | Membership plan tiers |
 | `payment.fxml` | 274 | `StackPane` | `PaymentController` | 41 | POS & billing |
@@ -166,7 +165,7 @@ nested `<toggleGroup>` form. It injects nothing and backs no `@FXML` field.
 screens above. `launch-gate.fxml` sits outside that count too — the gate is an overlay the shell
 owns, not a destination in the `Screen` registry. `TEST_READY.md` tracks the 18-screen test inventory; `main.fxml` sits outside it.
 
-Three worked entries follow (the shell, the login gate's view, and the floor plan map). For the
+Two worked entries follow (the shell and the login gate's view). For the
 remaining screens, the per-screen design sketches that used to live in this file described the
 pre-implementation design and have been superseded by the built files — the real `fx:id` contracts
 per screen are pinned by `ControllerBindingContractTest` and documented screen-by-screen in
@@ -238,17 +237,6 @@ validation failures answer with inline field errors in the feedback row — no d
 
 **Verify.** `FXMLLoader` loads it cleanly (`FxmlIntegrityTest`); `WiredFlowSmokeTest`
 `.dashboardEndShiftLeadsBackToLoginGate()` proves the shell returns to this screen on sign-out.
-
-### `gym-floor-map.fxml` — the facility blueprint map
-
-**Status:** implemented. **Controller:** `com.gym.controller.GymFloorMapController`.
-
-**What it is.** A `StackPane` with the interactive `M3GymFloorMap` (zones, equipment occupancy
-pins), an `M3ModelViewer3D` for the 1-click 3D equipment inspector, `M3LinearProgress` occupancy
-gauges, `M3Chip` zone filters, `M3Card` summary tiles and `M3GlassPane` panels. 14 `fx:id`s.
-
-**Verify.** Loads cleanly in the integrity suite; also previewable from the gallery's
-"Gym Facility Blueprint Map" page, which demos `M3GymFloorMap` standalone.
 
 ### `main.fxml` — the FXML declaration artifact
 

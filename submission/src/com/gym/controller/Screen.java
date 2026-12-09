@@ -17,7 +17,6 @@ public enum Screen {
     WORKOUT("workout", WorkoutController::new),
     SCHEDULE("schedule", ScheduleController::new),
     EQUIPMENT("equipment", EquipmentController::new),
-    GYM_FLOOR_MAP("gym-floor-map", GymFloorMapController::new),
     ATTENDANCE("attendance", AttendanceController::new),
     MEMBERSHIP("membership", MembershipController::new),
     PAYMENT("payment", PaymentController::new),
