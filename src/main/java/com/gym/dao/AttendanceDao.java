@@ -213,6 +213,10 @@ public class AttendanceDao {
         if (a.getDate() == null || !isValidDate(a.getDate())) {
             throw new ValidationException("Attendance date must be in yyyy-MM-dd format");
         }
+        if (LocalDate.parse(a.getDate().trim()).isAfter(LocalDate.now())) {
+            throw new ValidationException("Rule 5: attendance date " + a.getDate().trim()
+                    + " is in the future; a visit can only be recorded for today or an earlier day");
+        }
         if (a.getCheckIn() == null || !isValidTime(a.getCheckIn())) {
             throw new ValidationException("Check-in time must be in HH:mm format");
         }

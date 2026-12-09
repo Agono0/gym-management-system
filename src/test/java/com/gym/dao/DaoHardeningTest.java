@@ -169,26 +169,35 @@ class DaoHardeningTest {
     void attendanceUpdateCannotCollideWithAnotherRowSameDay() throws Exception {
         AttendanceDao dao = new AttendanceDao();
         String today = LocalDate.now().toString();
-        String tomorrow = LocalDate.now().plusDays(1).toString();
+        String yesterday = LocalDate.now().minusDays(1).toString();
         // Pick a seeded customer with no attendance row yet on either date.
         int customerId = -1;
         for (Customer c : new CustomerDao().findAll()) {
             boolean clash = false;
             for (Attendance a : dao.findAll()) {
                 if (a.getCustomerId() == c.getId()
-                        && (today.equals(a.getDate()) || tomorrow.equals(a.getDate()))) {
+                        && (today.equals(a.getDate()) || yesterday.equals(a.getDate()))) {
                     clash = true;
                     break;
                 }
             }
-            if (!clash) {
+            boolean covered = false;
+            for (com.gym.model.Membership m : new MembershipDao().findByCustomerId(c.getId())) {
+                if (m.getStatus() == com.gym.model.MembershipStatus.ACTIVE
+                        && m.getEndDate() != null
+                        && LocalDate.parse(m.getEndDate()).compareTo(LocalDate.now()) >= 0) {
+                    covered = true;
+                    break;
+                }
+            }
+            if (!clash && covered) {
                 customerId = c.getId();
                 break;
             }
         }
-        assertTrue(customerId > 0, "a seeded customer without attendance today/tomorrow is expected");
+        assertTrue(customerId > 0, "a seeded customer without attendance today/yesterday is expected");
         dao.insert(new Attendance(0, customerId, today, "08:00", null));
-        Attendance second = dao.insert(new Attendance(0, customerId, tomorrow, "08:15", null));
+        Attendance second = dao.insert(new Attendance(0, customerId, yesterday, "08:15", null));
         second.setDate(today);
         assertThrows(ValidationException.class, () -> dao.update(second));
     }

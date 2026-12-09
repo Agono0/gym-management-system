@@ -57,7 +57,7 @@ class AttendanceCheckInTest {
     @Test
     void theFirstCheckInOfTheDayInsertsARow() throws Exception {
         AttendanceDao dao = new AttendanceDao();
-        String day = LocalDate.now().plusDays(40).toString();
+        String day = LocalDate.now().minusDays(40).toString();
         Attendance row = dao.recordCheckIn(activeCustomerId(), day, "08:00");
 
         assertNotNull(dao.findById(row.getId()));
@@ -68,7 +68,7 @@ class AttendanceCheckInTest {
     void aSecondCheckInKeepsTheFirstArrivalTimeAndClearsTheCheckOut() throws Exception {
         AttendanceDao dao = new AttendanceDao();
         int customerId = activeCustomerId();
-        String day = LocalDate.now().plusDays(41).toString();
+        String day = LocalDate.now().minusDays(41).toString();
 
         Attendance morning = dao.recordCheckIn(customerId, day, "07:30");
         // They leave at noon, then come back in the evening.
@@ -87,8 +87,8 @@ class AttendanceCheckInTest {
     void aCheckInOnAnotherDayStartsANewRow() throws Exception {
         AttendanceDao dao = new AttendanceDao();
         int customerId = activeCustomerId();
-        Attendance first = dao.recordCheckIn(customerId, LocalDate.now().plusDays(42).toString(), "08:00");
-        Attendance second = dao.recordCheckIn(customerId, LocalDate.now().plusDays(43).toString(), "08:00");
+        Attendance first = dao.recordCheckIn(customerId, LocalDate.now().minusDays(42).toString(), "08:00");
+        Attendance second = dao.recordCheckIn(customerId, LocalDate.now().minusDays(43).toString(), "08:00");
 
         assertTrue(first.getId() != second.getId(), "a different day is a different visit");
     }
@@ -97,7 +97,7 @@ class AttendanceCheckInTest {
     void aBadTimeIsRefusedRatherThanStored() throws Exception {
         AttendanceDao dao = new AttendanceDao();
         int customerId = activeCustomerId();
-        String day = LocalDate.now().plusDays(44).toString();
+        String day = LocalDate.now().minusDays(44).toString();
 
         assertThrows(ValidationException.class, () -> dao.recordCheckIn(customerId, day, "8am"));
         assertThrows(ValidationException.class, () -> dao.recordCheckIn(customerId, day, "08:00:00"));
