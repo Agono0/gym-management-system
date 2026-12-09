@@ -148,6 +148,9 @@ public final class ScreenShooter extends Application {
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
 
+    /** Types into the attendance gateway field (--attendance-lookup=name|number). */
+    private String attendanceLookup;
+
     /** Types into Quick Command and activates the first row (--quickcommand=), then photographs it. */
     private String quickCommand;
 
@@ -225,6 +228,8 @@ public final class ScreenShooter extends Application {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
             } else if (arg.startsWith("--payment-lookup=")) {
                 paymentLookup = arg.substring("--payment-lookup=".length());
+            } else if (arg.startsWith("--attendance-lookup=")) {
+                attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
                 quickCommand = arg.substring("--quickcommand=".length());
             } else if (arg.startsWith("--settle=")) {
@@ -317,6 +322,9 @@ public final class ScreenShooter extends Application {
         }
         if (quickCommand != null && APP_SHELL_KEY.equals(key)) {
             return "_nav";
+        }
+        if (attendanceLookup != null && "attendance".equals(key)) {
+            return "number".equals(attendanceLookup) ? "_lookup_number" : "_lookup_name";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -514,7 +522,14 @@ public final class ScreenShooter extends Application {
         if (paymentLookup != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
             // After setScene: the suggestion list is anchored to a field that must be in a window.
-            pendingPageState = () -> payment.showLookupSuggestionsForCapture(lookupQuery());
+            pendingPageState = () -> payment.showLookupSuggestionsForCapture(
+                    lookupQuery(paymentLookup));
+        }
+        if (attendanceLookup != null
+                && controller instanceof com.gym.controller.AttendanceController gateway) {
+            // After setScene: the suggestion list is anchored to a field that must be in a window.
+            pendingPageState = () -> gateway.showLookupSuggestionsForCapture(
+                    lookupQuery(attendanceLookup));
         }
         if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
             // Deferred to the settle step, which runs after setScene: the field's input row only
@@ -584,11 +599,15 @@ public final class ScreenShooter extends Application {
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
     /**
-     * The partial query a --payment-lookup shot types: a name prefix for "name", a phone prefix for
-     * "number", read from the seeded directory so the shot always has a match to show.
+     * The partial query a --payment-lookup or --attendance-lookup shot types: a name prefix for
+     * "name", a phone prefix for "number", read from the seeded directory so the shot always has a
+     * match to show.
+     *
+     * @param mode the flag's value: "name" or "number"
+     * @return the partial query to type
      */
-    private String lookupQuery() {
-        boolean byNumber = "number".equals(paymentLookup);
+    private String lookupQuery(String mode) {
+        boolean byNumber = "number".equals(mode);
         try {
             com.gym.ui.Data.ensureReady();
             for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {

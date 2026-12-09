@@ -11,6 +11,7 @@ import com.gym.model.CustomerStatus;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Trainer;
+import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
@@ -129,6 +130,8 @@ public class AttendanceController implements ScreenController {
 
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
+    /** The gateway lookup field's typeahead: name, member id or phone, shared with finance. */
+    private CustomerTypeahead customerTypeahead;
 
     /** Every row of the last snapshot, unfiltered: the search box filters a copy of this list. */
     private final List<AttendanceRow> loadedRows = new ArrayList<>();
@@ -202,6 +205,15 @@ public class AttendanceController implements ScreenController {
         btnManualCheckIn.setOnAction(e -> onManualCheckInClick());
         btnManualCheckOut.setOnAction(e -> onManualCheckOutClick());
         emptyStreamAction.setOnAction(e -> txtMemberLookup.requestFocus());
+        // Typing in the gateway field filters the member directory by name, member id or phone and
+        // opens the matches under the field. Picking one fills the field with the member id this
+        // page's own resolveMember() reads, so Check-In and Check-Out work off it unchanged.
+        customerTypeahead = CustomerTypeahead.install(txtMemberLookup, feedback,
+                customer -> String.valueOf(customer.getId()),
+                picked -> {
+                    txtMemberLookup.setError(false);
+                    txtMemberLookup.setSupportingText(I18n.tr("attendance.lookup.helper"));
+                });
 
         // Plan carries "ACTIVE · valid until 2027-09-08" (~230px): 240 renders the whole
         // validity date at the desktop stream width instead of "valid until 2027-…".
@@ -482,6 +494,16 @@ public class AttendanceController implements ScreenController {
     public void onCheckOut(int customerId) {
         txtMemberLookup.setText(String.valueOf(customerId));
         performCheckOut(lookupQuery());
+    }
+
+    /**
+     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
+     * still can show the typeahead. Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field
+     */
+    public void showLookupSuggestionsForCapture(String query) {
+        customerTypeahead.showSuggestionsForCapture(query);
     }
 
     /** Opens the daily report dialog for today. */

@@ -16,6 +16,7 @@ import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.TrainerSubscription;
 import com.gym.model.SubscriptionStatus;
+import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
@@ -27,8 +28,6 @@ import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.glass.M3GlassPane;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.list.M3ListItem;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.sheet.M3BottomSheet;
@@ -53,7 +52,6 @@ import javafx.scene.layout.VBox;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -164,21 +162,13 @@ public class PaymentController implements ScreenController {
     /** Current window width class driving the top-bar, balance and workspace swaps. */
     private WindowSizeClass billingWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Customers of the current snapshot, kept for the lookup flow. */
-    private final List<Customer> customerDirectory = new ArrayList<>();
     /** The customer resolved by the last balance lookup, or null. */
     private Customer resolvedCustomer;
     /** The resolved customer's unpaid items by type (rule 6), refreshed with every lookup. */
     private final Map<String, List<UnpaidItem>> unpaidByType = new HashMap<>();
 
-    /** The suggestion list anchored under the lookup field, built on first use. */
-    private VBox lookupSuggestions;
-    /** True once the customer directory has been asked for, so the typeahead loads it once. */
-    private boolean directoryRequested;
-    /** Suppresses the suggestion rebuild while a picked row fills the field. */
-    private boolean pickingSuggestion;
-    /** How many matches the typeahead lists before it stops. */
-    private static final int LOOKUP_SUGGESTION_LIMIT = 5;
+    /** The lookup field's typeahead: name, member id or phone, shared with the other pages. */
+    private CustomerTypeahead customerTypeahead;
 
     /** One unpaid rule-6 item (the record-payment target). */
     private record UnpaidItem(String type, int itemId, BigDecimal outstanding) {
@@ -268,7 +258,17 @@ public class PaymentController implements ScreenController {
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
         emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
-        wireLookupTypeahead();
+        // The same typeahead the attendance gateway uses: typing filters the directory by name,
+        // member id or phone and the matches open under the field. Picking one fills the field with
+        // the member id and runs the balance lookup the button runs, so nothing downstream changes.
+        customerTypeahead = CustomerTypeahead.install(txtCustomerLookup, feedback,
+                customer -> String.format("M-%04d", customer.getId()),
+                picked -> onCheckBalanceClick());
+        // Enter in the field means what the button means, with the list out of the way.
+        txtCustomerLookup.getInput().setOnAction(e -> {
+            customerTypeahead.hide();
+            onCheckBalanceClick();
+        });
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
@@ -668,160 +668,13 @@ public class PaymentController implements ScreenController {
     }
 
     /**
-     * Makes the lookup field a typeahead: every keystroke filters the customer directory by name,
-     * by member id or by phone number, and the matches open as a list anchored under the field.
-     * Picking one fills the field with that member's id and runs the same balance lookup the
-     * button runs, so nothing downstream changes.
-     */
-    private void wireLookupTypeahead() {
-        txtCustomerLookup.getInput().textProperty().addListener((obs, oldText, newText) -> {
-            if (!pickingSuggestion) {
-                updateLookupSuggestions(newText);
-            }
-        });
-        // Enter in the field means what the button means, with the list out of the way.
-        txtCustomerLookup.getInput().setOnAction(e -> {
-            hideLookupSuggestions();
-            onCheckBalanceClick();
-        });
-    }
-
-    /** Rebuilds the suggestion list for the text in the lookup field, and shows or hides it. */
-    private void updateLookupSuggestions(String rawQuery) {
-        String query = rawQuery == null ? "" : rawQuery.trim();
-        if (query.isEmpty()) {
-            hideLookupSuggestions();
-            return;
-        }
-        ensureDirectoryLoaded();
-        List<Customer> matches = matchDirectory(query);
-        if (matches.isEmpty()) {
-            hideLookupSuggestions();
-            return;
-        }
-        if (lookupSuggestions == null) {
-            lookupSuggestions = new VBox();
-            lookupSuggestions.getStyleClass().add("m3-search-panel");
-        }
-        List<Node> rows = new ArrayList<>();
-        for (Customer customer : matches) {
-            rows.add(lookupSuggestionRow(customer));
-        }
-        lookupSuggestions.getChildren().setAll(rows);
-        showLookupSuggestions();
-    }
-
-    /**
-     * The three shapes the lookup itself resolves: a member id ("6" or "M-0006"), a phone number,
-     * or a name fragment. A query of digits filters the id and the phone at once, so a half-typed
-     * number and a half-typed id both narrow as the user types.
-     */
-    private List<Customer> matchDirectory(String query) {
-        String lowered = query.toLowerCase(Locale.ROOT);
-        String digits = lowered.replaceAll("[^0-9]", "");
-        boolean idOrPhone = !digits.isEmpty() && lowered.matches("(?i)m?-?[0-9][0-9-]*");
-        List<Customer> matches = new ArrayList<>();
-        for (Customer customer : customerDirectory) {
-            String name = customer.getFullName() == null ? "" : customer.getFullName();
-            String phone = customer.getPhone() == null ? "" : customer.getPhone();
-            boolean hit = idOrPhone
-                    ? String.valueOf(customer.getId()).contains(digits) || phone.contains(digits)
-                    : name.toLowerCase(Locale.ROOT).contains(lowered);
-            if (hit) {
-                matches.add(customer);
-            }
-        }
-        matches.sort(Comparator.comparingInt(Customer::getId));
-        if (matches.size() > LOOKUP_SUGGESTION_LIMIT) {
-            return new ArrayList<>(matches.subList(0, LOOKUP_SUGGESTION_LIMIT));
-        }
-        return matches;
-    }
-
-    /**
-     * One suggestion row: the member's name over their id and phone. The name and the id are
-     * separate nodes, so an Arabic name keeps its own direction and cannot reorder the id.
-     */
-    private Node lookupSuggestionRow(Customer customer) {
-        String phone = customer.getPhone() == null ? "" : customer.getPhone();
-        String supporting = String.format("M-%04d", customer.getId())
-                + (phone.isBlank() ? "" : "   " + phone);
-        M3ListItem row = new M3ListItem(customer.getFullName(), supporting, M3ListItem.TWO_LINES);
-        row.setLeading(M3Icon.symbol("person"));
-        row.setOnMouseClicked(e -> pickLookupSuggestion(customer));
-        return row;
-    }
-
-    /** Fills the field with the picked member's id and resolves them, the way the button does. */
-    private void pickLookupSuggestion(Customer customer) {
-        hideLookupSuggestions();
-        pickingSuggestion = true;
-        try {
-            txtCustomerLookup.setText(String.format("M-%04d", customer.getId()));
-        } finally {
-            pickingSuggestion = false;
-        }
-        onCheckBalanceClick();
-    }
-
-    /** Anchors the suggestion list under the field, or leaves the open one to refresh its rows. */
-    private void showLookupSuggestions() {
-        if (lookupSuggestions == null || lookupSuggestions.getScene() != null) {
-            return;
-        }
-        if (txtCustomerLookup.getScene() == null
-                || txtCustomerLookup.getScene().getWindow() == null) {
-            return; // nothing to anchor a panel to (headless preview)
-        }
-        feedback.getLayer().showAnchored(txtCustomerLookup, lookupSuggestions, null);
-        // The anchored panel takes the focus; typing has to keep working while it is open.
-        txtCustomerLookup.getInput().requestFocus();
-    }
-
-    /** Closes the suggestion list. */
-    private void hideLookupSuggestions() {
-        if (lookupSuggestions != null && lookupSuggestions.getScene() != null) {
-            feedback.getLayer().hideAnchored();
-        }
-    }
-
-    /** Loads the customer directory once, so the typeahead can filter it on every keystroke. */
-    private void ensureDirectoryLoaded() {
-        if (directoryRequested) {
-            return;
-        }
-        directoryRequested = true;
-        Data.submit(
-                () -> {
-                    Data.ensureReady();
-                    return new CustomerDao().findAll();
-                },
-                loaded -> {
-                    customerDirectory.clear();
-                    customerDirectory.addAll(loaded);
-                    updateLookupSuggestions(txtCustomerLookup.getText());
-                },
-                error -> {
-                    // The lookup button still resolves a query on its own: a directory that will
-                    // not load costs the typeahead, not the lookup.
-                    directoryRequested = false;
-                });
-    }
-
-    /**
-     * Capture seam: fills the lookup field the way typing does, with the directory already loaded,
-     * so a still can show the suggestion list. Not part of the page's behaviour.
+     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
+     * still can show the typeahead. Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field
      */
     public void showLookupSuggestionsForCapture(String query) {
-        try {
-            Data.ensureReady();
-            customerDirectory.clear();
-            customerDirectory.addAll(new CustomerDao().findAll());
-            directoryRequested = true;
-        } catch (DatabaseException | ValidationException | RuntimeException ex) {
-            // A capture still fills the field; without a directory there is simply no list.
-        }
-        txtCustomerLookup.setText(query == null ? "" : query);
+        customerTypeahead.showSuggestionsForCapture(query);
     }
 
     /**

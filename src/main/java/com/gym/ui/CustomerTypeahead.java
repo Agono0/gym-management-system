@@ -1,0 +1,216 @@
+package com.gym.ui;
+
+import com.gym.dao.CustomerDao;
+import com.gym.exception.DatabaseException;
+import com.gym.exception.ValidationException;
+import com.gym.model.Customer;
+import io.m3fx.controls.icon.M3Icon;
+import io.m3fx.controls.list.M3ListItem;
+import io.m3fx.controls.overlay.M3Overlay;
+import io.m3fx.controls.textfield.M3TextField;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javafx.scene.Node;
+import javafx.scene.layout.VBox;
+
+/**
+ * The typeahead the app puts on a customer lookup field.
+ *
+ * <p>As the user types, the field filters the customer directory by name, by member id or by phone
+ * number, and the matches open as a list anchored under the field, in the same panel and row
+ * styling the app's search field uses. A query of digits filters the id and the phone at once, so a
+ * half-typed number and a half-typed id both narrow; anything else filters the name.
+ *
+ * <p>Picking a row fills the field with the text {@code fillText} produces and hands the customer to
+ * {@code onPick}. The page keeps its own lookup and its own actions: this only saves the user from
+ * typing a whole id, phone number or name.
+ *
+ * <p>The list is the library's anchored panel rather than a popup, so it is part of the scene (and
+ * therefore appears in a capture). The name and the id sit in separate nodes, so an Arabic name
+ * cannot reorder the id.
+ *
+ * <p>Must be installed and used on the JavaFX Application Thread.
+ */
+public final class CustomerTypeahead {
+
+    /** How many matches the list shows before it stops. */
+    private static final int LIMIT = 5;
+
+    private final M3TextField field;
+    private final M3Overlay overlay;
+    private final Function<Customer, String> fillText;
+    private final Consumer<Customer> onPick;
+    private final List<Customer> directory = new ArrayList<>();
+    private VBox panel;
+    /** True once the directory has been asked for, so it is loaded once per page. */
+    private boolean requested;
+    /** Suppresses the rebuild while a picked row fills the field. */
+    private boolean filling;
+
+    private CustomerTypeahead(M3TextField field, M3Overlay overlay,
+                              Function<Customer, String> fillText, Consumer<Customer> onPick) {
+        this.field = field;
+        this.overlay = overlay;
+        this.fillText = fillText;
+        this.onPick = onPick;
+    }
+
+    /**
+     * Installs the typeahead on a lookup field.
+     *
+     * @param field the field to watch
+     * @param overlay the page's overlay, which hosts the anchored list
+     * @param fillText the text a picked row puts in the field (the page's own lookup format)
+     * @param onPick what picking a row does after the field is filled, may be {@code null}
+     * @return the installed typeahead, so the page can close the list from its own actions
+     */
+    public static CustomerTypeahead install(M3TextField field, M3Overlay overlay,
+                                            Function<Customer, String> fillText,
+                                            Consumer<Customer> onPick) {
+        CustomerTypeahead typeahead = new CustomerTypeahead(field, overlay, fillText, onPick);
+        field.getInput().textProperty().addListener((obs, oldText, newText) -> {
+            if (!typeahead.filling) {
+                typeahead.update(newText);
+            }
+        });
+        return typeahead;
+    }
+
+    /** Closes the list, for a page that runs its own lookup from the field. */
+    public void hide() {
+        if (panel != null && panel.getScene() != null) {
+            overlay.getLayer().hideAnchored();
+        }
+    }
+
+    /**
+     * Capture seam: fills the field the way typing does, with the directory already loaded, so a
+     * still can show the suggestion list. Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field
+     */
+    public void showSuggestionsForCapture(String query) {
+        try {
+            Data.ensureReady();
+            directory.clear();
+            directory.addAll(new CustomerDao().findAll());
+            requested = true;
+        } catch (DatabaseException | ValidationException | RuntimeException ex) {
+            // A capture still fills the field; without a directory there is simply no list.
+        }
+        field.setText(query == null ? "" : query);
+    }
+
+    /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
+    private void update(String rawQuery) {
+        String query = rawQuery == null ? "" : rawQuery.trim();
+        if (query.isEmpty()) {
+            hide();
+            return;
+        }
+        loadOnce();
+        List<Customer> matches = matches(query);
+        if (matches.isEmpty()) {
+            hide();
+            return;
+        }
+        if (panel == null) {
+            panel = new VBox();
+            panel.getStyleClass().add("m3-search-panel");
+        }
+        List<Node> rows = new ArrayList<>();
+        for (Customer customer : matches) {
+            rows.add(row(customer));
+        }
+        panel.getChildren().setAll(rows);
+        show();
+    }
+
+    /** The customer directory filtered by the query, at most {@link #LIMIT} rows. */
+    private List<Customer> matches(String query) {
+        String lowered = query.toLowerCase(Locale.ROOT);
+        String digits = lowered.replaceAll("[^0-9]", "");
+        boolean idOrPhone = !digits.isEmpty() && lowered.matches("(?i)m?-?[0-9][0-9-]*");
+        List<Customer> found = new ArrayList<>();
+        for (Customer customer : directory) {
+            String name = customer.getFullName() == null ? "" : customer.getFullName();
+            String phone = customer.getPhone() == null ? "" : customer.getPhone();
+            boolean hit = idOrPhone
+                    ? String.valueOf(customer.getId()).contains(digits) || phone.contains(digits)
+                    : name.toLowerCase(Locale.ROOT).contains(lowered);
+            if (hit) {
+                found.add(customer);
+            }
+        }
+        found.sort(Comparator.comparingInt(Customer::getId));
+        if (found.size() > LIMIT) {
+            return new ArrayList<>(found.subList(0, LIMIT));
+        }
+        return found;
+    }
+
+    /** One suggestion row: the member's name over their id and phone. */
+    private Node row(Customer customer) {
+        String phone = customer.getPhone() == null ? "" : customer.getPhone();
+        String supporting = String.format("M-%04d", customer.getId())
+                + (phone.isBlank() ? "" : "   " + phone);
+        M3ListItem item = new M3ListItem(customer.getFullName(), supporting, M3ListItem.TWO_LINES);
+        item.setLeading(M3Icon.symbol("person"));
+        item.setOnMouseClicked(e -> pick(customer));
+        return item;
+    }
+
+    /** Fills the field from the picked row and lets the page continue from there. */
+    private void pick(Customer customer) {
+        hide();
+        filling = true;
+        try {
+            field.setText(fillText == null ? "" : fillText.apply(customer));
+        } finally {
+            filling = false;
+        }
+        if (onPick != null) {
+            onPick.accept(customer);
+        }
+    }
+
+    /** Anchors the list under the field, or leaves the open one to refresh its rows. */
+    private void show() {
+        if (panel == null || panel.getScene() != null) {
+            return;
+        }
+        if (field.getScene() == null || field.getScene().getWindow() == null) {
+            return; // nothing to anchor a panel to (headless preview)
+        }
+        overlay.getLayer().showAnchored(field, panel, null);
+        // The anchored panel takes the focus; typing has to keep working while it is open.
+        field.getInput().requestFocus();
+    }
+
+    /** Loads the customer directory once, so the typeahead can filter it on every keystroke. */
+    private void loadOnce() {
+        if (requested) {
+            return;
+        }
+        requested = true;
+        Data.submit(
+                () -> {
+                    Data.ensureReady();
+                    return new CustomerDao().findAll();
+                },
+                loaded -> {
+                    directory.clear();
+                    directory.addAll(loaded);
+                    update(field.getText());
+                },
+                error -> {
+                    // The page's own lookup still resolves a typed query: a directory that will not
+                    // load costs the typeahead, not the lookup.
+                    requested = false;
+                });
+    }
+}
