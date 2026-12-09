@@ -140,7 +140,11 @@ class M3SpeedDialViewportFitTest {
             // The open path already asks for this; calling it again is the same idempotent
             // pass, so the assertion measures the fit rather than how far a spring got.
             dial[0].fitOpenDialInsideViewport();
-            settle(root[0].getScene());
+        });
+        // The fit lands on a spring, so let it finish before measuring: on a slow runner the
+        // measurement otherwise catches the dial mid-move and reports the un-nudged position.
+        settleAnimation(root[0].getScene());
+        fx(() -> {
             double scrollbar = visibleScrollbarWidth(scroll[0]);
             assertTrue(scrollbar > 0, where + ": the page has a visible scrollbar to clear");
 
