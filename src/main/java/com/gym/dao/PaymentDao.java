@@ -30,14 +30,16 @@ public class PaymentDao {
      * @return the next number in the sequence
      */
     public static String nextReceiptNumber(List<Payment> payments) {
+        String prefix = com.gym.settings.SettingsService.get().receiptPrefix();
+        String shape = java.util.regex.Pattern.quote(prefix) + "-\\d+";
         int max = 1000;
         for (Payment payment : payments) {
             String receipt = payment.getReceiptNo() == null ? "" : payment.getReceiptNo().trim();
-            if (receipt.matches("REC-\\d+")) {
-                max = Math.max(max, Integer.parseInt(receipt.substring(4)));
+            if (receipt.matches(shape)) {
+                max = Math.max(max, Integer.parseInt(receipt.substring(prefix.length() + 1)));
             }
         }
-        return "REC-" + (max + 1);
+        return prefix + "-" + (max + 1);
     }
 
     /**

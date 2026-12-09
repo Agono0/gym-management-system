@@ -257,6 +257,26 @@
     -fx-background-radius: 20px;
 }
 
+/* The register is two cards on the page surface: the settle form and the ledger. One radius so
+ * they read as a pair; the form keeps the library's filled tone because it is the working
+ * surface, and the ledger stays outlined so its table keeps the page's contrast. */
+.register-card,
+.ledger-card {
+    -fx-background-radius: 24px;
+}
+
+/* The register column scrolls as one surface: the viewport must not paint a second tone over the
+ * page, and the page keeps the only visible edge. */
+.register-scroll,
+.register-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.register-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
 /* A receipt is paper: the lowest surface in the scheme, with an edge to tear along. */
 .receipt-paper-surface {
     -fx-background-color: -md-sys-color-surface-container-lowest;
@@ -646,6 +666,30 @@
     -fx-border-color: -md-sys-color-outline-variant;
     -fx-border-radius: 28px;
     -fx-border-width: 1px;
+}
+
+/* The tag on a stored setting: Safe, Business, Dangerous. A word on its own read like stray
+ * text beside the value, so it wears a quiet outline and a little air instead. */
+/* Dangerous is not a category, it is a warning: it marks the value that relabels every recorded
+ * amount without converting any of them. Error container and on-error text, with the warning glyph
+ * inside the pill, while the field it belongs to stays an ordinary field. */
+.settings-tag-dangerous {
+    -fx-background-color: -md-sys-color-error-container;
+    -fx-text-fill: -md-sys-color-on-error-container;
+    -fx-border-color: transparent;
+}
+
+.settings-tag-dangerous .m3-icon-svg {
+    -fx-fill: -md-sys-color-on-error-container;
+}
+
+.settings-tag {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 
 .settings-theme-detail {
