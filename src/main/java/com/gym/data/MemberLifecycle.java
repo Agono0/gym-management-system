@@ -105,6 +105,26 @@ public final class MemberLifecycle {
         return MemberStanding.of(customer.getStatus(), agreements, LocalDate.now());
     }
 
+    public static Membership unfreeze(int membershipId) throws DatabaseException, ValidationException {
+        MembershipDao memberships = new MembershipDao();
+        Membership current = memberships.findById(membershipId);
+        if (current == null) {
+            throw new ValidationException("No agreement found with id: " + membershipId);
+        }
+        if (current.getStatus() != MembershipStatus.FROZEN) {
+            throw new ValidationException("Only a frozen agreement can be unfrozen; #" + membershipId
+                    + " is " + current.getStatus() + ".");
+        }
+        LocalDate newEnd = LocalDate.parse(current.getEndDate())
+                .plusDays(Math.min(current.getFrozenDays(), MembershipDao.MAX_FROZEN_DAYS));
+        current.setEndDate(newEnd.toString());
+        current.setFrozenDays(0);
+        current.setStatus(MembershipStatus.ACTIVE);
+        memberships.update(current);
+        reinstateWhenNothingIsFrozen(current.getCustomerId());
+        return current;
+    }
+
     public static boolean reinstateWhenNothingIsFrozen(int customerId)
             throws DatabaseException, ValidationException {
         for (Membership agreement : new MembershipDao().findByCustomerId(customerId)) {
