@@ -103,6 +103,13 @@ public final class ScreenShooter extends Application {
      */
     private static final String LAUNCH_GATE_KEY = "launch-gate";
 
+    /**
+     * Every catalog symbol on one page, each beside the label it is used with. A name is a claim
+     * about a glyph, and the only way to check the claim is to look at the drawing: a still of the
+     * catalog answers "does this name draw that symbol" without trusting the name.
+     */
+    private static final String ICON_SHEET_KEY = "icon-sheet";
+
     private com.gym.controller.LaunchGateController pendingGate;
     private final List<String> failures = new ArrayList<>();
     private final List<Path> written = new ArrayList<>();
@@ -377,6 +384,7 @@ public final class ScreenShooter extends Application {
         keys.add(SHELL_DASHBOARD_KEY);
         keys.add(ANALYTICS_KEY);
         keys.add(LAUNCH_GATE_KEY);
+        keys.add(ICON_SHEET_KEY);
 
         for (boolean dark : darkFlags) {
             for (int width : widths) {
@@ -639,6 +647,53 @@ public final class ScreenShooter extends Application {
         }
     }
 
+    /**
+     * The catalog contact sheet: every symbol, its name, and the label the rail uses it with, so a
+     * still can answer whether a name draws the glyph it claims instead of trusting the name.
+     *
+     * @return the sheet as a scrollable page
+     */
+    private Parent buildIconSheet() {
+        java.util.Map<String, String> railLabels = new java.util.LinkedHashMap<>();
+        railLabels.put("home", "shell.rail.dashboard");
+        railLabels.put("group", "shell.rail.members");
+        railLabels.put("sports_gymnastics", "shell.rail.trainers");
+        railLabels.put("calendar", "shell.rail.schedule");
+        railLabels.put("star", "shell.rail.plans");
+        railLabels.put("fitness_center", "shell.rail.equipment");
+        railLabels.put("check", "shell.rail.attendance");
+        railLabels.put("money", "shell.rail.finance");
+        railLabels.put("person", "shell.rail.staff");
+        railLabels.put("settings", "shell.rail.settings");
+        javafx.scene.layout.FlowPane grid = new javafx.scene.layout.FlowPane(8, 8);
+        grid.setPrefWrapLength(1232);
+        for (String name : io.m3fx.controls.icon.M3Icons.names()) {
+            io.m3fx.controls.icon.M3Icon glyph = io.m3fx.controls.icon.M3Icon.symbol(name);
+            glyph.setSize(32);
+            javafx.scene.control.Label nameLabel = new javafx.scene.control.Label(name);
+            nameLabel.getStyleClass().add("body-small");
+            String key = railLabels.get(name);
+            javafx.scene.control.Label useLabel = new javafx.scene.control.Label(
+                    key == null ? "" : com.gym.ui.I18n.tr(key));
+            useLabel.getStyleClass().add("label-small");
+            javafx.scene.layout.VBox tile = new javafx.scene.layout.VBox(6, glyph, nameLabel,
+                    useLabel);
+            tile.setAlignment(javafx.geometry.Pos.CENTER);
+            tile.setPrefWidth(104);
+            tile.setStyle("-fx-border-color: #cccccc; -fx-border-radius: 8; -fx-padding: 8;");
+            grid.getChildren().add(tile);
+        }
+        javafx.scene.control.Label title = new javafx.scene.control.Label(
+                "Material Symbols catalog - " + io.m3fx.controls.icon.M3Icons.names().size()
+                        + " names");
+        title.getStyleClass().add("title-large");
+        javafx.scene.layout.VBox page = new javafx.scene.layout.VBox(12, title, grid);
+        page.setPadding(new javafx.geometry.Insets(24));
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(page);
+        scroll.setFitToWidth(true);
+        return scroll;
+    }
+
     /** Instantiates the screen controller for a capture key (registry keys or shell-dashboard). */
     private Parent buildRoot(Capture capture) throws Exception {
         if (LAUNCH_GATE_KEY.equals(capture.key())) {
@@ -647,6 +702,9 @@ public final class ScreenShooter extends Application {
             // Attached to the scene root by the settle step, once the scene exists.
             pendingGate = new com.gym.controller.LaunchGateController(shell);
             return shell.getRoot();
+        }
+        if (ICON_SHEET_KEY.equals(capture.key())) {
+            return buildIconSheet();
         }
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
@@ -922,7 +980,10 @@ public final class ScreenShooter extends Application {
         if (shotTag == null) {
             return capture;
         }
-        return new Capture(shotTag + "_" + (capture.dark() ? "dark" : "light")
+        // A run that photographs several screens needs the screen in the name, or every still in
+        // the run lands on the same file. A single-screen run keeps the bare tag.
+        String screen = screenFilter.size() > 1 ? "_" + capture.key() : "";
+        return new Capture(shotTag + screen + "_" + (capture.dark() ? "dark" : "light")
                 + "_w" + capture.width(), capture.key(), capture.dark(), capture.width());
     }
 

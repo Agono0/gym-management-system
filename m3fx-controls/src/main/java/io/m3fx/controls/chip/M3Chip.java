@@ -388,9 +388,9 @@ public class M3Chip extends ToggleButton {
             boolean showCheck = chip.getVariant() == ChipVariant.FILTER && chip.isSelected();
             if (showCheck) {
                 M3Icon check = M3Icon.symbol("check");
-                check.setMinSize(18, 18);
-                check.setPrefSize(18, 18);
-                check.setMaxSize(18, 18);
+                // setSize scales the glyph as well as the box. Setting only min/pref/max left a
+                // 24px checkmark inside an 18px slot, which reads as a cropped mark.
+                check.setSize(18);
                 leadingSlot.getChildren().setAll(check);
                 leadingSlot.setVisible(true);
                 leadingSlot.setManaged(true);

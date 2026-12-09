@@ -1,5 +1,6 @@
 package io.m3fx.controls.icon;
 
+import io.m3fx.controls.internal.M3Fonts;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javafx.beans.property.DoubleProperty;
@@ -233,12 +234,33 @@ public final class M3Icon extends StackPane {
             return;
         }
         double k = d / DEFAULT_SIZE;
-        boolean mirrored = DIRECTIONAL.contains(getSymbolName())
-                && getEffectiveNodeOrientation() == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT;
+        // A null name is the normal case for raw SVG and glyph icons, and Set.of throws on a null
+        // lookup key, so the name is tested before the set is asked about it.
+        String name = getSymbolName();
+        boolean mirrored = name != null && DIRECTIONAL.contains(name) && M3Fonts.isRtl(this);
         for (javafx.scene.Node n : getChildren()) {
             // Every child kind (catalog/SVG path, glyph label, custom node) follows the size.
             n.setScaleX(mirrored ? -k : k);
             n.setScaleY(k);
+        }
+    }
+
+    /**
+     * Re-applies size and direction to every icon under {@code root}. The right-to-left marker is
+     * a style class on the scene root as well as a node orientation, and a style class added to an
+     * ancestor does not reach a node listener, so the app refreshes the tree when it applies a
+     * language instead of relying on the orientation property alone.
+     *
+     * @param root the subtree to refresh, may be {@code null}
+     */
+    public static void refreshAll(Node root) {
+        if (root instanceof M3Icon icon) {
+            icon.applySizeScale();
+        }
+        if (root instanceof javafx.scene.Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                refreshAll(child);
+            }
         }
     }
 

@@ -144,6 +144,9 @@ public final class I18n {
         } else {
             classes.remove(rtl);
         }
+        // Direction-bearing icons read the same marker, and a style class on an ancestor does not
+        // reach an icon's own listeners, so the icons are refreshed with the language here.
+        io.m3fx.controls.icon.M3Icon.refreshAll(root);
     }
 
     /** Pushes the table library's locale-aware defaults (search prompt, pagination summary). */
