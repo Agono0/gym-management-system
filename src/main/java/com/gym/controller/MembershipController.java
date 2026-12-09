@@ -460,6 +460,7 @@ public class MembershipController implements ScreenController {
                 renewed -> {
                     feedback.showStatus(I18n.tr("membership.status.renewed",
                             renewed.getEndDate()));
+                    applyActionBarFromMutation(renewed);
                     loadAgreements();
                 },
                 error -> feedback.showStatus(I18n.tr("membership.status.renewFailed",
@@ -656,6 +657,7 @@ public class MembershipController implements ScreenController {
     private void applyDetailSheet() {
         Integer id = selectedMembershipId;
         if (id == null) {
+            applyActionBar(null);
             lblInspectorCustomer.setText(I18n.tr("membership.inspector.customer", "-"));
             lblInspectorStatus.setText(I18n.tr("membership.inspector.status", "-", "-"));
             lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen", "-"));
@@ -683,6 +685,7 @@ public class MembershipController implements ScreenController {
                     BigDecimal outstanding = (BigDecimal) read[1];
                     String customerName = (String) read[2];
                     if (membership == null) {
+                        applyActionBar(null);
                         lblInspectorCustomer.setText(I18n.tr("membership.inspector.customerGone"));
                         lblInspectorStatus.setText(I18n.tr("membership.inspector.status", "-", "-"));
                         lblInspectorFrozen.setText(I18n.tr("membership.inspector.frozen", "-"));
@@ -702,9 +705,43 @@ public class MembershipController implements ScreenController {
                             orEmpty(membership.getStartDate()), orEmpty(membership.getEndDate())));
                     lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding",
                             Money.format(outstanding)));
+                    applyActionBar(membership);
                 },
                 error -> lblInspectorCustomer.setText(I18n.tr("membership.error.loadFailed",
                         error.getMessage())));
+    }
+
+    /**
+     * The four actions on offer, derived from the agreement's own status: an active agreement
+     * freezes, a frozen one unfreezes, and a cancelled one is neither renewed nor cancelled
+     * again because the DAO refuses both. The permission gate has the last word, so a narrowed
+     * operator still sees less than this.
+     */
+    private void applyActionBar(Membership membership) {
+        MembershipStatus status = membership == null ? null : membership.getStatus();
+        com.gym.model.MembershipActions actions = com.gym.model.MembershipActions.of(status)
+                .narrowedBy(com.gym.security.Permissions.allows(
+                        com.gym.model.Permission.MEMBERSHIP_WRITE));
+        com.gym.ui.PermissionGate.setDisabled(btnFreezeAction,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, !actions.freeze());
+        com.gym.ui.PermissionGate.setDisabled(btnUnfreezeAction,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, !actions.unfreeze());
+        com.gym.ui.PermissionGate.setDisabled(btnRenewAction,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, !actions.renew());
+        com.gym.ui.PermissionGate.setDisabled(btnCancelAction,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, !actions.cancel());
+    }
+
+    /**
+     * Rebuilds the bar from a mutation's own result, so the bar follows the write it just made
+     * rather than whichever roster read finishes last. A result for a row the operator has
+     * since moved away from leaves the bar alone.
+     */
+    private void applyActionBarFromMutation(Membership membership) {
+        if (membership != null && selectedMembershipId != null
+                && selectedMembershipId == membership.getId()) {
+            applyActionBar(membership);
+        }
     }
 
     /**
@@ -798,6 +835,7 @@ public class MembershipController implements ScreenController {
                         },
                         frozen -> {
                             feedback.showStatus(I18n.tr("membership.status.frozenNotice", days));
+                            applyActionBarFromMutation(frozen);
                             loadAgreements();
                         },
                         error -> feedback.showStatus(I18n.tr("membership.status.freezeFailed",
@@ -841,6 +879,7 @@ public class MembershipController implements ScreenController {
                     unfrozen -> {
                         feedback.showStatus(I18n.tr("membership.status.unfrozen",
                                 unfrozen.getEndDate()));
+                        applyActionBarFromMutation(unfrozen);
                         loadAgreements();
                     },
                     error -> feedback.showStatus(I18n.tr("membership.status.unfreezeFailed",
@@ -882,6 +921,7 @@ public class MembershipController implements ScreenController {
                         },
                         cancelled -> {
                             feedback.showStatus(I18n.tr("membership.status.cancelledNotice"));
+                            applyActionBarFromMutation(cancelled);
                             loadAgreements();
                         },
                         error -> feedback.showStatus(I18n.tr("membership.status.cancelFailed",
