@@ -104,4 +104,21 @@ public final class MemberLifecycle {
         List<Membership> agreements = new MembershipDao().findByCustomerId(customerId);
         return MemberStanding.of(customer.getStatus(), agreements, LocalDate.now());
     }
+
+    public static boolean reinstateWhenNothingIsFrozen(int customerId)
+            throws DatabaseException, ValidationException {
+        for (Membership agreement : new MembershipDao().findByCustomerId(customerId)) {
+            if (agreement.getStatus() == MembershipStatus.FROZEN) {
+                return false;
+            }
+        }
+        CustomerDao customers = new CustomerDao();
+        Customer customer = customers.findById(customerId);
+        if (customer == null || customer.getStatus() != CustomerStatus.SUSPENDED) {
+            return false;
+        }
+        customer.setStatus(CustomerStatus.ACTIVE);
+        customers.update(customer);
+        return true;
+    }
 }

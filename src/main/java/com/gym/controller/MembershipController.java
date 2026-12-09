@@ -928,6 +928,7 @@ public class MembershipController implements ScreenController {
                         current.setFrozenDays(0);
                         current.setStatus(MembershipStatus.ACTIVE);
                         new MembershipDao().update(current);
+                        com.gym.data.MemberLifecycle.reinstateWhenNothingIsFrozen(current.getCustomerId());
                         return current;
                     },
                     unfrozen -> {
