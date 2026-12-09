@@ -37,6 +37,9 @@ public class M3StatCard extends M3Card {
     /** Header-row gap between title and badge in px. */
     static final double HEADER_GAP = 8;
 
+    /** Room kept for the trend arrow and the badge's inner gap in px. */
+    static final double DELTA_ARROW_ALLOWANCE = 14;
+
     private final StringProperty title = new SimpleStringProperty(this, "title", "");
     private final StringProperty value = new SimpleStringProperty(this, "value", "");
     private final StringProperty deltaText = new SimpleStringProperty(this, "deltaText", "");
@@ -123,34 +126,28 @@ public class M3StatCard extends M3Card {
         // B10: the badge never shrinks below its full text (no mid-word cuts). When it cannot
         // fit beside the title minimum it hides entirely - its text stays reachable through
         // the title tooltip, which always carries "title — delta".
-        deltaBadge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaTextLabel.setWrapText(true);
+        deltaTextLabel.setMinWidth(0);
+        deltaTextLabel.prefWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_ARROW_ALLOWANCE),
+                widthProperty()));
+        deltaTextLabel.maxWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_ARROW_ALLOWANCE),
+                widthProperty()));
+        deltaBadge.setMinWidth(0);
+        deltaBadge.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         deltaBadge.visibleProperty().bind(Bindings.createBooleanBinding(
                 () -> {
-                    // Null-safe: callers may pass a null delta (CustomerProfileController's
-                    // placeholder cards) — a null or empty delta hides the badge entirely; a
-                    // lone trend arrow with no value is meaningless.
                     String deltaText = deltaTextProperty().get();
-                    return deltaText != null && !deltaText.isEmpty() && deltaBadge.prefWidth(-1)
-                            <= Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS
-                                - titleLabel.prefWidth(-1) - HEADER_GAP);
+                    return deltaText != null && !deltaText.isEmpty();
                 },
-                deltaTextProperty(), deltaArrow.textProperty(), deltaTextLabel.textProperty(),
-                widthProperty(),
-                titleLabel.textProperty(), titleLabel.fontProperty(),
-                // The CSS font/padding and the labels' own skins all change the badge's pref
-                // width after the first pulse; without these the fit decision goes stale on
-                // pre-CSS zero values (B10).
-                deltaBadge.paddingProperty(), deltaTextLabel.fontProperty(),
-                deltaTextLabel.skinProperty(), deltaArrow.fontProperty(),
-                deltaArrow.skinProperty()));
+                deltaTextProperty()));
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
         io.m3fx.controls.common.M3Tooltip.install(deltaBadge, getDeltaText());
 
         headerRow.setAlignment(Pos.CENTER_LEFT);
-        // The title grows to fill the header, pushing the badge to the trailing edge.
-        HBox.setHgrow(titleLabel, Priority.ALWAYS);
-        headerRow.getChildren().addAll(titleLabel, deltaBadge);
+        headerRow.getChildren().add(titleLabel);
         updateTitleTooltip();
         titleProperty().addListener((obs, o, text) -> updateTitleTooltip());
         deltaTextProperty().addListener((obs, o, text) -> updateTitleTooltip());
@@ -158,7 +155,8 @@ public class M3StatCard extends M3Card {
         valueRow.setAlignment(Pos.CENTER_LEFT);
         valueRow.getChildren().add(valueLabel);
 
-        layoutBox.getChildren().addAll(headerRow, valueRow);
+        layoutBox.setAlignment(Pos.TOP_LEFT);
+        layoutBox.getChildren().addAll(headerRow, valueRow, deltaBadge);
         layoutBox.setPadding(new javafx.geometry.Insets(14, 16, 14, 16));
         setContent(layoutBox);
 
