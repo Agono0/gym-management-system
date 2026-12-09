@@ -1563,7 +1563,9 @@ public final class ScreenShooter extends Application {
                         if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
                             return "the control has no on-screen box to hover";
                         }
-                        double x = box.getMinX() + box.getWidth() / 2;
+                        // The near edge, not the centre: a tooltip opens to the right of the
+                        // pointer, so the left edge leaves the most room for it on the display.
+                        double x = box.getMinX() + Math.min(6, box.getWidth() / 4);
                         double y = box.getMinY() + box.getHeight() / 2;
                         robot.mouseMove(x, y);
                         System.out.println("[ScreenShooter] act hover #" + fxId + " attempt "
@@ -2374,11 +2376,14 @@ public final class ScreenShooter extends Application {
             // snapshot can hold it. The grab is the stage's area plus a margin, so a popup that
             // opens beside the control is inside the frame.
             javafx.scene.robot.Robot robot = new javafx.scene.robot.Robot();
+            // The whole display, not the window plus a margin: a popup opens beside its control and
+            // a margin narrower than the popup cuts the sentence in half, which is how the first
+            // two of these stills failed.
             javafx.geometry.Rectangle2D screen = javafx.stage.Screen.getPrimary().getBounds();
-            double left = Math.max(screen.getMinX(), stage.getX() - 160);
-            double top = Math.max(screen.getMinY(), stage.getY() - 160);
-            double right = Math.min(screen.getMaxX(), stage.getX() + stage.getWidth() + 160);
-            double bottom = Math.min(screen.getMaxY(), stage.getY() + stage.getHeight() + 200);
+            double left = screen.getMinX();
+            double top = screen.getMinY();
+            double right = screen.getMaxX();
+            double bottom = screen.getMaxY();
             image = robot.getScreenCapture(null, new javafx.geometry.Rectangle2D(
                     left, top, right - left, bottom - top));
             System.out.println("[ScreenShooter] screen capture " + Math.round(left) + ","
