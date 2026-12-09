@@ -220,11 +220,8 @@ public class GymRulesHelper {
             throw new ValidationException("Rule 7: Renewing a CANCELLED membership is refused");
         }
         int days = daysForPlan(m.getPlan());
-        LocalDate baseDate = LocalDate.parse(m.getEndDate());
-        LocalDate today = LocalDate.now();
-        if (baseDate.isBefore(today)) {
-            baseDate = today;
-        }
+        LocalDate baseDate = com.gym.dao.MembershipDao.termBase(
+                LocalDate.parse(m.getEndDate()), LocalDate.now());
         m.setEndDate(baseDate.plusDays(days).toString());
         m.setStatus(MembershipStatus.ACTIVE);
         membershipDao.update(m);

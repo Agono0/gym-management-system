@@ -190,6 +190,12 @@ public final class ScreenShooter extends Application {
     /** Set once the --sale-before plan is sold, so a multi-capture run sells exactly one. */
     private boolean saleBeforeDone;
 
+    /**
+     * Renews a live agreement between the two stills of a run (--renew-membership), so the pair
+     * shows the expiry before and after the term is stacked.
+     */
+    private boolean renewMembership;
+
     /** Suffix of the late snapshot (--late-shot); the dashboard sale run names it after. */
     private String lateSuffix = "_late";
 
@@ -306,6 +312,8 @@ public final class ScreenShooter extends Application {
                 sellPlan = arg.substring("--sell-plan=".length());
             } else if (arg.startsWith("--sale-before=")) {
                 saleBefore = arg.substring("--sale-before=".length());
+            } else if (arg.equals("--renew-membership")) {
+                renewMembership = true;
             } else if (arg.startsWith("--palette=")) {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
@@ -564,7 +572,7 @@ public final class ScreenShooter extends Application {
             if (scrollBottom) {
                 scrollToBottom(root);
             }
-            writeSnapshot(stage, saleShot(revenueShot(capture, "before")), "");
+            writeSnapshot(stage, renewShot(saleShot(revenueShot(capture, "before")), "before"), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
                 if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
@@ -574,7 +582,7 @@ public final class ScreenShooter extends Application {
                 // The same live scene, photographed again a moment later: one still cannot show
                 // that a control has stopped moving, two frames of the same page can.
                 PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
-                Capture lateCapture = revenueShot(capture, "after");
+                Capture lateCapture = renewShot(saleShot(revenueShot(capture, "after")), "after");
                 late.setOnFinished(ignored -> {
                     try {
                         if (!Double.isNaN(revenueBeforeSale)
@@ -706,6 +714,22 @@ public final class ScreenShooter extends Application {
             int assetId = parseAssetId(equipmentStatus);
             pendingPageState = () -> equipment.applyStatusForCapture(assetId);
             pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
+        if (renewMembership
+                && controller instanceof com.gym.controller.MembershipController plans) {
+            // Two stills of the agreements table: the expiry as it stands, then the same live
+            // page after the page's own renew path has stacked a term on it.
+            lateSuffix = "";
+            lateShotKey = "membership";
+            lateDelayMs = Math.max(lateDelayMs, 2000);
+            pendingLateState = () -> {
+                int id = futureMembershipId();
+                if (id > 0) {
+                    plans.renewForCapture(id);
+                } else {
+                    failures.add("membership — no live agreement to renew");
+                }
+            };
         }
         if (sellPlan != null
                 && controller instanceof com.gym.controller.DashboardController board) {
@@ -868,6 +892,46 @@ public final class ScreenShooter extends Application {
      * @param when "before" or "after" the capture sale
      * @return the capture with its own shot name, or the original when this is not a sale run
      */
+    /**
+     * The name a renewal still carries: the pair reads before and after in the file name.
+     *
+     * @param capture the render being photographed
+     * @param when "before" or "after" the renewal
+     * @return the capture with its own shot name, or the original when this is not a renew run
+     */
+    private Capture renewShot(Capture capture, String when) {
+        if (!renewMembership || !"membership".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("renew_" + when + "_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * The first live agreement in the database: a member whose expiry is still ahead, which is
+     * the case a renewal has to stack on.
+     *
+     * @return its id, or 0 when nothing is live
+     */
+    private int futureMembershipId() {
+        try {
+            java.time.LocalDate today = java.time.LocalDate.now();
+            for (com.gym.model.Membership membership
+                    : new com.gym.dao.MembershipDao().findAll()) {
+                String end = membership.getEndDate();
+                if (end != null && !end.isBlank()
+                        && java.time.LocalDate.parse(end).isAfter(today)
+                        && membership.getStatus() != com.gym.model.MembershipStatus.CANCELLED) {
+                    return membership.getId();
+                }
+            }
+        } catch (Exception ex) {
+            failures.add("membership — could not read the agreements: " + ex);
+        }
+        return 0;
+    }
+
     /**
      * The name a finance still carries when it follows a sale: the page is the payments screen,
      * but the still that answers "did the sale reach finance" is named for that question.

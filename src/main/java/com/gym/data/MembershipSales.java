@@ -50,12 +50,50 @@ public final class MembershipSales {
         if (price == null) {
             throw new ValidationException(I18n.tr("membership.tier.noSalesCaption"));
         }
-        String today = LocalDate.now().toString();
+        LocalDate today = LocalDate.now();
+        // A member who is still in term buys the next term on top of what they have left; one
+        // whose agreement has lapsed starts again today.
+        LocalDate base = MembershipDao.termBase(latestEnd(customerId), today);
         Membership sold = new MembershipDao().insert(new Membership(0, customerId, plan, price,
-                today, LocalDate.now().plusDays(planDays(plan)).toString(),
+                base.toString(), base.plusDays(planDays(plan)).toString(),
                 MembershipStatus.ACTIVE, 0));
-        recordSalePayment(sold, price);
+        try {
+            recordSalePayment(sold, price);
+        } catch (DatabaseException | ValidationException failed) {
+            // The agreement and its money are one act: if the payment cannot be written, the
+            // agreement goes with it rather than leaving a sale nobody paid for.
+            try {
+                new MembershipDao().delete(sold.getId());
+            } catch (DatabaseException | ValidationException ignored) {
+                // The payment failure is the one worth reporting; the sale row is reported below.
+            }
+            throw failed;
+        }
         return sold;
+    }
+
+    /**
+     * The latest expiry among a customer's live agreements, so a new term stacks on the time the
+     * member actually has left.
+     *
+     * @param customerId the customer buying the plan
+     * @return the latest expiry, or null when the customer holds no live agreement
+     * @throws DatabaseException when the agreements cannot be read
+     */
+    private static LocalDate latestEnd(int customerId) throws DatabaseException {
+        LocalDate latest = null;
+        for (Membership membership : new MembershipDao().findByCustomerId(customerId)) {
+            if (membership.getStatus() == MembershipStatus.CANCELLED
+                    || membership.getEndDate() == null
+                    || membership.getEndDate().isBlank()) {
+                continue;
+            }
+            LocalDate end = LocalDate.parse(membership.getEndDate());
+            if (latest == null || end.isAfter(latest)) {
+                latest = end;
+            }
+        }
+        return latest;
     }
 
     /**

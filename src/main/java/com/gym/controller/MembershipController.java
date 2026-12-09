@@ -423,6 +423,51 @@ public class MembershipController implements ScreenController {
     }
 
     /** Plan window length in days (mirrors the CLI's rule-7 arithmetic). */
+    /**
+     * Renews one agreement through {@code MembershipDao.update}: the new term runs from the later
+     * of today and the current expiry, so a member still in term stacks and a lapsed one starts
+     * today. Rule 7 refuses a CANCELLED agreement.
+     *
+     * @param id the agreement to renew
+     */
+    private void renewAgreement(int id) {
+        Data.submit(
+                () -> {
+                    Membership current = new MembershipDao().findById(id);
+                    if (current == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("membership.error.gone"));
+                    }
+                    if (current.getStatus() == MembershipStatus.CANCELLED) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("membership.error.renewCancelled"));
+                    }
+                    LocalDate baseDate = MembershipDao.termBase(
+                            expiryOrNull(current.getEndDate()), LocalDate.now());
+                    current.setEndDate(baseDate.plusDays(planDays(current.getPlan())).toString());
+                    current.setStatus(MembershipStatus.ACTIVE);
+                    new MembershipDao().update(current);
+                    return current;
+                },
+                renewed -> {
+                    feedback.showStatus(I18n.tr("membership.status.renewed",
+                            renewed.getEndDate()));
+                    loadAgreements();
+                },
+                error -> feedback.showStatus(I18n.tr("membership.status.renewFailed",
+                        error.getMessage())));
+    }
+
+    /** Capture hook: renews one agreement through the page's own path. */
+    public void renewForCapture(int membershipId) {
+        renewAgreement(membershipId);
+    }
+
+    /** The day an expiry string names, or null when it is missing or blank. */
+    private static LocalDate expiryOrNull(String date) {
+        return date == null || date.isBlank() ? null : LocalDate.parse(date);
+    }
+
     private static int planDays(PlanType plan) {
         return switch (plan == null ? PlanType.MONTHLY : plan) {
             case MONTHLY -> 30;
@@ -655,37 +700,7 @@ public class MembershipController implements ScreenController {
             cancel.setOnAction(e -> dialog.hide());
             renew.setOnAction(e -> {
                 dialog.hide();
-                int id = target.getId();
-                PlanType plan = target.getPlan();
-                Data.submit(
-                        () -> {
-                            Membership current = new MembershipDao().findById(id);
-                            if (current == null) {
-                                throw new com.gym.exception.ValidationException(
-                                        I18n.tr("membership.error.gone"));
-                            }
-                            if (current.getStatus() == MembershipStatus.CANCELLED) {
-                                throw new com.gym.exception.ValidationException(
-                                        I18n.tr("membership.error.renewCancelled"));
-                            }
-                            LocalDate baseDate = LocalDate.now();
-                            if (current.getEndDate() != null
-                                    && !current.getEndDate().isBlank()
-                                    && !LocalDate.parse(current.getEndDate()).isBefore(baseDate)) {
-                                baseDate = LocalDate.parse(current.getEndDate());
-                            }
-                            current.setEndDate(baseDate.plusDays(planDays(plan)).toString());
-                            current.setStatus(MembershipStatus.ACTIVE);
-                            new MembershipDao().update(current);
-                            return current;
-                        },
-                        renewed -> {
-                            feedback.showStatus(I18n.tr("membership.status.renewed",
-                                    renewed.getEndDate()));
-                            loadAgreements();
-                        },
-                        error -> feedback.showStatus(I18n.tr("membership.status.renewFailed",
-                                error.getMessage())));
+                renewAgreement(target.getId());
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
