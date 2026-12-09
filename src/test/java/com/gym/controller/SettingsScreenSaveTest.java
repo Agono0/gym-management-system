@@ -72,7 +72,7 @@ class SettingsScreenSaveTest {
     @Test
     void savingARowWritesItAndTheAppReadsIt() throws Exception {
         SettingsController screen = onFx(SettingsController::new);
-        M3TextField field = onFx(() -> screen.valueFieldFor(SettingsRegistry.RECEIPT_PREFIX));
+        M3TextField field = awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         assertNotNull(field, "the receipt prefix row must be on the screen");
 
         onFx(() -> {
@@ -102,6 +102,7 @@ class SettingsScreenSaveTest {
         SessionContext.signedIn("Mona Farid", StaffRole.MANAGER);
         SettingsController screen = onFx(SettingsController::new);
 
+        awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         assertNull(onFx(() -> screen.saveButtonFor(SettingsRegistry.RECEIPT_PREFIX)),
                 "a manager gets no save button to press");
         assertTrue(onFx(() -> screen.valueFieldFor(SettingsRegistry.RECEIPT_PREFIX).isDisabled()),
@@ -120,6 +121,22 @@ class SettingsScreenSaveTest {
             }
         });
         return result.get(30, TimeUnit.SECONDS);
+    }
+
+    /**
+     * The row's field, once the screen's background read has drawn the rows. The rows are built
+     * from values read off the FX thread, so they arrive a moment after the controller exists.
+     */
+    private static M3TextField awaitField(SettingsController screen, String key) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            M3TextField found = onFx(() -> screen.valueFieldFor(key));
+            if (found != null) {
+                return found;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("the row for " + key + " never appeared on the settings screen");
     }
 
     /** Polls the row until it holds the expected value, or fails after ten seconds. */

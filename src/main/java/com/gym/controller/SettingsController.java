@@ -146,8 +146,8 @@ public class SettingsController implements ScreenController {
         // rows are rebuilt once when the screen joins a scene, which is after sign-in.
         viewRoot.sceneProperty().addListener((obs, oldScene, scene) -> {
             if (scene != null) {
+                // The rows rebuild themselves and re-apply the search once their values arrive.
                 buildBusinessRows();
-                applySearch(txtSettingsSearch.getText());
             }
         });
         txtSettingsSearch.textProperty().addListener((obs, oldQuery, query) -> applySearch(query));
@@ -216,8 +216,46 @@ public class SettingsController implements ScreenController {
     /**
      * Builds the stored-settings rows from the registry, group by group: the screen shows what the
      * registry holds, so adding a setting is one line there and nothing here.
+     *
+     * <p>The values are read on a background thread rather than here. {@link SettingsService#value}
+     * opens a JDBC connection the first time it is asked in a session, and this method runs on the
+     * FX thread when the screen is built and again when it joins a scene, so a locked database
+     * froze the window before a single row appeared. {@link Data#loadAsync} owns the thread
+     * hand-off; the rows themselves are still built on the FX thread, in its success callback.
      */
     private void buildBusinessRows() {
+        Data.loadAsync(businessRowsHost,
+                this::readStoredValues,
+                this::renderBusinessRows,
+                error -> {
+                    // SettingsService answers with the defaults when the table cannot be read, so
+                    // getting here means the read failed in a way it does not absorb. The rows are
+                    // still drawn, from those same defaults, and the status line says so.
+                    lblSettingsStatus.setText(I18n.tr("settings.error.load"));
+                    renderBusinessRows(defaultValues());
+                });
+    }
+
+    /** Every stored setting's value in force, read on the background thread that may touch JDBC. */
+    private Map<String, String> readStoredValues() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (SettingDefinition definition : SettingsRegistry.definitions()) {
+            values.put(definition.key(), SettingsService.get().value(definition.key()));
+        }
+        return values;
+    }
+
+    /** The value each setting falls back to when nothing is stored. */
+    private static Map<String, String> defaultValues() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (SettingDefinition definition : SettingsRegistry.definitions()) {
+            values.put(definition.key(), definition.defaultValue());
+        }
+        return values;
+    }
+
+    /** Draws the rows from values already read, then re-applies the search to the new rows. */
+    private void renderBusinessRows(Map<String, String> values) {
         businessRowsHost.getChildren().clear();
         searchable.clear();
         rowFields.clear();
@@ -230,15 +268,24 @@ public class SettingsController implements ScreenController {
                 groupTitle.getStyleClass().add("title-medium");
                 businessRowsHost.getChildren().add(groupTitle);
             }
-            businessRowsHost.getChildren().add(settingRow(definition));
+            String value = values.getOrDefault(definition.key(), definition.defaultValue());
+            businessRowsHost.getChildren().add(settingRow(definition, value));
         }
         searchable.add(new Searchable(appearanceCard, cardText(appearanceCard)));
         searchable.add(new Searchable(paletteCard, cardText(paletteCard)));
         searchable.add(new Searchable(referenceCard, cardText(referenceCard)));
+        // The rows are new, so whatever is in the search box has to be applied to them again.
+        applySearch(txtSettingsSearch.getText());
     }
 
-    /** One row: what the setting is, what it may be, what it is now, and a save for an admin. */
-    private Node settingRow(SettingDefinition definition) {
+    /**
+     * One row: what the setting is, what it may be, what it is now, and a save for an admin.
+     *
+     * @param definition the setting this row edits
+     * @param value the value in force, already read off the FX thread
+     * @return the row's node
+     */
+    private Node settingRow(SettingDefinition definition, String value) {
         Label name = new Label(I18n.tr(definition.labelKey()));
         name.getStyleClass().add("title-medium");
         Label hint = new Label(I18n.tr(definition.hintKey()));
@@ -264,7 +311,7 @@ public class SettingsController implements ScreenController {
 
         M3TextField field = new M3TextField();
         field.setLabelText(I18n.tr(definition.labelKey()));
-        field.setText(SettingsService.get().value(definition.key()));
+        field.setText(value);
         field.setPrefWidth(220);
         M3Button save = M3Button.filled(I18n.tr("settings.action.save"));
         save.setOnAction(e -> saveSetting(definition, field));

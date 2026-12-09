@@ -181,6 +181,49 @@ class SettingsSaveResponsivenessTest {
         assertFalse(onFx(save::isDisabled), "the save button must come back so it can be tried again");
     }
 
+    @Test
+    void openingTheScreenDoesNotWaitOnALockedDatabase() throws Exception {
+        // A write transaction that has taken the database's exclusive lock: another copy of the
+        // app committing a batch, or a backup tool. Nothing can read while it holds it.
+        CountDownLatch locked = new CountDownLatch(1);
+        AtomicReference<Exception> holderFailure = new AtomicReference<>();
+        Thread holder = new Thread(() -> {
+            try (Connection conn = DriverManager.getConnection(DatabaseConnection.getDbUrl())) {
+                try (Statement exclusive = conn.createStatement()) {
+                    exclusive.execute("BEGIN EXCLUSIVE");
+                    exclusive.executeUpdate("INSERT INTO app_setting (key, value, updated_by, updated_at)"
+                            + " VALUES ('test.lock', '1', 'test', 'test')");
+                }
+                locked.countDown();
+                Thread.sleep(LOCK_HOLD_MS);
+                try (Statement rollback = conn.createStatement()) {
+                    rollback.execute("ROLLBACK");
+                }
+            } catch (Exception failure) {
+                holderFailure.set(failure);
+                locked.countDown();
+            }
+        }, "settings-exclusive-holder");
+        holder.start();
+        assertTrue(locked.await(10, TimeUnit.SECONDS), "the lock holder never took the lock");
+
+        // Opening the screen: the rows read stored values, and a read that waits must not wait
+        // here. This used to run on the FX thread inside the controller's constructor.
+        long openStart = System.nanoTime();
+        SettingsController screen = onFx(SettingsController::new);
+        long openMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - openStart);
+
+        holder.join(TimeUnit.SECONDS.toMillis(30));
+        assertTrue(holderFailure.get() == null, "the lock holder failed: " + holderFailure.get());
+        System.out.println("[settings] opening the screen took " + openMs
+                + " ms while the database was locked exclusively");
+        assertTrue(openMs < FX_BLOCK_LIMIT_MS,
+                "opening the settings screen held the FX thread for " + openMs + " ms while the"
+                        + " database was locked (limit " + FX_BLOCK_LIMIT_MS + " ms)");
+
+        awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
+    }
+
     /** The value field of a row, once the screen's background read has drawn the rows. */
     private static M3TextField awaitField(SettingsController screen, String key) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
