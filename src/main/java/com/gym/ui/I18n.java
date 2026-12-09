@@ -214,14 +214,10 @@ public final class I18n {
      * stores and compares rather than shows. A missing key falls back to the key itself, the same
      * way {@link #tr(String)} does.
      */
-    public static String countCopy(String oneKey, String fewKey, String manyKey, int count) {
-        if (count == 1) {
-            return tr(oneKey, count);
-        }
-        if (count >= 3 && count <= 10) {
-            return tr(fewKey, count);
-        }
-        return tr(manyKey, count);
+    public static String countCopy(String oneKey, String fewKey, String manyKey, int count,
+            Object... args) {
+        String key = count == 1 ? oneKey : count >= 3 && count <= 10 ? fewKey : manyKey;
+        return args.length == 0 ? tr(key, count) : tr(key, args);
     }
 
     public static String trEnglish(String key) {

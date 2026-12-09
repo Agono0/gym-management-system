@@ -307,7 +307,8 @@ public class CustomerListController implements ScreenController {
         try {
             Clipboard.getSystemClipboard()
                     .setContent(Map.of(DataFormat.PLAIN_TEXT, csv.toString()));
-            overlay.showStatus(I18n.tr("roster.status.exported", visible.size()));
+            overlay.showStatus(I18n.countCopy("roster.status.exported.one",
+                    "roster.status.exported.few", "roster.status.exported", visible.size()));
         } catch (RuntimeException clipboardUnavailable) {
             overlay.showStatus(I18n.tr("roster.status.clipboardUnavailable"));
         }

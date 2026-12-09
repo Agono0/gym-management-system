@@ -611,7 +611,8 @@ public class TrainerProfileController implements ScreenController {
                     + customer.getStatus() + "|" + subscription + "|" + program);
         }
         tableAssignedAthletes.getItems().setAll(rows);
-        cohortHeaderLabel.setText(I18n.tr("coach.cohort.count", snapshot.athletes().size()));
+        cohortHeaderLabel.setText(I18n.countCopy("coach.cohort.count.one",
+                "coach.cohort.count.few", "coach.cohort.count", snapshot.athletes().size()));
 
         // Weekly heatmap from real CONFIRMED sessions (rule 17).
         int[][] confirmed = snapshot.confirmedByDayHour();
