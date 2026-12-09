@@ -24,7 +24,12 @@ import java.util.Arrays;
  */
 public class GymApp extends Application {
 
-    public static final Color SEED_PURPLE = AppTheme.SEED;
+    /**
+     * The seed of the shipped default palette. It used to be a constant on {@code AppTheme};
+     * the theme now derives every role from the palette in force, so the value lives with the
+     * palettes and this name points at it rather than repeating the colour.
+     */
+    public static final Color SEED_PURPLE = com.gym.ui.ThemePalette.DEFAULT.seed();
 
     /**
      * The launch argument {@link #main(String[])} appends to a real launch: it asks for the

@@ -129,7 +129,7 @@ public final class ScreenShooter extends Application {
     private int customerId;
     /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
     private boolean membershipSheet;
-    private boolean palette;
+    private boolean paletteShowcase;
     private boolean memberDialog;
     /** Records the seeded admin as the signed-in operator (--signin-admin). */
     private boolean signInAsAdmin;
@@ -293,7 +293,7 @@ public final class ScreenShooter extends Application {
             } else if (arg.equals("--membership-sheet")) {
                 membershipSheet = true;
             } else if (arg.equals("--palette")) {
-                palette = true;
+                paletteShowcase = true;
             } else if (arg.equals("--member-dialog")) {
                 memberDialog = true;
             } else if (arg.equals("--signin-admin")) {
@@ -433,7 +433,7 @@ public final class ScreenShooter extends Application {
 
     /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
-        if (palette && "app-shell".equals(key)) {
+        if (paletteShowcase && "app-shell".equals(key)) {
             return "_palette";
         }
         if (memberDialog && "customer-list".equals(key)) {
@@ -653,7 +653,7 @@ public final class ScreenShooter extends Application {
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
-            if (palette) {
+            if (paletteShowcase) {
                 shell.onOpenCommandPalette();
             }
             return shell.getRoot();
@@ -821,7 +821,8 @@ public final class ScreenShooter extends Application {
                 }
             };
         }
-        if (palette && controller instanceof com.gym.controller.AppShellController shell) {
+        if (paletteShowcase
+                && controller instanceof com.gym.controller.AppShellController shell) {
             shell.onOpenCommandPalette();
         }
         if (membershipSheet && controller instanceof com.gym.controller.MembershipController membership) {
