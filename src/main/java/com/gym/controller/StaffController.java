@@ -134,17 +134,8 @@ public class StaffController implements ScreenController {
         // itself on the scene root (SHELL_CONTROLLER_KEY); standalone previews (no gate
         // sign-in) keep the honest "not signed in" fallback.
         txtSearchStaff.sceneProperty().addListener((obs, oldScene, scene) -> {
-            if (scene != null && scene.getRoot().getProperties()
-                    .get(AppShellController.SHELL_CONTROLLER_KEY)
-                    instanceof AppShellController shell) {
-                String name = shell.getSignedInName();
-                if (name == null || name.isBlank()) {
-                    roleBadge.setText(I18n.tr("staff.badge.notSignedIn"));
-                } else {
-                    StaffRole role = shell.getSignedInRole() == null
-                            ? StaffRole.STAFF : shell.getSignedInRole();
-                    roleBadge.setText(I18n.tr("staff.badge.role", role, name));
-                }
+            if (scene != null) {
+                refreshRoleBadge();
             }
         });
         // B/C7: the audit timeline is an honest empty state — the current data model does not
@@ -152,6 +143,31 @@ public class StaffController implements ScreenController {
         auditTimeline.addItem("", I18n.tr("staff.audit.emptyTitle"),
                 I18n.tr("staff.audit.emptyDetail"),
                 M3Timeline.Status.PENDING);
+    }
+
+    /**
+     * The operator chip names who is signed in. The session is read first: it is the source every
+     * other rule check uses ({@link #staffActionRefused()}), and the shell controller is only
+     * present when the screen runs inside the signed-in shell, so a harness that signs in through
+     * {@link SessionContext} left the chip saying "not signed in" while the rest of the app had
+     * accepted the same admin. The shell stays as the fallback, and an unnamed operator keeps the
+     * honest "not signed in" label.
+     */
+    private void refreshRoleBadge() {
+        String name = SessionContext.name();
+        StaffRole role = SessionContext.role();
+        var scene = txtSearchStaff.getScene();
+        if ((name == null || name.isBlank()) && scene != null && scene.getRoot().getProperties()
+                .get(AppShellController.SHELL_CONTROLLER_KEY)
+                instanceof AppShellController shell) {
+            name = shell.getSignedInName();
+            role = shell.getSignedInRole();
+        }
+        if (name == null || name.isBlank()) {
+            roleBadge.setText(I18n.tr("staff.badge.notSignedIn"));
+        } else {
+            roleBadge.setText(I18n.tr("staff.badge.role", role == null ? StaffRole.STAFF : role, name));
+        }
     }
 
     /**
