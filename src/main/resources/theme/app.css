@@ -779,3 +779,27 @@
 .flat-sheet {
     -fx-background-color: transparent;
 }
+
+/* ============ lookup suggestions ============
+ * The list a lookup field opens under itself. Unlike the panels above it does float over content it
+ * is not part of, so it lifts: the same tonal container and hairline as a card, the 16dp corner, and
+ * ElevationLevel.LEVEL3. The row the arrow keys are on steps up to the highest container, which
+ * keeps every text role on it readable in both themes. */
+.typeahead-list {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 16px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 6px;
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 12, 0, 0, 3);
+}
+
+.typeahead-row {
+    -fx-padding: 8px 12px 8px 12px;
+    -fx-background-radius: 10px;
+}
+
+.typeahead-row-highlighted {
+    -fx-background-color: -md-sys-color-surface-container-highest;
+}

@@ -700,14 +700,6 @@ public class PaymentController implements ScreenController {
         customerTypeahead.showSuggestionsForCapture(query);
     }
 
-    /** Capture probe: the page's overlay, then the typeahead's own account of the show. */
-    public String probeLookupForCapture() {
-        javafx.scene.Parent holder = feedback.getParent();
-        return "fb" + (feedback.getScene() != null ? 1 : 0)
-                + "-" + (holder == null ? "none" : holder.getClass().getSimpleName())
-                + "-" + customerTypeahead.probeForCapture();
-    }
-
     /**
      * Rule-12 record: the resolved customer's oldest unpaid item of the selected type is the
      * payment's single link (exactly one of membershipId/subscriptionId/sessionId), the amount
