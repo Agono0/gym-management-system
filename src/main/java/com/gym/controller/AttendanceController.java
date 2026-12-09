@@ -336,10 +336,14 @@ public class AttendanceController implements ScreenController {
                 inside++;
             }
         }
-        // Newest first for the stream.
-        rows.sort((a, b2) -> b2.id() - a.id());
+        rows.sort(AttendanceController::newestFirst);
         return new AttendanceSnapshot(rows, inside,
                 weekHourlyDensity(allAttendance, LocalDate.now()));
+    }
+
+    static int newestFirst(AttendanceRow a, AttendanceRow b) {
+        int byTime = b.time().compareTo(a.time());
+        return byTime != 0 ? byTime : Integer.compare(b.id(), a.id());
     }
 
     /** The member's plan line, preferring an ACTIVE unexpired membership over older ones. */
