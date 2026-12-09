@@ -230,6 +230,12 @@ public final class ScreenShooter extends Application {
      * proof of the navigation it was meant to show.
      */
     private List<String> expectAfter = List.of();
+    /**
+     * Selectors the page must already show when the act script starts (--expect-before=#a,#b). A
+     * capture that begins on the wrong page otherwise photographs it, and a click that never had a
+     * target reads as a click that did nothing.
+     */
+    private List<String> expectBefore = List.of();
 
     /**
      * What a field has to read once the run is done (--expect-text=#id=value). This is the check
@@ -237,6 +243,12 @@ public final class ScreenShooter extends Application {
      * value on screen is compared with the value the run asked for.
      */
     private List<String> expectText = List.of();
+    /**
+     * Nodes to interrogate before and after the act script (--probe=#a,#b). A still cannot tell a
+     * click that landed and did nothing from one that never landed, so the probe prints what each
+     * node actually is and what changed about it.
+     */
+    private List<String> probeIds = List.of();
     /** How long an act step waits for its node to be attached before calling it missing. */
     private static final long ACT_NODE_WAIT_MS = 20_000L;
 
@@ -355,6 +367,10 @@ public final class ScreenShooter extends Application {
                 actionScript = List.of(arg.substring("--act=".length()).split(";"));
             } else if (arg.startsWith("--expect-after=")) {
                 expectAfter = List.of(arg.substring("--expect-after=".length()).split(","));
+            } else if (arg.startsWith("--expect-before=")) {
+                expectBefore = List.of(arg.substring("--expect-before=".length()).split(","));
+            } else if (arg.startsWith("--probe=")) {
+                probeIds = List.of(arg.substring("--probe=".length()).split(","));
             } else if (arg.startsWith("--expect-text=")) {
                 expectText = List.of(arg.substring("--expect-text=".length()).split(","));
             } else if (arg.startsWith("--shell-screen=")) {
@@ -1341,6 +1357,14 @@ public final class ScreenShooter extends Application {
                 Thread.currentThread().interrupt();
                 return;
             }
+            for (String selector : expectBefore) {
+                String wanted = selector.trim();
+                if (!wanted.isEmpty() && !showsNow(stage, wanted)) {
+                    failures.add("the page does not show " + wanted
+                            + " before the run, so the interaction had no target");
+                }
+            }
+            probeNodes(stage, "before");
             for (String raw : actionScript) {
                 String step = raw.trim();
                 if (step.isEmpty()) {
@@ -1371,6 +1395,7 @@ public final class ScreenShooter extends Application {
                     failures.add("act script — " + step + ": " + ex);
                 }
             }
+            probeNodes(stage, "after");
         }, "screenshooter-actions");
         worker.setDaemon(true);
         worker.start();
@@ -1463,6 +1488,72 @@ public final class ScreenShooter extends Application {
             return "";
         }
         return "the pointer is not over it and nothing took focus, so the click did not land";
+    }
+
+    /**
+     * Prints what each --probe node is and what it holds, labelled before or after the act script.
+     *
+     * <p>The point is to separate three outcomes a still cannot: the gesture never landed, it
+     * landed on a control that cannot take it (a label, a disabled field), or it landed and the
+     * page answered with no visible change.
+     *
+     * @param stage the capture stage
+     * @param phase "before" or "after"
+     */
+    private void probeNodes(Stage stage, String phase) {
+        for (String raw : probeIds) {
+            String id = raw.trim().replaceFirst("^#", "");
+            if (id.isEmpty()) {
+                continue;
+            }
+            java.util.concurrent.FutureTask<String> task =
+                    new java.util.concurrent.FutureTask<>(() -> describeNode(stage, id));
+            javafx.application.Platform.runLater(task);
+            try {
+                System.out.println("[ScreenShooter] probe " + phase + " " + task.get(
+                        5, java.util.concurrent.TimeUnit.SECONDS));
+            } catch (Exception ex) {
+                System.out.println("[ScreenShooter] probe " + phase + " #" + id
+                        + " could not be read: " + ex);
+            }
+        }
+    }
+
+    /** One node's facts as a single line, read on the FX thread. */
+    private static String describeNode(Stage stage, String id) {
+        javafx.scene.Node node = nodeById(stage, id);
+        if (node == null) {
+            return "#" + id + " MISSING from the scene";
+        }
+        StringBuilder sb = new StringBuilder("#" + id).append(' ').append(node.getClass().getName());
+        sb.append(" visible=").append(node.isVisible())
+                .append(" disabled=").append(node.isDisabled())
+                .append(" focused=").append(node.isFocusWithin());
+        if (node instanceof javafx.scene.control.TextInputControl input) {
+            sb.append(" text=\"").append(input.getText()).append('"')
+                    .append(" editable=").append(input.isEditable());
+        }
+        if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
+            sb.append(" inner=").append(field.getInput().getClass().getSimpleName())
+                    .append(" innerText=\"").append(field.getInput().getText()).append('"')
+                    .append(" innerEditable=").append(field.getInput().isEditable())
+                    .append(" innerFocused=").append(field.getInput().isFocusWithin());
+        }
+        if (node instanceof javafx.scene.control.ToggleButton toggle) {
+            sb.append(" selected=").append(toggle.isSelected())
+                    .append(" onAction=").append(toggle.getOnAction() != null)
+                    .append(" userData=").append(toggle.getUserData());
+        }
+        if (node instanceof io.m3fx.controls.carousel.M3Carousel carousel) {
+            sb.append(" activeIndex=").append(carousel.getActiveIndex())
+                    .append(" items=").append(carousel.getItems().size())
+                    .append(" canNext=").append(carousel.canScrollNextProperty().get())
+                    .append(" canPrev=").append(carousel.canScrollPrevProperty().get());
+        }
+        if (node instanceof javafx.scene.control.TableView<?> table) {
+            sb.append(" rows=").append(table.getItems().size());
+        }
+        return sb.toString();
     }
 
     /**
