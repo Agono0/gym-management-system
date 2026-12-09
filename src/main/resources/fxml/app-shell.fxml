@@ -139,7 +139,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="check" symbolName="check"/>
+                                        <M3Icon accessibleText="assignment_turned_in" symbolName="assignment_turned_in"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -150,7 +150,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="money" symbolName="money"/>
+                                        <M3Icon accessibleText="credit_card" symbolName="credit_card"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>

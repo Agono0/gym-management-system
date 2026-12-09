@@ -469,8 +469,8 @@ public class AppShellController implements ScreenController {
         M3Menu menu = new M3Menu();
         menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("star"), () -> navigateFromCompact("navMemberships"));
         menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("fitness_center"), () -> navigateFromCompact("navEquipment"));
-        menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("check"), () -> navigateFromCompact("navAttendance"));
-        menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("money"), () -> navigateFromCompact("navPayments"));
+        menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("assignment_turned_in"), () -> navigateFromCompact("navAttendance"));
+        menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("credit_card"), () -> navigateFromCompact("navPayments"));
         menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("person"), () -> navigateFromCompact("navStaff"));
         menu.item(I18n.tr("shell.rail.settings"), M3Icon.symbol("settings"), () -> navigateFromCompact("navSettings"));
         menu.popup().setOnHidden(e -> navBar.setSelectedIndex(compactPrimaryIndex));

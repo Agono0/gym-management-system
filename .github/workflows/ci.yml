@@ -43,6 +43,30 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Capture the rail and the icon sheet (temporary)
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=icon-sheet --widths=1280 --themes=light --shot-tag=icon_sheet" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=icon-sheet --widths=1280 --themes=light --lang=ar --shot-tag=icon_sheet_ar" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --widths=1280 --themes=light,dark --lang=ar --shot-tag=ar" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --widths=1280 --themes=light,dark" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --widths=600 --themes=light --lang=ar --shot-tag=ar_narrow" -Dorg.gradle.jvmargs=-Xmx1g
+          '
+
+      - name: Upload the rail captures (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-round5
+          path: build/screens/*.png
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7

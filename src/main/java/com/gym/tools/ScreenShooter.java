@@ -661,8 +661,8 @@ public final class ScreenShooter extends Application {
         railLabels.put("calendar", "shell.rail.schedule");
         railLabels.put("star", "shell.rail.plans");
         railLabels.put("fitness_center", "shell.rail.equipment");
-        railLabels.put("check", "shell.rail.attendance");
-        railLabels.put("money", "shell.rail.finance");
+        railLabels.put("assignment_turned_in", "shell.rail.attendance");
+        railLabels.put("credit_card", "shell.rail.finance");
         railLabels.put("person", "shell.rail.staff");
         railLabels.put("settings", "shell.rail.settings");
         javafx.scene.layout.FlowPane grid = new javafx.scene.layout.FlowPane(8, 8);
