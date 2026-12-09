@@ -2354,21 +2354,34 @@ public final class ScreenShooter extends Application {
         }
         String fxId = step.substring(0, eq).trim();
         String text = step.substring(eq + 1);
-        clickForRobot(stage, robot, fxId, false);
-        Thread.sleep(250);
         javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
         if (control == null) {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
+        // Focus the field that takes the keys, not the control that wraps it. An M3TextField keeps
+        // its prompt over the inner TextField, so a synthetic click at the wrapper's centre can
+        // land on the prompt and leave the field unfocused - the still then reads as a refusal the
+        // app never made. Ask the input for focus first and keep the pointer click as a fallback.
+        javafx.scene.Node input = inputOf(control);
         java.util.concurrent.FutureTask<Boolean> focused =
-                new java.util.concurrent.FutureTask<>(() -> holdsFocus(control));
+                new java.util.concurrent.FutureTask<>(() -> {
+                    input.requestFocus();
+                    return holdsFocus(control);
+                });
         javafx.application.Platform.runLater(focused);
         if (!focused.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
-            // Keystrokes without focus land nowhere, and the still then reads as a refusal.
-            failures.add("act type #" + fxId + " — the field never took focus, so \"" + text
-                    + "\" never reached it");
-            return;
+            clickForRobot(stage, robot, fxId, false);
+            Thread.sleep(250);
+            java.util.concurrent.FutureTask<Boolean> afterClick =
+                    new java.util.concurrent.FutureTask<>(() -> holdsFocus(control));
+            javafx.application.Platform.runLater(afterClick);
+            if (!afterClick.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                // Keystrokes without focus land nowhere, and the still then reads as a refusal.
+                failures.add("act type #" + fxId + " — neither focus nor the click reached it, so \""
+                        + text + "\" never reached the field");
+                return;
+            }
         }
         javafx.application.Platform.runLater(() -> {
             robot.keyPress(javafx.scene.input.KeyCode.CONTROL);
@@ -2396,6 +2409,20 @@ public final class ScreenShooter extends Application {
             failures.add("act type #" + fxId + " left the field as \"" + actual
                     + "\" instead of \"" + text + "\"");
         }
+    }
+
+    /**
+     * The node that actually takes typed characters: an M3TextField's inner TextField, or the node
+     * itself when it is already an input.
+     *
+     * @param node the control the act step names
+     * @return the node to focus and read
+     */
+    private static javafx.scene.Node inputOf(javafx.scene.Node node) {
+        if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
+            return field.getInput();
+        }
+        return node;
     }
 
     /** Presses one named key (--act=key:ENTER). */
