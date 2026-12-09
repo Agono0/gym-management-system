@@ -27,7 +27,6 @@ Colour-only view of `UML.md` §1. No members are repeated here, so it cannot dri
 ```mermaid
 classDiagram
     direction TB
-    class MainApp
     class Customer
     class Trainer
     class Membership
@@ -57,7 +56,6 @@ classDiagram
     %% so the stack needs real associations to rank the nodes vertically. Mermaid class diagrams have
     %% no `linkStyle`, so the arrows cannot be dimmed; read the fill colours as the content here, not
     %% the edges. Adding a class without adding it to this chain pushes it back out to the side.
-    MainApp --> Customer
     Customer --> Trainer
     Trainer --> Membership
     Membership --> WorkoutProgram
@@ -85,7 +83,6 @@ classDiagram
     classDef ziad fill:#dcfce7,stroke:#86efac
     classDef yousef fill:#fef3c7,stroke:#fcd34d
     classDef raouf fill:#ede9fe,stroke:#c4b5fd
-    class MainApp:::abdel
     class Customer:::abdel
     class MedicalProfile:::abdel
     class Administrator:::abdel
@@ -123,13 +120,13 @@ add a literal only after telling the other three.
 | `util/DatabaseConnection`, `util/SerializationUtil`, `exception/*` (`GymException`, `ValidationException`, `DatabaseException`) | Abdelrhman | Foundation — SQLite DDL bootstrap, binary serialization, checked exceptions (`Done`) |
 | `model`, `dao` for each area (service tier retired per Decision 77) | see the checklist below | One owner per vertical domain slice (`Done` in Milestone 2) |
 | `controller` (19 screens + `LaunchGateController`) | see the checklist below | UI screens loaded from FXML (`Screen`/`ScreenController` + `FxmlSupport`) |
-| `MainApp` / `GymApp` shells + m3fx wiring | Abdelrhman | m3fx library + both launchers built |
+| `GymApp` shell + m3fx wiring | Abdelrhman | m3fx library + the app launcher built |
 
 ## Who does what (checklist)
 
 | Area | Owner | Status |
 |---|---|---|
-| Foundation: `DatabaseConnection`, `SerializationUtil`, `GymException`/`ValidationException`/`DatabaseException`, `MainApp`/`GymApp` shells, m3fx library | Abdelrhman | Done (Milestone 2) |
+| Foundation: `DatabaseConnection`, `SerializationUtil`, `GymException`/`ValidationException`/`DatabaseException`, `GymApp` shell, m3fx library | Abdelrhman | Done (Milestone 2) |
 | `Customer` + `MedicalProfile` + `Administrator` + enums + DAOs | Abdelrhman | Done (Milestone 2) |
 | `Trainer` + `Membership` + `PlanType`/`MembershipStatus` enums + DAOs | Ziad | Done (Milestone 2) |
 | `WorkoutProgram`, `Session`, `Equipment`, `TrainerSubscription`, `TrainerAvailability` + enums + DAOs | Yousef | Done (Milestone 2) |
