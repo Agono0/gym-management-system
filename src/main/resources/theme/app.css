@@ -531,6 +531,13 @@
     -fx-text-fill: -md-sys-color-tertiary;
 }
 
+/* A metric the app has no source for is missing data, not a failure: it reads as supporting
+ * copy in the on-surface-variant tone rather than the error red. */
+.metric-value-muted {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
 .metric-value-warning {
     -fx-font-size: 22px;
     -fx-font-family: "Roboto Medium";
