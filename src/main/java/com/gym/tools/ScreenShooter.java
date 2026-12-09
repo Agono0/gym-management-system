@@ -126,6 +126,8 @@ public final class ScreenShooter extends Application {
     private int customerId;
     /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
     private boolean membershipSheet;
+    private boolean palette;
+    private boolean memberDialog;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -179,6 +181,10 @@ public final class ScreenShooter extends Application {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
             } else if (arg.equals("--membership-sheet")) {
                 membershipSheet = true;
+            } else if (arg.equals("--palette")) {
+                palette = true;
+            } else if (arg.equals("--member-dialog")) {
+                memberDialog = true;
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -234,7 +240,24 @@ public final class ScreenShooter extends Application {
         // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
         // counted as an app surface by anyone reviewing the output.
         String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key : key;
-        return shot + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+        return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+    }
+
+    /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
+    private String stateSuffix(String key) {
+        if (palette && "app-shell".equals(key)) {
+            return "_palette";
+        }
+        if (memberDialog && "customer-list".equals(key)) {
+            return "_dialog";
+        }
+        if (membershipSheet && "membership".equals(key)) {
+            return "_sheet";
+        }
+        if (customerId > 0 && "customer-profile".equals(key)) {
+            return "_member";
+        }
+        return "";
     }
 
     /** Writes the stylesheet that scales every m3fx type class (same table glassAb uses). */
@@ -324,6 +347,9 @@ public final class ScreenShooter extends Application {
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
+            if (palette) {
+                shell.onOpenCommandPalette();
+            }
             return shell.getRoot();
         }
         Screen screen = Screen.byKey(capture.key());
@@ -364,6 +390,21 @@ public final class ScreenShooter extends Application {
             } catch (ReflectiveOperationException | RuntimeException ex) {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
+        }
+        if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
+            // The add-member dialog, opened the way the page's own button opens it, so a capture can
+            // show it in place on the page rather than only its empty host.
+            try {
+                var button = com.gym.controller.CustomerListController.class
+                        .getDeclaredField("btnAddMember");
+                button.setAccessible(true);
+                ((javafx.scene.control.ButtonBase) button.get(roster)).fire();
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                failures.add("customer-list — could not open the add-member dialog: " + ex);
+            }
+        }
+        if (palette && controller instanceof com.gym.controller.AppShellController shell) {
+            shell.onOpenCommandPalette();
         }
         if (membershipSheet && controller instanceof com.gym.controller.MembershipController membership) {
             openMembershipSheetWhenLoaded(membership);
