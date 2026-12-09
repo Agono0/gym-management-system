@@ -135,6 +135,13 @@ private void validate(Payment p) throws ValidationException {
 }
 ```
 
+What `update` may change is part of the guard, not left to the screen that calls it. The member and
+the one target a payment is recorded against are its identity: moving them is a different
+transaction, so it is refused to every role with the route to take instead (rule 19's void plus a
+replacement payment). The amount is `PAYMENT_REPRICE`, the void is `PAYMENT_VOID`, and how the money
+was taken - the method, the receipt number, the date - is `PAYMENT_CORRECT`; all three are the
+manager's line. A voided row is history and keeps its amount, method, receipt and date.
+
 ## 6. How this layer connects to the others
 
 | Layer | Connection |
