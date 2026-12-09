@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import io.m3fx.controls.button.M3Button?>
-<?import io.m3fx.controls.effect.M3ParticleCanvas?>
-<?import io.m3fx.controls.glass.M3GlassPane?>
-<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.card.M3Card?>
 <?import io.m3fx.controls.progress.M3LinearProgress?>
 <?import io.m3fx.controls.textfield.M3TextField?>
 <?import java.lang.String?>
@@ -14,10 +12,13 @@
 <?import javafx.scene.layout.VBox?>
 
 <!--
-  The launch gate: the splash, the login card and the scrim they float over. This is the whole
-  static tree; the choreography (splash beats, brand handoff, sign-in morph) lives in
-  LaunchGateController, which moves the one brand node between the two layers, swaps the masked
-  and plain password inputs, and fades or morphs the overlay away.
+  The sign-in page shown at startup (and on sign-out). This is the whole static tree: one card
+  with the two fields, the sign-in button and its feedback, over a plain scrim.
+
+  There is no splash any more and no launch choreography: the card does not animate in, nothing
+  morphs, and the shell behind the scrim is revealed as soon as the credential check passes. The
+  splash, its particle field, its glass panels and the brand mark it handed into this card were
+  all removed on request - the animated launch was the slowest thing in the app.
 
   The overlay is a child of the shell's scene root, not a routed screen, so nothing in
   Screen/ScreenController mounts it: AppShellController creates the controller lazily and asks
@@ -32,87 +33,19 @@
     maxWidth="Infinity">
 
     <children>
-        <!-- Dimming backdrop. The overlay itself stays transparent, so the sign-out flow can
-             show the shell through the scrim. -->
+        <!-- Dimming backdrop. The overlay itself stays transparent, so the shell can be shown
+             through the scrim if a flow ever needs it. -->
         <Region fx:id="scrim" maxHeight="Infinity" maxWidth="Infinity">
             <styleClass>
                 <String fx:value="launch-scrim"/>
             </styleClass>
         </Region>
 
-        <!-- Splash: the brand mark sits at the exact screen center while the text hangs below it. -->
-        <StackPane fx:id="splashLayer" maxHeight="Infinity" maxWidth="Infinity">
+        <!-- The sign-in card: one focal surface, generous whitespace, nothing else. -->
+        <StackPane fx:id="gateLayer" maxHeight="Infinity" maxWidth="Infinity">
             <children>
-                <M3ParticleCanvas fx:id="splashParticles" interactive="false" maxHeight="Infinity" maxWidth="Infinity" mouseTransparent="true"/>
-
-                <!-- CLEAR glass behind the brand: decorative, never interactive, and a sibling of
-                     the brand rather than its parent so the handoff into the card keeps working. -->
-                <M3GlassPane
-                    fx:id="splashGlassPanel"
-                    blurRadius="4"
-                    maxHeight="280"
-                    maxWidth="280"
-                    mouseTransparent="true"
-                    prefHeight="280"
-                    prefWidth="280"
-                    variant="CLEAR"/>
-
-                <StackPane fx:id="brandHolder" maxHeight="Infinity" maxWidth="Infinity" pickOnBounds="false">
-                    <children>
-                        <!-- THE brand mark. One node, shared by the splash and the login card: the
-                             controller reparents it into brandSlot at the splash → gate handoff. -->
-                        <StackPane fx:id="brandMark" maxHeight="96" maxWidth="96" minHeight="96" minWidth="96" prefHeight="96" prefWidth="96">
-                            <styleClass>
-                                <String fx:value="launch-brand-badge"/>
-                            </styleClass>
-                            <children>
-                                <M3Icon fx:id="brandGlyph" accessibleText="%gate.splash.title" symbolName="stats"/>
-                            </children>
-                        </StackPane>
-                    </children>
-                </StackPane>
-
-                <VBox fx:id="splashText" alignment="TOP_CENTER" maxHeight="Infinity" maxWidth="Infinity" spacing="10">
-                    <children>
-                        <!-- Pushes the text block to start just under the centered brand mark. -->
-                        <Region prefHeight="92"/>
-                        <Label text="%gate.splash.title">
-                            <styleClass>
-                                <String fx:value="launch-splash-title"/>
-                            </styleClass>
-                        </Label>
-                        <Label text="%gate.splash.tagline">
-                            <styleClass>
-                                <String fx:value="launch-splash-tagline"/>
-                            </styleClass>
-                        </Label>
-                        <M3LinearProgress fx:id="splashProgress" maxWidth="280" minWidth="280" prefWidth="280" progress="0">
-                            <VBox.margin>
-                                <Insets top="26" right="0" bottom="0" left="0"/>
-                            </VBox.margin>
-                        </M3LinearProgress>
-                        <Label text="%gate.splash.version">
-                            <styleClass>
-                                <String fx:value="launch-splash-version"/>
-                            </styleClass>
-                            <VBox.margin>
-                                <Insets top="18" right="0" bottom="0" left="0"/>
-                            </VBox.margin>
-                        </Label>
-                    </children>
-                </VBox>
-            </children>
-        </StackPane>
-
-        <!-- Login gate: one focal glass card, generous whitespace, nothing else. -->
-        <StackPane fx:id="gateLayer" maxHeight="Infinity" maxWidth="Infinity" visible="false">
-            <children>
-                <M3GlassPane
+                <M3Card
                     fx:id="loginCard"
-                    cornerRadius="28"
-                    glassOpacity="0.85"
-                    glassShape="RECT"
-                    interactive="true"
                     maxWidth="400"
                     minWidth="400"
                     prefWidth="400">
@@ -125,19 +58,9 @@
                                 <Insets bottom="24" left="20" right="20" top="24"/>
                             </padding>
                             <children>
-                                <StackPane fx:id="brandSlot" alignment="CENTER"/>
-
                                 <Label text="%gate.card.headline">
                                     <styleClass>
                                         <String fx:value="launch-headline"/>
-                                    </styleClass>
-                                    <VBox.margin>
-                                        <Insets top="18" right="0" bottom="0" left="0"/>
-                                    </VBox.margin>
-                                </Label>
-                                <Label text="%gate.card.supporting">
-                                    <styleClass>
-                                        <String fx:value="launch-supporting"/>
                                     </styleClass>
                                 </Label>
 
@@ -187,7 +110,7 @@
                             </children>
                         </VBox>
                     </content>
-                </M3GlassPane>
+                </M3Card>
             </children>
         </StackPane>
     </children>

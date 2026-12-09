@@ -700,41 +700,15 @@
 }
 
 /*
- * Launch gate (LaunchGateController, fxml/launch-gate.fxml): the splash, the login card and the
- * copy on both. The card's glass and the brand glyph's fill stay in code, where they are set from
- * the m3fx tokens at runtime; everything static about these two layers is here.
+ * Launch gate (LaunchGateController, fxml/launch-gate.fxml): a static sign-in page — one card
+ * over a plain scrim. The card's own surface and shadow come from the m3fx tokens at runtime;
+ * everything static about the page is here.
  */
 
-/* The dimming backdrop behind the splash and behind the sign-out gate. */
+/* The plain backdrop behind the sign-in card. Opaque on purpose: the page reads as a page, not
+ * as a modal over the dashboard. */
 .launch-scrim {
     -fx-background-color: -md-sys-color-surface;
-}
-
-/* Splash copy: the product name, its one line, and the build label under the progress bar. */
-.launch-splash-title {
-    -fx-font-family: "Roboto Bold";
-    -fx-font-size: 34px;
-    -fx-text-fill: -md-sys-color-on-surface;
-}
-
-.launch-splash-tagline {
-    -fx-font-size: 14px;
-    -fx-text-fill: -md-sys-color-on-surface-variant;
-}
-
-.launch-splash-version {
-    -fx-font-size: 11px;
-    -fx-text-fill: -md-sys-color-outline;
-    -fx-opacity: 0.85;
-}
-
-/* The brand badge: the app's stats motif on a primary-container tile. One node serves the splash
- * and the card, so this rule follows it through the handoff. The shadow keeps its own alpha
- * (0.4, radius 26) rather than a palette token: it is depth, not a themed colour. */
-.launch-brand-badge {
-    -fx-background-color: -md-sys-color-primary-container;
-    -fx-background-radius: 30px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 26, 0.2, 0, 10);
 }
 
 /* The login card's lift off the scrim (0.45, radius 40, 14px below). */
@@ -747,11 +721,6 @@
     -fx-font-family: "Roboto Bold";
     -fx-font-size: 26px;
     -fx-text-fill: -md-sys-color-on-surface;
-}
-
-.launch-supporting {
-    -fx-font-size: 13px;
-    -fx-text-fill: -md-sys-color-on-surface-variant;
 }
 
 /* Caps Lock chip above the sign-in button. */

@@ -2,22 +2,15 @@
 
 <?import io.m3fx.controls.button.M3Button?>
 <?import io.m3fx.controls.card.M3Card?>
-<?import io.m3fx.controls.chip.M3Chip?>
-<?import io.m3fx.controls.effect.M3GlassPane?>
-<?import io.m3fx.controls.effect.M3ParticleCanvas?>
-<?import io.m3fx.controls.effect.M3PulseBeacon?>
-<?import io.m3fx.controls.effect.M3Scanline?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.progress.M3CircularProgress?>
-<?import io.m3fx.controls.scene3d.M3GyroRing3D?>
 <?import io.m3fx.controls.selection.M3CheckBox?>
 <?import io.m3fx.controls.textfield.M3TextField?>
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -31,74 +24,11 @@
         <String fx:value="auth-root"/>
     </styleClass>
     <children>
-        <M3ParticleCanvas fx:id="particleBackdrop" particleCount="35">
-            <styleClass>
-                <String fx:value="ambient-particles"/>
-            </styleClass>
-        </M3ParticleCanvas>
-        <M3GlassPane glassShape="RECT" cornerRadius="24" fx:id="glassCanopy" blurRadius="24">
-            <styleClass>
-                <String fx:value="acrylic-blur"/>
-            </styleClass>
-        </M3GlassPane>
         <HBox fx:id="mainHBox" alignment="CENTER" spacing="32">
             <padding>
                 <Insets top="32" right="24" bottom="32" left="24"/>
             </padding>
             <children>
-                <VBox
-                    fx:id="heroViewport"
-                    alignment="CENTER_LEFT"
-                    spacing="24"
-                    HBox.hgrow="ALWAYS">
-                    <styleClass>
-                        <String fx:value="hero-container"/>
-                    </styleClass>
-                    <children>
-                        <HBox fx:id="brandRow" alignment="CENTER_LEFT" spacing="12">
-                            <children>
-                                <M3Icon accessibleText="stats" symbolName="stats">
-                                    <styleClass>
-                                        <String fx:value="brand-logo-icon"/>
-                                    </styleClass>
-                                </M3Icon>
-                                <Label text="%login.brand.heading">
-                                    <styleClass>
-                                        <String fx:value="brand-heading"/>
-                                    </styleClass>
-                                </Label>
-                            </children>
-                        </HBox>
-                        <StackPane prefHeight="440">
-                            <styleClass>
-                                <String fx:value="gyro-wrapper"/>
-                            </styleClass>
-                            <children>
-                                <M3GyroRing3D fx:id="kineticGyro" prefHeight="380" prefWidth="380"/>
-                                <M3Scanline fx:id="hologramScanline">
-                                    <styleClass>
-                                        <String fx:value="hero-scanline"/>
-                                    </styleClass>
-                                </M3Scanline>
-                            </children>
-                        </StackPane>
-                        <HBox fx:id="telemetryBar" alignment="CENTER_LEFT" spacing="16">
-                            <styleClass>
-                                <String fx:value="telemetry-bar"/>
-                            </styleClass>
-                            <children>
-                                <M3PulseBeacon fx:id="statusBeacon"/>
-                                <Label minWidth="-Infinity" text="%login.telemetry.station">
-                                    <styleClass>
-                                        <String fx:value="telemetry-label"/>
-                                    </styleClass>
-                                </Label>
-                                <Region HBox.hgrow="ALWAYS"/>
-                                <M3Chip fx:id="securityBadgeChip" accessibleText="%login.telemetry.badge" text="%login.telemetry.badge"/>
-                            </children>
-                        </HBox>
-                    </children>
-                </VBox>
                 <StackPane fx:id="cardGlow">
                     <styleClass>
                         <String fx:value="neon-halo"/>
