@@ -32,6 +32,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -240,6 +241,22 @@ public class MembershipController implements ScreenController {
         }
     }
 
+    /**
+     * The member cell draws "name (M-0002)" with a left-to-right base direction.
+     *
+     * <p>The label text starts with the member's name, so a name in Arabic made the whole cell lay
+     * out right to left: the id jumped to the left edge and the brackets wrapped the id instead of
+     * the name, which read as "id glued to name". Pinning the cell's direction keeps the Latin id
+     * to the right of the name in both scripts, the order the Latin rows already had.
+     */
+    private static Label memberCell(String value) {
+        Label cell = new Label(value == null ? "" : value);
+        cell.getStyleClass().add("m3-data-table-cell");
+        cell.setWrapText(true);
+        cell.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        return cell;
+    }
+
     /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {
         Label label = new Label(text);
@@ -258,7 +275,8 @@ public class MembershipController implements ScreenController {
         // Widths sum to ~480px so the renewal dates render whole at the compact roster
         // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
         membershipDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>(I18n.tr("membership.column.member"), r -> rowField(r, 0), 240),
+                new M3DataTable.Column<>(I18n.tr("membership.column.member"), r -> rowField(r, 0), 240)
+                        .withCellFactory((row, value) -> memberCell(value)),
                 new M3DataTable.Column<>(I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
                 new M3DataTable.Column<>(I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
                 new M3DataTable.Column<>(I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
