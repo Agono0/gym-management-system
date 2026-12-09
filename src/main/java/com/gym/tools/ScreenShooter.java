@@ -46,7 +46,7 @@ import java.util.List;
  * single {@code --medical} value used to do both, which covered the trainer profile with the
  * side sheet and left the console itself never photographed with a record loaded.
  *
- * <p>Two environment traps, both of which look like a defect in the screen:
+ * <p>Three environment traps, each of which looks like a defect in the screen:
  * <ul>
  *   <li><b>No display.</b> Run the suite under {@code xvfb-run -a}; without a display
  *       {@code AttendanceProfileFxmlReflowTest} fails in {@code @BeforeAll} with
@@ -55,6 +55,11 @@ import java.util.List;
  *       {@code sqlite-jdbc} makes the driver class fail to initialise, and every screen then says
  *       "Could not connect to SQLite database", which is indistinguishable from an empty state.
  *       Add {@code slf4j-api} or the render is worthless.</li>
+ *   <li><b>No stylesheets and no theme.</b> A probe that renders a screen has to apply
+ *       {@code M3Stylesheets} and the theme first, or it photographs a component that is not the
+ *       one shipping: the floated field label lives in {@code m3fx.css}, so a bare probe draws the
+ *       prompt over the value and reports a bug nobody can see in the app. Same class as a still
+ *       that misses its subject - a probe that cannot see its subject looks like proof.</li>
  * </ul>
  *
  * <p>Settle: each capture waits {@code --settle} ms (default 2500) before the snapshot so springs
