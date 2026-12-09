@@ -11,8 +11,16 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.transform.Rotate;
@@ -37,6 +45,9 @@ public class M3SpeedDial extends StackPane {
 
     /** M3 default FAB trigger size (56dp, see the M3 FAB spec). */
     private static final double FAB_SIZE = 56.0;
+
+    /** Gap kept between the open dial's measured edge and the window edge, in px. */
+    private static final double VIEWPORT_GAP = 4.0;
 
     /** Delay between consecutive items in the stagger, from the M3 short-1 motion token. */
     private static final int STAGGER_MILLIS = io.m3fx.core.token.MotionTokens.DURATION_SHORT_1;
@@ -91,6 +102,13 @@ public class M3SpeedDial extends StackPane {
     private final M3Fab triggerButton;
     private final Rotate triggerRotate = new Rotate(0, FAB_SIZE / 2.0, FAB_SIZE / 2.0);
 
+    /** Re-fits an open dial when the window is resized under it. */
+    private final ChangeListener<Number> sceneWidthListener = (obs, oldWidth, width) -> {
+        if (isExpanded()) {
+            fitOpenDialInsideViewport();
+        }
+    };
+
     /** Creates an empty speed dial. */
     public M3SpeedDial() {
         getStyleClass().add("m3-speed-dial");
@@ -127,6 +145,12 @@ public class M3SpeedDial extends StackPane {
         // springs so nothing keeps animating a detached node, and snap items to the rest state
         // of the current expanded flag (nothing resumes half-open on re-add).
         sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (oldScene != null) {
+                oldScene.widthProperty().removeListener(sceneWidthListener);
+            }
+            if (newScene != null) {
+                newScene.widthProperty().addListener(sceneWidthListener);
+            }
             if (newScene == null) {
                 cancelDialMotion();
                 snapDialToRest();
@@ -261,9 +285,19 @@ public class M3SpeedDial extends StackPane {
                 ? M3ControlText.text("control.speedDial.collapse", "Collapse Speed Dial")
                 : M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
         SpringAnimation.animate(triggerRotate.angleProperty(), targetAngle, SpringAnimation.BOUNCY, null);
+        if (!open) {
+            SpringAnimation.animate(translateXProperty(), 0.0, SpringAnimation.FAST, null);
+        }
 
         int n = actions.size();
         if (n == 0) return;
+
+        if (open) {
+            // The fan reaches a full dial radius past the FAB, so the whole open dial - trigger,
+            // items and their shadows - is measured in scene coordinates and nudged inside the
+            // window less the scrollbar. Never derived from the rotation angle.
+            javafx.application.Platform.runLater(this::fitOpenDialInsideViewport);
+        }
 
         // Cancel any stagger timers from a rapid re-toggle before scheduling new ones
         for (javafx.animation.PauseTransition pending : pendingStaggers) {
@@ -300,6 +334,94 @@ public class M3SpeedDial extends StackPane {
                 stagger.play();
             }
         }
+    }
+
+    /**
+     * The open dial's settled extent in scene coordinates: the rotated trigger, every dial item
+     * at its fan position, and their shadows (the effect widens {@code boundsInLocal}).
+     *
+     * <p>Measured from the nodes themselves rather than computed from the rotation angle, so a
+     * change to the FAB size, the dial radius or the elevation cannot drift from what is drawn.
+     *
+     * @return the union of the open dial's bounds in scene coordinates, or {@code null} when the
+     *     dial is not in a scene
+     */
+    public Bounds openDialBoundsInScene() {
+        if (getScene() == null) {
+            return null;
+        }
+        Bounds union = triggerButton.localToScene(triggerButton.getBoundsInLocal());
+        int n = Math.min(actions.size(), dialPane.getChildren().size());
+        double radius = getDialRadius();
+        double step = n > 1 ? (Math.PI / (n - 1)) : 0;
+        for (int i = 0; i < n; i++) {
+            Node item = dialPane.getChildren().get(i);
+            double angle = n == 1 ? (3 * Math.PI / 2) : (Math.PI + i * step);
+            Bounds itemBounds = item.getBoundsInLocal();
+            Bounds atRest = new BoundingBox(
+                    itemBounds.getMinX() + radius * Math.cos(angle),
+                    itemBounds.getMinY() + radius * Math.sin(angle),
+                    itemBounds.getWidth(), itemBounds.getHeight());
+            union = unionOf(union, dialPane.localToScene(atRest));
+        }
+        return union;
+    }
+
+    /**
+     * Nudges an open dial horizontally so the whole measured dial sits inside the window, clear
+     * of a visible vertical scrollbar. Idempotent: it re-measures the current position, so a
+     * second call after a resize only moves what no longer fits.
+     */
+    public void fitOpenDialInsideViewport() {
+        Scene scene = getScene();
+        Parent parent = getParent();
+        Bounds dial = openDialBoundsInScene();
+        if (scene == null || parent == null || dial == null) {
+            return;
+        }
+        double rightLimit = scene.getWidth() - scrollbarAllowance(parent) - VIEWPORT_GAP;
+        double shift = 0;
+        if (dial.getMaxX() > rightLimit) {
+            shift = rightLimit - dial.getMaxX();
+        }
+        if (dial.getMinX() + shift < VIEWPORT_GAP) {
+            shift += VIEWPORT_GAP - (dial.getMinX() + shift);
+        }
+        if (Math.abs(shift) < 0.5) {
+            return;
+        }
+        SpringAnimation.animate(translateXProperty(), getTranslateX() + shift,
+                SpringAnimation.FAST, null);
+    }
+
+    /** Width of a visible vertical scrollbar next to this control, or {@code 0}. */
+    private static double scrollbarAllowance(Parent parent) {
+        double width = 0;
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof ScrollPane pane) {
+                for (Node bar : pane.lookupAll(".scroll-bar")) {
+                    if (bar instanceof ScrollBar sb && sb.isVisible()
+                            && sb.getOrientation() == Orientation.VERTICAL) {
+                        width = Math.max(width, sb.getWidth());
+                    }
+                }
+            }
+        }
+        return width;
+    }
+
+    private static Bounds unionOf(Bounds a, Bounds b) {
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        double minX = Math.min(a.getMinX(), b.getMinX());
+        double minY = Math.min(a.getMinY(), b.getMinY());
+        double maxX = Math.max(a.getMaxX(), b.getMaxX());
+        double maxY = Math.max(a.getMaxY(), b.getMaxY());
+        return new BoundingBox(minX, minY, maxX - minX, maxY - minY);
     }
 
     private static void animateItem(Node btn, double targetX, double targetY, boolean open) {

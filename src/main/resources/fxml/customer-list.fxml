@@ -147,13 +147,14 @@
                             maxHeight="56"
                             maxWidth="56"
                             StackPane.alignment="BOTTOM_RIGHT">
-                            <!-- The trigger turns 45 degrees when the dial opens, so its
-                                 corner reaches 12px past the 56px frame, and the scrollbar sits
-                                 on the right edge of the same viewport. 24 for the page's content
-                                 margin, 12 for the rotation, 12 for the scrollbar and the shadow:
-                                 the open diamond and its elevation are drawn whole. -->
+                            <!-- Measured, not estimated: the open fan reaches a full dial
+                                 radius (80) past the FAB centre, so the right-most item's outer
+                                 edge sits 52px past the 56px frame, and its shadow adds ~16 more.
+                                 96 = that 68, plus a visible scrollbar (12), plus a 4px gap, plus
+                                 the rotated trigger's own 12px corner. M3SpeedDial re-measures the
+                                 whole open dial and nudges it in when a narrower window needs it. -->
                             <StackPane.margin>
-                                <Insets top="0" right="48" bottom="40" left="0"/>
+                                <Insets top="0" right="96" bottom="40" left="0"/>
                             </StackPane.margin>
                         </M3SpeedDial>
                     </children>
