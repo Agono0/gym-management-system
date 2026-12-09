@@ -144,6 +144,19 @@ public final class ScreenShooter extends Application {
     /** Records the seeded manager as the signed-in operator (--signin-manager). */
     private boolean signInAsManager;
 
+    /** Records the seeded staff member as the signed-in operator (--signin-staff). */
+    private boolean signInAsStaff;
+
+    /**
+     * Photographs the screen framebuffer rather than the scene (--screen-capture). A tooltip is a
+     * popup in its own window, so no scene snapshot can hold one: the pixels have to come from the
+     * display the popup is drawn on.
+     */
+    private boolean screenCapture;
+
+    /** Tooltip assertions, node id then expected text (--expect-tooltip=#id=text). */
+    private List<String> expectTooltips = List.of();
+
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
 
@@ -376,6 +389,12 @@ public final class ScreenShooter extends Application {
                 signInAsAdmin = true;
             } else if (arg.equals("--signin-manager")) {
                 signInAsManager = true;
+            } else if (arg.equals("--signin-staff")) {
+                signInAsStaff = true;
+            } else if (arg.equals("--screen-capture")) {
+                screenCapture = true;
+            } else if (arg.startsWith("--expect-tooltip=")) {
+                expectTooltips = List.of(arg.substring("--expect-tooltip=".length()).split(","));
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
             } else if (arg.equals("--reveal-password")) {
@@ -459,11 +478,17 @@ public final class ScreenShooter extends Application {
 
     /** The operator name the harness signs in with (--signin-admin). */
     private String signedInName() {
+        if (signInAsStaff) {
+            return "Omar Adel";
+        }
         return signInAsManager ? "Hala Fathy" : "Nour El-Sayed";
     }
 
-    /** The role the harness signs in with: the seeded administrator. */
+    /** The role the harness signs in with: the seeded administrator, manager or staff member. */
     private com.gym.model.StaffRole signedInRole() {
+        if (signInAsStaff) {
+            return com.gym.model.StaffRole.STAFF;
+        }
         return signInAsManager ? com.gym.model.StaffRole.MANAGER : com.gym.model.StaffRole.ADMIN;
     }
 
@@ -862,7 +887,7 @@ public final class ScreenShooter extends Application {
             // rail come from the session, and a signed-out shell answers a cross-screen handoff
             // with the dashboard instead of the page it names, which is how a back-arrow capture
             // photographed the dashboard instead of the roster.
-            if (signInAsAdmin) {
+            if (signInAsAdmin || signInAsStaff) {
                 shell.setSignedInUser(signedInName(), signedInRole());
             }
             shell.loadScreen(Screen.DASHBOARD);
@@ -897,6 +922,17 @@ public final class ScreenShooter extends Application {
         // the signed-in operator can be trusted without re-deriving it from the image.
         System.out.println("[ScreenShooter] session " + capture.key() + " role="
                 + com.gym.ui.SessionContext.role() + " name=" + com.gym.ui.SessionContext.name());
+        // A still that claims to show a staff member's view is worth nothing if the harness was
+        // signed in as somebody else, so the requested role is asserted, not assumed.
+        if (signInAsStaff && com.gym.ui.SessionContext.role() != com.gym.model.StaffRole.STAFF) {
+            failures.add(capture.key() + " — the harness asked for a STAFF session but the app reads "
+                    + com.gym.ui.SessionContext.role());
+        }
+        if (signInAsManager
+                && com.gym.ui.SessionContext.role() != com.gym.model.StaffRole.MANAGER) {
+            failures.add(capture.key() + " — the harness asked for a MANAGER session but the app"
+                    + " reads " + com.gym.ui.SessionContext.role());
+        }
         var controller = screen.create();
         pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
@@ -1471,6 +1507,9 @@ public final class ScreenShooter extends Application {
                     } else if (step.startsWith("key:")) {
                         pressKey(robot, step.substring("key:".length()).trim());
                         Thread.sleep(400);
+                    } else if (step.startsWith("hover:")) {
+                        hoverForRobot(stage, robot, selector(step.substring("hover:".length())));
+                        Thread.sleep(1200);
                     } else {
                         failures.add("act script — unknown step: " + step);
                     }
@@ -1489,6 +1528,75 @@ public final class ScreenShooter extends Application {
         worker.setDaemon(true);
         actionWorker = worker;
         worker.start();
+    }
+
+    /**
+     * Moves the real pointer over a node's centre and reports what the tooltip does there. A
+     * disabled control takes no pointer events in JavaFX, so this prints the two halves of the
+     * question separately: the tooltip attached to the control, and whether any popup window is
+     * actually on screen. Only the second one can appear in a photograph.
+     */
+    private void hoverForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId)
+            throws Exception {
+        javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
+        if (control == null) {
+            throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
+                    + (ACT_NODE_WAIT_MS / 1000) + "s");
+        }
+        java.util.concurrent.FutureTask<String> gesture =
+                new java.util.concurrent.FutureTask<>(() -> {
+                    javafx.geometry.Bounds box = control.localToScreen(control.getLayoutBounds());
+                    if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
+                        return "the control has no on-screen box to hover";
+                    }
+                    double x = box.getMinX() + box.getWidth() / 2;
+                    double y = box.getMinY() + box.getHeight() / 2;
+                    robot.mouseMove(x, y);
+                    System.out.println("[ScreenShooter] act hover #" + fxId + " at "
+                            + Math.round(x) + "," + Math.round(y) + " pointer "
+                            + robot.getMouseX() + "," + robot.getMouseY()
+                            + " disabled=" + control.isDisabled());
+                    return null;
+                });
+        javafx.application.Platform.runLater(gesture);
+        String problem = gesture.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        if (problem != null) {
+            throw new IllegalStateException(fxId + ": " + problem);
+        }
+        Thread.sleep(900);
+        javafx.application.Platform.runLater(this::reportTooltipPopups);
+    }
+
+    /** Prints every tooltip window JavaFX has on screen right now, if any. */
+    private void reportTooltipPopups() {
+        int popups = 0;
+        for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
+            if (window instanceof javafx.stage.PopupWindow popup && window.isShowing()
+                    && popup.getScene() != null && popup.getScene().getRoot() != null) {
+                String text = tooltipTextIn(popup.getScene().getRoot());
+                if (text != null) {
+                    popups++;
+                    System.out.println("[ScreenShooter] tooltip popup showing: \"" + text + "\"");
+                }
+            }
+        }
+        System.out.println("[ScreenShooter] tooltip popups on screen: " + popups);
+    }
+
+    /** The text of the first tooltip inside a window's scene, or null when it holds none. */
+    private static String tooltipTextIn(javafx.scene.Node node) {
+        if (node instanceof javafx.scene.control.Tooltip tooltip) {
+            return tooltip.getText();
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                String found = tooltipTextIn(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
@@ -1946,6 +2054,54 @@ public final class ScreenShooter extends Application {
                         + (visibleOnly ? " visible" : "") + ", expected " + wantText);
             }
         }
+        for (String raw : expectTooltips) {
+            String spec = raw.trim();
+            int eq = spec.indexOf('=');
+            if (spec.isEmpty() || eq <= 0) {
+                continue;
+            }
+            String id = selector(spec.substring(0, eq));
+            String want = spec.substring(eq + 1).trim();
+            javafx.scene.Node node = nodeById(stage, id);
+            if (node == null) {
+                failures.add("expect-tooltip — #" + id + " is not on the page");
+                continue;
+            }
+            javafx.scene.control.Tooltip tooltip = node instanceof javafx.scene.control.Control control
+                    ? control.getTooltip() : null;
+            String text = tooltip == null ? null : tooltip.getText();
+            System.out.println("[ScreenShooter] tooltip #" + id + " disabled=" + node.isDisabled()
+                    + " text=\"" + text + "\" expected \"" + want + "\"");
+            if (text == null) {
+                failures.add("expect-tooltip — #" + id + " has no tooltip attached");
+                continue;
+            }
+            if (!node.isDisabled()) {
+                failures.add("expect-tooltip — #" + id + " is not disabled, so the still does not"
+                        + " show a control the matrix forbids");
+            }
+            if (want.startsWith("permission:")) {
+                // The labels come from the bundle in the language the run is in, so the same line
+                // proves the English and the Arabic still without a translation in the workflow.
+                String action = want.substring("permission:".length()).trim();
+                String actionLabel = com.gym.ui.I18n.tr("permission.action." + action);
+                String roleLabel = com.gym.ui.I18n.tr(
+                        "permission.role." + com.gym.ui.SessionContext.role());
+                System.out.println("[ScreenShooter] tooltip #" + id + " action label \""
+                        + actionLabel + "\" role label \"" + roleLabel + "\"");
+                if (!text.contains(actionLabel)) {
+                    failures.add("expect-tooltip — #" + id + " does not carry the action label \""
+                            + actionLabel + "\": \"" + text + "\"");
+                }
+                if (!text.contains(roleLabel)) {
+                    failures.add("expect-tooltip — #" + id + " does not carry the role label \""
+                            + roleLabel + "\": \"" + text + "\"");
+                }
+            } else if (!text.contains(want)) {
+                failures.add("expect-tooltip — #" + id + " reads \"" + text
+                        + "\", expected to contain \"" + want + "\"");
+            }
+        }
     }
 
     /** Whether a count satisfies the expected form: {@code N}, {@code >=N}, {@code >N}, {@code <=N} or {@code <N}. */
@@ -2189,7 +2345,25 @@ public final class ScreenShooter extends Application {
 
     private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
         Parent root = stage.getScene().getRoot();
-        WritableImage image = root.snapshot(null, null);
+        WritableImage image;
+        if (screenCapture) {
+            // The display, not the scene: a tooltip is a popup in its own window and no scene
+            // snapshot can hold it. The grab is the stage's area plus a margin, so a popup that
+            // opens beside the control is inside the frame.
+            javafx.scene.robot.Robot robot = new javafx.scene.robot.Robot();
+            javafx.geometry.Rectangle2D screen = javafx.stage.Screen.getPrimary().getBounds();
+            double left = Math.max(screen.getMinX(), stage.getX() - 160);
+            double top = Math.max(screen.getMinY(), stage.getY() - 160);
+            double right = Math.min(screen.getMaxX(), stage.getX() + stage.getWidth() + 160);
+            double bottom = Math.min(screen.getMaxY(), stage.getY() + stage.getHeight() + 200);
+            image = robot.getScreenCapture(null, new javafx.geometry.Rectangle2D(
+                    left, top, right - left, bottom - top));
+            System.out.println("[ScreenShooter] screen capture " + Math.round(left) + ","
+                    + Math.round(top) + " " + Math.round(right - left) + "x"
+                    + Math.round(bottom - top));
+        } else {
+            image = root.snapshot(null, null);
+        }
         int width = (int) image.getWidth();
         int height = (int) image.getHeight();
         int[] pixels = new int[width * height];
