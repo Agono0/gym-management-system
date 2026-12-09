@@ -904,7 +904,8 @@ public class MembershipController implements ScreenController {
         title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         M3TextField search = new M3TextField();
         search.setId("memberPickerSearch");
-        search.setPromptText(I18n.tr("membership.picker.prompt"));
+        // M3TextField is a VBox with a floating label, not a TextField: the hint is its label text.
+        search.setLabelText(I18n.tr("membership.picker.prompt"));
         javafx.scene.control.ListView<Customer> results = new javafx.scene.control.ListView<>();
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
