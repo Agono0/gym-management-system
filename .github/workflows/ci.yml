@@ -40,7 +40,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           # openbox gives JavaFX windows real focus, which the focus-state tests need.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             openbox &
             sleep 2
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
@@ -53,7 +53,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           mkdir -p build/probe
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             set -o pipefail
             fail=0
             openbox &
@@ -123,7 +123,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           mkdir -p build/probe
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             set -o pipefail
             fail=0
             openbox &
