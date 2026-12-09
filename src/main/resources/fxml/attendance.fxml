@@ -206,7 +206,6 @@
                                                         <String fx:value="title-medium"/>
                                                     </styleClass>
                                                 </Label>
-                                                <TextField fx:id="txtTableSearch" prefWidth="220" promptText="%attendance.stream.filterPrompt"/>
                                             </children>
                                         </HBox>
                                         <StackPane VBox.vgrow="ALWAYS">
