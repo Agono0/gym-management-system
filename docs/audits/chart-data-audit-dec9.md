@@ -14,8 +14,10 @@ Base: `main` @ `935e967`. Branch: `fix/chart-data-truth-dec9`.
 ## Summary
 
 25 chart instances on 10 screens. **8 were wrong** and are fixed here; the other 17 plot what
-their labels claim. Two label-only mismatches are reported but not fixed because the fix needs a
-new key in the shared i18n bundles (see "Reported, not changed").
+their labels claim. One control-level fix came with them (`M3SplineChart` used to drop a
+single-sample series, so a member with one reading saw an empty trajectory). Three items are
+reported but not changed: two label-only mismatches that need a new key in the shared i18n bundles,
+and one axis limitation (see "Reported, not changed").
 
 ## Dashboard (`dashboard.fxml`, `DashboardController`)
 
@@ -124,9 +126,11 @@ which is what the old code did, put "Pre/postnatal" and "Hiit" on the axes.
 | 24 | `heatmapWeeklySchedule` (M3Heatmap 7×16) | this week's CONFIRMED sessions per weekday/hour (`SessionDao.findByTrainerId`) | The coach's booking density, 06:00–21:00 | Correct |
 | 25 | `timelineCertifications` (M3Timeline) | the coach's certification column, split on commas | One node per certification on file, with an honest placeholder when the list is empty | Correct |
 
-Fix 22: the denominator is now this week's published places (Monday–Sunday, CLOSED slots excluded),
-the same window the roster screen's own saturation uses and the same window the heatmap beside the
-gauge plots.
+Fix 22: the denominator is now the places still published from today to the end of this week
+(CLOSED slots excluded) — the same window the roster screen's own saturation uses, so the two
+screens agree about one coach. When nothing is left published the gauge has no denominator at all,
+so it shows its empty state (dash plus "No data", percentage line hidden) instead of claiming 0%
+saturation against a zero.
 
 Fix 23: the radar keeps its six axes and carries no series, the same treatment as the athlete
 capacity polygon: the instrument is drawn, the reading is absent. A visible "no data" line inside

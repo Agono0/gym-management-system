@@ -351,6 +351,17 @@ public class TrainerProfileController implements ScreenController {
         gaugeEmptyHint.setManaged(empty);
     }
 
+    /**
+     * The caption under the empty gauge's dash. The markup carries "No coach loaded" for the
+     * standalone screen; a loaded coach with no published week says the reading is missing.
+     */
+    private void setGaugeEmptyCaption(String text) {
+        if (gaugeEmptyHint.getChildren().size() > 1
+                && gaugeEmptyHint.getChildren().get(1) instanceof Label caption) {
+            caption.setText(text);
+        }
+    }
+
     /** Shows or hides the hero avatar; initials are derived from the loaded coach's name. */
     private void showAvatar(String fullName) {
         String initials = initialsOf(fullName);
@@ -534,12 +545,26 @@ public class TrainerProfileController implements ScreenController {
         lblValidationStatus.setText(I18n.tr("coach.status.verifiedFor", trainer.getFullName()));
 
         // Rule-8 capacity: COMPUTED from the assigned athletes vs the slot-cap sum (rule 15
-        // vs rule 8) - never a hardcoded percent.
+        // vs rule 8) - never a hardcoded percent. With nothing published for the rest of this
+        // week the gauge has no denominator: it shows its empty state instead of claiming 0%
+        // saturation.
         int athletes = snapshot.athletes().size();
         int cap = snapshot.weeklyCap();
-        int percent = cap == 0 ? 0 : Math.min(100, athletes * 100 / cap);
-        gaugeCapacity.setValue(percent);
-        lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap, percent));
+        if (cap == 0) {
+            showGaugeEmptyState(true);
+            setGaugeEmptyCaption(I18n.tr("chart.a11y.noData"));
+            // No denominator, so no percentage line either: the empty gauge says why.
+            lblCapacityText.setVisible(false);
+            lblCapacityText.setManaged(false);
+        } else {
+            showGaugeEmptyState(false);
+            lblCapacityText.setVisible(true);
+            lblCapacityText.setManaged(true);
+            int percent = Math.min(100, athletes * 100 / cap);
+            gaugeCapacity.setValue(percent);
+            lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap,
+                    percent));
+        }
 
         // Rule-15 cohort table with real subscription/program/medical context.
         List<String> rows = new ArrayList<>();
@@ -583,14 +608,15 @@ public class TrainerProfileController implements ScreenController {
     }
 
     /**
-     * Rule-8 capacity for the capacity gauge: the places the coach published in the week that
-     * contains {@code today}, closed slots excluded. It used to sum every slot the coach had ever
+     * Rule-8 capacity for the capacity gauge: the places the coach still has published from today
+     * to the end of this week, closed slots excluded. It used to sum every slot the coach had ever
      * published, so the denominator grew with each published week and a coach with a full book
-     * drifted towards 0% saturation. The roster screen's saturation uses the same window.
+     * drifted towards 0% saturation. This is the window the roster screen's own saturation uses,
+     * so the two screens agree about one coach.
      *
      * @param slots every slot the coach has on file
-     * @param today the day whose week is measured
-     * @return the week's published capacity in customer places
+     * @param today the first day measured
+     * @return the remaining week's published capacity in customer places
      */
     static int weeklyCapacity(List<TrainerAvailability> slots, LocalDate today) {
         if (slots == null) {
@@ -610,7 +636,7 @@ public class TrainerProfileController implements ScreenController {
             } catch (RuntimeException malformedDate) {
                 continue;
             }
-            if (date.isBefore(monday) || date.isAfter(sunday)) {
+            if (date.isBefore(today) || date.isAfter(sunday)) {
                 continue;
             }
             capacity += slot.getMaxCustomers();
@@ -626,6 +652,9 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
+        setGaugeEmptyCaption(I18n.tr("coach.empty"));
+        lblCapacityText.setVisible(true);
+        lblCapacityText.setManaged(true);
         heroNameFull = I18n.tr("coach.empty");
         heroNameShort = heroNameFull;
         applyHeroName();
