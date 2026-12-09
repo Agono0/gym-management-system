@@ -590,7 +590,6 @@ classDiagram
         +findById(int) Membership
         +findByCustomerId(int) List~Membership~
         +findAll() List~Membership~
-        +latestPriceForPlan(PlanType) BigDecimal
     }
     class WorkoutProgramDao {
         +insert(WorkoutProgram) WorkoutProgram
@@ -1078,7 +1077,7 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 |---|---|
 | `CustomerDao` | `insert`, `update`, `delete`, `findById`, `findAll` on `customers` |
 | `TrainerDao` | `insert`, `update`, `delete`, `findById`, `findAll` on `trainers` |
-| `MembershipDao` | `insert`, `update`, `delete`, `findById`, `findByCustomerId`, `findAll`, `latestPriceForPlan` on `memberships` |
+| `MembershipDao` | `insert`, `update`, `delete`, `findById`, `findByCustomerId`, `findAll` on `memberships` |
 | `WorkoutProgramDao` | `insert`, `update`, `delete`, `findById`, `findByCustomerId`, `findAll` on `workout_programs` |
 | `SessionDao` | `insert`, `update`, `delete`, `findById`, `findByTrainerId`, `findAll` on `sessions` |
 | `EquipmentDao` | `insert`, `update`, `delete`, `findById`, `findAll` on `equipment` |
