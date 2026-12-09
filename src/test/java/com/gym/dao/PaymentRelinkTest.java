@@ -10,6 +10,7 @@ import com.gym.model.Customer;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Payment;
+import com.gym.ui.I18n;
 import com.gym.model.PaymentMethod;
 import com.gym.model.Permission;
 import com.gym.model.PlanType;
@@ -174,9 +175,9 @@ class PaymentRelinkTest {
         rewritten.setReceiptNo("REC-9998");
         ValidationException refused = assertThrows(ValidationException.class,
                 () -> new PaymentDao().update(rewritten));
-        assertTrue(refused.getMessage().contains("Rule 19"), refused.getMessage());
-        assertTrue(refused.getMessage().contains("record a replacement payment"),
-                refused.getMessage());
+        assertEquals(I18n.tr("payment.error.voidedSettlement", payment.getId()),
+                refused.getMessage(),
+                "the refusal is the sentence an operator reads, not a spec reference");
         assertEquals(receipt, stored(payment.getId()).getReceiptNo());
     }
 }

@@ -9,6 +9,7 @@ import com.gym.model.Customer;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Payment;
+import com.gym.ui.I18n;
 import com.gym.model.PaymentMethod;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
@@ -84,7 +85,9 @@ class PaymentVoidHistoryTest {
 
         voided.setVoided(false);
         ValidationException refused = assertThrows(ValidationException.class, () -> dao.update(voided));
-        assertTrue(refused.getMessage().contains("Rule 19"), refused.getMessage());
+        assertEquals(I18n.tr("payment.error.voidedImmutable", live.getId()),
+                refused.getMessage(),
+                "the refusal is the sentence an operator reads, not a spec reference");
 
         // The row on disk is still voided: the refusal did not half-apply.
         assertTrue(dao.findById(live.getId()).isVoided());
@@ -99,7 +102,10 @@ class PaymentVoidHistoryTest {
 
         voided.setAmount(new BigDecimal("1500.00"));
         ValidationException refused = assertThrows(ValidationException.class, () -> dao.update(voided));
-        assertTrue(refused.getMessage().contains("cannot be edited"), refused.getMessage());
+        assertEquals(I18n.tr("payment.error.voidedAmount", live.getId(),
+                        dao.findById(live.getId()).getAmount().toPlainString()),
+                refused.getMessage(),
+                "the refusal names the amount that cannot change");
 
         assertEquals(0, new BigDecimal("150.00").compareTo(dao.findById(live.getId()).getAmount()));
     }
