@@ -163,7 +163,30 @@
                                                                 <M3Button fx:id="btnPublishHoursCard" text="%availability.action.publish" variant="TONAL"/>
                                                             </children>
                                                         </HBox>
+                                                        <HBox alignment="CENTER_LEFT" spacing="8">
+                                                            <children>
+                                                                <M3TextField fx:id="txtHoursSearch" labelText="%availability.hours.search" prefWidth="240"/>
+                                                                <M3IconButton fx:id="btnClearHoursSearch" accessibleText="%availability.hours.clear" managed="false" visible="false">
+                                                                    <graphic>
+                                                                        <M3Icon accessibleText="clear" symbolName="close"/>
+                                                                    </graphic>
+                                                                </M3IconButton>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                            </children>
+                                                        </HBox>
                                                         <VBox fx:id="hoursList" spacing="8"/>
+                                                        <VBox fx:id="emptySearchState" alignment="CENTER" managed="false" spacing="6" visible="false">
+                                                            <padding>
+                                                                <Insets bottom="16" left="16" right="16" top="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%availability.hours.noMatch" textAlignment="CENTER" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
                                                         <VBox fx:id="emptyWeekState" alignment="CENTER" managed="false" spacing="10" visible="false">
                                                             <padding>
                                                                 <Insets bottom="24" left="24" right="24" top="24"/>
@@ -257,6 +280,18 @@
                                         <M3TextField fx:id="txtEndTime" labelText="%availability.batch.endTime" prefWidth="160"/>
                                     </children>
                                 </HBox>
+                            </children>
+                        </VBox>
+                        <VBox spacing="8">
+                            <children>
+                                <Label styleClass="label-medium" text="%availability.sheet.hourPick"/>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <M3TextField fx:id="txtHourSearch" labelText="%availability.hours.search" prefWidth="180"/>
+                                        <Label fx:id="lblHourPickTarget" styleClass="body-small"/>
+                                    </children>
+                                </HBox>
+                                <FlowPane fx:id="hourPickHost" hgap="8" vgap="8"/>
                             </children>
                         </VBox>
                         <VBox spacing="8">
