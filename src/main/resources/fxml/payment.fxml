@@ -35,7 +35,7 @@
         <String fx:value="billing-root"/>
     </styleClass>
     <children>
-        <BorderPane fx:id="billingBasePane">
+        <BorderPane>
             <styleClass>
                 <String fx:value="billing-base-pane"/>
             </styleClass>
@@ -91,7 +91,7 @@
                                                         <String fx:value="register-card"/>
                                                     </styleClass>
                                                     <content>
-                                                        <VBox fx:id="registerPane" spacing="12" minHeight="0">
+                                                        <VBox spacing="12" minHeight="0">
                                                             <padding>
                                                                 <Insets topRightBottomLeft="16"/>
                                                             </padding>
@@ -104,7 +104,7 @@
                                                                 <String fx:value="register-body-scroll"/>
                                                             </styleClass>
                                                             <content>
-                                                                <VBox fx:id="registerBody" spacing="10">
+                                                                <VBox spacing="10">
                                                                     <children>
                                                                         <VBox spacing="4">
                                                                             <children>
@@ -269,12 +269,12 @@
                                                         <String fx:value="ledger-card"/>
                                                     </styleClass>
                                                     <content>
-                                                        <VBox fx:id="ledgerPane" spacing="16">
+                                                        <VBox spacing="16">
                                                             <padding>
                                                                 <Insets topRightBottomLeft="20"/>
                                                             </padding>
                                                             <children>
-                                                                <HBox fx:id="telemetryRow" spacing="16">
+                                                                <HBox spacing="16">
                                                                     <children>
                                                                         <M3StatCard
                                                                             fx:id="statRevenueCard"

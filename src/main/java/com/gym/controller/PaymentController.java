@@ -38,6 +38,7 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.beans.value.ObservableValue;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
@@ -263,7 +264,7 @@ public class PaymentController implements ScreenController {
             lblCustomerName.setText("");
             lblCustomerName.setVisible(false);
             lblCustomerName.setManaged(false);
-            lblCustomerBalance.setText(I18n.tr("register.balance.none"));
+            lblCustomerBalance.setText("-");
             return;
         }
         lblCustomerName.setVisible(true);
@@ -668,10 +669,20 @@ public class PaymentController implements ScreenController {
     }
 
     /** Re-selects the previous toggle when a click would clear an exclusive single-choice group. */
-    private static void keepOneSelected(ToggleGroup group) {
-        group.selectedToggleProperty().addListener((obs, previous, current) -> {
+    static void keepOneSelected(ToggleGroup group) {
+        keepOneSelected(group.selectedToggleProperty(), previous -> previous.setSelected(true));
+    }
+
+    /**
+     * The guard itself, on the selection rather than on the group, so the rule can be tested without
+     * a live chip: when an exclusive group's selection falls to nothing, the toggle that was
+     * selected is chosen again. Without it a second tap on Cash empties the group and
+     * {@link #resolveMethod} falls through to CARD, which records a cash payment as a card payment.
+     */
+    static void keepOneSelected(ObservableValue<Toggle> selection, java.util.function.Consumer<Toggle> reselect) {
+        selection.addListener((obs, previous, current) -> {
             if (current == null && previous != null) {
-                previous.setSelected(true);
+                reselect.accept(previous);
             }
         });
     }
@@ -740,7 +751,7 @@ public class PaymentController implements ScreenController {
                         resolvedCustomer = null;
                         unpaidByType.clear();
                         lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
-                        lblCustomerBalance.setText(I18n.tr("register.balance.none"));
+                        lblCustomerBalance.setText("-");
                         applyAthletePresence(false);
                         feedback.showStatus(I18n.tr("payment.status.noCustomer", query));
                         return;
@@ -1141,14 +1152,21 @@ public class PaymentController implements ScreenController {
 
     /** Tender chip selection mapped to the PaymentMethod vocabulary; Card is the default. */
     private PaymentMethod selectedMethod() {
-        if (methodGroup != null) {
-            Toggle selected = methodGroup.getSelectedToggle();
-            if (selected == chipMethodCash) {
-                return PaymentMethod.CASH;
-            }
-            if (selected == chipMethodTransfer) {
-                return PaymentMethod.TRANSFER;
-            }
+        return resolveMethod(methodGroup == null ? null : methodGroup.getSelectedToggle(),
+                chipMethodCash, chipMethodTransfer);
+    }
+
+    /**
+     * The tender the selected chip stands for. Card is the default, which is exactly why an empty
+     * group is a money bug rather than a cosmetic one: a cleared selection used to record a cash
+     * payment as a card payment. {@link #keepOneSelected} is what keeps the group from going empty.
+     */
+    static PaymentMethod resolveMethod(Toggle selected, Toggle cash, Toggle transfer) {
+        if (selected == cash) {
+            return PaymentMethod.CASH;
+        }
+        if (selected == transfer) {
+            return PaymentMethod.TRANSFER;
         }
         return PaymentMethod.CARD;
     }
