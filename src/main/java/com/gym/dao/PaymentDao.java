@@ -373,7 +373,14 @@ public class PaymentDao {
         p.setSessionId(rs.wasNull() ? null : sesId);
         p.setAmount(rs.getBigDecimal("amount"));
         p.setMethod(EnumColumn.require(PaymentMethod.class, rs.getString("method"), "method", rs.getInt("id")));
-        p.setDate(rs.getString("payment_date"));
+        String storedDate = rs.getString("payment_date");
+        try {
+            p.setDate(storedDate);
+        } catch (com.gym.exception.InvalidFieldException unreadable) {
+            // A row whose date the model cannot parse is still money that was taken: keep the
+            // column as stored so the row loads, and let every figure read it through dayOf.
+            p.setStoredDate(storedDate);
+        }
         p.setReceiptNo(rs.getString("receipt_no"));
         p.setVoided(rs.getInt("voided") == 1);
         p.setVoidReason(rs.getString("void_reason"));
