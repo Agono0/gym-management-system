@@ -11,6 +11,7 @@ import com.gym.settings.SettingsRegistry;
 import com.gym.settings.SettingsService;
 import com.gym.ui.AppTheme;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.SeedColorPicker;
@@ -301,7 +302,7 @@ public class SettingsController implements ScreenController {
             dialog.hide();
             store(definition, field);
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private void store(SettingDefinition definition, M3TextField field) {

@@ -66,6 +66,7 @@ public final class ScreenShooter extends Application {
     private int medicalId;
 
     private boolean sellPicker;
+    private boolean sellPickerSelected;
     private int dossierId;
     private int customerId;
     private boolean membershipSheet;
@@ -200,6 +201,9 @@ public final class ScreenShooter extends Application {
                 customerId = Integer.parseInt(arg.substring("--customer=".length()));
             } else if (arg.equals("--sell-picker")) {
                 sellPicker = true;
+            } else if (arg.equals("--sell-picker-selected")) {
+                sellPicker = true;
+                sellPickerSelected = true;
             } else if (arg.startsWith("--medical=")) {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--dossier=")) {
@@ -815,7 +819,9 @@ public final class ScreenShooter extends Application {
         }
         if (sellPicker
                 && controller instanceof com.gym.controller.MembershipController plans) {
-            pendingPageState = plans::openSellPickerForCapture;
+            pendingPageState = sellPickerSelected
+                    ? plans::openSellPickerWithFirstMemberSelectedForCapture
+                    : plans::openSellPickerForCapture;
         }
         if (renewMembership
                 && controller instanceof com.gym.controller.MembershipController plans) {

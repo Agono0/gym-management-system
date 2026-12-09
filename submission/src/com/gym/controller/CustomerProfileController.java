@@ -16,6 +16,7 @@ import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
@@ -599,7 +600,7 @@ public class CustomerProfileController implements ScreenController {
                             I18n.tr("profile.status.readingFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void onOpenMedicalProfile() {
@@ -607,7 +608,7 @@ public class CustomerProfileController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.medical.title"), medicalSummary(), close);
         close.setOnAction(e -> dialog.hide());
         dialog.setDefaultAction(close::activate);
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void onViewProgram() {
@@ -629,7 +630,7 @@ public class CustomerProfileController implements ScreenController {
                             programContent(program), close);
                     close.setOnAction(e2 -> dialog.hide());
                     dialog.setDefaultAction(close::activate);
-                    overlay.showDialog(dialog);
+                    Dialogs.show(overlay, dialog);
                 },
                 error -> overlay.showStatus(I18n.tr("profile.status.programFailed", error.getMessage())));
     }
@@ -789,7 +790,7 @@ public class CustomerProfileController implements ScreenController {
                     error -> overlay.showStatus(I18n.tr("profile.status.freezeFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void onUnfreezeMembership() {
@@ -825,24 +826,7 @@ public class CustomerProfileController implements ScreenController {
         renew.setOnAction(e -> {
             dialog.hide();
             Data.submit(
-                    () -> {
-                        Membership current = new MembershipDao().findById(membership.getId());
-                        if (current == null) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("profile.error.membershipGone"));
-                        }
-                        if (current.getStatus() == MembershipStatus.CANCELLED) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("profile.error.renewCancelled"));
-                        }
-                        LocalDate baseDate = MembershipDao.termBase(
-                                LocalDate.parse(current.getEndDate()), LocalDate.now());
-                        current.setEndDate(baseDate.plusDays(planDays(current.getPlan()))
-                                .toString());
-                        current.setStatus(MembershipStatus.ACTIVE);
-                        new MembershipDao().update(current);
-                        return current;
-                    },
+                    () -> com.gym.data.MemberLifecycle.renew(membership.getId()),
                     renewed -> {
                         overlay.showStatus(I18n.tr("profile.status.renewed",
                                 renewed.getEndDate()));
@@ -851,7 +835,7 @@ public class CustomerProfileController implements ScreenController {
                     error -> overlay.showStatus(I18n.tr("profile.status.renewFailed", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     private static int planDays(PlanType plan) {

@@ -1,6 +1,7 @@
 package com.gym.controller;
 
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
@@ -365,7 +366,7 @@ public class LoginController implements ScreenController {
                 gotIt);
         dialog.setDefaultAction(gotIt::activate);
         gotIt.setOnAction(e -> dialog.hide());
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
 

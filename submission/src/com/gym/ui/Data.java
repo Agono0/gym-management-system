@@ -36,6 +36,10 @@ public final class Data {
         }
         try {
             DemoSeeder.seedIfEmpty();
+            // Every screen that reads sessions passes through here, so this is where the ones
+            // that are already over get closed: a confirmed session whose start time plus
+            // duration has gone by is completed instead of staying "on" until somebody clicks.
+            new com.gym.dao.SessionDao().completeSessionsThatHaveEnded(java.time.LocalDateTime.now());
         } finally {
             if (bootstrap) {
                 SessionContext.signedOut();

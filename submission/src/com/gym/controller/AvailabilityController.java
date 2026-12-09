@@ -16,6 +16,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
@@ -244,15 +245,20 @@ public class AvailabilityController implements ScreenController {
     }
 
     private void loadSchedule() {
+        // The query below runs on a worker thread, so it must ask for the coach this pass was
+        // started for, not whatever selectedTrainerId holds by the time the worker runs. The
+        // first pass of a fresh screen starts before any coach is chosen (id -1) and therefore
+        // finds nothing; the success callback re-runs the load once a coach is picked.
+        final int queriedTrainerId = selectedTrainerId;
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
                 LocalDate weekEnd = weekStart.plusDays(6);
                 List<TrainerAvailability> slots = new ArrayList<>();
                 Map<Integer, Integer> confirmed = new HashMap<>();
-                if (selectedTrainerId > 0) {
+                if (queriedTrainerId > 0) {
                     for (TrainerAvailability slot :
-                            new TrainerAvailabilityDao().findByTrainerId(selectedTrainerId)) {
+                            new TrainerAvailabilityDao().findByTrainerId(queriedTrainerId)) {
                         if (slot.getDate() == null || slot.getDate().isBlank()) {
                             continue;
                         }
@@ -293,6 +299,12 @@ public class AvailabilityController implements ScreenController {
                 trainerRoster.addAll((List<Trainer>) read[2]);
                 if (selectedTrainerId <= 0 && !trainerRoster.isEmpty()) {
                     selectedTrainerId = trainerRoster.get(0).getId();
+                    if (queriedTrainerId <= 0) {
+                        // This pass asked for coach -1 and got an empty week. Now that the
+                        // roster has picked the coach it opens on, ask again for that coach.
+                        loadSchedule();
+                        return;
+                    }
                 }
                 for (Trainer trainer : trainerRoster) {
                     if (trainer.getId() == selectedTrainerId) {
@@ -609,15 +621,32 @@ public class AvailabilityController implements ScreenController {
                         error.getMessage())));
     }
 
+    /** The daily window the batch form opens on, matching the field hints (e.g. 07:00-11:00). */
+    private static final String DEFAULT_BATCH_START = "07:00";
+    private static final String DEFAULT_BATCH_END = "11:00";
+
     public void onBatchPublish() {
         txtBatchStartDate.setText(weekStart.toString());
         txtBatchEndDate.setText(weekStart.plusDays(6).toString());
+        // A form that refuses on the first press because two fields the user was never told
+        // about are empty reads as a dead button, so open it ready to publish.
+        if (txtBatchStartTime.getText() == null || txtBatchStartTime.getText().isBlank()) {
+            txtBatchStartTime.setText(DEFAULT_BATCH_START);
+        }
+        if (txtBatchEndTime.getText() == null || txtBatchEndTime.getText().isBlank()) {
+            txtBatchEndTime.setText(DEFAULT_BATCH_END);
+        }
+        lblBatchValidation.setText("");
+        clearFormatError(txtBatchStartDate);
+        clearFormatError(txtBatchEndDate);
+        clearFormatError(txtBatchStartTime);
+        clearFormatError(txtBatchEndTime);
         showBatchSheet();
     }
 
     private void showBatchSheet() {
         bottomSheetBatchPublish.setVisible(true);
-        feedback.showSheet(bottomSheetBatchPublish);
+        Dialogs.showSheet(feedback, bottomSheetBatchPublish);
     }
 
     public void onSaveSlotCap() {
@@ -758,7 +787,7 @@ public class AvailabilityController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("availability.status.slotDeleteFailed",
                             error.getMessage())));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private void onToggleSlotOpen(boolean isOpen) {

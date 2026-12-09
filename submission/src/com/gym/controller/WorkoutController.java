@@ -7,6 +7,7 @@ import com.gym.model.Customer;
 import com.gym.model.Trainer;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
@@ -781,7 +782,7 @@ public class WorkoutController implements ScreenController {
                     error -> feedback.showStatus(
                             I18n.tr("workout.status.deleteFailed", error.getMessage())));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     public void onTemplate(Preset preset) {

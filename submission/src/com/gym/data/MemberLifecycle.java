@@ -8,6 +8,8 @@ import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
+import com.gym.model.PlanType;
+import com.gym.ui.I18n;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,6 +21,62 @@ public final class MemberLifecycle {
     private MemberLifecycle() {
     }
 
+    public static Membership renew(int membershipId) throws DatabaseException, ValidationException {
+        MembershipDao memberships = new MembershipDao();
+        Membership current = memberships.findById(membershipId);
+        if (current == null) {
+            throw new ValidationException(I18n.tr("membership.error.gone"));
+        }
+        for (Membership other : memberships.findByCustomerId(current.getCustomerId())) {
+            if (other.getId() != current.getId()
+                    && other.getStatus() == MembershipStatus.ACTIVE) {
+                throw new ValidationException(I18n.tr("membership.error.renewActive"));
+            }
+        }
+        CustomerDao customers = new CustomerDao();
+        Customer customer = customers.findById(current.getCustomerId());
+        if (customer == null) {
+            throw new ValidationException(
+                    I18n.tr("member.error.notFound", current.getCustomerId()));
+        }
+        CustomerStatus memberStatus = customer.getStatus() == null
+                ? CustomerStatus.ACTIVE : customer.getStatus();
+        if (memberStatus == CustomerStatus.SUSPENDED) {
+            throw new ValidationException(
+                    I18n.tr("membership.error.renewSuspended", customer.getFullName()));
+        }
+        if (memberStatus == CustomerStatus.INACTIVE) {
+            customer.setStatus(CustomerStatus.ACTIVE);
+            customers.update(customer);
+        }
+        LocalDate today = LocalDate.now();
+        String end = current.getEndDate();
+        LocalDate base = current.getStatus() == MembershipStatus.CANCELLED
+                || end == null || end.isBlank()
+                        ? today
+                        : MembershipDao.termBase(LocalDate.parse(end.trim()), today);
+        current.setEndDate(base.plusDays(planDays(current.getPlan())).toString());
+        current.setStatus(MembershipStatus.ACTIVE);
+        memberships.update(current);
+        return current;
+    }
+
+    private static int planDays(PlanType plan) {
+        return switch (plan == null ? PlanType.MONTHLY : plan) {
+            case MONTHLY -> 30;
+            case QUARTERLY -> 90;
+            case YEARLY -> 365;
+        };
+    }
+
+    /**
+     * Rule 14: suspends the member and freezes every agreement that is still running.
+     *
+     * @param customerId the member to suspend
+     * @return how many agreements the suspension froze
+     * @throws DatabaseException when a row cannot be read or written
+     * @throws ValidationException when the member does not exist
+     */
     public static int suspend(int customerId) throws DatabaseException, ValidationException {
         CustomerDao customers = new CustomerDao();
         Customer customer = customers.findById(customerId);
