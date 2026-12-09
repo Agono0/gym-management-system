@@ -12,7 +12,6 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.beans.InvalidationListener;
-import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -491,17 +490,6 @@ public final class CustomerTypeahead {
                     // load costs the typeahead, not the lookup.
                     requested = false;
                 });
-    }
-
-    /** Capture probe: the text, what the directory and the list hold, and where the list sits. */
-    public String probeForCapture() {
-        Bounds list = panel == null || panel.getScene() == null
-                ? null : panel.localToScene(panel.getBoundsInLocal());
-        return "text=" + (field.getText() == null ? "" : field.getText().trim())
-                + " dir=" + directory.size() + " shown=" + shown.size()
-                + " vis=" + (panel != null && panel.isVisible() ? 1 : 0)
-                + " list=" + (list == null ? "none"
-                        : Math.round(list.getMinY()) + "x" + Math.round(list.getHeight()));
     }
 
 }
