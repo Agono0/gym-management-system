@@ -1555,6 +1555,7 @@ public final class ScreenShooter extends Application {
         // to the wrong place is a hover that never happens: retry until the pointer reads back
         // inside the control's own box, and say each attempt so a miss is visible in the log.
         for (int attempt = 1; attempt <= 3; attempt++) {
+            final int attemptNumber = attempt;
             java.util.concurrent.FutureTask<String> gesture =
                     new java.util.concurrent.FutureTask<>(() -> {
                         javafx.geometry.Bounds box =
@@ -1566,7 +1567,7 @@ public final class ScreenShooter extends Application {
                         double y = box.getMinY() + box.getHeight() / 2;
                         robot.mouseMove(x, y);
                         System.out.println("[ScreenShooter] act hover #" + fxId + " attempt "
-                                + attempt + " at " + Math.round(x) + "," + Math.round(y)
+                                + attemptNumber + " at " + Math.round(x) + "," + Math.round(y)
                                 + " box " + Math.round(box.getMinX()) + ".."
                                 + Math.round(box.getMaxX()) + " x " + Math.round(box.getMinY())
                                 + ".." + Math.round(box.getMaxY()) + " pointer "
