@@ -239,9 +239,8 @@ public class MembershipDao {
         }
         if (isUpdate) {
             Membership existing = findById(m.getId());
-            if (existing != null && existing.getStatus() == MembershipStatus.CANCELLED
-                    && m.getStatus() != MembershipStatus.CANCELLED) {
-                throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+            if (existing != null) {
+                validateTransition(existing, m);
             }
             // A frozen agreement carries the days it is owed in frozen_days, and unfreezing is
             // what pays them back by shifting the end date. Going ACTIVE while the counter is
@@ -258,6 +257,39 @@ public class MembershipDao {
                 && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
             throw new ValidationException(I18n.tr("membership.error.freezeExpired",
                     m.getEndDate()));
+        }
+    }
+
+    private void validateTransition(Membership existing, Membership next) throws ValidationException {
+        MembershipStatus from = existing.getStatus();
+        MembershipStatus to = next.getStatus();
+        if (from == null || to == null || from == to) {
+            return;
+        }
+        if (from == MembershipStatus.CANCELLED) {
+            throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+        }
+        if (to == MembershipStatus.FROZEN && from != MembershipStatus.ACTIVE) {
+            throw new ValidationException("Rule 7: Only an ACTIVE membership can be frozen (current: " + from + ")");
+        }
+        if (from == MembershipStatus.FROZEN && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
+            throw new ValidationException("Rule 7: Unfreezing must move the end date forward by the frozen days");
+        }
+        if (from == MembershipStatus.EXPIRED && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
+            throw new ValidationException("Rule 7: Reactivating an expired membership needs a renewal, "
+                    + "which moves the end date forward");
+        }
+    }
+
+    private static boolean extendsTerm(Membership existing, Membership next) throws ValidationException {
+        if (existing.getEndDate() == null || next.getEndDate() == null) {
+            return false;
+        }
+        try {
+            return LocalDate.parse(next.getEndDate().trim())
+                    .isAfter(LocalDate.parse(existing.getEndDate().trim()));
+        } catch (DateTimeParseException notADate) {
+            throw new ValidationException("Membership end date must be in yyyy-MM-dd format");
         }
     }
 
