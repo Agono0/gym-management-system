@@ -354,9 +354,11 @@ public class SessionDao {
                 requireSlotHasRoom(slotId, s.getId());
             }
         }
-        // Rule 20: an ad-hoc session may not land on a coach who is already taken at that time.
+        // Rule 20: an ad-hoc session may not land on a coach who is already taken at that time,
+        // and the member it books may not already be in a session that holds the same hour.
         if (!override) {
             requireTrainerIsFree(s);
+            requireCustomerIsFree(s);
         }
         if (isUpdate) {
             Session existing = findById(s.getId());
@@ -472,6 +474,107 @@ public class SessionDao {
                     + " is already booked at that time: " + String.join(", ", blockers)
                     + ". Move or cancel that session before saving another one at the same time.");
         }
+    }
+
+    /**
+     * Rule 20, the member's half: a person is in one place at a time. A session that overlaps one
+     * the member already holds is refused, and the refusal names the coach they are booked with,
+     * because "conflict" leaves the operator hunting for which of two bookings to move.
+     *
+     * <p>Two rows in the same published slot are the same class, which rule 17 already governs by
+     * its capacity, so they are left to it. Everything else holds the member's hour.</p>
+     */
+    private void requireCustomerIsFree(Session s) throws ValidationException, DatabaseException {
+        if (!holdsTrainer(s.getStatus())) {
+            return;
+        }
+        List<String> blockers = sessionsHoldingCustomer(s);
+        if (!blockers.isEmpty()) {
+            throw new ValidationException(customerLabel(s.getCustomerId())
+                    + " is already booked at that time: " + String.join(", ", blockers)
+                    + ". Move or cancel that session before booking the member again.");
+        }
+    }
+
+    /** The member's name for a refusal, falling back to the id the ledger still has. */
+    private String customerLabel(int customerId) throws DatabaseException {
+        String sql = "SELECT full_name FROM customers WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, customerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String name = rs.getString("full_name");
+                    if (name != null && !name.isBlank()) {
+                        return name.trim();
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the member on session: " + customerId, e);
+        }
+        return "Member #" + customerId;
+    }
+
+    /**
+     * Rule 20: the sessions this member already holds on the day that overlap the one being
+     * saved, labelled "Session #12 (CONFIRMED, 2026-12-10 10:00-11:00, coach Karim Adel)" so the
+     * refusal names the other coach. The row being saved is left out by id, and a row in the same
+     * published slot is left to rule 17.
+     */
+    private List<String> sessionsHoldingCustomer(Session s) throws DatabaseException {
+        List<String> blockers = new ArrayList<>();
+        LocalDate day = LocalDate.parse(s.getDate().trim());
+        LocalDateTime start = LocalDateTime.of(day, LocalTime.parse(s.getStartTime().trim()));
+        LocalDateTime end = start.plusMinutes(s.getDurationMin());
+        // The day before and the day after are read too: a 23:30 session and a 00:15 one are the
+        // same clash, and a single-day query cannot see the second half of it.
+        String sql = "SELECT s.id, s.session_date, s.start_time, s.duration_min, s.status, "
+                + "s.availability_id, t.full_name AS coach FROM sessions s "
+                + "LEFT JOIN trainers t ON t.id = s.trainer_id "
+                + "WHERE s.customer_id = ? AND s.session_date IN (?, ?, ?) AND s.id <> ? "
+                + "AND s.status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW') ORDER BY s.session_date, "
+                + "s.start_time ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, s.getCustomerId());
+            ps.setString(2, day.minusDays(1).toString());
+            ps.setString(3, day.toString());
+            ps.setString(4, day.plusDays(1).toString());
+            ps.setInt(5, s.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Object otherSlot = rs.getObject("availability_id");
+                    if (s.getAvailabilityId() != null && otherSlot != null
+                            && s.getAvailabilityId().intValue() == ((Number) otherSlot).intValue()) {
+                        continue;
+                    }
+                    String otherStartText = rs.getString("start_time");
+                    if (!isValidTime(otherStartText)) {
+                        continue;
+                    }
+                    String otherDate = rs.getString("session_date");
+                    if (otherDate == null || otherDate.isBlank()) {
+                        continue;
+                    }
+                    LocalDate otherDay = LocalDate.parse(otherDate.trim());
+                    LocalDateTime otherStart = LocalDateTime.of(otherDay,
+                            LocalTime.parse(otherStartText.trim()));
+                    LocalDateTime otherEnd = otherStart.plusMinutes(rs.getInt("duration_min"));
+                    if (start.isBefore(otherEnd) && otherStart.isBefore(end)) {
+                        String coach = rs.getString("coach");
+                        String coachLabel = coach == null || coach.isBlank()
+                                ? "a coach no longer on the roster" : "coach " + coach.trim();
+                        blockers.add("Session #" + rs.getInt("id") + " (" + rs.getString("status")
+                                + ", " + otherDay + " " + otherStart.toLocalTime() + "-"
+                                + otherEnd.toLocalTime() + ", " + coachLabel + ")");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to check the member's sessions on " + day, e);
+        }
+        return blockers;
     }
 
     /** Rule 20: the statuses in which a session keeps the coach's time. */
