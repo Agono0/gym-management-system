@@ -183,9 +183,9 @@ public class GymApp extends Application {
     /**
      * Cleans up on platform shutdown and lets the JVM exit normally instead of force-killing it.
      *
-     * <p>{@link System#exit(int)} is deliberately NOT called. {@link MainApp}'s "Launch Full
-     * Application Shell Window" action starts a GymApp stage inside the same JVM as the running
-     * m3fx gallery, so killing the whole process from here would murder the gallery window too.
+     * <p>{@link System#exit(int)} is deliberately NOT called: a GymApp stage can be started inside
+     * an already running JVM, and killing the whole process from here would take the caller with
+     * it.
      * JVM termination remains safe without it: the freeze-watchdog thread started in
      * {@link #start(Stage)} is a daemon ({@code watchdog.setDaemon(true)}), so it cannot keep the
      * process alive, and the JavaFX launcher (via {@link #launch(String[])}) performs the final

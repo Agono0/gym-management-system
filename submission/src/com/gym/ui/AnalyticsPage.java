@@ -150,8 +150,8 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 
 /**
- * The Cyber Analytics page, lifted out of {@code MainApp} so the screen registry can mount it and
- * the screenshot harness can photograph it. It was the one page no capture could reach, which is
+ * The Cyber Analytics page, mounted by the screen registry so the screenshot harness can
+ * photograph it. It was the one page no capture could reach, which is
  * why the invented numbers on its charts survived as long as they did.
  */
 public final class AnalyticsPage {
