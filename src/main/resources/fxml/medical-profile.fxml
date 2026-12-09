@@ -149,7 +149,7 @@
                                                             <children>
                                                                 <HBox alignment="CENTER_LEFT">
                                                                     <children>
-                                                                        <Label text="%medical.anatomy.title">
+                                                                        <Label minWidth="0" text="%medical.anatomy.title" wrapText="true">
                                                                             <styleClass>
                                                                                 <String fx:value="title-small"/>
                                                                             </styleClass>
