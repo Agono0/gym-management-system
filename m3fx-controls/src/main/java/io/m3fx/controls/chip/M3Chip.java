@@ -384,6 +384,12 @@ public class M3Chip extends ToggleButton {
         }
 
         private void updateSlots(M3Chip chip) {
+            // The close slot is settled FIRST: the selected branch below returns early, and when it
+            // ran before this line a chip that was already selected when its skin was built kept
+            // the close slot at its default (visible) and showed a stray X beside the checkmark.
+            boolean isClose = chip.isClosable();
+            closeSlot.setVisible(isClose);
+            closeSlot.setManaged(isClose);
             // Selected filter chips replace any leading icon with the spec checkmark (18px box).
             boolean showCheck = chip.getVariant() == ChipVariant.FILTER && chip.isSelected();
             if (showCheck) {
@@ -407,9 +413,6 @@ public class M3Chip extends ToggleButton {
                 leadingSlot.setManaged(false);
             }
 
-            boolean isClose = chip.isClosable();
-            closeSlot.setVisible(isClose);
-            closeSlot.setManaged(isClose);
         }
 
         @Override

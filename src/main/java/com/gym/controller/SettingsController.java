@@ -1,21 +1,43 @@
 package com.gym.controller;
 
+import com.gym.exception.DatabaseException;
+import com.gym.exception.ValidationException;
+import com.gym.model.StaffRole;
+import com.gym.settings.SettingDefinition;
+import com.gym.settings.SettingGroup;
+import com.gym.settings.SettingTag;
+import com.gym.settings.SettingsRegistry;
+import com.gym.settings.SettingsService;
 import com.gym.ui.AppTheme;
 import com.gym.ui.I18n;
+import com.gym.ui.SessionContext;
 import com.gym.ui.SeedColorPicker;
 import com.gym.ui.ThemeManager;
 import com.gym.ui.ThemePalette;
+import com.gym.ui.UiKit;
+import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.chip.M3Chip;
+import io.m3fx.controls.dialog.M3Dialog;
+import io.m3fx.controls.icon.M3Icon;
+import io.m3fx.controls.overlay.M3Overlay;
+import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.selection.M3RadioButton;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -53,6 +75,30 @@ public class SettingsController implements ScreenController {
     @FXML private VBox seedPickerHost;
     /** Which colour is in force right now. */
     @FXML private Label lblPaletteState;
+    /** The one search box: it filters every row on the page, appearance included. */
+    @FXML private M3TextField txtSettingsSearch;
+    /** What the last save did, in the language in force. */
+    @FXML private Label lblSettingsStatus;
+    /** The two appearance cards, so the search can hide them like any other row. */
+    @FXML private VBox appearanceCard;
+    @FXML private VBox paletteCard;
+    /** The stored-settings card and the fixed-rules card. */
+    @FXML private VBox businessCard;
+    @FXML private VBox referenceCard;
+    /** Where one row per stored setting is built. */
+    @FXML private VBox businessRowsHost;
+    /** The overlay dialogs are shown through, installed on this screen's own root. */
+    private M3Overlay feedback;
+    /** Every block the search can hide, with the words that should find it. */
+    private final List<Searchable> searchable = new ArrayList<>();
+    /** Each row's value field, by setting key, so the save path can be driven in a test. */
+    private final Map<String, M3TextField> rowFields = new LinkedHashMap<>();
+    /** Each row's save button, by setting key; absent for a role that may only read. */
+    private final Map<String, M3Button> rowSaves = new LinkedHashMap<>();
+
+    /** One block the search can hide: a row or a whole card, and the words it matches on. */
+    private record Searchable(Node node, String text) {
+    }
 
     private final Parent root;
     /** Guards the radio write-back: a selection this screen makes must not look like a click. */
@@ -92,6 +138,19 @@ public class SettingsController implements ScreenController {
 
         renderState(ThemeManager.current());
         renderPalette(ThemeManager.palette());
+
+        feedback = UiKit.installFeedback(viewRoot);
+        buildBusinessRows();
+        // Who is signed in decides whether these rows can be edited, and a screen built before the
+        // shell recorded the operator would otherwise show every row read-only for an admin. The
+        // rows are rebuilt once when the screen joins a scene, which is after sign-in.
+        viewRoot.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene != null) {
+                buildBusinessRows();
+                applySearch(txtSettingsSearch.getText());
+            }
+        });
+        txtSettingsSearch.textProperty().addListener((obs, oldQuery, query) -> applySearch(query));
     }
 
     /** A click on a base-mode row. */
@@ -152,6 +211,202 @@ public class SettingsController implements ScreenController {
             syncing = false;
         }
         lblThemeState.setText(I18n.tr("settings.appearance.current", shown.displayName()));
+    }
+
+    /**
+     * Builds the stored-settings rows from the registry, group by group: the screen shows what the
+     * registry holds, so adding a setting is one line there and nothing here.
+     */
+    private void buildBusinessRows() {
+        businessRowsHost.getChildren().clear();
+        searchable.clear();
+        rowFields.clear();
+        rowSaves.clear();
+        SettingGroup currentGroup = null;
+        for (SettingDefinition definition : SettingsRegistry.definitions()) {
+            if (definition.group() != currentGroup) {
+                currentGroup = definition.group();
+                Label groupTitle = new Label(I18n.tr(currentGroup.titleKey()));
+                groupTitle.getStyleClass().add("title-medium");
+                businessRowsHost.getChildren().add(groupTitle);
+            }
+            businessRowsHost.getChildren().add(settingRow(definition));
+        }
+        searchable.add(new Searchable(appearanceCard, cardText(appearanceCard)));
+        searchable.add(new Searchable(paletteCard, cardText(paletteCard)));
+        searchable.add(new Searchable(referenceCard, cardText(referenceCard)));
+    }
+
+    /** One row: what the setting is, what it may be, what it is now, and a save for an admin. */
+    private Node settingRow(SettingDefinition definition) {
+        Label name = new Label(I18n.tr(definition.labelKey()));
+        name.getStyleClass().add("title-medium");
+        Label hint = new Label(I18n.tr(definition.hintKey()));
+        hint.setWrapText(true);
+        hint.getStyleClass().add("card-subtitle");
+        Label range = new Label(I18n.tr(definition.rangeKey()));
+        range.setWrapText(true);
+        range.getStyleClass().add("label-small");
+        Label tag = new Label(I18n.tr(definition.tag().labelKey()));
+        tag.getStyleClass().addAll("label-small", "settings-tag");
+        if (definition.tag() == SettingTag.DANGEROUS) {
+            // The one tag that has to read as a warning rather than a category: it marks the value
+            // that can make every amount in the app mean something else. The field beside it stays
+            // ordinary on purpose - an admin editing a value should not be looking at a red box.
+            tag.getStyleClass().add("settings-tag-dangerous");
+            tag.setGraphic(M3Icon.symbol("warning"));
+            tag.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
+            tag.setGraphicTextGap(6);
+        }
+        VBox words = new VBox(4, name, hint, range);
+        words.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(words, Priority.ALWAYS);
+
+        M3TextField field = new M3TextField();
+        field.setLabelText(I18n.tr(definition.labelKey()));
+        field.setText(SettingsService.get().value(definition.key()));
+        field.setPrefWidth(220);
+        M3Button save = M3Button.filled(I18n.tr("settings.action.save"));
+        save.setOnAction(e -> saveSetting(definition, field));
+
+        HBox row = new HBox(16, words, tag, field, save);
+        row.setAlignment(Pos.CENTER_LEFT);
+        // The row is as tall as its longest text, so the controls keep their own height instead of
+        // being stretched to fill it.
+        tag.setMaxHeight(Region.USE_PREF_SIZE);
+        field.setMaxHeight(Region.USE_PREF_SIZE);
+        save.setMaxHeight(Region.USE_PREF_SIZE);
+        // A manager reads these rows: the value stays visible, the editor and the save do not
+        // pretend to work.
+        boolean editable = SessionContext.role() == StaffRole.ADMIN;
+        if (!editable) {
+            field.setDisable(true);
+            save.setVisible(false);
+            save.setManaged(false);
+        }
+        rowFields.put(definition.key(), field);
+        if (editable) {
+            rowSaves.put(definition.key(), save);
+        }
+        searchable.add(new Searchable(row,
+                I18n.tr(definition.labelKey()) + " " + I18n.tr(definition.hintKey()) + " " + definition.key()));
+        return row;
+    }
+
+    /** Saves a row, asking a dangerous setting's admin to type the word first. */
+    private void saveSetting(SettingDefinition definition, M3TextField field) {
+        if (definition.tag() == SettingTag.DANGEROUS) {
+            confirmDangerous(definition, field);
+            return;
+        }
+        store(definition, field);
+    }
+
+    /**
+     * The typed confirmation a dangerous setting needs. The word is the setting's own name - the
+     * part after the dot, in capitals - so the admin types CURRENCY to relabel every amount the
+     * gym has recorded, rather than pressing a button they have pressed a hundred times.
+     */
+    private void confirmDangerous(SettingDefinition definition, M3TextField field) {
+        String word = definition.key()
+                .substring(definition.key().indexOf('.') + 1)
+                .toUpperCase(Locale.ROOT);
+        M3TextField confirmField = new M3TextField();
+        confirmField.setLabelText(I18n.tr("settings.confirm.dangerous.field", word));
+        M3Button cancel = M3Button.text(I18n.tr("settings.confirm.dangerous.cancel"));
+        M3Button accept = M3Button.filled(I18n.tr("settings.confirm.dangerous.action"));
+        Label body = new Label(I18n.tr("settings.confirm.dangerous.body", word));
+        body.setWrapText(true);
+        M3Dialog dialog = M3Dialog.basic(
+                I18n.tr("settings.confirm.dangerous.title", I18n.tr(definition.labelKey())),
+                new VBox(12, body, confirmField), cancel, accept);
+        cancel.setOnAction(e -> dialog.hide());
+        accept.setOnAction(e -> {
+            String answer = confirmField.getText() == null ? "" : confirmField.getText().trim();
+            if (!word.equalsIgnoreCase(answer)) {
+                confirmField.setError(true);
+                return;
+            }
+            dialog.hide();
+            store(definition, field);
+        });
+        feedback.showDialog(dialog);
+    }
+
+    /** Writes the value and reports what happened, in the language in force. */
+    private void store(SettingDefinition definition, M3TextField field) {
+        try {
+            SettingsService.get().set(definition.key(), field.getText(), SessionContext.role());
+            field.setError(false);
+            field.setText(SettingsService.get().value(definition.key()));
+            lblSettingsStatus.setText(I18n.tr("settings.status.saved",
+                    I18n.tr(definition.labelKey()), SettingsService.get().value(definition.key())));
+        } catch (ValidationException refusal) {
+            field.setError(true);
+            lblSettingsStatus.setText(I18n.tr(refusal.getMessage()));
+        } catch (DatabaseException failure) {
+            field.setError(true);
+            lblSettingsStatus.setText(I18n.tr("settings.error.database"));
+        }
+    }
+
+    /** Filters every row and card on the page by one query; an empty query shows everything. */
+    private void applySearch(String query) {
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        for (Searchable block : searchable) {
+            boolean show = needle.isEmpty()
+                    || block.text().toLowerCase(Locale.ROOT).contains(needle);
+            block.node().setVisible(show);
+            block.node().setManaged(show);
+        }
+        // A card whose rows are all hidden goes with them, so a search never leaves an empty card
+        // standing over the page.
+        boolean anyBusinessRow = businessRowsHost.getChildren().stream()
+                .anyMatch(child -> child.isVisible());
+        businessCard.setVisible(anyBusinessRow);
+        businessCard.setManaged(anyBusinessRow);
+    }
+
+    /**
+     * The value field of one setting's row, or {@code null} before the rows are built.
+     *
+     * <p>This is the seam the save-path test drives: it types into the same field an admin types
+     * into and activates the same button, so what the test proves is the row's wiring rather than
+     * a second path invented for the test.
+     *
+     * @param key the setting key
+     * @return the row's field
+     */
+    M3TextField valueFieldFor(String key) {
+        return rowFields.get(key);
+    }
+
+    /**
+     * The save button of one setting's row, or {@code null} when this operator may not edit it.
+     *
+     * @param key the setting key
+     * @return the row's save button
+     */
+    M3Button saveButtonFor(String key) {
+        return rowSaves.get(key);
+    }
+
+    /** Every label under a card, as one searchable string. */
+    private static String cardText(Parent card) {
+        StringBuilder words = new StringBuilder();
+        collectText(card, words);
+        return words.toString();
+    }
+
+    private static void collectText(Node node, StringBuilder words) {
+        if (node instanceof Label label && label.getText() != null) {
+            words.append(label.getText()).append(' ');
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                collectText(child, words);
+            }
+        }
     }
 
     /** Shows the colour in force: the chip that matches it, the picker's seed, its name. */

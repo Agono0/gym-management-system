@@ -4,8 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The capture matrix is shot on demand: an unrelated pull request must not pay for eleven
-  # Xvfb renders. Ask for it from the Actions tab, or label a pull request "ui-capture".
+  # The capture matrices are shot on demand: an unrelated pull request must not pay for either
+  # Xvfb matrix. Ask for one from the Actions tab, or label a pull request "ui-capture".
   workflow_dispatch:
 
 permissions:
@@ -96,4 +96,84 @@ jobs:
           path: |
             **/build/reports/tests/**
             **/build/test-results/**
+          if-no-files-found: ignore
+
+  capture-register:
+    name: Capture the POS register (on request)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install virtual display and font/GL libraries for JavaFX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb openbox libgtk-3-0 libgl1 libxtst6 fonts-dejavu-core
+
+      - name: Capture the register at the widths and languages a cashier uses
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            set -o pipefail
+            fail=0
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g || fail=1
+            shot() { name="$1"; shift; ./gradlew screenshots --no-daemon -PshooterArgs="$* build/screens/$name" -Dorg.gradle.jvmargs=-Xmx1g | tee "build/probe/$name.log" || fail=1; }
+            # The member standing rules, shot as transitions rather than as assertions: the state
+            # before the action, the state after it, and for the suspend pair the state the member
+            # was returned to. A pair that changes someone puts them back, so the next pair starts
+            # from a state it chose rather than from whatever the last one left behind.
+            shot roster-frozen --screens=customer-list --signin-admin --widths=1280 --themes=light --height=900 --late-shot=customer-list --late-delay=2500 --act=click:#chipFilterFrozen --expect-prop=#chipFilterFrozen.selected=true
+            shot standing-unfreeze-before --screens=membership --signin-admin --customer-standing=active --standing-setup=FROZEN:14 --widths=1280 --themes=light --height=900 --expect-prop=#btnUnfreezeAction.visible=true
+            shot standing-unfreeze-after --screens=membership --signin-admin --customer-standing=frozen --widths=1280 --themes=light --height=900 --late-shot=membership --late-delay=3000 --act=click:#btnUnfreezeAction --expect-prop=#btnUnfreezeAction.visible=false
+            shot standing-suspend-before --screens=customer-profile --signin-admin --customer-standing=active --widths=1280 --themes=light --height=1000 --expect-text=#btnMemberStanding=Suspend member
+            shot standing-suspend-after --screens=customer-profile --signin-admin --customer-standing=active --widths=1280 --themes=light --height=1000 --late-shot=customer-profile --late-delay=3000 --act=click:#btnMemberStanding --expect-text=#btnMemberStanding=Unsuspend member
+            shot standing-suspend-restored --screens=customer-profile --signin-admin --customer-standing=suspended --widths=1280 --themes=light --height=1000 --late-shot=customer-profile --late-delay=3000 --act=click:#btnMemberStanding --expect-text=#btnMemberStanding=Suspend member
+            # The receipt drawer, which is the liquid-glass surface the off-screen glass fix is
+            # about: a seeded receipt number opens the real, itemized sheet over the register.
+            shot drawer --screens=payment --signin-admin --widths=1280 --themes=light --height=800 --late-shot=payment --late-delay=3500 --act="type:#txtSearchReceipt=rec-1002;click:#lookupReceiptBtn" --probe=#receiptBottomSheet --expect-prop=#receiptBottomSheet.visible=true --expect-on-screen=#lblReceiptDetails
+            # The settings screen on the head that lands: the admin view, the Arabic view, and the
+            # manager view, which is the one that proves read-only rather than disabled-looking.
+            # The stored rows sit under the appearance cards, so the top of the page and the end of
+            # it are two stills: the top proves the cards survived, the end proves the rows.
+            shot settings-1280 --screens=settings --signin-admin --widths=1280 --themes=light --height=1000 --expect-on-screen=#appearanceCard
+            shot settings-1280-rows --screens=settings --signin-admin --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost --expect-count=#businessRowsHost:m3-button-filled:visible=1+
+            shot settings-1280-ar --screens=settings --signin-admin --lang=ar --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost
+            shot settings-1280-manager --screens=settings --signin-manager --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost --expect-count=#businessRowsHost:m3-button-filled:visible=0
+            # The page the user circled: the register at the widths a till actually runs, in both
+            # themes, and in Arabic, which is the language the operator reads.
+            shot register-1280 --screens=payment --signin-admin --widths=1280 --themes=light --height=800 --expect-on-screen=#settleEmptyState
+            shot register-1280-dark --screens=payment --signin-admin --widths=1280 --themes=dark --height=800 --expect-on-screen=#settleEmptyState
+            shot register-1024 --screens=payment --signin-admin --widths=1024 --themes=light --height=800 --expect-on-screen=#settleEmptyState
+            shot register-1600 --screens=payment --signin-admin --widths=1600 --themes=light --height=900 --expect-on-screen=#settleEmptyState
+            shot register-1280-ar --screens=payment --signin-admin --lang=ar --widths=1280 --themes=light --height=800 --expect-on-screen=#settleEmptyState
+            # The state the panel exists for: an athlete loaded, a balance on screen, an amount
+            # to record. The empty state cannot answer whether the action is reachable at 800 tall.
+            shot register-1280-picked --screens=payment --signin-admin --payment-pick=number --widths=1280 --themes=light --height=800 --expect-on-screen=#actionDock
+            shot register-1280-dark-picked --screens=payment --signin-admin --payment-pick=number --widths=1280 --themes=dark --height=800 --expect-on-screen=#actionDock
+            shot register-1024-picked --screens=payment --signin-admin --payment-pick=number --widths=1024 --themes=light --height=800 --expect-on-screen=#actionDock
+            shot register-1600-picked --screens=payment --signin-admin --payment-pick=number --widths=1600 --themes=light --height=900 --expect-on-screen=#actionDock
+            shot register-1280-ar-picked --screens=payment --signin-admin --payment-pick=number --lang=ar --widths=1280 --themes=light --height=800 --expect-on-screen=#actionDock
+            exit $fail
+          '
+
+      - name: Upload the register captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-pos-register
+          path: |
+            build/screens/**/*.png
+            build/probe/*.log
           if-no-files-found: ignore
