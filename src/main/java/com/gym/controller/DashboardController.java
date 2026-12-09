@@ -395,12 +395,11 @@ public class DashboardController implements ScreenController {
                 if (payment.isVoided() || payment.getDate() == null || payment.getAmount() == null) {
                     continue;
                 }
-                long daysAgo;
-                try {
-                    daysAgo = ChronoUnit.DAYS.between(LocalDate.parse(payment.getDate().trim()), today);
-                } catch (java.time.format.DateTimeParseException malformed) {
+                LocalDate day = PaymentDao.dayOf(payment);
+                if (day == null) {
                     continue;
                 }
+                long daysAgo = ChronoUnit.DAYS.between(day, today);
                 if (daysAgo == 0) {
                     todayTotal = todayTotal.add(payment.getAmount());
                     paymentsToday++;

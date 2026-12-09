@@ -498,6 +498,32 @@ public class PaymentController implements ScreenController {
         return I18n.tr(voided ? "payment.status.voided" : "payment.status.paid");
     }
 
+    /**
+     * The day's takings: every live payment dated today, added in {@link BigDecimal}.
+     *
+     * <p>It reads the day through {@link PaymentDao#dayOf(Payment)}, the same rule the dashboard
+     * uses. This card used to compare the stored text to today with {@code equals} while the
+     * dashboard parsed the same column - two rules for one figure, agreeing only while every
+     * writer normalises the date. One rule now.
+     *
+     * @param payments every payment row
+     * @param day the day being totalled
+     * @return the takings for that day, voided rows excluded
+     */
+    static BigDecimal revenueOn(List<Payment> payments, LocalDate day) {
+        BigDecimal revenue = BigDecimal.ZERO;
+        if (payments == null || day == null) {
+            return revenue;
+        }
+        for (Payment payment : payments) {
+            if (payment.isVoided() || !day.equals(PaymentDao.dayOf(payment))) {
+                continue;
+            }
+            revenue = revenue.add(payment.getAmount() == null ? BigDecimal.ZERO : payment.getAmount());
+        }
+        return revenue;
+    }
+
     /** Money as the screen shows it, through the app's one money format. */
     private static String money(BigDecimal value) {
         return Money.format(value);
@@ -551,13 +577,9 @@ public class PaymentController implements ScreenController {
 
         // Ledger rows, newest first, typed: the payment id is a field of the row, not a cell.
         List<LedgerRow> rows = new ArrayList<>();
-        BigDecimal revenueToday = BigDecimal.ZERO;
+        BigDecimal revenueToday = revenueOn(payments, today);
         for (int i = payments.size() - 1; i >= 0; i--) {
             Payment payment = payments.get(i);
-            if (!payment.isVoided() && today.toString().equals(payment.getDate())) {
-                revenueToday = revenueToday.add(
-                        payment.getAmount() == null ? BigDecimal.ZERO : payment.getAmount());
-            }
             rows.add(new LedgerRow(payment.getDate(), payment.getCustomerId(),
                     customerNames.get(payment.getCustomerId()), payment.getMethod(),
                     payment.getAmount(), payment.isVoided(), payment.getId()));
