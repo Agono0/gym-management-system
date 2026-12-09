@@ -13,8 +13,10 @@ import com.gym.model.MembershipStatus;
 import com.gym.model.Payment;
 import com.gym.model.PaymentMethod;
 import com.gym.model.PlanType;
+import com.gym.model.StaffRole;
 import com.gym.ui.Data;
 import com.gym.ui.Money;
+import com.gym.ui.SessionContext;
 import com.gym.util.DatabaseConnection;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -56,6 +58,11 @@ class KpiMoneyTotalTest {
 
     @BeforeAll
     static void bootstrapSeededDatabase() throws Exception {
+        // The fixture clears the seeded payments, which the matrix only lets a manager or an
+        // admin do. The class signs itself in instead of leaning on whoever the previous test
+        // left signed in: SessionContext is one per JVM, so a test that relies on that passes
+        // or fails depending on which class the runner happened to pick first.
+        SessionContext.signedIn("kpi fixture", StaffRole.ADMIN);
         tempDir = Files.createTempDirectory("gym-kpi-money-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
@@ -78,6 +85,7 @@ class KpiMoneyTotalTest {
 
     @AfterAll
     static void releaseDatabase() throws Exception {
+        SessionContext.signedOut();
         DatabaseConnection.resetDbUrl();
         try (var files = Files.walk(tempDir)) {
             files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
