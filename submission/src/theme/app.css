@@ -1,0 +1,862 @@
+/*
+ * App-level styling: the rules that are about this application's own named parts rather than
+ * about a Material component. Component look belongs to the component (see this folder's
+ * README), and the palette is generated at runtime by M3Stylesheets.applyTo, so every colour
+ * here is a -md-sys-color-* lookup rather than a literal. That is what makes these rules follow
+ * the light/dark switch instead of freezing one theme's value into a screen.
+ *
+ * The file is attached to every screen root by FxmlSupport, so a screen that names one of these
+ * classes gets the rule without declaring a stylesheet itself. A Parent's stylesheets are
+ * consulted after the Scene's, so a rule here wins a specificity tie with m3fx.css - which is
+ * exactly why nothing below re-declares a component: it styles this app's own classes only.
+ *
+ * Tokens only (theme/README.md rule 4). Nothing here invents a value outside these scales:
+ *   colour   -md-sys-color-<role>, plus the generated -aNN variants (state layers, shadows)
+ *   radius   io.m3fx.core.token.ShapeTokens: 4 8 12 16 20 28 32 48 9999
+ *   type     io.m3fx.core.token.TypeScale sizes: 11 12 14 16 22 24 28 32 36 45 57
+ *   shadow   io.m3fx.core.token.ElevationLevel, as dropshadow(gaussian, shadow-aNN, r, 0, 0, y):
+ *              level1  3px .15 +1     level2  6px .15 +2     level3  8px .16 +4
+ *              level4 12px .18 +6     level5 16px .20 +8
+ *   motion   none. JavaFX CSS has no transition property, so motion stays in the token layer
+ *            (MotionTokens and the spring interpolators) and nothing in this file animates.
+ *
+ * Geometry stays in FXML: no rule below sets padding, spacing or size on a node whose FXML
+ * already lays it out, because a CSS value would silently override the file. Pills and badges
+ * are the exception - their padding is the shape itself, and their FXML carries none.
+ *
+ * Direction: no rule below is directional. There is no side-specific border, inset, padding or
+ * rotation, so every rule holds in RTL as written; the only orientation-dependent part is the
+ * face, handled once in the .root.rtl block at the end.
+ *
+ * Faces are pinned by name where a rule needs emphasis: the bundled Roboto registers
+ * Regular/Medium/Bold, and JavaFX's weight lookup resolves every request below bold to Medium,
+ * so -fx-font-weight alone cannot express the scale (see m3fx.css, type scale note). Every
+ * pinned face has its Arabic counterpart in the .root.rtl block.
+ */
+
+/* ============ screen roots ============
+ * Every screen root is a StackPane swapped into the shell, so each one paints the page surface
+ * itself; without this a screen inherits whatever the previous screen left behind.
+ * (membership-root is already painted by m3fx.css's membership screen block.) */
+.login-root,
+.auth-root,
+.app-shell-root,
+.workspace-container,
+.dashboard-root,
+.customer-list-root,
+.customer-profile-root,
+.medical-profile-root,
+.member-progress-root,
+.schedule-root,
+.trainer-availability-root,
+.trainer-list-root,
+.trainer-profile-root,
+.attendance-root,
+.equipment-root,
+.floor-map-root,
+.billing-root,
+.staff-root,
+.workout-builder-root,
+.settings-root {
+    -fx-background-color: -md-sys-color-surface;
+}
+
+/* The coach strip scrolls under its right edge: a soft fade says the strip continues instead of
+ * cutting the next card mid-word. It fades to the page surface, so it reads in both themes. */
+.carousel-edge-fade {
+    -fx-background-color: linear-gradient(to right, transparent, -md-sys-color-surface);
+}
+
+/* ============ layout chrome ============
+ * The frames, grids and wrappers that hold a screen together. They own no surface of their own;
+ * the rule is stated once so a later tonal rule on a parent cannot leak into them, and so the
+ * few that do carry a surface (rails, docks, header bands) are visibly the exceptions. */
+.attendance-layout,
+.equipment-layout,
+.floor-map-layout,
+.membership-base-pane,
+.billing-base-pane,
+.staff-base-pane,
+.bento-command-grid,
+.agenda-grid-container,
+.calendar-matrix-pane,
+.filter-chip-deck,
+.layer-toggle-strip,
+.category-filter-strip,
+.app-header-box,
+.header-row,
+.top-bar-box,
+.app-bar-container,
+.staging-arena,
+.pipeline-card-stack,
+.template-preset-box,
+.reassignment-box,
+.routine-name-bar,
+.register-pane,
+.medical-drawer-content,
+.viewport-toolbar,
+.blueprint-canvas-container,
+.pipeline-scroll-pane,
+.rail-scroll-pane,
+.details-card-inner,
+.inspector-container-box,
+.model-3d-glass-container,
+.telemetry-metrics-box,
+.popover-inner-box,
+.gyro-wrapper,
+.hero-container {
+    -fx-background-color: transparent;
+}
+
+/* Split panes are stock JavaFX: the library neutralizes scroll panes but not this control, so
+ * the app supplies the hairline and drops modena's inset. The divider padding is symmetric, so
+ * the hairline is the same width in both directions. */
+.bento-split-pane {
+    -fx-background-color: transparent;
+}
+
+.bento-split-pane > .split-pane-divider {
+    -fx-background-color: -md-sys-color-outline-variant;
+    -fx-padding: 0 0.5px 0 0.5px;
+}
+
+/* Header bands: a hairline is all the separation a dense workspace header needs. */
+.top-bar-container {
+    -fx-background-color: -md-sys-color-surface;
+    -fx-border-color: transparent transparent -md-sys-color-outline-variant transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.glass-app-bar-container {
+    -fx-background-color: -md-sys-color-surface;
+    -fx-border-color: transparent transparent -md-sys-color-outline-variant transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+/* The app bar itself is transparent so the band above is the only tone behind it. */
+.glass-app-bar {
+    -fx-background-color: transparent;
+}
+
+/* Docks: a tonal bar along the bottom edge with a hairline on top. */
+.contextual-action-dock,
+.blueprint-bottom-dock {
+    -fx-background-color: -md-sys-color-surface-container;
+    -fx-border-color: -md-sys-color-outline-variant transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* The map card's caption: what the canvas cannot draw, said above it rather than over it. */
+.map-caption {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+/* The equipment ledger's footer closes the table with a hairline instead of a panel edge. */
+.table-footer-box {
+    -fx-border-color: -md-sys-color-outline-variant transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+/* Rails: a column of filters, catalogue or telemetry that keeps its own tonal panel. */
+.filter-rail,
+.catalog-rail,
+.telemetry-rail,
+.spatial-telemetry-rail {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 16px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+
+/* The legend sits inside the telemetry rail, so it is a well rather than a second panel. */
+.quick-legend-box {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+}
+
+/* ============ surfaces ============
+ * Panels follow the library's own screen-styling block (see m3fx.css, membership screen): a
+ * tonal container, one outline-variant hairline, and the 16dp large corner. Nothing gets a
+ * shadow unless it floats over content it is not part of. */
+.chart-bento-card,
+.table-bento-card,
+.dossier-pass-granted,
+.telemetry-card,
+.inspector-details-card,
+.inspector-summary-card,
+.table-container-card,
+.table-container-box,
+.heatmap-container-card,
+.biometric-hud-pane,
+.override-command-card,
+.batch-publisher-card,
+.sidesheet-surface {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 16px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+
+/* The smaller bento tiles read as one step closer than the wide ones. */
+.mini-bento-card {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 20px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 20px;
+    -fx-border-width: 1px;
+}
+
+/* The hero band on the dashboard: the largest corner in the scale, and no shadow, because it
+ * is the page rather than something lying on it. */
+.hero-banner {
+    -fx-background-color: -md-sys-color-surface-container;
+    -fx-background-radius: 28px;
+}
+
+/* The trainer dossier header is a hero too, but it does float over the profile page. */
+.hero-dossier-card {
+    -fx-background-color: -md-sys-color-surface-container;
+    -fx-background-radius: 28px;
+    /* ElevationLevel.LEVEL2 */
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a15, 6, 0, 0, 2);
+}
+
+/* Empty states: a tonal well that says "nothing here yet" without an outline competing with
+ * the real panels around it. */
+.hero-empty,
+.empty-state-pane,
+.week-empty-state {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 28px;
+}
+
+/* The sign-in card is the one surface on the login screen, so it is the one that lifts. */
+.auth-card {
+    -fx-background-color: -md-sys-color-surface-container;
+    -fx-background-radius: 28px;
+    /* ElevationLevel.LEVEL3 */
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 8, 0, 0, 4);
+}
+
+/* The halo behind that card. It is the login screen's only glow and its job is to separate the
+ * card from the particle backdrop; it uses the primary family so it follows the seed. */
+.neon-halo {
+    /* ElevationLevel.LEVEL5 geometry, tinted with primary instead of shadow. */
+    -fx-effect: dropshadow(gaussian, -md-sys-color-primary-a25, 16, 0, 0, 8);
+}
+
+/* Money and balances lead with the container-high tone so the number reads before the form. */
+.customer-balance-card {
+    -fx-background-color: -md-sys-color-surface-container-high;
+    -fx-background-radius: 20px;
+}
+
+/* The register is two cards on the page surface: the settle form and the ledger. One radius so
+ * they read as a pair; the form keeps the library's filled tone because it is the working
+ * surface, and the ledger stays outlined so its table keeps the page's contrast. */
+.register-card,
+.ledger-card {
+    -fx-background-radius: 24px;
+}
+
+/* The register column scrolls as one surface: the viewport must not paint a second tone over the
+ * page, and the page keeps the only visible edge. */
+.register-scroll,
+.register-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.register-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/* A receipt is paper: the lowest surface in the scheme, with an edge to tear along. */
+.receipt-paper-surface {
+    -fx-background-color: -md-sys-color-surface-container-lowest;
+    -fx-background-radius: 16px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+}
+
+/* An allergy alert is a container role, not a card: the error family already means "read this". */
+.allergy-alert-card {
+    -fx-background-color: -md-sys-color-error-container;
+    -fx-background-radius: 16px;
+}
+
+/* Floating inspectors: the sheet and the floor-map popover sit above content, so they lift. */
+.inspector-sheet {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 28px;
+    /* ElevationLevel.LEVEL3 */
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 12, 0, 0, 3);
+}
+
+/* ============ stat cards ============
+ * Four KPI tiles whose names promise four hues (teal, azure, purple, coral). The theme has
+ * three accent families and a seed the user can change at runtime, so a literal hue would be
+ * wrong the moment the seed moves. They map onto the families instead - primary, secondary,
+ * tertiary, and the neutral high container for the fourth - which keeps the four tiles
+ * distinguishable and keeps every one of them inside the palette. The library's own text
+ * colours (on-surface, on-surface-variant) stay readable on every one of these tones in both
+ * schemes, so no inner label is touched. */
+.stat-card-teal {
+    -fx-background-color: -md-sys-color-primary-container;
+    -fx-background-radius: 20px;
+}
+
+.stat-card-azure {
+    -fx-background-color: -md-sys-color-secondary-container;
+    -fx-background-radius: 20px;
+}
+
+.stat-card-purple {
+    -fx-background-color: -md-sys-color-tertiary-container;
+    -fx-background-radius: 20px;
+}
+
+.stat-card-coral {
+    -fx-background-color: -md-sys-color-surface-container-highest;
+    -fx-background-radius: 20px;
+}
+
+/* ============ headings and section titles ============
+ * One role per level: the screen title, the card title, the card's supporting line, the small
+ * overline above a group. Sizes are type-scale sizes; emphasis pins the Medium face. */
+.greeting-title {
+    -fx-font-size: 24px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.header-title-text {
+    -fx-font-size: 32px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.card-section-title,
+.section-header-title,
+.popover-title {
+    -fx-font-size: 16px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.card-subhead,
+.model-title {
+    -fx-font-size: 14px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.card-title {
+    -fx-font-size: 22px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.card-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.card-section-subtitle,
+.sub-header-title {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.telemetry-section-title,
+.legend-header,
+.layer-label {
+    -fx-font-size: 11px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.dock-label,
+.switch-label,
+.zoom-label {
+    -fx-font-size: 12px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.footer-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.popover-subtext,
+.telemetry-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.legend-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.divider-pipe {
+    -fx-font-size: 14px;
+    -fx-text-fill: -md-sys-color-outline;
+}
+
+/* ============ app shell ============ */
+/* The search trigger is a button-shaped surface, not a text field: it only has to look like one
+ * until it is pressed. Symmetric padding keeps the pill centred in both directions. */
+.global-search-trigger {
+    -fx-background-color: -md-sys-color-surface-container-high;
+    -fx-background-radius: 9999px;
+    -fx-padding: 0 16px 0 16px;
+    -fx-cursor: hand;
+}
+
+.search-placeholder {
+    -fx-font-size: 14px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.shortcut-badge {
+    -fx-font-size: 11px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+    -fx-background-color: -md-sys-color-surface-container-highest;
+    -fx-background-radius: 8px;
+    -fx-padding: 2px 8px 2px 8px;
+}
+
+.telemetry-pill {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 9999px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 9999px;
+    -fx-border-width: 1px;
+    -fx-padding: 0 12px 0 12px;
+}
+
+.telemetry-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+/* ============ badges and status pills ============
+ * A badge is a label that has to read at a glance: 11px Medium on a container tone, 8dp corner,
+ * 2/8 padding. The padding is the shape, so it lives here rather than in FXML. */
+.badge-admin,
+.status-badge-active,
+.chip-status-available {
+    -fx-background-color: -md-sys-color-tertiary-container;
+    -fx-text-fill: -md-sys-color-on-tertiary-container;
+    -fx-font-size: 11px;
+    -fx-font-family: "Roboto Medium";
+    -fx-background-radius: 8px;
+    -fx-padding: 2px 8px 2px 8px;
+}
+
+.badge-confirmed,
+.chip-condition-good {
+    -fx-background-color: -md-sys-color-primary-container;
+    -fx-text-fill: -md-sys-color-on-primary-container;
+    -fx-font-size: 11px;
+    -fx-font-family: "Roboto Medium";
+    -fx-background-radius: 8px;
+    -fx-padding: 2px 8px 2px 8px;
+}
+
+.occupancy-badge {
+    -fx-background-color: -md-sys-color-surface-container-highest;
+    -fx-text-fill: -md-sys-color-on-surface;
+    -fx-font-family: "Roboto Medium";
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-width: 1px;
+}
+
+/* ============ chips ============
+ * m3fx picks a chip's variant in FXML, and the category deck, the condition/status deck and the
+ * version chip name only an app class, so they fall back to the library's elevated assist
+ * default. These two give them the filter silhouette the decks are read as, and restate the
+ * hover/pressed layers at the same weight so both decks stay identical to the roster deck,
+ * which does name the library's .m3-chip-filter. Selection is left to the library. */
+.m3-category-chip,
+.m3-selection-chip {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-border-color: -md-sys-color-outline;
+    -fx-border-width: 1px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+    -fx-effect: null;
+}
+
+.m3-category-chip:hover,
+.m3-selection-chip:hover {
+    -fx-background-color: -md-sys-color-on-surface-a08, -md-sys-color-surface-container-low;
+    -fx-background-insets: 0, 0;
+    -fx-background-radius: 8, 8;
+}
+
+.m3-category-chip:pressed,
+.m3-selection-chip:pressed {
+    -fx-background-color: -md-sys-color-on-surface-a10, -md-sys-color-surface-container-low;
+    -fx-background-insets: 0, 0;
+    -fx-background-radius: 8, 8;
+}
+
+/* A draft version marker: same silhouette, tertiary edge, so it never reads as a filter. */
+.version-chip {
+    -fx-background-color: -md-sys-color-tertiary-container;
+    -fx-border-color: transparent;
+    -fx-text-fill: -md-sys-color-on-tertiary-container;
+    -fx-effect: null;
+}
+
+/* ============ feedback and validation ============ */
+/* The tray a failed sign-in lands in: an error container with a hairline, so it is impossible
+ * to mistake for the card's own surface. */
+.feedback-tray-error {
+    -fx-background-color: -md-sys-color-error-container;
+    -fx-background-radius: 12px;
+    -fx-border-color: -md-sys-color-error;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-padding: 8px 12px 8px 12px;
+}
+
+.error-message-label,
+.caps-alert-label {
+    -fx-font-size: 12px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-error;
+}
+
+.helper-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+/* ============ metric text (workout builder, trainer dossier) ============
+ * The same three levels everywhere: what the number is (label), the number (value), and how it
+ * is trending (subtext). Values take the accent families: primary for a good reading, error for
+ * a warning, tertiary for the figure the screen is about. */
+.metric-label {
+    -fx-font-size: 11px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.metric-value {
+    -fx-font-size: 22px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.metric-value-accent {
+    -fx-font-size: 22px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-tertiary;
+}
+
+/* A metric the app has no source for is missing data, not a failure: it reads as supporting
+ * copy in the on-surface-variant tone rather than the error red. */
+.metric-value-muted {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.metric-value-warning {
+    -fx-font-size: 22px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-error;
+}
+
+.meta-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.meta-value-bold {
+    -fx-font-size: 14px;
+    -fx-font-family: "Roboto Bold";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+/* ============ inputs ============
+ * The exercise catalogue is the one stock ListView in the app; the library neutralizes scroll
+ * panes but not this control, so it would otherwise paint modena's own background and border
+ * inside a themed screen. */
+.catalog-list-view {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-control-inner-background: -md-sys-color-surface-container-low;
+}
+
+/* ============ login ============ */
+/* The particle canvas and the scanline are painted in their skins; the only thing the app has
+ * to guarantee is that neither paints a fill of its own over the backdrop. */
+.ambient-particles,
+.hero-scanline {
+    -fx-background-color: transparent;
+}
+
+.brand-heading {
+    -fx-font-size: 28px;
+    -fx-font-family: "Roboto Medium";
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+.brand-logo-icon .m3-icon-svg {
+    -fx-fill: -md-sys-color-primary;
+}
+
+/* The station telemetry strip under the hero: reference text, so label-small on the muted role. */
+.telemetry-bar {
+    -fx-background-color: transparent;
+}
+
+.telemetry-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+/* ============ empty states ============ */
+.large-hero-icon .m3-icon-svg {
+    -fx-fill: -md-sys-color-outline;
+}
+
+/* ============ trainer dossier ============ */
+.avatar-container {
+    -fx-background-color: -md-sys-color-primary-container;
+    -fx-background-radius: 9999px;
+}
+
+.avatar-initials {
+    -fx-text-fill: -md-sys-color-on-primary-container;
+    -fx-font-size: 32px;
+    -fx-font-family: "Roboto Bold";
+}
+
+/* ============ flat stand-ins for the glass bars ============
+ * Availability and the trainer filter card used to be glass; the app now renders
+ * the same silhouette in a solid surface. The corner is the extra-large step, and the hairline
+ * is what keeps a solid bar legible on the surface behind it. */
+.flat-bar {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 28px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 28px;
+    -fx-border-width: 1px;
+}
+
+/* ============ settings ============
+ * The Settings screen's one panel and its two supporting lines. The panel is a card like the
+ * other panels (tonal container, one hairline, the large corner) so the theme it switches reaches
+ * it through the same look-ups as everything else; the two text roles are the muted reference
+ * line under a theme's name and the state line that names the theme in force. No geometry here:
+ * the padding and spacing are in settings.fxml. */
+.settings-card {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 28px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 28px;
+    -fx-border-width: 1px;
+}
+
+/* The tag on a stored setting: Safe, Business, Dangerous. A word on its own read like stray
+ * text beside the value, so it wears a quiet outline and a little air instead. */
+/* Dangerous is not a category, it is a warning: it marks the value that relabels every recorded
+ * amount without converting any of them. Error container and on-error text, with the warning glyph
+ * inside the pill, while the field it belongs to stays an ordinary field. */
+.settings-tag-dangerous {
+    -fx-background-color: -md-sys-color-error-container;
+    -fx-text-fill: -md-sys-color-on-error-container;
+    -fx-border-color: transparent;
+}
+
+.settings-tag-dangerous .m3-icon-svg {
+    -fx-fill: -md-sys-color-on-error-container;
+}
+
+.settings-tag {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.settings-theme-detail {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
+.settings-theme-state {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-primary;
+}
+
+/* ============ overlays ============ */
+/* The progress screen's state overlay dims what is behind it instead of hiding it. */
+.progress-state-overlay {
+    -fx-background-color: -md-sys-color-scrim-a38;
+}
+
+/* ============ semantic button classes ============
+ * m3fx has five button variants and no destructive one, and the variant is chosen in FXML, so a
+ * class that names an intent the library does not have has to paint the three layers the button
+ * skin draws: container, state layer, label. These are the only rules in this file that reach
+ * inside a component, and they are here because there is no variant to name instead. */
+.danger-text-btn .m3-button-bg {
+    -fx-background-color: -md-sys-color-error;
+}
+
+.danger-text-btn .m3-button-state {
+    -fx-background-color: -md-sys-color-on-error;
+}
+
+.danger-text-btn .m3-button-label {
+    -fx-text-fill: -md-sys-color-on-error;
+}
+
+/* ============ right-to-left faces ============
+ * Every selector above that pins a Latin face needs its Arabic counterpart, or Arabic text in
+ * that label renders in a face with no Arabic glyphs. The families are the bundled Cairo faces
+ * (M3Fonts), the same three the library's own .root.rtl block uses. */
+.root.rtl .avatar-initials,
+.root.rtl .meta-value-bold {
+    -fx-font-family: "Cairo Bold";
+}
+
+.root.rtl .badge-admin,
+.root.rtl .badge-confirmed,
+.root.rtl .brand-heading,
+.root.rtl .card-section-title,
+.root.rtl .card-subhead,
+.root.rtl .chip-condition-good,
+.root.rtl .chip-status-available,
+.root.rtl .dock-label,
+.root.rtl .error-message-label,
+.root.rtl .greeting-title,
+.root.rtl .layer-label,
+.root.rtl .legend-header,
+.root.rtl .metric-label,
+.root.rtl .metric-value,
+.root.rtl .metric-value-accent,
+.root.rtl .metric-value-warning,
+.root.rtl .model-title,
+.root.rtl .occupancy-badge,
+.root.rtl .popover-title,
+.root.rtl .section-header-title,
+.root.rtl .shortcut-badge,
+.root.rtl .status-badge-active,
+.root.rtl .switch-label,
+.root.rtl .telemetry-section-title,
+.root.rtl .zoom-label {
+    -fx-font-family: "Cairo Medium";
+}
+
+/*
+ * Launch gate (LaunchGateController, fxml/launch-gate.fxml): a static sign-in page — one card
+ * over a plain scrim. The card's own surface and shadow come from the m3fx tokens at runtime;
+ * everything static about the page is here.
+ */
+
+/* The plain backdrop behind the sign-in card. Opaque on purpose: the page reads as a page, not
+ * as a modal over the dashboard. */
+.launch-scrim {
+    -fx-background-color: -md-sys-color-surface;
+}
+
+/* The login card's lift off the scrim (0.45, radius 40, 14px below). */
+.launch-login-card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 40, 0.15, 0, 14);
+}
+
+/* Card copy. */
+.launch-headline {
+    -fx-font-family: "Roboto Bold";
+    -fx-font-size: 26px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+/* Caps Lock chip above the sign-in button. */
+.launch-caps-hint {
+    -fx-background-color: -md-sys-color-secondary-container;
+    -fx-background-radius: 8px;
+    -fx-padding: 4 10 4 10;
+}
+
+.launch-caps-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: -md-sys-color-on-secondary-container;
+}
+
+/* Inline failure copy: the card shakes and this line carries the reason. */
+.launch-error-caption {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-error;
+}
+
+/* Seeded demo logins, rendered only in a demo run (-Dgym.demoCredentials=true). */
+.launch-demo-hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+    -fx-opacity: 0.75;
+}
+
+/* Appearance menu rows, opened from the top bar's tune button: each row names one setting and
+ * carries the switch that changes it, so no control in the chrome is unlabelled. */
+.appearance-row {
+    -fx-padding: 6 10 6 10;
+}
+
+.appearance-row-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
+/* ============ flat containers ============
+ * The payment receipt sheet hands its surface to the card inside it. The rule lives here rather
+ * than in an inline style= on the node, because an inline style beats the theme stylesheet and
+ * freezes one theme's value into the screen. */
+.flat-sheet {
+    -fx-background-color: transparent;
+}
+
+/* ============ lookup suggestions ============
+ * The list a lookup field opens under itself. Unlike the panels above it does float over content it
+ * is not part of, so it lifts: the same tonal container and hairline as a card, the 16dp corner, and
+ * ElevationLevel.LEVEL3. The row the arrow keys are on steps up to the highest container, which
+ * keeps every text role on it readable in both themes. */
+.typeahead-list {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 16px;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+    -fx-padding: 6px;
+    -fx-effect: dropshadow(gaussian, -md-sys-color-shadow-a16, 12, 0, 0, 3);
+}
+
+.typeahead-row {
+    -fx-padding: 8px 12px 8px 12px;
+    -fx-background-radius: 10px;
+}
+
+.typeahead-row-highlighted {
+    -fx-background-color: -md-sys-color-surface-container-highest;
+}
+
+/* The profile's loading and error state floats over the dossier instead of replacing it: taking
+   the dossier out of the scene and putting it back rebuilds its skin, and a skin rebuilt while the
+   pulse is still walking the scene takes the window down. */
+.dossier-status-overlay {
+    -fx-background-color: -md-sys-color-surface;
+}

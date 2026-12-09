@@ -110,6 +110,8 @@ backups/
 # Keep standalone SQLite driver JARs inside submission/lib tracked
 !submission/lib/
 !submission/lib/*.jar
+# The demo database that ships with the ready-to-run submission folder
+!submission/gym.db
 
 # Testing-only sample (never commit)
 

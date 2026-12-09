@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.button.M3SplitButton?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.carousel.M3Carousel?>
+<?import io.m3fx.controls.chart.M3Heatmap?>
+<?import io.m3fx.controls.chart.M3RadarChart?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.data.M3DataTable?>
+<?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.TrainerListController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="trainer-list-root"/>
+    </styleClass>
+    <children>
+        <M3TopAppBar
+            fx:id="topAppBar"
+            title="%trainers.title"/>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+            <content>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <VBox fx:id="workspaceView" spacing="20">
+                            <padding>
+                                <Insets top="24" right="24" bottom="64" left="24"/>
+                            </padding>
+                            <children>
+                                <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="16">
+                                    <children>
+                                        <M3StatCard
+                                            fx:id="statTotalCoaches"
+                                            prefWidth="224"
+                                            deltaText="%trainers.stat.coachesHint"
+                                            title="%trainers.stat.coaches"
+                                            value="-"/>
+                                        <M3StatCard
+                                            fx:id="statCapacitySaturation"
+                                            prefWidth="224"
+                                            deltaText="%trainers.stat.utilizationHint"
+                                            title="%trainers.stat.utilization"
+                                            value="-"/>
+                                        <M3StatCard
+                                            fx:id="statTodaySlots"
+                                            prefWidth="224"
+                                            deltaText="%trainers.stat.slotsHint"
+                                            title="%trainers.stat.slots"
+                                            value="-"/>
+                                        <M3StatCard
+                                            fx:id="statAverageRate"
+                                            prefWidth="224"
+                                            deltaText="%trainers.stat.rateHint"
+                                            title="%trainers.stat.rate"
+                                            value="-"/>
+                                    </children>
+                                </FlowPane>
+                                <VBox spacing="12">
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT">
+                                            <children>
+                                                <Label text="%trainers.carousel.title">
+                                                    <styleClass>
+                                                        <String fx:value="title-medium"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <M3IconButton fx:id="btnCarouselPrev" accessibleText="%trainers.a11y.prev">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="chevron_left" symbolName="chevron_left"/>
+                                                    </graphic>
+                                                </M3IconButton>
+                                                <M3IconButton fx:id="btnCarouselNext" accessibleText="%trainers.a11y.next">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="chevron_right" symbolName="chevron_right"/>
+                                                    </graphic>
+                                                </M3IconButton>
+                                            </children>
+                                        </HBox>
+                                        <StackPane>
+                                            <children>
+                                                <M3Carousel fx:id="carouselCoaches" prefHeight="220"/>
+                                                <Region fx:id="carouselEdgeFade" maxHeight="Infinity" maxWidth="64" minWidth="64" mouseTransparent="true" prefWidth="64" StackPane.alignment="CENTER_RIGHT">
+                                                    <styleClass>
+                                                        <String fx:value="carousel-edge-fade"/>
+                                                    </styleClass>
+                                                </Region>
+                                            </children>
+                                        </StackPane>
+                                    </children>
+                                </VBox>
+                                <StackPane fx:id="filterCard">
+                                        <VBox spacing="12">
+                                            <padding>
+                                                <Insets topRightBottomLeft="16"/>
+                                            </padding>
+                                            <children>
+                                                <HBox alignment="CENTER_LEFT" spacing="12">
+                                                    <children>
+                                                        <M3TextField
+                                                            fx:id="txtSearch"
+                                                            labelText="%trainers.search.label"
+                                                            prefWidth="380"
+                                                            supportingText="%trainers.search.helper"
+                                                            HBox.hgrow="ALWAYS"/>
+                                                        <Separator orientation="VERTICAL"/>
+                                                        <M3SplitButton fx:id="btnSortOptions" text="%trainers.sort.name"/>
+                                                        <M3Button fx:id="btnAddTrainer" text="%trainers.action.onboard"/>
+                                                    </children>
+                                                </HBox>
+                                                <FlowPane fx:id="chipFlow" alignment="CENTER_LEFT" hgap="8" vgap="8">
+                                                    <children>
+                                                        <Label text="%trainers.chips.label">
+                                                            <styleClass>
+                                                                <String fx:value="label-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3Chip
+                                                            fx:id="chipFilterAll"
+                                                            accessibleText="%trainers.chip.all"
+                                                            selected="true"
+                                                            text="%trainers.chip.all"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                    </children>
+                                                </FlowPane>
+                                            </children>
+                                        </VBox>
+                                    <styleClass>
+                                        <String fx:value="flat-bar"/>
+                                    <String fx:value="filter-strip-container"/>
+                                    </styleClass>
+                                </StackPane>
+                                <VBox spacing="12">
+                                    <children>
+                                        <Label text="%trainers.roster.title">
+                                            <styleClass>
+                                                <String fx:value="title-medium"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3DataTable fx:id="tableTrainers" minHeight="360" VBox.vgrow="ALWAYS"/>
+                                    </children>
+                                </VBox>
+                                <HBox spacing="20">
+                                    <children>
+                                        <M3Card fx:id="cardSpecializationRadar" HBox.hgrow="ALWAYS">
+                                            <content>
+                                                <VBox spacing="8">
+                                                    <children>
+                                                        <Label text="%trainers.radar.title">
+                                                            <styleClass>
+                                                                <String fx:value="title-medium"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3RadarChart fx:id="chartSpecialization" prefHeight="240"/>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </M3Card>
+                                        <M3Card fx:id="cardFacilityDensity" HBox.hgrow="ALWAYS">
+                                            <content>
+                                                <VBox spacing="8">
+                                                    <children>
+                                                        <Label text="%trainers.heatmap.title">
+                                                            <styleClass>
+                                                                <String fx:value="title-medium"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3Heatmap fx:id="heatmapBookingDensity" prefHeight="240"/>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </M3Card>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </StackPane>
+            </content>
+        </ScrollPane>
+    </children>
+</VBox>

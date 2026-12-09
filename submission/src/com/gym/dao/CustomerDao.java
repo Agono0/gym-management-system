@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
@@ -22,7 +24,12 @@ import java.util.List;
 public class CustomerDao {
 
     public Customer insert(Customer customer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_WRITE);
         validate(customer);
+        if (customer.getId() != 0) {
+            throw new ValidationException("Customer #" + customer.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO customers (full_name, phone, email, address, date_of_birth, gender, "
                 + "emergency_name, emergency_phone, status, join_date, trainer_id) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -38,7 +45,7 @@ public class CustomerDao {
             ps.setString(6, customer.getGender());
             ps.setString(7, customer.getEmergencyName());
             ps.setString(8, customer.getEmergencyPhone());
-            ps.setString(9, customer.getStatus() != null ? customer.getStatus().name() : CustomerStatus.ACTIVE.name());
+            ps.setString(9, customer.getStatus().name());
             ps.setString(10, customer.getJoinDate());
             if (customer.getTrainerId() != null) {
                 ps.setInt(11, customer.getTrainerId());
@@ -59,6 +66,7 @@ public class CustomerDao {
     }
 
     public void update(Customer customer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_WRITE);
         validate(customer);
         String sql = "UPDATE customers SET full_name = ?, phone = ?, email = ?, address = ?, date_of_birth = ?, "
                 + "gender = ?, emergency_name = ?, emergency_phone = ?, status = ?, join_date = ?, trainer_id = ? "
@@ -75,7 +83,7 @@ public class CustomerDao {
             ps.setString(6, customer.getGender());
             ps.setString(7, customer.getEmergencyName());
             ps.setString(8, customer.getEmergencyPhone());
-            ps.setString(9, customer.getStatus() != null ? customer.getStatus().name() : CustomerStatus.ACTIVE.name());
+            ps.setString(9, customer.getStatus().name());
             ps.setString(10, customer.getJoinDate());
             if (customer.getTrainerId() != null) {
                 ps.setInt(11, customer.getTrainerId());
@@ -94,6 +102,7 @@ public class CustomerDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_DELETE);
         // Refuse deleting a customer that memberships, payments or sessions still reference
         int refs = countReferences("memberships", "customer_id", id)
                 + countReferences("payments", "customer_id", id)
@@ -117,22 +126,6 @@ public class CustomerDao {
             }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete customer with id: " + id, e);
-        }
-    }
-
-    private int countReferences(String table, String column, int targetId) throws DatabaseException {
-        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, targetId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-            }
-            return 0;
-        } catch (SQLException e) {
-            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 
@@ -167,7 +160,7 @@ public class CustomerDao {
         }
     }
 
-    private Customer mapRow(ResultSet rs) throws SQLException {
+    private Customer mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Customer c = new Customer();
         c.setId(rs.getInt("id"));
         c.setFullName(rs.getString("full_name"));
@@ -178,14 +171,7 @@ public class CustomerDao {
         c.setGender(rs.getString("gender"));
         c.setEmergencyName(rs.getString("emergency_name"));
         c.setEmergencyPhone(rs.getString("emergency_phone"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                c.setStatus(CustomerStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                c.setStatus(CustomerStatus.ACTIVE);
-            }
-        }
+        c.setStatus(EnumColumn.require(CustomerStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         c.setJoinDate(rs.getString("join_date"));
         int trainerIdVal = rs.getInt("trainer_id");
         c.setTrainerId(rs.wasNull() ? null : trainerIdVal);
@@ -249,6 +235,22 @@ public class CustomerDao {
             return true;
         } catch (DateTimeParseException e) {
             return false;
+        }
+    }
+
+    private int countReferences(String table, String column, int targetId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, targetId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 }

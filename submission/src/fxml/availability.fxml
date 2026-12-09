@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.button.M3SplitButton?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chart.M3ActivityCalendar?>
+<?import io.m3fx.controls.chart.M3Heatmap?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.selection.M3Switch?>
+<?import io.m3fx.controls.sheet.M3BottomSheet?>
+<?import io.m3fx.controls.slider.M3Slider?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.AvailabilityController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="trainer-availability-root"/>
+    </styleClass>
+    <children>
+        <VBox>
+            <children>
+                <M3TopAppBar fx:id="topAppBar" title="%availability.title">
+                    <navigationIcon>
+                        <M3IconButton fx:id="btnNavBack" id="m3-appbar-nav" accessibleText="%availability.back.accessible">
+                            <graphic>
+                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                            </graphic>
+                        </M3IconButton>
+                    </navigationIcon>
+                </M3TopAppBar>
+                <StackPane fx:id="controlStrip" minHeight="-Infinity" prefHeight="-1">
+
+                        <FlowPane alignment="CENTER_LEFT" hgap="16" vgap="8" prefWrapLength="1100" minHeight="-Infinity">
+                            <padding>
+                                <Insets top="12" right="24" bottom="12" left="24"/>
+                            </padding>
+                            <children>
+                                <Label text="%availability.label.coach">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <M3SplitButton fx:id="btnCoachSelector" text="%availability.coach.placeholder"/>
+                                <Separator orientation="VERTICAL"/>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <M3IconButton fx:id="btnPrevWeek" accessibleText="%availability.week.prevAccessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="chevron_left" symbolName="chevron_left"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                        <Label fx:id="lblDateRange" text="%availability.week.rangePlaceholder">
+                                            <styleClass>
+                                                <String fx:value="title-small"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3IconButton fx:id="btnNextWeek" accessibleText="%availability.week.nextAccessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="chevron_right" symbolName="chevron_right"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                        <M3Button fx:id="btnToday" text="%availability.week.today" variant="OUTLINED">
+                                            <styleClass>
+                                                <String fx:value="m3-button-outlined"/>
+                                            </styleClass>
+                                        </M3Button>
+                                    </children>
+                                </HBox>
+                                <Separator orientation="VERTICAL"/>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <Label text="%availability.label.dailyCap">
+                                            <styleClass>
+                                                <String fx:value="label-medium"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3Slider
+                                            fx:id="dailyCapSlider"
+                                            id="stepperDailyCap"
+                                            blockIncrement="1"
+                                            discrete="true"
+                                            majorTickUnit="1"
+                                            max="10"
+                                            min="1"
+                                            minorTickCount="0"
+                                            prefWidth="200"
+                                            showTickLabels="true"
+                                            showTickMarks="true"
+                                            snapToTicks="true"
+                                            value="4"/>
+                                        <M3Button fx:id="btnApplyDailyCap" text="%availability.action.applyDailyCap" variant="TONAL">
+                                            <styleClass>
+                                                <String fx:value="m3-button-tonal"/>
+                                            </styleClass>
+                                        </M3Button>
+                                    </children>
+                                </HBox>
+                                <M3Button fx:id="btnBatchPublish" text="%availability.action.batchPublish"/>
+                            </children>
+                        </FlowPane>
+
+                    <styleClass>
+                        <String fx:value="flat-bar"/>
+                        <String fx:value="control-strip"/>
+                    </styleClass>
+                </StackPane>
+                <ScrollPane fx:id="pageScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
+                    <content>
+                        <StackPane fx:id="contentHost">
+                            <children>
+                                <VBox fx:id="workspaceView" spacing="16">
+                                    <padding>
+                                        <Insets top="20" right="20" bottom="104" left="20"/>
+                                    </padding>
+                                    <children>
+                                        <M3Card fx:id="cardDensityBanner">
+                                            <content>
+                                                <VBox spacing="12">
+                                                    <children>
+                                                        <HBox alignment="CENTER_LEFT" spacing="16">
+                                                            <children>
+                                                                <Label fx:id="lblDensityStats" text="%availability.banner.placeholder" maxWidth="1.7976931348623157E308" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%availability.banner.derived" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="label-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                        <M3Heatmap fx:id="heatmapDensity" prefHeight="120"/>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </M3Card>
+                                        <VBox
+                                            fx:id="emptyWeekState"
+                                            alignment="CENTER"
+                                            managed="false"
+                                            maxHeight="1.7976931348623157E308"
+                                            maxWidth="1.7976931348623157E308"
+                                            spacing="12"
+                                            visible="false"
+                                            VBox.vgrow="ALWAYS">
+                                            <padding>
+                                                <Insets topRightBottomLeft="24"/>
+                                            </padding>
+                                            <styleClass>
+                                                <String fx:value="week-empty-state"/>
+                                            </styleClass>
+                                            <children>
+                                                <M3Icon accessibleText="group" symbolName="group"/>
+                                                <Label text="%availability.empty.title" textAlignment="CENTER" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3Button fx:id="emptyWeekAction" text="%availability.action.batchPublish" variant="TEXT">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-text"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="8" VBox.vgrow="ALWAYS">
+                                            <children>
+                                                <HBox alignment="CENTER_LEFT" spacing="12">
+                                                    <children>
+                                                        <Label text="%availability.calendar.title">
+                                                            <styleClass>
+                                                                <String fx:value="title-medium"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <Label text="%availability.calendar.caption">
+                                                            <styleClass>
+                                                                <String fx:value="body-small"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                    </children>
+                                                </HBox>
+                                                <M3ActivityCalendar fx:id="calendarGrid" maxHeight="Infinity" minHeight="0" minWidth="0" prefHeight="190" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </StackPane>
+                    </content>
+                </ScrollPane>
+                <StackPane fx:id="bottomCommandBar">
+
+                            <VBox spacing="12">
+                                <padding>
+                                    <Insets top="16" right="24" bottom="16" left="24"/>
+                                </padding>
+                                <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="20">
+                                        <children>
+                                            <VBox spacing="4">
+                                                <children>
+                                                    <Label fx:id="lblSelectedSlotTitle" maxWidth="1.7976931348623157E308" wrapText="true">
+                                                        <styleClass>
+                                                            <String fx:value="title-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <Label fx:id="lblSlotOccupancy">
+                                                        <styleClass>
+                                                            <String fx:value="body-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                </children>
+                                            </VBox>
+                                            <Separator orientation="VERTICAL"/>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <Label text="%availability.label.slotStatus">
+                                                        <styleClass>
+                                                            <String fx:value="label-medium"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Switch fx:id="switchSlotOpen" selected="true"/>
+                                                </children>
+                                            </HBox>
+                                            <Region HBox.hgrow="ALWAYS"/>
+                                        </children>
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" spacing="20">
+                                        <children>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <Label text="%availability.label.perSlotCap">
+                                                        <styleClass>
+                                                            <String fx:value="label-medium"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Slider
+                                                        fx:id="sliderSlotCap"
+                                                        discrete="true"
+                                                        majorTickUnit="1"
+                                                        max="10"
+                                                        min="1"
+                                                        minorTickCount="0"
+                                                        prefWidth="260"
+                                                        showTickLabels="true"
+                                                        snapToTicks="true"
+                                                        value="4"/>
+                                                    <Label fx:id="lblSlotCapValue">
+                                                        <styleClass>
+                                                            <String fx:value="title-small"/>
+                                                        </styleClass>
+                                                    </Label>
+                                                    <M3Button fx:id="btnSaveSlotCap" text="%availability.action.saveCap"/>
+                                                </children>
+                                            </HBox>
+                                            <Region HBox.hgrow="ALWAYS"/>
+                                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                                <children>
+                                                    <M3Button fx:id="slotPickerBtn" text="%availability.action.pickSlot" variant="TONAL">
+                                                        <styleClass>
+                                                            <String fx:value="m3-button-tonal"/>
+                                                        </styleClass>
+                                                    </M3Button>
+                                                    <M3Button fx:id="deleteSlotBtn" text="%availability.action.deleteSlot" variant="TEXT">
+                                                        <styleClass>
+                                                            <String fx:value="m3-button-text"/>
+                                                        </styleClass>
+                                                    </M3Button>
+                                                </children>
+                                            </HBox>
+                                        </children>
+                                    </HBox>
+                                </children>
+                            </VBox>
+
+                    <styleClass>
+                        <String fx:value="flat-bar"/>
+                        <String fx:value="bottom-command-bar"/>
+                    </styleClass>
+                </StackPane>
+            </children>
+        </VBox>
+        <M3BottomSheet fx:id="bottomSheetBatchPublish" visible="false" StackPane.alignment="BOTTOM_CENTER">
+            <content>
+                <VBox prefWidth="640" maxWidth="1.7976931348623157E308" spacing="20">
+                    <padding>
+                        <Insets topRightBottomLeft="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="batch-publisher-card"/>
+                    </styleClass>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%availability.batch.title">
+                                    <styleClass>
+                                        <String fx:value="headline-small"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnCloseBottomSheet" accessibleText="%availability.batch.closeAccessible">
+                                    <graphic>
+                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                        <Separator/>
+                        <VBox spacing="12">
+                            <children>
+                                <Label text="%availability.batch.step1">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <HBox spacing="12">
+                                    <children>
+                                        <M3TextField fx:id="txtBatchStartDate" labelText="%availability.batch.startDate" HBox.hgrow="ALWAYS"/>
+                                        <M3TextField fx:id="txtBatchEndDate" labelText="%availability.batch.endDate" HBox.hgrow="ALWAYS"/>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <VBox spacing="12">
+                            <children>
+                                <Label text="%availability.batch.step2">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <HBox spacing="12">
+                                    <children>
+                                        <M3TextField fx:id="txtBatchStartTime" labelText="%availability.batch.startTime" HBox.hgrow="ALWAYS"/>
+                                        <M3TextField fx:id="txtBatchEndTime" labelText="%availability.batch.endTime" HBox.hgrow="ALWAYS"/>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <HBox alignment="CENTER_LEFT" spacing="16">
+                            <children>
+                                <Label text="%availability.batch.step3">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Slider
+                                    fx:id="batchCapSlider"
+                                    id="stepperBatchCap"
+                                    blockIncrement="1"
+                                    discrete="true"
+                                    majorTickUnit="1"
+                                    max="10"
+                                    min="1"
+                                    minorTickCount="0"
+                                    prefWidth="200"
+                                    showTickLabels="true"
+                                    showTickMarks="true"
+                                    snapToTicks="true"
+                                    value="4"/>
+                                <Label text="%availability.batch.perSlot">
+                                    <styleClass>
+                                        <String fx:value="body-small"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </HBox>
+                        <Label fx:id="lblBatchValidation">
+                            <styleClass>
+                                <String fx:value="error-message-label"/>
+                            </styleClass>
+                        </Label>
+                        <HBox alignment="CENTER_RIGHT" spacing="16">
+                            <children>
+                                <M3Button fx:id="btnCancelBatch" text="%availability.batch.cancel" variant="OUTLINED">
+                                    <styleClass>
+                                        <String fx:value="m3-button-outlined"/>
+                                    </styleClass>
+                                </M3Button>
+                                <M3Button fx:id="btnConfirmBatchPublish" text="%availability.batch.publish"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </content>
+        </M3BottomSheet>
+    </children>
+</StackPane>
