@@ -21,7 +21,8 @@ class MemberLookupTest {
     private static final List<Customer> DIRECTORY = List.of(
             member(1, "Ahmed Mostafa", "01005551001"),
             member(2, "منة الله سامي", "01005551002"),
-            member(21, "دعاء إبراهيم", "01005551021"));
+            member(21, "دعاء إبراهيم", "01005551021"),
+            member(25, "Ahmed Fathy", "01005551025"));
 
     private static int resolved(String query) {
         return MemberLookup.resolve(query, DIRECTORY).map(Customer::getId).orElse(-1);
@@ -57,9 +58,25 @@ class MemberLookupTest {
     }
 
     @Test
-    void nameResolvesInEitherScript() {
-        assertEquals(1, resolved("Ahmed"));
+    void anUnambiguousNameResolves() {
         assertEquals(2, resolved("منة"));
+        assertEquals(21, resolved("دعاء"));
+    }
+
+    @Test
+    void aNameSharedByTwoMembersResolvesToNeither() {
+        assertEquals(-1, resolved("Ahmed"));
+        assertEquals(List.of(1, 25), MemberLookup.resolveAll("Ahmed", DIRECTORY).stream()
+                .map(Customer::getId).toList());
+    }
+
+    @Test
+    void aSharedPhoneResolvesToNeither() {
+        List<Customer> twins = List.of(
+                member(1, "Ahmed Mostafa", "01005551001"),
+                member(2, "Ahmed Fathy", "01005551001"));
+        assertTrue(MemberLookup.resolve("01005551001", twins).isEmpty());
+        assertEquals(2, MemberLookup.resolveAll("01005551001", twins).size());
     }
 
     @Test

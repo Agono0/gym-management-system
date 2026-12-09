@@ -103,6 +103,34 @@
                                                                 <Insets topRightBottomLeft="16"/>
                                                             </padding>
                                                             <children>
+                                                        <VBox spacing="4">
+                                                            <children>
+                                                                <Label text="%register.form.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%register.form.caption" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                        <HBox alignment="BOTTOM_LEFT" spacing="8">
+                                                            <children>
+                                                                <M3TextField
+                                                                    fx:id="txtCustomerLookup"
+                                                                    labelText="%register.lookup.label"
+                                                                    minWidth="0"
+                                                                    HBox.hgrow="ALWAYS"/>
+                                                                <M3Button
+                                                                    fx:id="balanceBtn"
+                                                                    minWidth="-Infinity"
+                                                                    text="%payment.action.checkBalance"
+                                                                    variant="TONAL"/>
+                                                            </children>
+                                                        </HBox>
                                                         <!-- The fields scroll; the money row and the action never do. A cashier who cannot
                                                              see Record Payment reads the page as broken, so it is pinned to the bottom of the
                                                              card and the body above it takes the overflow. -->
@@ -113,36 +141,6 @@
                                                             <content>
                                                                 <VBox spacing="10">
                                                                     <children>
-                                                                        <VBox spacing="4">
-                                                                            <children>
-                                                                                <Label text="%register.form.title">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="title-medium"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                                <Label text="%register.form.caption" wrapText="true">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="body-small"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                            </children>
-                                                                        </VBox>
-
-                                                                        <!-- Lookup: the field shrinks, the action never does. -->
-                                                                        <HBox alignment="BOTTOM_LEFT" spacing="8">
-                                                                            <children>
-                                                                                <M3TextField
-                                                                                    fx:id="txtCustomerLookup"
-                                                                                    labelText="%register.lookup.label"
-                                                                                    minWidth="0"
-                                                                                    HBox.hgrow="ALWAYS"/>
-                                                                                <M3Button
-                                                                                    fx:id="balanceBtn"
-                                                                                    minWidth="-Infinity"
-                                                                                    text="%payment.action.checkBalance"
-                                                                                    variant="TONAL"/>
-                                                                            </children>
-                                                                        </HBox>
 
                                                                         <!-- Who / owes what: name above balance, never side by side. -->
                                                                         <VBox fx:id="balanceCard" spacing="6">
@@ -234,7 +232,7 @@
                                                              amount field, the quick tender chips or Record Payment. -->
                                                         <!-- The empty state sits outside the scrolling body: with no athlete there is no
                                                              form to scroll, and a state that scrolls can leave its own button half cut at the edge. -->
-                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
+                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false" maxHeight="-Infinity">
                                                                 <children>
                                                                     <Label text="%payment.empty.title">
                                                                         <styleClass>

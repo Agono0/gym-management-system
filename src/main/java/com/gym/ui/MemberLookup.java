@@ -2,6 +2,7 @@ package com.gym.ui;
 
 import com.gym.model.Customer;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -12,62 +13,69 @@ public final class MemberLookup {
     }
 
     public static Optional<Customer> resolve(String query, List<Customer> customers) {
+        List<Customer> matches = resolveAll(query, customers);
+        return matches.size() == 1 ? Optional.of(matches.get(0)) : Optional.empty();
+    }
+
+    public static List<Customer> resolveAll(String query, List<Customer> customers) {
         String text = query == null ? "" : query.trim();
         if (text.isEmpty() || customers == null || customers.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
-        Optional<Customer> byId = byMemberId(text, customers);
-        if (byId.isPresent()) {
-            return byId;
+        List<Customer> matches = new ArrayList<>(byMemberId(text, customers));
+        if (matches.isEmpty()) {
+            matches.addAll(byPhone(text, customers));
         }
-        Optional<Customer> byPhone = byPhone(text, customers);
-        if (byPhone.isPresent()) {
-            return byPhone;
+        if (matches.isEmpty()) {
+            matches.addAll(byName(text, customers));
         }
-        return byName(text, customers);
+        return matches;
     }
 
-    static Optional<Customer> byMemberId(String text, List<Customer> customers) {
+    static List<Customer> byMemberId(String text, List<Customer> customers) {
         String digits = text.replaceFirst("(?i)^m-?", "");
         if (digits.equals(text) && text.length() > 6) {
-            return Optional.empty();
+            return List.of();
         }
         if (!digits.matches("\\d{1,6}")) {
-            return Optional.empty();
+            return List.of();
         }
         int id = Integer.parseInt(digits);
+        List<Customer> found = new ArrayList<>();
         for (Customer customer : customers) {
             if (customer.getId() == id) {
-                return Optional.of(customer);
+                found.add(customer);
             }
         }
-        return Optional.empty();
+        return found;
     }
 
-    static Optional<Customer> byPhone(String text, List<Customer> customers) {
+    static List<Customer> byPhone(String text, List<Customer> customers) {
         String wanted = digitsOf(text);
+        List<Customer> found = new ArrayList<>();
         if (wanted.length() < 7) {
-            return Optional.empty();
+            return found;
         }
         for (Customer customer : customers) {
             String stored = digitsOf(customer.getPhone());
             if (!stored.isEmpty() && (stored.equals(wanted) || stored.endsWith(wanted)
                     || wanted.endsWith(stored))) {
-                return Optional.of(customer);
+                found.add(customer);
             }
         }
-        return Optional.empty();
+        return found;
     }
 
-    static Optional<Customer> byName(String text, List<Customer> customers) {
+    static List<Customer> byName(String text, List<Customer> customers) {
         String wanted = text.toLowerCase(Locale.ROOT);
+        List<Customer> found = new ArrayList<>();
         for (Customer customer : customers) {
             String name = customer.getFullName();
             if (name != null && name.toLowerCase(Locale.ROOT).contains(wanted)) {
-                return Optional.of(customer);
+                found.add(customer);
             }
         }
-        return Optional.empty();
+        return found;
     }
 
     public static boolean idMatches(Customer customer, String digits, String lowered) {
