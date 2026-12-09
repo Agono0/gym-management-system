@@ -4,8 +4,6 @@ import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3GaugeChart;
-import io.m3fx.controls.chart.M3DataPoint;
-import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3Heatmap;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.data.M3DataTable;
@@ -28,6 +26,7 @@ import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
 import com.gym.dao.TrainerSubscriptionDao;
 import com.gym.dao.WorkoutProgramDao;
+import com.gym.model.AvailabilityStatus;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
 import com.gym.model.Session;
@@ -352,6 +351,17 @@ public class TrainerProfileController implements ScreenController {
         gaugeEmptyHint.setManaged(empty);
     }
 
+    /**
+     * The caption under the empty gauge's dash. The markup carries "No coach loaded" for the
+     * standalone screen; a loaded coach with no published week says the reading is missing.
+     */
+    private void setGaugeEmptyCaption(String text) {
+        if (gaugeEmptyHint.getChildren().size() > 1
+                && gaugeEmptyHint.getChildren().get(1) instanceof Label caption) {
+            caption.setText(text);
+        }
+    }
+
     /** Shows or hides the hero avatar; initials are derived from the loaded coach's name. */
     private void showAvatar(String fullName) {
         String initials = initialsOf(fullName);
@@ -447,7 +457,6 @@ public class TrainerProfileController implements ScreenController {
                 StaffRole operator = SessionContext.role();
                 boolean medicalVisible = MedicalProfileDao.operatorMayRead(operator);
                 List<AssignedAthlete> athletes = new ArrayList<>();
-                int weeklyCap = 0;
                 for (Customer customer : new CustomerDao().findAll()) {
                     if (customer.getTrainerId() == null
                             || customer.getTrainerId() != trainerId) {
@@ -467,12 +476,10 @@ public class TrainerProfileController implements ScreenController {
                             : null;
                     athletes.add(new AssignedAthlete(customer, subscription, program, medical));
                 }
-                for (TrainerAvailability slot :
-                        new TrainerAvailabilityDao().findByTrainerId(trainerId)) {
-                    weeklyCap += slot.getMaxCustomers();
-                }
                 int[][] confirmed = new int[7][16];
                 LocalDate monday = LocalDate.now().with(java.time.DayOfWeek.MONDAY);
+                int weeklyCap = weeklyCapacity(
+                        new TrainerAvailabilityDao().findByTrainerId(trainerId), LocalDate.now());
                 for (Session session : new SessionDao().findByTrainerId(trainerId)) {
                     if (session.getStatus() != SessionStatus.CONFIRMED
                             || session.getDate() == null || session.getStartTime() == null) {
@@ -538,12 +545,26 @@ public class TrainerProfileController implements ScreenController {
         lblValidationStatus.setText(I18n.tr("coach.status.verifiedFor", trainer.getFullName()));
 
         // Rule-8 capacity: COMPUTED from the assigned athletes vs the slot-cap sum (rule 15
-        // vs rule 8) - never a hardcoded percent.
+        // vs rule 8) - never a hardcoded percent. With nothing published for the rest of this
+        // week the gauge has no denominator: it shows its empty state instead of claiming 0%
+        // saturation.
         int athletes = snapshot.athletes().size();
         int cap = snapshot.weeklyCap();
-        int percent = cap == 0 ? 0 : Math.min(100, athletes * 100 / cap);
-        gaugeCapacity.setValue(percent);
-        lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap, percent));
+        if (cap == 0) {
+            showGaugeEmptyState(true);
+            setGaugeEmptyCaption(I18n.tr("chart.a11y.noData"));
+            // No denominator, so no percentage line either: the empty gauge says why.
+            lblCapacityText.setVisible(false);
+            lblCapacityText.setManaged(false);
+        } else {
+            showGaugeEmptyState(false);
+            lblCapacityText.setVisible(true);
+            lblCapacityText.setManaged(true);
+            int percent = Math.min(100, athletes * 100 / cap);
+            gaugeCapacity.setValue(percent);
+            lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap,
+                    percent));
+        }
 
         // Rule-15 cohort table with real subscription/program/medical context.
         List<String> rows = new ArrayList<>();
@@ -578,18 +599,49 @@ public class TrainerProfileController implements ScreenController {
             }
         }
 
-        // Competency radar re-seeded per coach (simulated athlete-assessment instrument,
-        // labeled by its own series name).
+        // The competency radar keeps its axes and carries no series: nothing in this app measures
+        // a coach's strength, endurance, agility, flexibility, speed or recovery, and the six
+        // fixed scores this used to plot (82/70/78/66/80/74) were invented and identical for
+        // every coach, shown under the coach's own name. Same treatment as the athlete capacity
+        // polygon: the instrument is drawn, the reading is absent.
         chartCompetency.getSeriesList().clear();
-        M3DataSeries profile = new M3DataSeries(trainer.getFullName());
-        profile.getData().addAll(
-                new M3DataPoint(I18n.tr("coach.axis.strength"), 82),
-                new M3DataPoint(I18n.tr("coach.axis.endurance"), 70),
-                new M3DataPoint(I18n.tr("coach.axis.agility"), 78),
-                new M3DataPoint(I18n.tr("coach.axis.flexibility"), 66),
-                new M3DataPoint(I18n.tr("coach.axis.speed"), 80),
-                new M3DataPoint(I18n.tr("coach.axis.recovery"), 74));
-        chartCompetency.getSeriesList().addAll(profile);
+    }
+
+    /**
+     * Rule-8 capacity for the capacity gauge: the places the coach still has published from today
+     * to the end of this week, closed slots excluded. It used to sum every slot the coach had ever
+     * published, so the denominator grew with each published week and a coach with a full book
+     * drifted towards 0% saturation. This is the window the roster screen's own saturation uses,
+     * so the two screens agree about one coach.
+     *
+     * @param slots every slot the coach has on file
+     * @param today the first day measured
+     * @return the remaining week's published capacity in customer places
+     */
+    static int weeklyCapacity(List<TrainerAvailability> slots, LocalDate today) {
+        if (slots == null) {
+            return 0;
+        }
+        LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+        LocalDate sunday = monday.plusDays(6);
+        int capacity = 0;
+        for (TrainerAvailability slot : slots) {
+            if (slot == null || slot.getDate() == null || slot.getDate().isBlank()
+                    || slot.getStatus() == AvailabilityStatus.CLOSED) {
+                continue;
+            }
+            LocalDate date;
+            try {
+                date = LocalDate.parse(slot.getDate().trim());
+            } catch (RuntimeException malformedDate) {
+                continue;
+            }
+            if (date.isBefore(today) || date.isAfter(sunday)) {
+                continue;
+            }
+            capacity += slot.getMaxCustomers();
+        }
+        return capacity;
     }
 
     /** The honest standalone state: no coach handoff has happened yet. */
@@ -600,6 +652,9 @@ public class TrainerProfileController implements ScreenController {
         txtHourlyRate.setText("-");
         showAvatar(null);
         showGaugeEmptyState(true);
+        setGaugeEmptyCaption(I18n.tr("coach.empty"));
+        lblCapacityText.setVisible(true);
+        lblCapacityText.setManaged(true);
         heroNameFull = I18n.tr("coach.empty");
         heroNameShort = heroNameFull;
         applyHeroName();

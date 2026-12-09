@@ -32,6 +32,13 @@ public final class I18n {
             new SimpleObjectProperty<>(initialLocale());
     private static ResourceBundle bundle = loadBundle(locale.get());
 
+    /**
+     * The English bundle, loaded once and never switched. Values that are stored data rather than
+     * copy (the specialization names the roster keys on) have to read the same in every session,
+     * so they read here instead of through {@link #tr(String)}.
+     */
+    private static final ResourceBundle englishBundle = loadBundle(Locale.ENGLISH);
+
     private I18n() {
     }
 
@@ -189,6 +196,19 @@ public final class I18n {
     /** Translates and formats with {@link MessageFormat} arguments. */
     public static String tr(String key, Object... args) {
         return MessageFormat.format(tr(key), args);
+    }
+
+    /**
+     * Translates a key against the English bundle, whatever the live locale is, for values the app
+     * stores and compares rather than shows. A missing key falls back to the key itself, the same
+     * way {@link #tr(String)} does.
+     */
+    public static String trEnglish(String key) {
+        try {
+            return englishBundle.getString(key);
+        } catch (java.util.MissingResourceException missing) {
+            return key;
+        }
     }
 
     /** True when the active locale reads right-to-left (Arabic). */

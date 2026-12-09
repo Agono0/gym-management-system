@@ -352,7 +352,7 @@ public class DashboardController implements ScreenController {
                                      double revenueToday, int paymentsToday,
                                      List<Object[]> agendaRows, int pendingSessions,
                                      double[] todayHourlyLoad, double[] baselineHourlyLoad,
-                                     double[] attendanceTrend, double[] revenueTrend,
+                                     double[] memberTrend, double[] revenueTrend,
                                      int equipmentAvailable, int equipmentInMaintenance,
                                      int equipmentRetired, int equipmentTotal,
                                      Map<PlanType, Integer> activePlans,
@@ -425,11 +425,11 @@ public class DashboardController implements ScreenController {
             }
         }
 
-        // Attendance: today's hourly load, the trailing-14-day hourly baseline, the daily
-        // trend and the live occupancy figures.
-        double[] todayHourly = new double[15];
-        double[] baselineHourly = new double[15];
-        double[] attendanceTrend = new double[14];
+        // Attendance: today's hourly load, the trailing-14-day hourly baseline and the live
+        // occupancy figures. The member trend is its own series (memberships), not check-ins.
+        double[] todayHourly = new double[CHART_HOURS];
+        double[] baselineHourly = new double[CHART_HOURS];
+        double[] memberTrend = activeMembersTrend(customers, memberships, today);
         int checkedInToday = 0;
         int insideNow = 0;
         for (Attendance record : attendance) {
@@ -448,9 +448,6 @@ public class DashboardController implements ScreenController {
             }
             if (daysAgo >= 1 && daysAgo < 15) {
                 baselineHourly[hourBucket] += 1;
-            }
-            if (daysAgo >= 0 && daysAgo < 14) {
-                attendanceTrend[13 - (int) daysAgo] += 1;
             }
         }
         for (int i = 0; i < baselineHourly.length; i++) {
@@ -542,20 +539,109 @@ public class DashboardController implements ScreenController {
 
         return new DashboardSnapshot(customers.size(), activeMembers, revenueToday,
                 paymentsToday, agendaRows, pendingSessions, todayHourly, baselineHourly,
-                attendanceTrend, revenueTrend, equipmentAvailable, equipmentInMaintenance,
+                memberTrend, revenueTrend, equipmentAvailable, equipmentInMaintenance,
                 equipmentRetired, equipmentTotal, activePlans, insideNow, checkedInToday,
                 checkable);
     }
 
-    /** Buckets a check-in time (HH:mm) into the 07:00-21:00 chart hour (clamped). */
-    private static int hourBucket(String checkIn) {
+    /**
+     * First hour on the traffic chart's X axis. 06:00 is the gym's opening hour everywhere else
+     * in the app (availability slots and both density heatmaps start there), so the traffic
+     * chart covers the same window instead of starting at 07:00 and clamping 06:00 check-ins
+     * into the 07:00 bucket.
+     */
+    static final int CHART_FIRST_HOUR = 6;
+
+    /** Hours the traffic chart plots: 06:00 through 21:00 inclusive, one bucket each. */
+    static final int CHART_HOURS = 16;
+
+    /** Buckets a check-in time (HH:mm) into the 06:00-21:00 chart hour (clamped). */
+    static int hourBucket(String checkIn) {
         int hour;
         try {
             hour = Integer.parseInt(checkIn.trim().substring(0, 2));
         } catch (RuntimeException e) {
             return 0;
         }
-        return Math.max(0, Math.min(14, hour - 7));
+        return Math.max(0, Math.min(CHART_HOURS - 1, hour - CHART_FIRST_HOUR));
+    }
+
+    /** The traffic chart's X labels, one per hour: "06:00" through "21:00". */
+    static String[] hourLabels() {
+        String[] labels = new String[CHART_HOURS];
+        for (int i = 0; i < CHART_HOURS; i++) {
+            labels[i] = String.format(Locale.ROOT, "%02d:00", CHART_FIRST_HOUR + i);
+        }
+        return labels;
+    }
+
+    /**
+     * One hourly series whose points carry the chart's hour labels. {@link M3DataSeries#of}
+     * labels its points "1", "2", ... which is what the traffic chart used to print under an
+     * "Hourly Attendance" title: the X axis must read the hours the buckets stand for.
+     */
+    static M3DataSeries hourlySeries(String name, double[] values) {
+        M3DataSeries series = new M3DataSeries(name);
+        String[] labels = hourLabels();
+        int count = Math.min(values == null ? 0 : values.length, labels.length);
+        for (int i = 0; i < count; i++) {
+            series.getData().add(new M3DataPoint(labels[i], values[i]));
+        }
+        return series;
+    }
+
+    /**
+     * Members on a live plan on each of the last 14 days, oldest first: one point per day, the
+     * count of distinct ACTIVE customers whose recorded membership period covers that day and
+     * that were not cancelled. This is the series under the ACTIVE MEMBERS card; it used to be
+     * the day's check-in count, a different metric under the same label.
+     */
+    static double[] activeMembersTrend(List<Customer> customers, List<Membership> memberships,
+            LocalDate today) {
+        java.util.Set<Integer> activeIds = new java.util.HashSet<>();
+        if (customers != null) {
+            for (Customer customer : customers) {
+                if (customer.getStatus() == CustomerStatus.ACTIVE) {
+                    activeIds.add(customer.getId());
+                }
+            }
+        }
+        double[] trend = new double[14];
+        for (int i = 0; i < trend.length; i++) {
+            LocalDate day = today.minusDays(trend.length - 1 - i);
+            java.util.Set<Integer> covered = new java.util.HashSet<>();
+            if (memberships != null) {
+                for (Membership membership : memberships) {
+                    if (membership.getStatus() == MembershipStatus.CANCELLED
+                            || !activeIds.contains(membership.getCustomerId())) {
+                        continue;
+                    }
+                    LocalDate start = parseDay(membership.getStartDate());
+                    if (start == null || start.isAfter(day)) {
+                        continue;
+                    }
+                    LocalDate end = parseDay(membership.getEndDate());
+                    if (end != null && end.isBefore(day)) {
+                        continue;
+                    }
+                    covered.add(membership.getCustomerId());
+                }
+            }
+            trend[i] = covered.size();
+        }
+        return trend;
+    }
+
+    /** A stored ISO date, or null when the column is blank or not a date. */
+    private static LocalDate parseDay(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException malformed) {
+            return null;
+        }
     }
 
     /** User-facing agenda copy for a session status (sentence case, no enum shout). */
@@ -594,12 +680,13 @@ public class DashboardController implements ScreenController {
         capacityStatusLabel.setText(I18n.tr("dashboard.hero.occupancy", snapshot.insideNow(),
                 snapshot.activeMembers(), snapshot.checkedInToday()));
 
-        mountSparkline(statActiveMembers, memberSparkline, snapshot.attendanceTrend());
+        mountSparkline(statActiveMembers, memberSparkline, snapshot.memberTrend());
         mountSparkline(statDailyRevenue, revenueSparkline, snapshot.revenueTrend());
 
         // The chip used to carry a hardcoded "+8/MIN". Show the real figure instead: the
-        // check-ins recorded in the hour we are in (the chart's 07:00-21:00 buckets).
-        int velocityBucket = Math.max(0, Math.min(14, LocalTime.now().getHour() - 7));
+        // check-ins recorded in the hour we are in (the chart's 06:00-21:00 buckets).
+        int velocityBucket = Math.max(0,
+                Math.min(CHART_HOURS - 1, LocalTime.now().getHour() - CHART_FIRST_HOUR));
         String velocity = String.valueOf(Math.round(snapshot.todayHourlyLoad()[velocityBucket]));
         trafficVelocityValue.setText(velocity);
         trafficVelocityChip.setAccessibleText(
@@ -607,8 +694,8 @@ public class DashboardController implements ScreenController {
                         + I18n.tr("dashboard.chart.traffic.unit"));
 
         trafficSplineChart.getSeriesList().setAll(
-                M3DataSeries.of(I18n.tr("dashboard.series.today"), snapshot.todayHourlyLoad()),
-                M3DataSeries.of(I18n.tr("dashboard.series.average"), snapshot.baselineHourlyLoad()));
+                hourlySeries(I18n.tr("dashboard.series.today"), snapshot.todayHourlyLoad()),
+                hourlySeries(I18n.tr("dashboard.series.average"), snapshot.baselineHourlyLoad()));
 
         agendaTable.getItems().setAll(snapshot.agendaRows());
 

@@ -200,11 +200,18 @@ public class M3SplineChart extends Region {
     /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
+    /**
+     * Data points drawn by the last render (package-private, for the single-sample test): a
+     * series whose only point the chart skips is a row the query returned and the chart dropped.
+     */
+    int drawnPointsForTesting;
+
     private Runnable a11yRefresh = () -> { };
 
     private void render() {
         a11yRefresh.run();
         renderCountForTesting++;
+        drawnPointsForTesting = 0;
         double w = getWidth() > 0 ? getWidth() : getPrefWidth();
         double h = getHeight() > 0 ? getHeight() : getPrefHeight();
         if (w <= 0 || h <= 0) {
@@ -239,7 +246,7 @@ public class M3SplineChart extends Region {
             }
         }
 
-        if (maxPoints < 2 || minVal == Double.MAX_VALUE) {
+        if (maxPoints < 1 || minVal == Double.MAX_VALUE) {
             return;
         }
 
@@ -298,17 +305,30 @@ public class M3SplineChart extends Region {
         for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
             M3DataSeries series = seriesList.get(sIdx);
             int n = series.getData().size();
-            if (n < 2) continue;
+            if (n < 1) continue;
 
             Color seriesColor = resolveSeriesColor(sIdx, series);
             double[] px = new double[n];
             double[] py = new double[n];
 
             for (int i = 0; i < n; i++) {
-                px[i] = padLeft + (i / (double) (n - 1)) * plotW;
+                px[i] = pointX(i, n, padLeft, plotW);
                 double norm = (series.getData().get(i).getValue() - minVal) / (maxVal - minVal);
                 py[i] = padTop + (1.0 - norm) * plotH;
 
+            }
+
+            // A single sample has no curve to draw, but it is still data: draw its point so the
+            // row the query returned is not silently dropped (the Progress trajectory falls back
+            // to the latest reading when the chosen window holds only one).
+            if (n == 1) {
+                gc.setFill(ThemeColors.resolve(this, ColorRole.SURFACE));
+                gc.setStroke(seriesColor);
+                gc.setLineWidth(2.0);
+                gc.fillOval(px[0] - 3.5, py[0] - 3.5, 7, 7);
+                gc.strokeOval(px[0] - 3.5, py[0] - 3.5, 7, 7);
+                drawnPointsForTesting++;
+                continue;
             }
 
             // Draw Area Fill
@@ -347,6 +367,7 @@ public class M3SplineChart extends Region {
                     gc.fillOval(px[i] - 3.5, py[i] - 3.5, 7, 7);
                     gc.strokeOval(px[i] - 3.5, py[i] - 3.5, 7, 7);
                 }
+                drawnPointsForTesting += n;
             }
         }
 
@@ -360,7 +381,7 @@ public class M3SplineChart extends Region {
 
             int step = Math.max(1, n / 7);
             for (int i = 0; i < n; i += step) {
-                double x = padLeft + (i / (double) (n - 1)) * plotW;
+                double x = pointX(i, n, padLeft, plotW);
                 String lbl = firstSeries.getData().get(i).getLabel();
                 gc.fillText(lbl, x - 10, padTop + plotH + 18);
             }
@@ -466,7 +487,7 @@ public class M3SplineChart extends Region {
         int best = -1;
         double bestDist = Double.MAX_VALUE;
         for (int i = 0; i < pointCount; i++) {
-            double x = padLeft + (i / (double) (pointCount - 1)) * plotW;
+            double x = pointX(i, pointCount, padLeft, plotW);
             double dist = Math.abs(hoverX - x);
             if (dist < bestDist) {
                 bestDist = dist;
@@ -474,6 +495,14 @@ public class M3SplineChart extends Region {
             }
         }
         return best;
+    }
+
+    /**
+     * X of one point on the shared index scale. A series with a single sample sits at the axis
+     * start instead of dividing by a zero-length span (which produced NaN coordinates).
+     */
+    private static double pointX(int index, int count, double padLeft, double plotW) {
+        return count <= 1 ? padLeft : padLeft + (index / (double) (count - 1)) * plotW;
     }
 
     /**

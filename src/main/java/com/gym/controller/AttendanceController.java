@@ -67,6 +67,13 @@ public class AttendanceController implements ScreenController {
     /** The facility's documented occupancy cap (single source for the gauge and the KPI copy). */
     static final int SAFETY_CAP = 200;
 
+    /**
+     * Peak-hours heatmap grid: seven weekday rows against the gym's 06:00-21:00 opening window,
+     * the same window the availability and coach screens plot.
+     */
+    static final int DENSITY_FIRST_HOUR = 6;
+    static final int DENSITY_HOURS = 16;
+
     /** Matches the time format the stream rows use ("07:02"), so corrections stay uniform. */
     private static final String TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
 
@@ -166,6 +173,10 @@ public class AttendanceController implements ScreenController {
         cardInsideCount.setId("cardInsideCount");
         occupancyGauge.setId("occupancyGauge");
         peakHoursHeatmap.setId("peakHoursHeatmap");
+        peakHoursHeatmap.setDimensions(7, DENSITY_HOURS);
+        // The gauge plots a headcount against the safety cap, so its unit is that cap: the
+        // control's default "%" printed "42%" while the needle sat at 42/200 (21%).
+        occupancyGauge.setUnit(occupancyGaugeUnit());
         peakHoursHeatmap.setRowLabels(java.util.List.of(I18n.tr("trainers.day.mon"),
                 I18n.tr("trainers.day.tue"), I18n.tr("trainers.day.wed"), I18n.tr("trainers.day.thu"),
                 I18n.tr("trainers.day.fri"), I18n.tr("trainers.day.sat"), I18n.tr("trainers.day.sun")));
@@ -284,7 +295,8 @@ public class AttendanceController implements ScreenController {
 
     /**
      * Off-FX snapshot: today's real attendance rows joined with member names and plan lines,
-     * the real currently-inside count, and the hourly heatmap load for today.
+     * the real currently-inside count, and the week's check-in density for the peak-hours
+     * heatmap.
      */
     private AttendanceSnapshot buildSnapshot() throws Exception {
         Data.ensureReady();
@@ -294,8 +306,8 @@ public class AttendanceController implements ScreenController {
         MembershipDao membershipDao = new MembershipDao();
         List<AttendanceRow> rows = new ArrayList<>();
         int inside = 0;
-        int[] hourLoad = new int[24];
-        for (Attendance attendance : attendanceDao.findAll()) {
+        List<Attendance> allAttendance = attendanceDao.findAll();
+        for (Attendance attendance : allAttendance) {
             if (!today.equals(attendance.getDate())) {
                 continue;
             }
@@ -316,7 +328,8 @@ public class AttendanceController implements ScreenController {
         }
         // Newest first for the stream.
         rows.sort((a, b2) -> b2.id() - a.id());
-        return new AttendanceSnapshot(rows, inside);
+        return new AttendanceSnapshot(rows, inside,
+                weekHourlyDensity(allAttendance, LocalDate.now()));
     }
 
     /** The member's plan line, preferring an ACTIVE unexpired membership over older ones. */
@@ -343,7 +356,65 @@ public class AttendanceController implements ScreenController {
     }
 
     /** The immutable snapshot applied on the FX thread. */
-    private record AttendanceSnapshot(List<AttendanceRow> rows, int inside) {
+    private record AttendanceSnapshot(List<AttendanceRow> rows, int inside, double[][] weekDensity) {
+    }
+
+    /** The gauge's unit: the cap the headcount is measured against, not a percentage. */
+    static String occupancyGaugeUnit() {
+        return "/" + SAFETY_CAP;
+    }
+
+    /**
+     * Check-ins per weekday and hour for the week containing {@code today}, normalized to the
+     * busiest cell so the heatmap's 0..1 ramp has a meaning. The rows are Mon..Sun and the
+     * columns 06:00..21:00, matching the grid {@link #wireView()} gives the control. A row
+     * outside that week, or a check-in outside the opening window, has no cell in this grid and
+     * is not plotted.
+     */
+    static double[][] weekHourlyDensity(List<Attendance> records, LocalDate today) {
+        int[][] counts = new int[7][DENSITY_HOURS];
+        if (records != null) {
+            LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+            int peak = 0;
+            for (Attendance record : records) {
+                if (record == null || record.getDate() == null || record.getCheckIn() == null) {
+                    continue;
+                }
+                LocalDate date;
+                try {
+                    date = LocalDate.parse(record.getDate().trim());
+                } catch (RuntimeException malformedDate) {
+                    continue;
+                }
+                long day = java.time.temporal.ChronoUnit.DAYS.between(monday, date);
+                if (day < 0 || day > 6) {
+                    continue;
+                }
+                int hour;
+                try {
+                    hour = Integer.parseInt(record.getCheckIn().trim().substring(0, 2));
+                } catch (RuntimeException malformedTime) {
+                    continue;
+                }
+                int column = hour - DENSITY_FIRST_HOUR;
+                if (column < 0 || column >= DENSITY_HOURS) {
+                    continue;
+                }
+                counts[(int) day][column]++;
+                peak = Math.max(peak, counts[(int) day][column]);
+            }
+            if (peak == 0) {
+                return new double[7][DENSITY_HOURS];
+            }
+            double[][] density = new double[7][DENSITY_HOURS];
+            for (int day = 0; day < 7; day++) {
+                for (int column = 0; column < DENSITY_HOURS; column++) {
+                    density[day][column] = counts[day][column] * 1.0 / peak;
+                }
+            }
+            return density;
+        }
+        return new double[7][DENSITY_HOURS];
     }
 
     /** The only FX-touching step of a load: fills the stream, KPIs, gauge and heatmap. */
@@ -356,6 +427,14 @@ public class AttendanceController implements ScreenController {
         showStreamEmptyState(snapshot.rows().isEmpty());
         cardInsideCount.setValue(String.valueOf(snapshot.inside()));
         occupancyGauge.setValue(snapshot.inside());
+        // The card is titled "HOURLY ATTENDANCE DENSITY (PEAK HOURS)" and used to be handed no
+        // values at all: the snapshot computed the hourly load and threw it away.
+        double[][] density = snapshot.weekDensity();
+        for (int day = 0; day < 7; day++) {
+            for (int column = 0; column < DENSITY_HOURS; column++) {
+                peakHoursHeatmap.setValue(day, column, density[day][column]);
+            }
+        }
     }
 
     /** Shows/hides the stream's designed empty state (managed, so it claims layout space). */

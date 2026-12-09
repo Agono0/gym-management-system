@@ -402,54 +402,111 @@ public class AvailabilityController implements ScreenController {
     }
 
     /** Re-renders the week header, the density heatmap and the banner stats for weekStart.
-     *  The heatmap intensity is the REAL rule-17 CONFIRMED occupancy per slot hour (0 when a
-     *  slot has no cap or no session). */
+     *  The heatmap intensity is the REAL rule-17 CONFIRMED occupancy per slot hour, aggregated
+     *  across every slot in that cell (0 when a slot has no cap or no session). */
     private void refreshWeekView() {
         int weekNumber = weekStart.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
         lblDateRange.setText(I18n.tr("availability.week.range", rangeStartFmt().format(weekStart),
                 rangeEndFmt().format(weekStart.plusDays(6)), weekNumber));
-        heatmapDensity.setDimensions(7, 16);
+        heatmapDensity.setDimensions(7, DENSITY_HOURS);
         heatmapDensity.setRowLabels(dayLabels());
-        int confirmed = 0;
-        int capacity = 0;
-        int peakRow = 0;
-        int peakCol = 0;
-        double peakValue = -1;
-        for (TrainerAvailability slot : weekSlots) {
-            LocalDate date = LocalDate.parse(slot.getDate());
-            int day = date.getDayOfWeek().getValue() - 1;
-            int hour;
-            try {
-                hour = Integer.parseInt(slot.getStartTime().substring(0, 2));
-            } catch (RuntimeException e) {
-                continue;
-            }
-            if (day < 0 || day > 6 || hour < 6 || hour > 21) {
-                continue;
-            }
-            int booked = confirmedBySlot.getOrDefault(slot.getId(), 0);
-            if (slot.getStatus() != AvailabilityStatus.CLOSED) {
-                capacity += slot.getMaxCustomers();
-                confirmed += Math.min(booked, slot.getMaxCustomers());
-            }
-            double intensity = slot.getMaxCustomers() == 0 ? 0
-                    : Math.min(1.0, booked * 1.0 / slot.getMaxCustomers());
-            heatmapDensity.setValue(day, hour - 6, intensity);
-            if (intensity > peakValue) {
-                peakValue = intensity;
-                peakRow = day;
-                peakCol = hour - 6;
+        DensityGrid grid = slotDensity(weekSlots, confirmedBySlot);
+        for (int day = 0; day < 7; day++) {
+            for (int column = 0; column < DENSITY_HOURS; column++) {
+                heatmapDensity.setValue(day, column, grid.intensity()[day][column]);
             }
         }
-        double saturation = capacity == 0 ? 0 : 100.0 * confirmed / capacity;
-        String peak = peakValue < 0 ? I18n.tr("availability.banner.noPeak")
-                : dayLabels().get(peakRow) + " " + String.format("%02d:00", peakCol + 6);
+        double saturation = grid.capacity() == 0 ? 0
+                : 100.0 * grid.confirmed() / grid.capacity();
+        String peak = grid.peakRow() < 0 ? I18n.tr("availability.banner.noPeak")
+                : dayLabels().get(grid.peakRow()) + " "
+                        + String.format("%02d:00", grid.peakCol() + DENSITY_FIRST_HOUR);
         lblDensityStats.setText(I18n.tr("availability.banner.stats",
-                String.valueOf(confirmed), String.valueOf(capacity),
+                String.valueOf(grid.confirmed()), String.valueOf(grid.capacity()),
                 String.format("%.1f", saturation), peak));
         emptyWeekState.setVisible(weekSlots.isEmpty());
         emptyWeekState.setManaged(weekSlots.isEmpty());
         refreshSlotBar();
+    }
+
+    /** Heatmap grid columns: the gym's 06:00-21:00 opening window, matching the control's labels. */
+    private static final int DENSITY_FIRST_HOUR = 6;
+    private static final int DENSITY_HOURS = 16;
+
+    /**
+     * One week of density for the heatmap: the booked/capacity intensity of every weekday-hour
+     * cell, the week's rule-17 totals and the busiest cell (row/column, or -1 when nothing in
+     * the week is booked).
+     */
+    record DensityGrid(double[][] intensity, int confirmed, int capacity, int peakRow, int peakCol) {
+    }
+
+    /**
+     * Aggregates the week's slots into one intensity per weekday and hour. The heatmap used to be
+     * written slot by slot, so when two coaches published a slot in the same hour the second one
+     * overwrote the first instead of adding to it: the cell showed one slot's occupancy and the
+     * banner's peak pointed at whichever slot happened to come last.
+     *
+     * @param weekSlots the slots of the rendered week
+     * @param confirmedBySlot rule-17 CONFIRMED occupancy per availability id
+     * @return the intensity grid plus the week's totals and peak cell
+     */
+    static DensityGrid slotDensity(List<TrainerAvailability> weekSlots,
+            Map<Integer, Integer> confirmedBySlot) {
+        double[][] booked = new double[7][DENSITY_HOURS];
+        double[][] capacity = new double[7][DENSITY_HOURS];
+        int confirmed = 0;
+        int totalCapacity = 0;
+        if (weekSlots != null) {
+            for (TrainerAvailability slot : weekSlots) {
+                if (slot == null || slot.getDate() == null || slot.getStartTime() == null) {
+                    continue;
+                }
+                LocalDate date;
+                try {
+                    date = LocalDate.parse(slot.getDate().trim());
+                } catch (RuntimeException malformedDate) {
+                    continue;
+                }
+                int day = date.getDayOfWeek().getValue() - 1;
+                int hour;
+                try {
+                    hour = Integer.parseInt(slot.getStartTime().trim().substring(0, 2));
+                } catch (RuntimeException malformedTime) {
+                    continue;
+                }
+                int column = hour - DENSITY_FIRST_HOUR;
+                if (day < 0 || day > 6 || column < 0 || column >= DENSITY_HOURS) {
+                    continue;
+                }
+                int bookedInSlot = confirmedBySlot == null ? 0
+                        : confirmedBySlot.getOrDefault(slot.getId(), 0);
+                booked[day][column] += bookedInSlot;
+                if (slot.getStatus() != AvailabilityStatus.CLOSED) {
+                    capacity[day][column] += slot.getMaxCustomers();
+                    confirmed += Math.min(bookedInSlot, slot.getMaxCustomers());
+                    totalCapacity += slot.getMaxCustomers();
+                }
+            }
+        }
+        double[][] intensity = new double[7][DENSITY_HOURS];
+        int peakRow = -1;
+        int peakCol = -1;
+        double peak = 0;
+        for (int day = 0; day < 7; day++) {
+            for (int column = 0; column < DENSITY_HOURS; column++) {
+                if (capacity[day][column] <= 0) {
+                    continue;
+                }
+                intensity[day][column] = Math.min(1.0, booked[day][column] / capacity[day][column]);
+                if (booked[day][column] > 0 && intensity[day][column] > peak) {
+                    peak = intensity[day][column];
+                    peakRow = day;
+                    peakCol = column;
+                }
+            }
+        }
+        return new DensityGrid(intensity, confirmed, totalCapacity, peakRow, peakCol);
     }
 
     /** Refreshes the bottom command bar against the currently selected real slot. */
