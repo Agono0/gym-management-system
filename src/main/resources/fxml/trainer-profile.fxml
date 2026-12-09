@@ -131,7 +131,7 @@
                                                                 <M3TextField
                                                                     fx:id="txtHourlyRate"
                                                                     labelText="%coach.rateLabel"
-                                                                    variant="FILLED"
+                                                                    variant="OUTLINED"
                                                                     prefWidth="160"
                                                                     supportingText="%coach.rateHelper"/>
                                                                 <M3GaugeChart
@@ -210,7 +210,7 @@
                                                             <children>
                                                                 <VBox fx:id="overviewHost" spacing="20"><children><HBox fx:id="overviewRow" spacing="20">
                                                                     <children>
-                                                                        <M3Card fx:id="cardRadar" HBox.hgrow="ALWAYS">
+                                                                        <M3Card fx:id="cardRadar" maxHeight="-Infinity" HBox.hgrow="ALWAYS">
                                                                             <content>
                                                                                 <VBox spacing="8">
                                                                                     <children>
