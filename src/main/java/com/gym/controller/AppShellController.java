@@ -101,9 +101,6 @@ public class AppShellController implements ScreenController {
      */
     private static final double COMMAND_PALETTE_GLASS_RADIUS = 16;
 
-    /** Guards the quick theme switch's write-back: a selection this shell makes is not a click. */
-    private boolean syncingThemeSwitch;
-
     // Motion state (plain fields).
     /** Apple tab-bar style highlight that springs to the selected rail destination. */
     private Region navHighlightPill;
@@ -187,11 +184,8 @@ public class AppShellController implements ScreenController {
     @FXML private M3PulseBeacon dbSyncBeacon;
     /** The pill's status text; written only by {@link #renderDbStatus()}. */
     @FXML private Label dbStatusLabel;
-    @FXML private M3Switch themeModeSwitch;
-    /** Q1: drives MotionTokens.setReducedMotion live (no restart). */
-    @FXML private M3Switch reducedMotionSwitch;
-    /** Q1: drives MotionTokens.setMotionScheme live (no restart). */
-    @FXML private M3Switch schemeSwitch;
+    /** Opens the appearance menu: reduce motion, motion scheme and theme, each named. */
+    @FXML private M3IconButton appearanceButton;
     /** I18n: English ↔ العربية toggle; re-renders the current screen on switch. */
     @FXML private M3Chip langChip;
     /** The last screen the shell loaded (locale switches re-load it). */
@@ -278,22 +272,9 @@ public class AppShellController implements ScreenController {
         // The pill starts in its checking state: nothing has probed the database yet, so it
         // must not show a green "online" it has not verified.
         renderDbStatus();
-        themeModeSwitch.selectedProperty().addListener((obs, o, dark) -> onToggleThemeMode());
-        ThemeManager.currentThemeProperty().addListener((obs, o, theme) -> syncThemeModeSwitch(theme));
-        syncThemeModeSwitch(ThemeManager.current());
-        reducedMotionSwitch.setSelected(io.m3fx.core.token.MotionTokens.isReducedMotion());
-        reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
-                io.m3fx.core.token.MotionTokens.setReducedMotion(on));
-        io.m3fx.controls.common.M3Tooltip.install(reducedMotionSwitch,
-                I18n.tr("shell.motion.reduced.tooltip"));
-        schemeSwitch.setSelected(io.m3fx.core.token.MotionTokens.getMotionScheme()
-                == io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD);
-        schemeSwitch.selectedProperty().addListener((obs, o, standard) ->
-                io.m3fx.core.token.MotionTokens.setMotionScheme(standard
-                        ? io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD
-                        : io.m3fx.core.token.MotionTokens.MotionScheme.EXPRESSIVE));
-        io.m3fx.controls.common.M3Tooltip.install(schemeSwitch,
-                I18n.tr("shell.motion.standard.tooltip"));
+        appearanceButton.setOnAction(e -> openAppearanceMenu());
+        io.m3fx.controls.common.M3Tooltip.install(appearanceButton,
+                I18n.tr("shell.appearance.tooltip"));
         userRoleChip.setOnAction(e -> onOpenUserMenu());
         logoutBtn.setOnAction(e -> onLogout());
         langChip.setText(I18n.tr("shell.lang.target"));
@@ -1279,31 +1260,77 @@ public class AppShellController implements ScreenController {
     }
 
     /**
-     * The quick theme switch in the top bar: the same choice Settings lists, made in one click.
-     *
-     * <p>It asks {@link ThemeManager} which theme is in force instead of tracking a flag of its
-     * own, so the switch and the Settings radios can never disagree, and the pick goes through
-     * the one place that stores it. The read-back into the switch runs through
-     * {@link #syncThemeModeSwitch} with the {@code syncingThemeSwitch} guard, because the skin
-     * toggles the switch with its own handler and a write-back would otherwise look like a
-     * second click and flip the theme straight back.
+     * The appearance menu behind the top bar's tune button. Its three settings used to be three
+     * identical switches with no visible name; every row here says what it is and what it is set
+     * to, and drives the same call the bare switch did:
+     * <ul>
+     *   <li><b>Reduce motion</b> → {@link MotionTokens#setReducedMotion}: springs snap,
+     *       transitions become short fades.</li>
+     *   <li><b>Motion scheme</b> → {@link MotionTokens#setMotionScheme}: standard springs settle
+     *       without a bounce, expressive springs bounce.</li>
+     *   <li><b>Theme</b> → {@link ThemeManager#select}: the same dark/light choice Settings lists,
+     *       so the two can never disagree.</li>
+     * </ul>
+     * The menu is rebuilt on every open, so it always shows the values in force.
      */
-    public void onToggleThemeMode() {
-        if (syncingThemeSwitch) {
-            return;
-        }
-        ThemeManager.select(ThemeManager.current() == AppTheme.DARK ? AppTheme.LIGHT : AppTheme.DARK);
+    private void openAppearanceMenu() {
+        M3Menu menu = new M3Menu();
+
+        M3Switch reduceMotion = new M3Switch(MotionTokens.isReducedMotion());
+        reduceMotion.setAccessibleText(I18n.tr("shell.appearance.reduceMotion"));
+        reduceMotion.selectedProperty().addListener((obs, o, on) ->
+                MotionTokens.setReducedMotion(on));
+        menu.customItem(appearanceRow(new Label(I18n.tr("shell.appearance.reduceMotion")),
+                reduceMotion), false);
+
+        boolean standard = MotionTokens.getMotionScheme() == MotionTokens.MotionScheme.STANDARD;
+        M3Switch scheme = new M3Switch(standard);
+        Label schemeLabel = new Label(schemeText(standard));
+        scheme.setAccessibleText(schemeText(standard));
+        scheme.selectedProperty().addListener((obs, o, nowStandard) -> {
+            MotionTokens.setMotionScheme(nowStandard
+                    ? MotionTokens.MotionScheme.STANDARD
+                    : MotionTokens.MotionScheme.EXPRESSIVE);
+            schemeLabel.setText(schemeText(nowStandard));
+            scheme.setAccessibleText(schemeText(nowStandard));
+        });
+        menu.customItem(appearanceRow(schemeLabel, scheme), false);
+
+        boolean dark = ThemeManager.current() != null && ThemeManager.current().dark();
+        M3Switch theme = new M3Switch(dark);
+        Label themeLabel = new Label(themeText(dark));
+        theme.setAccessibleText(themeText(dark));
+        theme.selectedProperty().addListener((obs, o, nowDark) -> {
+            ThemeManager.select(nowDark ? AppTheme.DARK : AppTheme.LIGHT);
+            themeLabel.setText(themeText(nowDark));
+            theme.setAccessibleText(themeText(nowDark));
+        });
+        menu.customItem(appearanceRow(themeLabel, theme), false);
+
+        menu.showBelow(appearanceButton);
     }
 
-    /** Points the quick switch at the theme in force without treating the write-back as a click. */
-    private void syncThemeModeSwitch(AppTheme theme) {
-        AppTheme shown = theme == null ? AppTheme.DEFAULT : theme;
-        syncingThemeSwitch = true;
-        try {
-            themeModeSwitch.setSelected(shown.dark());
-        } finally {
-            syncingThemeSwitch = false;
-        }
+    /** One appearance row: the setting's name on the left, its switch on the right. */
+    private static HBox appearanceRow(Label label, M3Switch control) {
+        label.getStyleClass().add("appearance-row-label");
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox row = new HBox(label, gap, control);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setSpacing(16);
+        row.setMinWidth(260);
+        row.getStyleClass().add("appearance-row");
+        return row;
+    }
+
+    private static String schemeText(boolean standard) {
+        return I18n.tr(standard
+                ? "shell.appearance.scheme.standard"
+                : "shell.appearance.scheme.expressive");
+    }
+
+    private static String themeText(boolean dark) {
+        return I18n.tr(dark ? "shell.appearance.theme.dark" : "shell.appearance.theme.light");
     }
 
     public void onOpenUserMenu() {

@@ -66,7 +66,19 @@ public class M3Menu {
      * @return this menu, for chaining
      */
     public M3Menu customItem(javafx.scene.Node content) {
-        CustomMenuItem custom = new CustomMenuItem(content);
+        return customItem(content, true);
+    }
+
+    /**
+     * Adds a custom node item that can keep the menu open when it is clicked, for rows that hold a
+     * control of their own (a switch, a slider) instead of firing an action.
+     *
+     * @param content custom content
+     * @param hideOnClick whether a click on the row closes the menu
+     * @return this menu, for chaining
+     */
+    public M3Menu customItem(javafx.scene.Node content, boolean hideOnClick) {
+        CustomMenuItem custom = new CustomMenuItem(content, hideOnClick);
         custom.getStyleClass().add("m3-menu-item");
         popup.getItems().add(custom);
         return this;

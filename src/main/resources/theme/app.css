@@ -748,6 +748,17 @@
     -fx-opacity: 0.75;
 }
 
+/* Appearance menu rows, opened from the top bar's tune button: each row names one setting and
+ * carries the switch that changes it, so no control in the chrome is unlabelled. */
+.appearance-row {
+    -fx-padding: 6 10 6 10;
+}
+
+.appearance-row-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -md-sys-color-on-surface;
+}
+
 /* ============ flat containers ============
  * The payment receipt sheet hands its surface to the card inside it. The rule lives here rather
  * than in an inline style= on the node, because an inline style beats the theme stylesheet and
