@@ -701,6 +701,21 @@ public class PaymentController implements ScreenController {
     }
 
     /**
+     * Capture seam: moves the suggestion highlight the way the arrow keys do, so a still can show
+     * the keyboard path on the list. Not part of the page's behaviour.
+     *
+     * @param steps how many rows down to move the highlight
+     */
+    public void moveLookupHighlightForCapture(int steps) {
+        customerTypeahead.moveHighlightForCapture(steps);
+    }
+
+    /** Capture probe: the list's parent chain and state, for a still that must show it drawn. */
+    public String probeLookupForCapture() {
+        return customerTypeahead.probeForCapture();
+    }
+
+    /**
      * Rule-12 record: the resolved customer's oldest unpaid item of the selected type is the
      * payment's single link (exactly one of membershipId/subscriptionId/sessionId), the amount
      * defaults to that item's outstanding, and the DAO surfaces any rule-12 customer-match

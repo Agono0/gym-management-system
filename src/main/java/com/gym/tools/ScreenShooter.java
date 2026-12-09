@@ -157,6 +157,8 @@ public final class ScreenShooter extends Application {
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
     private String paymentPick;
+    /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
+    private boolean paymentMoved;
 
     /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
@@ -319,6 +321,8 @@ public final class ScreenShooter extends Application {
                 paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--payment-pick=")) {
                 paymentPick = arg.substring("--payment-pick=".length());
+            } else if ("--payment-move".equals(arg)) {
+                paymentMoved = true;
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
@@ -462,6 +466,9 @@ public final class ScreenShooter extends Application {
         }
         if (paymentPick != null && "payment".equals(key)) {
             return "number".equals(paymentPick) ? "_picked_number" : "_picked_name";
+        }
+        if (paymentMoved && "payment".equals(key)) {
+            return "_lookup_number_moved";
         }
         if (paymentLookup != null && "payment".equals(key)) {
             return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
@@ -613,6 +620,10 @@ public final class ScreenShooter extends Application {
                     + " — the page state never finished, so the still does not show it");
         }
         pendingPageReady = null;
+        if ((paymentLookup != null || paymentMoved)
+                && pageController instanceof com.gym.controller.PaymentController paymentProbe) {
+            System.out.println("LOOKUP-PROBE " + paymentProbe.probeLookupForCapture());
+        }
         try {
             // Async screen loads (Data.loadAsync) can momentarily collapse the root's
             // layout height (the loading state's pref is small), which produced sliver
@@ -802,6 +813,15 @@ public final class ScreenShooter extends Application {
             // After setScene: the suggestion list is anchored to a field that must be in a window.
             pendingPageState = () -> payment.showLookupSuggestionsForCapture(
                     lookupQuery(paymentLookup));
+        }
+        if (paymentMoved
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: the phone prefix opens the list, then the highlight moves down it the
+            // way the arrow keys do, so the still shows the keyboard path on a real list.
+            pendingPageState = () -> {
+                payment.showLookupSuggestionsForCapture(lookupQuery("number"));
+                payment.moveLookupHighlightForCapture(1);
+            };
         }
         if (paymentPick != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
