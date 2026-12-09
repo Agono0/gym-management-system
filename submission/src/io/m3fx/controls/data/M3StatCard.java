@@ -102,6 +102,7 @@ public class M3StatCard extends M3Card {
         valueLabel.getStyleClass().add("m3-stat-value");
         valueLabel.textProperty().bind(valueProperty());
 
+        deltaBadge.getStyleClass().add("m3-stat-delta");
         // RTL fix: the trend arrow is its own node, never a character inside the delta string.
         // Concatenating "▲ " + text put a bidi-neutral glyph inside the Arabic run, so an RTL
         // scene reordered it into the number ("200▲", "0▲ مدفوعات اليوم"). Two nodes let JavaFX
@@ -115,9 +116,7 @@ public class M3StatCard extends M3Card {
         deltaArrow.managedProperty().bind(trendArrowProperty());
         deltaTextLabel.getStyleClass().addAll("m3-stat-delta-label", "m3-stat-delta-text");
         deltaTextLabel.textProperty().bind(deltaTextProperty());
-        // No pill and no arrow: the delta is a caption under the value, so nothing has to be
-        // measured against the card and hidden when it does not fit.
-        deltaBadge.getChildren().setAll(deltaTextLabel);
+        deltaBadge.getChildren().setAll(deltaArrow, deltaTextLabel);
         deltaBadge.setAlignment(Pos.CENTER_LEFT);
         // Spoken form replaces the ▲/▼ glyphs with words so screen readers announce the trend.
         deltaBadge.accessibleTextProperty().bind(Bindings.createStringBinding(
@@ -134,10 +133,16 @@ public class M3StatCard extends M3Card {
                     return deltaText != null && !deltaText.isEmpty();
                 },
                 deltaTextProperty()));
-        // The caption is laid out by the card, not measured against it. Every earlier version
-        // bound its width to the card's own width minus an allowance, and the first layout pass
-        // gave that binding a width of zero, so the label was laid out at no width and the text
-        // arrived already overrun - which is how the ellipsis ended up at the start of the line.
+        // The pill is laid out by the card instead of being measured against it. Every earlier
+        // version bound the label's width to the card's own width minus an allowance, pinned the
+        // label to that width as its minimum, and pinned the pill to its preferred size. When the
+        // allowance came out smaller than the text, the label was laid out narrower than the text
+        // it held, and a label narrower than its text with an ellipsis overrun reports the loss at
+        // both ends - which is exactly what the cards showed.
+        //
+        // Nothing is measured now: the caption wraps at the width the row gives it, the pill takes
+        // that width instead of insisting on its preferred one, and the card grows to the height
+        // the wrapped text needs.
         deltaTextLabel.setWrapText(true);
         deltaTextLabel.setMinWidth(0);
         deltaTextLabel.setMaxWidth(Double.MAX_VALUE);
