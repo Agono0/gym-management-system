@@ -230,6 +230,8 @@ class MemberLifecycleTest {
         MemberLifecycle.suspend(customerId);
 
         Membership unfrozen = new MembershipDao().findById(first.getId());
+        unfrozen.setEndDate(LocalDate.parse(unfrozen.getEndDate())
+                .plusDays(unfrozen.getFrozenDays()).toString());
         unfrozen.setFrozenDays(0);
         unfrozen.setStatus(MembershipStatus.ACTIVE);
         new MembershipDao().update(unfrozen);
