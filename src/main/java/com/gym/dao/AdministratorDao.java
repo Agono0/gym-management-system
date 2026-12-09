@@ -87,6 +87,27 @@ public class AdministratorDao {
         }
     }
 
+    public void upgradeLegacyPasswordHash(int id, String legacyValue, String hashedValue)
+            throws DatabaseException, ValidationException {
+        if (legacyValue == null || legacyValue.isEmpty() || hashedValue == null
+                || !com.gym.util.Passwords.isHashed(hashedValue)) {
+            throw new ValidationException("A legacy upgrade needs the stored value and a hashed replacement");
+        }
+        String sql = "UPDATE administrators SET password_hash = ? WHERE id = ? AND password_hash = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, hashedValue);
+            ps.setInt(2, id);
+            ps.setString(3, legacyValue);
+            if (ps.executeUpdate() == 0) {
+                throw new ValidationException("Staff account " + id
+                        + " changed while signing in; try again");
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to upgrade the stored password for administrator with id: " + id, e);
+        }
+    }
+
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         String sql = "DELETE FROM administrators WHERE id = ?";

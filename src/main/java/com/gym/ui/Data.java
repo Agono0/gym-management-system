@@ -200,14 +200,13 @@ public final class Data {
                         "Wrong username or password.");
             }
         } else {
-            // Legacy row written before password hashing: verify the raw value once, then
-            // upgrade it to a PBKDF2 record so the plaintext no longer sits in the database.
             if (!stored.equals(password)) {
                 return new AuthResult(AuthResult.Status.INVALID_CREDENTIALS, null, null,
                         "Wrong username or password.");
             }
-            admin.setPasswordHash(com.gym.util.Passwords.hash(password.toCharArray()));
-            new AdministratorDao().update(admin);
+            String upgraded = com.gym.util.Passwords.hash(password.toCharArray());
+            new AdministratorDao().upgradeLegacyPasswordHash(admin.getId(), stored, upgraded);
+            admin.setPasswordHash(upgraded);
         }
         if (!admin.isActive()) {
             return new AuthResult(AuthResult.Status.INACTIVE, null, admin.getRole(),
