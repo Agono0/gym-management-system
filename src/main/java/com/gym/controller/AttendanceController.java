@@ -478,18 +478,21 @@ public class AttendanceController implements ScreenController {
                                 I18n.tr("attendance.gate.notFound", query));
                     }
                     String now = clockText();
-                    String today = LocalDate.now().toString();
                     AttendanceDao dao = new AttendanceDao();
+                    Attendance open = null;
                     for (Attendance existing : dao.findByCustomerId(customer.getId())) {
-                        if (today.equals(existing.getDate())
-                                && (existing.getCheckOut() == null
-                                || existing.getCheckOut().isBlank())) {
-                            existing.setCheckOut(now);
-                            dao.update(existing);
-                            String[] dossier = dossierLines(customer);
-                            return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, now,
-                                    dossier[0], dossier[1]);
+                        if (existing.getCheckOut() == null || existing.getCheckOut().isBlank()) {
+                            if (open == null || existing.getDate().compareTo(open.getDate()) > 0) {
+                                open = existing;
+                            }
                         }
+                    }
+                    if (open != null) {
+                        open.setCheckOut(now);
+                        dao.update(open);
+                        String[] dossier = dossierLines(customer);
+                        return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, now,
+                                dossier[0], dossier[1]);
                     }
                     return new GateOutcome(GateOutcome.Kind.NO_OPEN_VISIT, customer,
                             I18n.tr("attendance.gate.noOpenVisit", customer.getFullName()));

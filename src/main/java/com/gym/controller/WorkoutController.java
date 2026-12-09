@@ -582,7 +582,7 @@ public class WorkoutController implements ScreenController {
                 });
     }
 
-    private Trainer resolveCreator() throws Exception {
+    private int resolveCreatorId() throws Exception {
         Customer customer = selectedCustomer();
         if (customer == null) {
             throw new com.gym.exception.ValidationException(
@@ -592,12 +592,7 @@ public class WorkoutController implements ScreenController {
             throw new com.gym.exception.ValidationException(
                     I18n.tr("workout.error.noCoach"));
         }
-        Trainer trainer = new TrainerDao().findById(customer.getTrainerId());
-        if (trainer == null) {
-            throw new com.gym.exception.ValidationException(
-                    I18n.tr("workout.error.coachGone"));
-        }
-        return trainer;
+        return customer.getTrainerId();
     }
 
     private String[] validateBuilder() throws Exception {
@@ -616,9 +611,8 @@ public class WorkoutController implements ScreenController {
             throw new com.gym.exception.ValidationException(
                     I18n.tr("workout.error.noExercises"));
         }
-        Trainer creator = resolveCreator();
-        return new String[] {String.valueOf(customerId), name,
-                String.valueOf(creator.getId())};
+        int creatorId = resolveCreatorId();
+        return new String[] {String.valueOf(customerId), name, String.valueOf(creatorId)};
     }
 
     static int nextVersion(int customerId) throws Exception {
@@ -637,6 +631,10 @@ public class WorkoutController implements ScreenController {
             int creatorId = Integer.parseInt(guard[2]);
             Data.submit(
                     () -> {
+                        if (new TrainerDao().findById(creatorId) == null) {
+                            throw new com.gym.exception.ValidationException(
+                                    I18n.tr("workout.error.coachGone"));
+                        }
                         int version = nextVersion(customerId);
                         WorkoutProgram program = new WorkoutProgram(0, customerId, creatorId,
                                 name, stagedExercises(), version, LocalDate.now().toString());

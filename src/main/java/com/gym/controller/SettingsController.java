@@ -1,6 +1,5 @@
 package com.gym.controller;
 
-import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.StaffRole;
 import com.gym.settings.SettingDefinition;
@@ -9,6 +8,7 @@ import com.gym.settings.SettingTag;
 import com.gym.settings.SettingsRegistry;
 import com.gym.settings.SettingsService;
 import com.gym.ui.AppTheme;
+import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.SeedColorPicker;
@@ -108,7 +108,6 @@ public class SettingsController implements ScreenController {
         viewRoot.sceneProperty().addListener((obs, oldScene, scene) -> {
             if (scene != null) {
                 buildBusinessRows();
-                applySearch(txtSettingsSearch.getText());
             }
         });
         txtSettingsSearch.textProperty().addListener((obs, oldQuery, query) -> applySearch(query));
@@ -169,6 +168,32 @@ public class SettingsController implements ScreenController {
     }
 
     private void buildBusinessRows() {
+        Data.loadAsync(businessRowsHost,
+                this::readStoredValues,
+                this::renderBusinessRows,
+                error -> {
+                    lblSettingsStatus.setText(I18n.tr("settings.error.load"));
+                    renderBusinessRows(defaultValues());
+                });
+    }
+
+    private Map<String, String> readStoredValues() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (SettingDefinition definition : SettingsRegistry.definitions()) {
+            values.put(definition.key(), SettingsService.get().value(definition.key()));
+        }
+        return values;
+    }
+
+    private static Map<String, String> defaultValues() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (SettingDefinition definition : SettingsRegistry.definitions()) {
+            values.put(definition.key(), definition.defaultValue());
+        }
+        return values;
+    }
+
+    private void renderBusinessRows(Map<String, String> values) {
         businessRowsHost.getChildren().clear();
         searchable.clear();
         rowFields.clear();
@@ -181,14 +206,16 @@ public class SettingsController implements ScreenController {
                 groupTitle.getStyleClass().add("title-medium");
                 businessRowsHost.getChildren().add(groupTitle);
             }
-            businessRowsHost.getChildren().add(settingRow(definition));
+            String value = values.getOrDefault(definition.key(), definition.defaultValue());
+            businessRowsHost.getChildren().add(settingRow(definition, value));
         }
         searchable.add(new Searchable(appearanceCard, cardText(appearanceCard)));
         searchable.add(new Searchable(paletteCard, cardText(paletteCard)));
         searchable.add(new Searchable(referenceCard, cardText(referenceCard)));
+        applySearch(txtSettingsSearch.getText());
     }
 
-    private Node settingRow(SettingDefinition definition) {
+    private Node settingRow(SettingDefinition definition, String value) {
         Label name = new Label(I18n.tr(definition.labelKey()));
         name.getStyleClass().add("title-medium");
         Label hint = new Label(I18n.tr(definition.hintKey()));
@@ -211,7 +238,7 @@ public class SettingsController implements ScreenController {
 
         M3TextField field = new M3TextField();
         field.setLabelText(I18n.tr(definition.labelKey()));
-        field.setText(SettingsService.get().value(definition.key()));
+        field.setText(value);
         field.setPrefWidth(220);
         M3Button save = M3Button.filled(I18n.tr("settings.action.save"));
         save.setOnAction(e -> saveSetting(definition, field));
@@ -271,19 +298,42 @@ public class SettingsController implements ScreenController {
     }
 
     private void store(SettingDefinition definition, M3TextField field) {
-        try {
-            SettingsService.get().set(definition.key(), field.getText(), SessionContext.role());
-            field.setError(false);
-            field.setText(SettingsService.get().value(definition.key()));
-            lblSettingsStatus.setText(I18n.tr("settings.status.saved",
-                    I18n.tr(definition.labelKey()), SettingsService.get().value(definition.key())));
-        } catch (ValidationException refusal) {
-            field.setError(true);
-            lblSettingsStatus.setText(I18n.tr(refusal.getMessage()));
-        } catch (DatabaseException failure) {
-            field.setError(true);
-            lblSettingsStatus.setText(I18n.tr("settings.error.database"));
+        String typed = field.getText();
+        StaffRole actor = SessionContext.role();
+        M3Button save = rowSaves.get(definition.key());
+        if (save != null) {
+            save.setDisable(true);
         }
+        lblSettingsStatus.setText(I18n.tr("settings.status.saving",
+                I18n.tr(definition.labelKey())));
+        Data.submit(
+                () -> {
+                    SettingsService.get().set(definition.key(), typed, actor);
+                    return SettingsService.get().value(definition.key());
+                },
+                stored -> {
+                    if (save != null) {
+                        save.setDisable(false);
+                    }
+                    field.setError(false);
+                    field.setText(stored);
+                    lblSettingsStatus.setText(I18n.tr("settings.status.saved",
+                            I18n.tr(definition.labelKey()), stored));
+                },
+                error -> {
+                    if (save != null) {
+                        save.setDisable(false);
+                    }
+                    field.setError(true);
+                    lblSettingsStatus.setText(saveFailureMessage(error));
+                });
+    }
+
+    private static String saveFailureMessage(Exception error) {
+        if (error instanceof ValidationException refusal) {
+            return I18n.tr(refusal.getMessage());
+        }
+        return I18n.tr("settings.error.database");
     }
 
     private void applySearch(String query) {

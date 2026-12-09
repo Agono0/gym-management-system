@@ -176,7 +176,7 @@ public class AttendanceDao {
             }
             LocalTime inTime = LocalTime.parse(a.getCheckIn().trim());
             LocalTime outTime = LocalTime.parse(a.getCheckOut().trim());
-            if (outTime.isBefore(inTime)) {
+            if (outTime.isBefore(inTime) && !closesAfterMidnight(a.getDate())) {
                 throw new ValidationException("Check-out time cannot precede check-in time");
             }
         }
@@ -274,6 +274,17 @@ public class AttendanceDao {
             LocalDate.parse(value.trim());
             return true;
         } catch (DateTimeParseException e) {
+            return false;
+        }
+    }
+
+    private static boolean closesAfterMidnight(String date) {
+        if (date == null || date.isBlank()) {
+            return false;
+        }
+        try {
+            return LocalDate.parse(date.trim()).isBefore(LocalDate.now());
+        } catch (DateTimeParseException notADate) {
             return false;
         }
     }

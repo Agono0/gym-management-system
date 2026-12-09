@@ -119,7 +119,7 @@
                                                 <RowConstraints vgrow="ALWAYS"/>
                                             </rowConstraints>
                                             <children>
-                                                <VBox spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
+                                                <VBox fx:id="funnelCard" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
                                                       GridPane.valignment="TOP" maxHeight="-Infinity">
                                                     <padding>
                                                         <Insets topRightBottomLeft="16"/>
@@ -151,6 +151,7 @@
                                                     </children>
                                                 </VBox>
                                                 <VBox
+                                                    fx:id="rosterCard"
                                                     spacing="12"
                                                     GridPane.columnIndex="1"
                                                     GridPane.rowIndex="0"

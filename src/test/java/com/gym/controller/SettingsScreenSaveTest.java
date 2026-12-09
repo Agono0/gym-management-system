@@ -63,7 +63,7 @@ class SettingsScreenSaveTest {
     @Test
     void savingARowWritesItAndTheAppReadsIt() throws Exception {
         SettingsController screen = onFx(SettingsController::new);
-        M3TextField field = onFx(() -> screen.valueFieldFor(SettingsRegistry.RECEIPT_PREFIX));
+        M3TextField field = awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         assertNotNull(field, "the receipt prefix row must be on the screen");
 
         onFx(() -> {
@@ -72,6 +72,7 @@ class SettingsScreenSaveTest {
             return null;
         });
 
+        awaitStoredValue(SettingsRegistry.RECEIPT_PREFIX, "INV");
         assertEquals("INV", storedValue(SettingsRegistry.RECEIPT_PREFIX),
                 "the row must carry the value the admin typed");
         assertEquals("Nour El-Sayed", storedBy(SettingsRegistry.RECEIPT_PREFIX),
@@ -89,6 +90,7 @@ class SettingsScreenSaveTest {
         SessionContext.signedIn("Mona Farid", StaffRole.MANAGER);
         SettingsController screen = onFx(SettingsController::new);
 
+        awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         assertNull(onFx(() -> screen.saveButtonFor(SettingsRegistry.RECEIPT_PREFIX)),
                 "a manager gets no save button to press");
         assertTrue(onFx(() -> screen.valueFieldFor(SettingsRegistry.RECEIPT_PREFIX).isDisabled()),
@@ -107,6 +109,29 @@ class SettingsScreenSaveTest {
             }
         });
         return result.get(30, TimeUnit.SECONDS);
+    }
+
+    private static M3TextField awaitField(SettingsController screen, String key) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            M3TextField found = onFx(() -> screen.valueFieldFor(key));
+            if (found != null) {
+                return found;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("the row for " + key + " never appeared on the settings screen");
+    }
+
+    private static void awaitStoredValue(String key, String expected) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            if (expected.equals(storedValue(key))) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        assertEquals(expected, storedValue(key), "the save never reached the table");
     }
 
     private static String storedValue(String key) throws Exception {

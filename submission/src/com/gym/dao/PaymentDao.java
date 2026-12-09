@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Payment;
@@ -21,8 +23,43 @@ import java.util.List;
 // Database operations for payments
 public class PaymentDao {
 
+    /**
+     * Issues the next unique receipt number from the existing rows (REC-####).
+     *
+     * @param payments the rows already stored
+     * @return the next number in the sequence
+     */
+    public static String nextReceiptNumber(List<Payment> payments) {
+        String prefix = com.gym.settings.SettingsService.get().receiptPrefix();
+        String shape = java.util.regex.Pattern.quote(prefix) + "-\\d+";
+        int max = 1000;
+        for (Payment payment : payments) {
+            String receipt = payment.getReceiptNo() == null ? "" : payment.getReceiptNo().trim();
+            if (receipt.matches(shape)) {
+                max = Math.max(max, Integer.parseInt(receipt.substring(prefix.length() + 1)));
+            }
+        }
+        return prefix + "-" + (max + 1);
+    }
+
+    /**
+     * True when the DAO refused a row because its receipt number was already taken.
+     *
+     * @param refusal the validation refusal
+     * @return whether the refusal is a duplicate receipt
+     */
+    public static boolean isDuplicateReceipt(ValidationException refusal) {
+        String message = refusal == null ? null : refusal.getMessage();
+        return message != null && message.startsWith("Duplicate receipt number");
+    }
+
     public Payment insert(Payment payment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_WRITE);
         validate(payment, false);
+        if (payment.getId() != 0) {
+            throw new ValidationException("Payment #" + payment.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO payments (customer_id, membership_id, subscription_id, session_id, "
                 + "amount, method, payment_date, receipt_no, voided, void_reason, voided_date, previous_amount) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -76,6 +113,18 @@ public class PaymentDao {
     }
 
     public void update(Payment payment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_WRITE);
+        // Rule 19 keeps a voided payment as history; who may void one, and who may change what a
+        // recorded payment says, are both manager decisions.
+        Payment stored = findById(payment.getId());
+        if (stored != null) {
+            if (!stored.isVoided() && payment.isVoided()) {
+                Permissions.require(Permission.PAYMENT_VOID);
+            }
+            if (stored.getAmount().compareTo(payment.getAmount()) != 0) {
+                Permissions.require(Permission.PAYMENT_REPRICE);
+            }
+        }
         validate(payment, true);
         String sql = "UPDATE payments SET customer_id = ?, membership_id = ?, subscription_id = ?, session_id = ?, "
                 + "amount = ?, method = ?, payment_date = ?, receipt_no = ?, voided = ?, "
@@ -124,6 +173,7 @@ public class PaymentDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_VOID);
         String sql = "DELETE FROM payments WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -201,7 +251,7 @@ public class PaymentDao {
         }
     }
 
-    private Payment mapRow(ResultSet rs) throws SQLException {
+    private Payment mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Payment p = new Payment();
         p.setId(rs.getInt("id"));
         p.setCustomerId(rs.getInt("customer_id"));
@@ -212,14 +262,7 @@ public class PaymentDao {
         int sesId = rs.getInt("session_id");
         p.setSessionId(rs.wasNull() ? null : sesId);
         p.setAmount(rs.getBigDecimal("amount"));
-        String methStr = rs.getString("method");
-        if (methStr != null) {
-            try {
-                p.setMethod(PaymentMethod.valueOf(methStr));
-            } catch (IllegalArgumentException e) {
-                p.setMethod(PaymentMethod.CASH);
-            }
-        }
+        p.setMethod(EnumColumn.require(PaymentMethod.class, rs.getString("method"), "method", rs.getInt("id")));
         p.setDate(rs.getString("payment_date"));
         p.setReceiptNo(rs.getString("receipt_no"));
         p.setVoided(rs.getInt("voided") == 1);
@@ -268,7 +311,7 @@ public class PaymentDao {
             links++;
         }
         if (links != 1) {
-            throw new ValidationException("Payment must link to exactly one target (membership, subscription, or session)");
+            throw new ValidationException("Rule 12: Payment must link to exactly one target (membership, subscription, or session)");
         }
 
         if (p.getMembershipId() != null) {
@@ -279,14 +322,68 @@ public class PaymentDao {
             verifyLinkedOwner("sessions", p.getSessionId().intValue(), p.getCustomerId());
         }
 
+        // Rule 19: a voided payment is history. It cannot be un-voided and its amount cannot be
+        // edited, because the correction is the void fields plus a replacement payment, and a
+        // second route to the same end leaves two audit trails that disagree.
+        if (isUpdate) {
+            Payment existing = findById(p.getId());
+            if (existing != null && existing.isVoided()) {
+                if (!p.isVoided()) {
+                    throw new ValidationException("Rule 19: Payment #" + p.getId()
+                            + " is voided and cannot be un-voided; record a replacement payment instead");
+                }
+                if (existing.getAmount() != null && p.getAmount() != null
+                        && existing.getAmount().compareTo(p.getAmount()) != 0) {
+                    throw new ValidationException("Rule 19: Payment #" + p.getId()
+                            + " is voided, so its amount cannot be edited (was EGP "
+                            + existing.getAmount().toPlainString() + ")");
+                }
+            }
+        }
+
         // A voided payment is history only, so the remaining-balance rule applies to live payments
         if (!p.isVoided()) {
             requireWithinRemaining(p, p.getId());
         }
     }
 
-    // Refuses a live payment for a cancelled/unconfirmed item, or one larger than what is still owed.
-    // ignorePaymentId is left out of the "already paid" total (the payment itself, or one about to be voided).
+    /**
+     * Rule 6 for one membership, as a read: its price minus every live payment linked to it,
+     * floored at zero, in {@link BigDecimal}. A cancelled membership owes nothing, and a
+     * membership with no price owes nothing - the same reading {@link #requireWithinRemaining}
+     * enforces when a payment is recorded. The membership inspector asks this instead of adding
+     * the payments up itself in {@code double}, so the balance a screen shows and the balance the
+     * write guard enforces cannot disagree.
+     */
+    public BigDecimal outstandingForMembership(int membershipId) throws DatabaseException {
+        String sql = "SELECT m.price, m.status, "
+                + "COALESCE((SELECT SUM(p.amount) FROM payments p "
+                + "WHERE p.membership_id = m.id AND p.voided = 0), 0) AS paid "
+                + "FROM memberships m WHERE m.id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, membershipId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal price = rs.getBigDecimal(1);
+                String status = rs.getString(2);
+                BigDecimal paid = rs.getBigDecimal(3);
+                if (price == null || "CANCELLED".equals(status)) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal remaining = price.subtract(paid == null ? BigDecimal.ZERO : paid);
+                return remaining.compareTo(BigDecimal.ZERO) > 0 ? remaining : BigDecimal.ZERO;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to total the payments for membership #" + membershipId, e);
+        }
+    }
+
+    // Rule 6, ported from the submission snapshot: refuses a live payment for a
+    // cancelled/unconfirmed item, or one larger than what is still owed. ignorePaymentId is
+    // left out of the "already paid" total (the payment itself, or one about to be voided).
     public void requireWithinRemaining(Payment p, int ignorePaymentId) throws ValidationException, DatabaseException {
         if (p.getAmount() != null && p.getAmount().stripTrailingZeros().scale() > 2) {
             throw new ValidationException("Payment amount can have at most 2 decimal places: "
@@ -403,10 +500,10 @@ public class PaymentDao {
             ps.setInt(1, targetId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new ValidationException("Linked record does not exist in " + table + " with id " + targetId);
+                    throw new ValidationException("Rule 12: Linked record does not exist in " + table + " with id " + targetId);
                 }
                 if (rs.getInt("customer_id") != expectedCustomerId) {
-                    throw new ValidationException("Payment customerId (" + expectedCustomerId
+                    throw new ValidationException("Rule 12: Payment customerId (" + expectedCustomerId
                             + ") does not match linked record owner (" + rs.getInt("customer_id") + ")");
                 }
             }

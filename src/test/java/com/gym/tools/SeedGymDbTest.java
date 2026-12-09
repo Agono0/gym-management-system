@@ -11,6 +11,10 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.util.DatabaseConnection;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,6 +25,34 @@ class SeedGymDbTest {
 
     @TempDir
     Path temp;
+
+    @Test
+    void aSecondSeedInTheSameJvmStillPointsMembersAtItsOwnTrainers() throws Exception {
+        Path first = temp.resolve("first.db");
+        SeedGymDb.main(new String[] {first.toString()});
+        assertEveryMemberHasARealCoach("the first run");
+
+        Path second = temp.resolve("second.db");
+        SeedGymDb.main(new String[] {second.toString()});
+        assertEveryMemberHasARealCoach("a second run in the same JVM");
+    }
+
+    private static void assertEveryMemberHasARealCoach(String what) throws Exception {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement orphans = conn.prepareStatement(
+                    "SELECT id FROM customers WHERE trainer_id IS NOT NULL"
+                            + " AND trainer_id NOT IN (SELECT id FROM trainers)");
+                    ResultSet row = orphans.executeQuery()) {
+                assertFalse(row.next(), what + " left a member pointing at a coach that does not"
+                        + " exist: customer #" + (row.next() ? row.getInt(1) : 0));
+            }
+            try (Statement count = conn.createStatement();
+                    ResultSet coaches = count.executeQuery("SELECT COUNT(*) FROM trainers")) {
+                coaches.next();
+                assertTrue(coaches.getInt(1) > 0, what + " wrote no coaches at all");
+            }
+        }
+    }
 
     @Test
     void theSeedRunsAndLeavesMembersInEveryStandingItClaims() throws Exception {

@@ -1,10 +1,13 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
+import com.gym.ui.I18n;
 import com.gym.util.DatabaseConnection;
 
 import java.math.BigDecimal;
@@ -21,8 +24,28 @@ import java.util.List;
 // Database operations for memberships
 public class MembershipDao {
 
+    /**
+     * The date a new term runs from: the later of today and the agreement's current expiry.
+     *
+     * <p>A member who is still in term stacks the new term on what they have left; a member
+     * whose agreement has lapsed starts again today. Every path that sells or renews a term
+     * asks here, so no screen can eat the remaining days of a live agreement.
+     *
+     * @param currentEnd the agreement's expiry, or null when there is none
+     * @param today the day the term is bought
+     * @return the day the new term starts
+     */
+    public static LocalDate termBase(LocalDate currentEnd, LocalDate today) {
+        return currentEnd != null && currentEnd.isAfter(today) ? currentEnd : today;
+    }
+
     public Membership insert(Membership membership) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_SELL);
         validate(membership, false);
+        if (membership.getId() != 0) {
+            throw new ValidationException("Membership #" + membership.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO memberships (customer_id, plan, price, start_date, end_date, status, frozen_days) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
@@ -34,7 +57,7 @@ public class MembershipDao {
             ps.setBigDecimal(3, membership.getPrice());
             ps.setString(4, membership.getStartDate());
             ps.setString(5, membership.getEndDate());
-            ps.setString(6, membership.getStatus() != null ? membership.getStatus().name() : MembershipStatus.ACTIVE.name());
+            ps.setString(6, membership.getStatus().name());
             ps.setInt(7, membership.getFrozenDays());
 
             ps.executeUpdate();
@@ -50,6 +73,14 @@ public class MembershipDao {
     }
 
     public void update(Membership membership) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_WRITE);
+        // Freezing, unfreezing, renewing and cancelling are desk work; moving the agreement to
+        // another plan or another price is not, so the floor rises when either one moves.
+        Membership stored = findById(membership.getId());
+        if (stored != null && (stored.getPlan() != membership.getPlan()
+                || stored.getPrice().compareTo(membership.getPrice()) != 0)) {
+            Permissions.require(Permission.MEMBERSHIP_PLAN_CHANGE);
+        }
         validate(membership, true);
         String sql = "UPDATE memberships SET customer_id = ?, plan = ?, price = ?, start_date = ?, "
                 + "end_date = ?, status = ?, frozen_days = ? WHERE id = ?";
@@ -62,7 +93,7 @@ public class MembershipDao {
             ps.setBigDecimal(3, membership.getPrice());
             ps.setString(4, membership.getStartDate());
             ps.setString(5, membership.getEndDate());
-            ps.setString(6, membership.getStatus() != null ? membership.getStatus().name() : MembershipStatus.ACTIVE.name());
+            ps.setString(6, membership.getStatus().name());
             ps.setInt(7, membership.getFrozenDays());
             ps.setInt(8, membership.getId());
 
@@ -76,6 +107,7 @@ public class MembershipDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_WRITE);
         String sql = "DELETE FROM memberships WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -137,29 +169,36 @@ public class MembershipDao {
         }
     }
 
-    private Membership mapRow(ResultSet rs) throws SQLException {
+    /**
+     * The price this plan was last sold at, or {@code null} when the plan has never been sold.
+     * There is no plan-catalogue table: a plan's price lives on the agreements themselves, so the
+     * newest recorded agreement for the plan is the only real source for a new sale's price.
+     * Ordering is by start date (yyyy-MM-dd text, so it sorts as a date) then id, and rows without
+     * a price are skipped.
+     */
+    public BigDecimal latestPriceForPlan(PlanType plan) throws DatabaseException {
+        String sql = "SELECT price FROM memberships WHERE plan = ? AND price IS NOT NULL "
+                + "ORDER BY start_date DESC, id DESC LIMIT 1";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, plan.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getBigDecimal("price") : null;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the recorded price for plan: " + plan, e);
+        }
+    }
+
+    private Membership mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Membership m = new Membership();
         m.setId(rs.getInt("id"));
         m.setCustomerId(rs.getInt("customer_id"));
-        String planStr = rs.getString("plan");
-        if (planStr != null) {
-            try {
-                m.setPlan(PlanType.valueOf(planStr));
-            } catch (IllegalArgumentException e) {
-                m.setPlan(PlanType.MONTHLY);
-            }
-        }
+        m.setPlan(EnumColumn.require(PlanType.class, rs.getString("plan"), "plan", rs.getInt("id")));
         m.setPrice(rs.getBigDecimal("price"));
         m.setStartDate(rs.getString("start_date"));
         m.setEndDate(rs.getString("end_date"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                m.setStatus(MembershipStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                m.setStatus(MembershipStatus.ACTIVE);
-            }
-        }
+        m.setStatus(EnumColumn.require(MembershipStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         m.setFrozenDays(rs.getInt("frozen_days"));
         return m;
     }
@@ -177,6 +216,7 @@ public class MembershipDao {
         if (m.getPrice() == null || m.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Membership price cannot be negative");
         }
+        requireAtMostTwoDecimals(m.getPrice(), "Membership price");
         if (m.getStartDate() == null || m.getStartDate().trim().isEmpty() || !isValidDate(m.getStartDate())) {
             throw new ValidationException("Start date must be in yyyy-MM-dd format");
         }
@@ -195,8 +235,34 @@ public class MembershipDao {
             Membership existing = findById(m.getId());
             if (existing != null && existing.getStatus() == MembershipStatus.CANCELLED
                     && m.getStatus() != MembershipStatus.CANCELLED) {
-                throw new ValidationException("Cancelled membership cannot be renewed or reactivated");
+                throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
             }
+            // A frozen agreement carries the days it is owed in frozen_days, and unfreezing is
+            // what pays them back by shifting the end date. Going ACTIVE while the counter is
+            // still set is a renew (or a hand-written row) that silently drops the credit.
+            if (existing != null && existing.getStatus() == MembershipStatus.FROZEN
+                    && m.getStatus() == MembershipStatus.ACTIVE && m.getFrozenDays() > 0) {
+                throw new ValidationException(I18n.tr("membership.error.renewFrozen",
+                        m.getFrozenDays()));
+            }
+        }
+        // An agreement that has already run out cannot be paused: there is nothing left to pause,
+        // and unfreezing it later would push a lapsed end date forward and call it live again.
+        if (m.getStatus() == MembershipStatus.FROZEN
+                && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
+            throw new ValidationException(I18n.tr("membership.error.freezeExpired",
+                    m.getEndDate()));
+        }
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
         }
     }
 

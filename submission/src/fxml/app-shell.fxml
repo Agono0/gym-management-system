@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3SplitButton?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.command.M3CommandPalette?>
+<?import io.m3fx.controls.effect.M3PulseBeacon?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.nav.M3NavigationRail?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.AppShellController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="app-shell-root"/>
+    </styleClass>
+    <children>
+        <BorderPane fx:id="rootShellPane" minWidth="0">
+            <center>
+                <StackPane fx:id="contentArea">
+                    <styleClass>
+                        <String fx:value="workspace-container"/>
+                    </styleClass>
+                </StackPane>
+            </center>
+            <left>
+                <M3NavigationRail fx:id="navigationRail" prefWidth="220">
+                    <styleClass>
+                        <String fx:value="side-nav-rail"/>
+                    </styleClass>
+                    <children>
+                        <VBox alignment="CENTER">
+                            <padding>
+                                <Insets top="16" right="8" bottom="16" left="8"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="rail-action-container"/>
+                            </styleClass>
+                            <children>
+                                <M3SplitButton fx:id="globalActionSplitBtn" maxWidth="Infinity" text="%shell.action.fastcheckin"/>
+                            </children>
+                        </VBox>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                            <padding>
+                                <Insets bottom="0" left="0" right="0" top="0"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="rail-scroll-pane"/>
+                            </styleClass>
+                            <content>
+                                <VBox alignment="TOP_CENTER" spacing="2">
+                                    <padding>
+                                        <Insets top="0" right="4" bottom="24" left="4"/>
+                                    </padding>
+                                    <children>
+                                <ToggleButton fx:id="navDashboard" alignment="CENTER_LEFT" maxWidth="Infinity" selected="true" text="%shell.rail.dashboard">
+                                    <toggleGroup>
+                                        <ToggleGroup fx:id="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="home" symbolName="home"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navCustomers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.members">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="group" symbolName="group"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navTrainers" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.trainers">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="sports_gymnastics" symbolName="sports_gymnastics"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navSchedule" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.schedule">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="calendar" symbolName="calendar"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navMemberships" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.plans">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="star" symbolName="star"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navEquipment" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.equipment">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="fitness_center" symbolName="fitness_center"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navAttendance" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.attendance">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="assignment_turned_in" symbolName="assignment_turned_in"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navPayments" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.finance">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="credit_card" symbolName="credit_card"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                        <Separator/>
+                                <ToggleButton fx:id="navStaff" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.staff">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="person" symbolName="person"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                <ToggleButton fx:id="navSettings" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.settings">
+                                    <toggleGroup>
+                                        <fx:reference source="railNavGroup"/>
+                                    </toggleGroup>
+                                    <graphic>
+                                        <M3Icon accessibleText="settings" symbolName="settings"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="m3-navigation-item"/>
+                                    </styleClass>
+                                </ToggleButton>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </M3NavigationRail>
+            </left>
+            <top>
+                <StackPane>
+                    <styleClass>
+                        <String fx:value="glass-app-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <M3TopAppBar
+                            fx:id="topAppBar"
+                            minWidth="0"
+                            title="%shell.title.long">
+                            <navigationIcon>
+                                <M3IconButton fx:id="railToggleBtn">
+                                    <graphic>
+                                        <M3Icon accessibleText="menu" symbolName="menu"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </navigationIcon>
+                            <styleClass>
+                                <String fx:value="glass-app-bar"/>
+                            </styleClass>
+                        </M3TopAppBar>
+                        <HBox
+                            fx:id="topRow"
+                            alignment="CENTER_LEFT"
+                            pickOnBounds="false"
+                            spacing="16">
+                            <padding>
+                                <Insets top="0" right="16" bottom="0" left="300"/>
+                            </padding>
+                            <children>
+                                <HBox
+                                    fx:id="searchTriggerBar"
+                                    accessibleText="%shell.search.accessible"
+                                    alignment="CENTER_LEFT"
+                                    focusTraversable="true"
+                                    maxWidth="380"
+                                    spacing="12"
+                                    HBox.hgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="global-search-trigger"/>
+                                    </styleClass>
+                                    <children>
+                                        <M3Icon accessibleText="search" symbolName="search"/>
+                                        <Label text="%shell.search.prompt">
+                                            <styleClass>
+                                                <String fx:value="search-placeholder"/>
+                                            </styleClass>
+                                        </Label>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label fx:id="shortcutBadge" text="%shell.help.keys.palette">
+                                            <styleClass>
+                                                <String fx:value="shortcut-badge"/>
+                                            </styleClass>
+                                        </Label>
+                                    </children>
+                                </HBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <HBox alignment="CENTER_RIGHT" spacing="16">
+                                    <children>
+                                        <HBox fx:id="telemetryPill" alignment="CENTER" spacing="8">
+                                            <styleClass>
+                                                <String fx:value="telemetry-pill"/>
+                                            </styleClass>
+                                            <children>
+                                                <M3PulseBeacon fx:id="dbSyncBeacon"/>
+                                                <Label fx:id="dbStatusLabel" text="%shell.telemetry.db.checking">
+                                                    <styleClass>
+                                                        <String fx:value="telemetry-text"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
+                                        <!-- One labelled control for the three appearance settings the
+                                             bare switches used to hide (motion, motion scheme, theme).
+                                             It opens a menu of labelled rows, one per setting. -->
+                                        <M3IconButton fx:id="appearanceButton" accessibleText="%shell.appearance.accessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="settings" symbolName="settings"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                        <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="%shell.lang.target"/>
+                                        <M3Chip fx:id="userRoleChip" accessibleText="%shell.user.signedOut" text="%shell.user.signedOut"/>
+                                        <M3IconButton fx:id="logoutBtn">
+                                            <graphic>
+                                                <M3Icon accessibleText="close" symbolName="close"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
+                    </children>
+                </StackPane>
+            </top>
+        </BorderPane>
+        <M3CommandPalette fx:id="commandPalette"/>
+        <StackPane
+            fx:id="globalSnackbar"
+            maxHeight="48"
+            maxWidth="480"
+            mouseTransparent="true"
+            pickOnBounds="false"
+            StackPane.alignment="BOTTOM_CENTER">
+            <StackPane.margin>
+                <Insets top="0" right="0" bottom="24" left="0"/>
+            </StackPane.margin>
+        </StackPane>
+    </children>
+</StackPane>

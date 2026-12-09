@@ -23,6 +23,8 @@ import java.util.List;
 
 public class MembershipDao {
 
+    public static final int MAX_FROZEN_DAYS = 365;
+
     public static LocalDate termBase(LocalDate currentEnd, LocalDate today) {
         return currentEnd != null && currentEnd.isAfter(today) ? currentEnd : today;
     }
@@ -209,6 +211,10 @@ public class MembershipDao {
         }
         if (m.getFrozenDays() < 0) {
             throw new ValidationException("Frozen days cannot be negative");
+        }
+        if (m.getFrozenDays() > MAX_FROZEN_DAYS) {
+            throw new ValidationException("Rule 7: a freeze cannot exceed " + MAX_FROZEN_DAYS
+                    + " days (this membership asks for " + m.getFrozenDays() + ")");
         }
         if (isUpdate) {
             Membership existing = findById(m.getId());

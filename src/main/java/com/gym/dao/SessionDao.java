@@ -239,6 +239,13 @@ public class SessionDao {
         if (s.getStartTime() == null || !isValidTime(s.getStartTime())) {
             throw new ValidationException("Session start time must be in HH:mm format (Rule 9)");
         }
+        if (!isUpdate && LocalDate.parse(s.getDate().trim()).isBefore(LocalDate.now())
+                && s.getStatus() != SessionStatus.COMPLETED
+                && s.getStatus() != SessionStatus.NO_SHOW
+                && s.getStatus() != SessionStatus.CANCELLED) {
+            throw new ValidationException("Rule 9: a session cannot be booked for "
+                    + s.getDate().trim() + "; only a completed, no-show or cancelled record may carry a past date");
+        }
         if (s.getDurationMin() <= 0) {
             throw new ValidationException("Session durationMin must be greater than zero");
         }

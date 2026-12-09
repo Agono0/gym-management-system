@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.data.M3DataTable?>
+<?import io.m3fx.controls.data.M3SpeedDial?>
+<?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.progress.M3LinearProgress?>
+<?import io.m3fx.controls.search.M3SearchBar?>
+<?import io.m3fx.controls.sheet.M3SideSheet?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.CustomerListController"
+    fx:id="rootContainer">
+    <styleClass>
+        <String fx:value="customer-list-root"/>
+    </styleClass>
+    <children>
+        <BorderPane fx:id="mainLayout">
+            <center>
+                <StackPane>
+                    <children>
+                        <!-- The roster content scrolls inside its own ScrollPane, so the page
+                             root stays viewport-sized. The overlay layer and the dialogs it hosts
+                             are children of the page root: when the shell wrapped the whole page,
+                             the root grew to the full content height and every dialog centred
+                             itself below the fold. -->
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                            <content>
+                                <VBox spacing="16">
+                                    <padding>
+                                        <Insets top="16" right="24" bottom="112" left="24"/>
+                                    </padding>
+                                    <children>
+                                        <HBox spacing="16">
+                                            <children>
+                                                <M3StatCard
+                                                    fx:id="cardTotalActive"
+                                                    deltaText="%roster.kpi.active.delta"
+                                                    title="%roster.kpi.active.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardExpiringSoon"
+                                                    deltaText="%roster.kpi.expiring.delta"
+                                                    title="%roster.kpi.expiring.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardSuspended"
+                                                    deltaText="%roster.kpi.suspended.delta"
+                                                    title="%roster.kpi.suspended.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardNewThisMonth"
+                                                    deltaText="%roster.kpi.new.delta"
+                                                    title="%roster.kpi.new.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox alignment="CENTER_LEFT" spacing="12">
+                                            <children>
+                                                <M3SearchBar fx:id="searchBar" HBox.hgrow="ALWAYS"/>
+                                                <M3Button fx:id="btnAddMember" text="%roster.action.add">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="add" symbolName="add"/>
+                                                    </graphic>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                        <FlowPane hgap="8" vgap="8">
+                                            <children>
+                                                <M3Chip
+                                                    fx:id="chipFilterAll"
+                                                    selected="true"
+                                                    text="%roster.filter.all"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterActive"
+                                                    text="%roster.filter.active"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterSuspended"
+                                                    text="%roster.filter.suspended"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterFrozen"
+                                                    text="%roster.filter.frozen"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterInactive"
+                                                    text="%roster.filter.inactive"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterExpiring"
+                                                    text="%roster.filter.expiring"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                            </children>
+                                        </FlowPane>
+                                        <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
+                                            <children>
+                                                <M3DataTable fx:id="customerTable" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </StackPane>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                        <M3SpeedDial
+                            fx:id="speedDial"
+                            maxHeight="56"
+                            maxWidth="56"
+                            StackPane.alignment="BOTTOM_RIGHT">
+                            <StackPane.margin>
+                                <Insets top="0" right="32" bottom="32" left="0"/>
+                            </StackPane.margin>
+                        </M3SpeedDial>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <styleClass>
+                                <String fx:value="app-bar-container"/>
+                            </styleClass>
+                            <children>
+                                <M3TopAppBar
+                                    fx:id="topAppBar"
+                                    title="%roster.title"
+                                    variant="CENTER_ALIGNED"
+                                    HBox.hgrow="ALWAYS">
+                                    <navigationIcon>
+                                        <M3IconButton fx:id="btnNavMenu" accessibleText="%roster.menu.accessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="menu" symbolName="menu"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </navigationIcon>
+                                    <styleClass>
+                                        <String fx:value="m3-top-app-bar-center-aligned"/>
+                                    </styleClass>
+                                </M3TopAppBar>
+                                <HBox alignment="CENTER_RIGHT" fillHeight="false" spacing="8">
+                                    <padding>
+                                        <Insets top="0" right="16" bottom="0" left="0"/>
+                                    </padding>
+                                    <children>
+                                        <M3Button fx:id="btnExport" text="%roster.export.label"/>
+                                        <M3IconButton fx:id="btnHelp" accessibleText="%roster.help.accessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="help" symbolName="help"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
+                        <M3LinearProgress fx:id="loadingBar" managed="false" visible="false"/>
+                    </children>
+                </VBox>
+            </top>
+        </BorderPane>
+        <M3SideSheet
+            fx:id="sideSheetQuickPeek"
+            managed="false"
+            visible="false"
+            StackPane.alignment="CENTER_RIGHT">
+            <content>
+                <VBox prefWidth="380" spacing="16">
+                    <padding>
+                        <Insets topRightBottomLeft="20"/>
+                    </padding>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%roster.peek.title">
+                                    <styleClass>
+                                        <String fx:value="title-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnCloseSideSheet" accessibleText="%roster.peek.closeAccessible">
+                                    <graphic>
+                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                        <StackPane fx:id="identityPassHost"/>
+                        <VBox fx:id="biometricHudBox" spacing="8">
+                            <styleClass>
+                                <String fx:value="biometric-hud-pane"/>
+                            </styleClass>
+                        </VBox>
+                        <HBox spacing="8">
+                            <children>
+                                <M3Button fx:id="btnOpenFullProfile" text="%roster.action.openProfile" HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnDeleteCustomer" accessibleText="%roster.delete.accessible">
+                                    <graphic>
+                                        <M3Icon accessibleText="delete" symbolName="delete"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </content>
+        </M3SideSheet>
+    </children>
+</StackPane>

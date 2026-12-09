@@ -101,6 +101,9 @@ public class CustomerListController implements ScreenController {
     @FXML private M3Chip chipFilterInactive;
     @FXML private M3Chip chipFilterExpiring;
     @FXML private StackPane contentHost;
+    private final java.util.List<M3DataTable.Column<Object[]>> rosterColumns = new java.util.ArrayList<>();
+    private final java.util.List<Double> rosterColumnWidths = new java.util.ArrayList<>();
+    private final java.util.List<Boolean> rosterColumnOptional = new java.util.ArrayList<>();
     @FXML private M3DataTable<Object[]> customerTable;
     private TableColumn<Object[], ?> colId;
     private TableColumn<Object[], ?> colFullName;
@@ -139,6 +142,7 @@ public class CustomerListController implements ScreenController {
         rootContainer.getChildren().add(overlay);
 
         wireRosterColumns();
+        mainLayout.widthProperty().addListener((observable, before, after) -> applyPeekLayout());
         keepFilterChipsExclusive();
         hideTableBuiltInSearch();
         hideSideSheet();
@@ -498,23 +502,76 @@ public class CustomerListController implements ScreenController {
     }
 
     private void wireRosterColumns() {
-        customerTable.getColumns().add(new M3DataTable.Column<>(colId.getText(), row -> (String) row[COL_ID], colId.getPrefWidth()));
-        customerTable.getColumns().add(new M3DataTable.Column<>(colFullName.getText(), row -> (String) row[COL_NAME], colFullName.getPrefWidth()));
-        customerTable.getColumns().add(new M3DataTable.Column<>(colPhone.getText(), row -> (String) row[COL_PHONE], colPhone.getPrefWidth()));
-        customerTable.getColumns().add(new M3DataTable.Column<>(colEmail.getText(), row -> (String) row[COL_EMAIL], colEmail.getPrefWidth()));
+        M3DataTable.Column<Object[]> idColumn = new M3DataTable.Column<>(
+                colId.getText(), row -> (String) row[COL_ID], colId.getPrefWidth());
+        M3DataTable.Column<Object[]> nameColumn = new M3DataTable.Column<>(
+                colFullName.getText(), row -> (String) row[COL_NAME], colFullName.getPrefWidth());
+        M3DataTable.Column<Object[]> phoneColumn = new M3DataTable.Column<>(
+                colPhone.getText(), row -> (String) row[COL_PHONE], colPhone.getPrefWidth());
+        M3DataTable.Column<Object[]> emailColumn = new M3DataTable.Column<>(
+                colEmail.getText(), row -> (String) row[COL_EMAIL], colEmail.getPrefWidth());
         M3DataTable.Column<Object[]> statusColumn = new M3DataTable.Column<>(
                 colStatus.getText(), row -> (String) row[COL_STATUS], colStatus.getPrefWidth());
         statusColumn.withCellFactory((row, value) -> statusBadge(value));
-        customerTable.getColumns().add(statusColumn);
-        customerTable.getColumns().add(new M3DataTable.Column<>(colTrainer.getText(), row -> (String) row[COL_TRAINER], colTrainer.getPrefWidth()));
-        customerTable.getColumns().add(new M3DataTable.Column<>(colAttendanceSpark.getText(),
-                row -> String.valueOf(row[COL_ACTIVITY]) + "%", colAttendanceSpark.getPrefWidth()));
+        M3DataTable.Column<Object[]> trainerColumn = new M3DataTable.Column<>(
+                colTrainer.getText(), row -> (String) row[COL_TRAINER], colTrainer.getPrefWidth());
+        M3DataTable.Column<Object[]> activityColumn = new M3DataTable.Column<>(
+                colAttendanceSpark.getText(),
+                row -> String.valueOf(row[COL_ACTIVITY]) + "%", colAttendanceSpark.getPrefWidth());
         M3DataTable.Column<Object[]> actionsColumn = new M3DataTable.Column<>(
                 colActions.getText(), row -> "", colActions.getPrefWidth());
         actionsColumn.withCellFactory((row, value) -> rowActions(row));
-        customerTable.getColumns().add(actionsColumn);
+
+        rosterColumns.clear();
+        rosterColumnWidths.clear();
+        rosterColumnOptional.clear();
+        addRosterColumn(idColumn, colId.getPrefWidth(), true);
+        addRosterColumn(nameColumn, colFullName.getPrefWidth(), false);
+        addRosterColumn(phoneColumn, colPhone.getPrefWidth(), false);
+        addRosterColumn(emailColumn, colEmail.getPrefWidth(), true);
+        addRosterColumn(statusColumn, colStatus.getPrefWidth(), false);
+        addRosterColumn(trainerColumn, colTrainer.getPrefWidth(), true);
+        addRosterColumn(activityColumn, colAttendanceSpark.getPrefWidth(), true);
+        addRosterColumn(actionsColumn, colActions.getPrefWidth(), false);
+
+        applyRosterColumns(rosterRoom());
 
         customerTable.setOnRowAction(this::openSideSheet);
+    }
+
+    private void addRosterColumn(M3DataTable.Column<Object[]> column, double width, boolean optional) {
+        rosterColumns.add(column);
+        rosterColumnWidths.add(width);
+        rosterColumnOptional.add(optional);
+    }
+
+    private void applyRosterColumns(double available) {
+        if (rosterColumns.isEmpty() || available <= 0) {
+            return;
+        }
+        int tail = rosterColumns.size() - 1;
+        double required = 0;
+        for (int index = 0; index < rosterColumns.size(); index++) {
+            if (!rosterColumnOptional.get(index)) {
+                required += rosterColumnWidths.get(index);
+            }
+        }
+        double spare = available - required - 20;
+        java.util.List<M3DataTable.Column<Object[]>> keep = new java.util.ArrayList<>();
+        for (int index = 0; index < tail; index++) {
+            if (rosterColumnOptional.get(index)) {
+                double width = rosterColumnWidths.get(index);
+                if (width > spare) {
+                    continue;
+                }
+                spare -= width;
+            }
+            keep.add(rosterColumns.get(index));
+        }
+        keep.add(rosterColumns.get(tail));
+        if (!keep.equals(customerTable.getColumns())) {
+            customerTable.getColumns().setAll(keep);
+        }
     }
 
     private void keepFilterChipsExclusive() {
@@ -613,12 +670,35 @@ public class CustomerListController implements ScreenController {
         fillSideSheet(row);
         sideSheetQuickPeek.setVisible(true);
         sideSheetQuickPeek.setManaged(true);
+        applyPeekLayout();
     }
 
     private void hideSideSheet() {
         selectedRow = null;
         sideSheetQuickPeek.setVisible(false);
         sideSheetQuickPeek.setManaged(false);
+        applyPeekLayout();
+    }
+
+    private void applyPeekLayout() {
+        if (mainLayout == null) {
+            return;
+        }
+        double inset = sideSheetQuickPeek.isVisible()
+                ? sideSheetQuickPeek.getPrefWidth() + 16 : 0;
+        mainLayout.setPadding(com.gym.ui.I18n.isRtl()
+                ? new javafx.geometry.Insets(0, 0, 0, inset)
+                : new javafx.geometry.Insets(0, inset, 0, 0));
+        applyRosterColumns(rosterRoom());
+    }
+
+    private double rosterRoom() {
+        if (mainLayout == null || mainLayout.getWidth() <= 0) {
+            return Double.MAX_VALUE;
+        }
+        double inset = sideSheetQuickPeek.isVisible()
+                ? sideSheetQuickPeek.getPrefWidth() + 16 : 0;
+        return Math.max(0, mainLayout.getWidth() - inset - 80);
     }
 
     private void fillSideSheet(Object[] row) {

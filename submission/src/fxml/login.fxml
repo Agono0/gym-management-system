@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.progress.M3CircularProgress?>
+<?import io.m3fx.controls.selection.M3CheckBox?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.LoginController"
+    fx:id="rootPane">
+    <styleClass>
+        <String fx:value="login-root"/>
+        <String fx:value="auth-root"/>
+    </styleClass>
+    <children>
+        <HBox fx:id="mainHBox" alignment="CENTER" spacing="32">
+            <padding>
+                <Insets top="32" right="24" bottom="32" left="24"/>
+            </padding>
+            <children>
+                <StackPane fx:id="cardGlow">
+                    <styleClass>
+                        <String fx:value="neon-halo"/>
+                    </styleClass>
+                    <children>
+                        <M3Card fx:id="authCard" maxHeight="-Infinity" prefWidth="480">
+                            <content>
+                                <VBox spacing="20">
+                                    <children>
+                                        <VBox spacing="6">
+                                            <children>
+                                                <Label text="%login.card.title">
+                                                    <styleClass>
+                                                        <String fx:value="card-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label text="%login.card.subtitle">
+                                                    <styleClass>
+                                                        <String fx:value="card-subtitle"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+                                        <StackPane fx:id="feedbackContainer" managed="false" visible="false">
+                                            <children>
+                                                <HBox fx:id="feedbackBox" alignment="CENTER_LEFT" spacing="12">
+                                                    <styleClass>
+                                                        <String fx:value="feedback-tray-error"/>
+                                                    </styleClass>
+                                                    <children>
+                                                        <M3Icon fx:id="feedbackIcon" accessibleText="close" symbolName="close"/>
+                                                        <Label fx:id="feedbackLabel" text="%login.feedback.invalid" wrapText="true"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </StackPane>
+                                        <VBox spacing="6">
+                                            <children>
+                                                <M3TextField fx:id="usernameField" labelText="%login.field.staffId" prefHeight="56"/>
+                                                <Label fx:id="usernameHelper" text="%login.field.staffIdHelper">
+                                                    <styleClass>
+                                                        <String fx:value="helper-label"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+                                        <VBox spacing="6">
+                                            <children>
+                                                <HBox fx:id="passwordRow" alignment="CENTER_LEFT" spacing="8">
+                                                    <children>
+                                                        <M3TextField
+                                                            fx:id="passwordField"
+                                                            labelText="%login.field.password"
+                                                            prefHeight="56"
+                                                            HBox.hgrow="ALWAYS"/>
+                                                        <M3IconButton fx:id="passwordToggleBtn" accessibleText="%login.a11y.showPassword">
+                                                            <graphic>
+                                                                <M3Icon accessibleText="visibility" symbolName="visibility"/>
+                                                            </graphic>
+                                                        </M3IconButton>
+                                                    </children>
+                                                </HBox>
+                                                <Label
+                                                    fx:id="capsLockAlert"
+                                                    managed="false"
+                                                    text="%login.alert.capsLock"
+                                                    visible="false">
+                                                    <styleClass>
+                                                        <String fx:value="caps-alert-label"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+                                        <HBox fx:id="rememberRow" alignment="CENTER_LEFT" spacing="8">
+                                            <children>
+                                                <M3CheckBox fx:id="rememberMeCheckBox" text="%login.action.remember"/>
+                                            </children>
+                                        </HBox>
+                                        <StackPane prefHeight="56">
+                                            <children>
+                                                <M3Button
+                                                    fx:id="loginButton"
+                                                    maxWidth="1.7976931348623157E308"
+                                                    prefHeight="56"
+                                                    text="%login.action.submit">
+                                                    <graphic>
+                                                        <M3Icon fx:id="loginArrow" accessibleText="arrow_forward" symbolName="arrow_forward"/>
+                                                    </graphic>
+                                                    <styleClass>
+                                                        <String fx:value="btn-primary-action"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                                <M3CircularProgress
+                                                    fx:id="loginSpinner"
+                                                    managed="false"
+                                                    prefHeight="24"
+                                                    prefWidth="24"
+                                                    visible="false"/>
+                                            </children>
+                                        </StackPane>
+                                        <HBox fx:id="lockoutRow" alignment="CENTER_LEFT" managed="false" spacing="10" visible="false">
+                                            <children>
+                                                <M3CircularProgress fx:id="lockoutRing" prefHeight="20" prefWidth="20" progress="0"/>
+                                                <Label fx:id="lockoutLabel" text="" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="lockout-label"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
+                                        <HBox alignment="CENTER">
+                                            <children>
+                                                <M3Button fx:id="forgotPasswordButton" text="%login.action.forgot" variant="TEXT">
+                                                    <styleClass>
+                                                        <String fx:value="m3-button-text"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                            <padding>
+                                <Insets topRightBottomLeft="40"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="auth-card"/>
+                            </styleClass>
+                        </M3Card>
+                    </children>
+                </StackPane>
+            </children>
+        </HBox>
+    </children>
+</StackPane>

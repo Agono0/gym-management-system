@@ -629,7 +629,7 @@ write. Adding a *method* to a controller is a `UML.md` change (§4 rule 21); ren
 | `PaymentController` | Payments, voiding, receipts | Abdel Raouf |
 | `ProgressController` | Metrics + charts + deleting a record | Abdel Raouf |
 | `StaffController` | Staff management and admin overrides (ADMIN only) | Abdelrhman |
-| `SettingsController` | Settings: the app's appearance. One radio per `AppTheme`, a pick is one call to `ThemeManager.select`, and the state line names the theme in force. The catalogue, the storage and the startup wiring are documented in `../../resources/theme/README.md` §5.1 and `DECISIONS.md` 105 | Abdelrhman |
+| `SettingsController` | Settings: the app's appearance. One radio per `AppTheme`, a pick is one call to `ThemeManager.select`, and the state line names the theme in force. The catalogue, the storage and the startup wiring are documented in `../../resources/theme/README.md` §5.1 and `DECISIONS.md` 105. Stored values are read through `Data.loadAsync` and written through `Data.submit`, because `SettingsService` opens a JDBC connection: a save on the FX thread froze the window for the length of SQLite's wait whenever the database was locked | Abdelrhman |
 
 Nineteen screens. `main.fxml` currently holds a component showcase with **no `fx:controller`** — it is
 the m3fx gallery, not one of these screens, and it will be replaced by the real shell.

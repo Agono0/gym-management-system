@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Equipment;
@@ -21,7 +23,12 @@ import java.util.List;
 public class EquipmentDao {
 
     public Equipment insert(Equipment equipment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         validate(equipment);
+        if (equipment.getId() != 0) {
+            throw new ValidationException("Equipment #" + equipment.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO equipment (name, category, purchase_date, condition, status, last_maintenance) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -31,8 +38,8 @@ public class EquipmentDao {
             ps.setString(1, equipment.getName().trim());
             ps.setString(2, equipment.getCategory());
             ps.setString(3, equipment.getPurchaseDate());
-            ps.setString(4, equipment.getCondition() != null ? equipment.getCondition().name() : EquipmentCondition.NEW.name());
-            ps.setString(5, equipment.getStatus() != null ? equipment.getStatus().name() : EquipmentStatus.AVAILABLE.name());
+            ps.setString(4, equipment.getCondition().name());
+            ps.setString(5, equipment.getStatus().name());
             ps.setString(6, equipment.getLastMaintenance());
 
             ps.executeUpdate();
@@ -48,6 +55,7 @@ public class EquipmentDao {
     }
 
     public void update(Equipment equipment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         validate(equipment);
         String sql = "UPDATE equipment SET name = ?, category = ?, purchase_date = ?, condition = ?, "
                 + "status = ?, last_maintenance = ? WHERE id = ?";
@@ -58,8 +66,8 @@ public class EquipmentDao {
             ps.setString(1, equipment.getName().trim());
             ps.setString(2, equipment.getCategory());
             ps.setString(3, equipment.getPurchaseDate());
-            ps.setString(4, equipment.getCondition() != null ? equipment.getCondition().name() : EquipmentCondition.NEW.name());
-            ps.setString(5, equipment.getStatus() != null ? equipment.getStatus().name() : EquipmentStatus.AVAILABLE.name());
+            ps.setString(4, equipment.getCondition().name());
+            ps.setString(5, equipment.getStatus().name());
             ps.setString(6, equipment.getLastMaintenance());
             ps.setInt(7, equipment.getId());
 
@@ -73,6 +81,7 @@ public class EquipmentDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         String sql = "DELETE FROM equipment WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -117,28 +126,14 @@ public class EquipmentDao {
         }
     }
 
-    private Equipment mapRow(ResultSet rs) throws SQLException {
+    private Equipment mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Equipment eq = new Equipment();
         eq.setId(rs.getInt("id"));
         eq.setName(rs.getString("name"));
         eq.setCategory(rs.getString("category"));
         eq.setPurchaseDate(rs.getString("purchase_date"));
-        String condStr = rs.getString("condition");
-        if (condStr != null) {
-            try {
-                eq.setCondition(EquipmentCondition.valueOf(condStr));
-            } catch (IllegalArgumentException e) {
-                eq.setCondition(EquipmentCondition.GOOD);
-            }
-        }
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                eq.setStatus(EquipmentStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                eq.setStatus(EquipmentStatus.AVAILABLE);
-            }
-        }
+        eq.setCondition(EnumColumn.require(EquipmentCondition.class, rs.getString("condition"), "condition", rs.getInt("id")));
+        eq.setStatus(EnumColumn.require(EquipmentStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         eq.setLastMaintenance(rs.getString("last_maintenance"));
         return eq;
     }
@@ -155,9 +150,6 @@ public class EquipmentDao {
         if (hasPurchase && !isValidDate(eq.getPurchaseDate())) {
             throw new ValidationException("Purchase date must be in yyyy-MM-dd format");
         }
-        if (hasPurchase && LocalDate.parse(eq.getPurchaseDate().trim()).isAfter(LocalDate.now())) {
-            throw new ValidationException("Purchase date cannot be in the future");
-        }
         if (hasMaint && !isValidDate(eq.getLastMaintenance())) {
             throw new ValidationException("Last maintenance date must be in yyyy-MM-dd format");
         }
@@ -167,6 +159,9 @@ public class EquipmentDao {
             if (mDate.isBefore(pDate)) {
                 throw new ValidationException("Last maintenance date cannot be earlier than purchase date");
             }
+        }
+        if (hasPurchase && LocalDate.parse(eq.getPurchaseDate().trim()).isAfter(LocalDate.now())) {
+            throw new ValidationException("Purchase date cannot be in the future");
         }
     }
 

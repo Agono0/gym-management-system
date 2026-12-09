@@ -34,6 +34,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -84,7 +85,13 @@ public class MembershipController implements ScreenController {
     private Node workspaceView;
 
     @FXML private GridPane splitGrid;
+    private static final double SPLIT_WITH_SHEET_MIN_WIDTH = 900.0;
+    private static final double ROSTER_WITH_RENEWS_MIN_WIDTH = 560.0;
+
     @FXML private VBox splitStack;
+    @FXML private VBox funnelCard;
+    private M3DataTable.Column<String> renewsColumn;
+    @FXML private VBox rosterCard;
     @FXML private HBox topRow;
     @FXML private VBox topStack;
     @FXML private HBox controlsRow;
@@ -111,6 +118,11 @@ public class MembershipController implements ScreenController {
         installFeedbackLayer(viewRoot);
         loadAgreements();
 
+        membershipDetailSheet.widthProperty().addListener((obs, oldWidth, width) -> {
+            if (membershipDetailSheet.isVisible()) {
+                applyInspectorLayout();
+            }
+        });
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -181,6 +193,21 @@ public class MembershipController implements ScreenController {
         }
     }
 
+    private void applyRosterColumns(double room) {
+        if (membershipDataTable == null || membershipDataTable.getColumns().size() < 4) {
+            return;
+        }
+        boolean fitsRenews = room >= ROSTER_WITH_RENEWS_MIN_WIDTH;
+        javafx.collections.ObservableList<M3DataTable.Column<String>> columns =
+                membershipDataTable.getColumns();
+        M3DataTable.Column<String> renews = columns.get(3);
+        if (fitsRenews && !columns.contains(renewsColumn)) {
+            columns.add(renewsColumn);
+        } else if (!fitsRenews && columns.contains(renewsColumn)) {
+            columns.remove(renewsColumn);
+        }
+    }
+
     private static Node memberCell(String row) {
         Label name = new Label(rowField(row, 0));
         name.getStyleClass().add("m3-data-table-cell");
@@ -204,6 +231,8 @@ public class MembershipController implements ScreenController {
     }
 
     private void wireRosterColumns() {
+        renewsColumn = new M3DataTable.Column<String>(
+                I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110);
         membershipDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<String>(
                         I18n.tr("membership.column.member"),
@@ -213,8 +242,7 @@ public class MembershipController implements ScreenController {
                         I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
                 new M3DataTable.Column<String>(
                         I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
-                new M3DataTable.Column<String>(
-                        I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
+                renewsColumn));
     }
 
     private static String rowField(String row, int index) {
@@ -259,6 +287,23 @@ public class MembershipController implements ScreenController {
             paidRevenue += payment.getAmount().doubleValue();
         }
 
+        Map<Integer, Membership> heldByMember = new HashMap<>();
+        Map<Integer, String> stackedEndByMember = new HashMap<>();
+        for (Membership membership : memberships) {
+            if (membership.getStatus() == MembershipStatus.CANCELLED) {
+                continue;
+            }
+            String end = membership.getEndDate();
+            String stacked = stackedEndByMember.get(membership.getCustomerId());
+            if (end != null && (stacked == null || end.compareTo(stacked) > 0)) {
+                stackedEndByMember.put(membership.getCustomerId(), end);
+            }
+            Membership held = heldByMember.get(membership.getCustomerId());
+            if (held == null || laterEnd(end, held.getEndDate())) {
+                heldByMember.put(membership.getCustomerId(), membership);
+            }
+        }
+
         List<AgreementRow> rows = new ArrayList<>();
         Map<PlanType, Integer> soldPlans = new HashMap<>();
         Map<PlanType, Integer> activePlans = new HashMap<>();
@@ -275,9 +320,17 @@ public class MembershipController implements ScreenController {
             if (paid > 0) {
                 paidCount++;
             }
-            boolean active = membership.getStatus() == MembershipStatus.ACTIVE
-                    && membership.getEndDate() != null
-                    && !LocalDate.parse(membership.getEndDate()).isBefore(today);
+            boolean cancelled = membership.getStatus() == MembershipStatus.CANCELLED;
+            if (!cancelled && heldByMember.get(membership.getCustomerId()) != membership) {
+                continue;
+            }
+            String heldEnd = cancelled ? membership.getEndDate()
+                    : stackedEndByMember.getOrDefault(membership.getCustomerId(),
+                            membership.getEndDate());
+            boolean active = !cancelled
+                    && membership.getStatus() != MembershipStatus.FROZEN
+                    && heldEnd != null && !heldEnd.isBlank()
+                    && !LocalDate.parse(heldEnd).isBefore(today);
             if (active) {
                 activeCount++;
                 activePlans.merge(plan, 1, Integer::sum);
@@ -289,9 +342,8 @@ public class MembershipController implements ScreenController {
                     customerNames.getOrDefault(membership.getCustomerId(),
                             I18n.tr("membership.customerFallback", membership.getCustomerId())),
                     "M-" + String.format("%04d", membership.getCustomerId()),
-                    planLabel(plan), statusLabel(membership.getStatus(),
-                            membership.getEndDate(), today),
-                    membership.getEndDate() == null ? "-" : membership.getEndDate()));
+                    planLabel(plan), statusLabel(membership.getStatus(), heldEnd, today),
+                    heldEnd == null ? "-" : heldEnd));
         }
 
         Map<PlanType, Double> avgPriceByPlan = new HashMap<>();
@@ -306,6 +358,13 @@ public class MembershipController implements ScreenController {
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
                 memberships.size(), paidCount, paidRevenue, activeCount, paidRevenue,
                 yearlyActive, paidRevenue);
+    }
+
+    private static boolean laterEnd(String candidate, String current) {
+        if (candidate == null || candidate.isBlank()) {
+            return false;
+        }
+        return current == null || current.isBlank() || candidate.compareTo(current) > 0;
     }
 
     private static String statusLabel(MembershipStatus status, String endDate, LocalDate today) {
@@ -487,6 +546,7 @@ public class MembershipController implements ScreenController {
             selectedMembershipId = rowMembershipIds.get(row);
             applyDetailSheet();
             membershipDetailSheet.setVisible(true);
+            applyInspectorLayout();
         });
     }
 
@@ -691,7 +751,7 @@ public class MembershipController implements ScreenController {
                                     I18n.tr("membership.error.unfreezeState"));
                         }
                         LocalDate newEnd = LocalDate.parse(current.getEndDate())
-                                .plusDays(current.getFrozenDays());
+                                .plusDays(Math.min(current.getFrozenDays(), MembershipDao.MAX_FROZEN_DAYS));
                         current.setEndDate(newEnd.toString());
                         current.setFrozenDays(0);
                         current.setStatus(MembershipStatus.ACTIVE);
@@ -890,6 +950,29 @@ public class MembershipController implements ScreenController {
 
     public void onCloseDetailSheet() {
         membershipDetailSheet.setVisible(false);
+        applyInspectorLayout();
+    }
+
+    private void applyInspectorLayout() {
+        boolean open = membershipDetailSheet.isVisible();
+        double sheetWidth = membershipDetailSheet.getWidth() > 0
+                ? membershipDetailSheet.getWidth() : membershipDetailSheet.getPrefWidth();
+        double inset = open ? sheetWidth + 16 : 0;
+        if (workspace != null) {
+            workspace.setPadding(I18n.isRtl()
+                    ? new Insets(0, 0, 0, inset) : new Insets(0, inset, 0, 0));
+        }
+        double room = viewRoot.getWidth() - inset;
+        boolean narrow = open && room < SPLIT_WITH_SHEET_MIN_WIDTH;
+        applyRosterColumns(room);
+        if (funnelCard != null) {
+            funnelCard.setVisible(!narrow);
+            funnelCard.setManaged(!narrow);
+        }
+        if (splitGrid != null && splitGrid.getColumnConstraints().size() == 2) {
+            splitGrid.getColumnConstraints().get(0).setPercentWidth(narrow ? 0 : 38);
+            splitGrid.getColumnConstraints().get(1).setPercentWidth(narrow ? 100 : 62);
+        }
     }
 
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
