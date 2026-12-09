@@ -1321,6 +1321,9 @@ public final class ScreenShooter extends Application {
     }
 
     public static void main(String[] args) {
+        // A capture is not a role test: the harness signs in as an admin unless the capture itself
+        // says otherwise, so a screen that needs a role still renders.
+        com.gym.ui.SessionContext.signedIn("capture", com.gym.model.StaffRole.ADMIN);
         launch(args);
     }
 }

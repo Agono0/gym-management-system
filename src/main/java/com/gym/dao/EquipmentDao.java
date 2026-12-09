@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Equipment;
@@ -21,6 +23,7 @@ import java.util.List;
 public class EquipmentDao {
 
     public Equipment insert(Equipment equipment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         validate(equipment);
         if (equipment.getId() != 0) {
             throw new ValidationException("Equipment #" + equipment.getId()
@@ -52,6 +55,7 @@ public class EquipmentDao {
     }
 
     public void update(Equipment equipment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         validate(equipment);
         String sql = "UPDATE equipment SET name = ?, category = ?, purchase_date = ?, condition = ?, "
                 + "status = ?, last_maintenance = ? WHERE id = ?";
@@ -77,6 +81,7 @@ public class EquipmentDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.EQUIPMENT_WRITE);
         String sql = "DELETE FROM equipment WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

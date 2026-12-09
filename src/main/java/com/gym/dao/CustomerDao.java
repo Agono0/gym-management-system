@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
@@ -22,6 +24,7 @@ import java.util.List;
 public class CustomerDao {
 
     public Customer insert(Customer customer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_WRITE);
         validate(customer);
         if (customer.getId() != 0) {
             throw new ValidationException("Customer #" + customer.getId()
@@ -63,6 +66,7 @@ public class CustomerDao {
     }
 
     public void update(Customer customer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_WRITE);
         validate(customer);
         String sql = "UPDATE customers SET full_name = ?, phone = ?, email = ?, address = ?, date_of_birth = ?, "
                 + "gender = ?, emergency_name = ?, emergency_phone = ?, status = ?, join_date = ?, trainer_id = ? "
@@ -98,6 +102,7 @@ public class CustomerDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.CUSTOMER_WRITE);
         // Refuse deleting a customer that memberships, payments or sessions still reference
         int refs = countReferences("memberships", "customer_id", id)
                 + countReferences("payments", "customer_id", id)

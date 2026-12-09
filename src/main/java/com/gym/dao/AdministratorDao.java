@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;
@@ -21,6 +23,7 @@ import java.util.List;
 public class AdministratorDao {
 
     public Administrator insert(Administrator admin) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         validate(admin, false);
         if (admin.getId() != 0) {
             throw new ValidationException("Administrator #" + admin.getId()
@@ -57,6 +60,7 @@ public class AdministratorDao {
     }
 
     public void update(Administrator admin) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         validate(admin, true);
         String sql = "UPDATE administrators SET full_name = ?, username = ?, password_hash = ?, role = ?, "
                 + "phone = ?, email = ?, active = ?, created_date = ? WHERE id = ?";
@@ -84,6 +88,7 @@ public class AdministratorDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         String sql = "DELETE FROM administrators WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

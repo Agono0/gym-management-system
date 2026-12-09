@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Session;
@@ -56,6 +58,7 @@ public class SessionDao {
     }
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         validate(session, false);
         if (session.getId() != 0) {
             throw new ValidationException("Session #" + session.getId()
@@ -105,6 +108,7 @@ public class SessionDao {
     }
 
     public void update(Session session) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         validate(session, true);
         String sql = "UPDATE sessions SET customer_id = ?, trainer_id = ?, session_date = ?, start_time = ?, "
                 + "duration_min = ?, status = ?, availability_id = ?, subscription_id = ?, "
@@ -148,6 +152,7 @@ public class SessionDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         String sql = "DELETE FROM sessions WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
