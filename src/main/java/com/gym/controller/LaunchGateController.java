@@ -304,11 +304,13 @@ public class LaunchGateController implements ScreenController {
     }
 
     private void togglePasswordVisibility() {
-        if (!(passwordPlain.getParent() instanceof HBox row)) {
-            return;
-        }
+        // The row is found through whichever input is on screen. Asking the plain input for its
+        // parent returned null while the masked input held the row, so the eye was drawn but dead.
         Node visibleNow = passwordHidden ? passwordMasked : passwordPlain;
         Node visibleNext = passwordHidden ? passwordPlain : passwordMasked;
+        if (!(visibleNow.getParent() instanceof HBox row)) {
+            return;
+        }
         int index = row.getChildren().indexOf(visibleNow);
         if (index < 0) {
             return;
