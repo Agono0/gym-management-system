@@ -299,22 +299,6 @@
                         </HBox>
                     </children>
                 </VBox>
-                <M3SpeedDial
-                    fx:id="quickActionSpeedDial"
-                    maxHeight="56"
-                    maxWidth="56"
-                    StackPane.alignment="BOTTOM_RIGHT">
-                    <!-- Measured, not estimated: the open fan reaches a full dial radius
-                         (80) past the FAB centre, so the right-most item's outer edge sits 52px
-                         past the 56px frame, and its shadow adds ~16 more. 96 = that 68, plus a
-                         visible scrollbar (12), plus a 4px gap, plus the rotated trigger's own
-                         12px corner. M3SpeedDial.fitOpenDialInsideViewport() re-measures the
-                         whole open dial in scene coordinates and nudges it in if a narrower
-                         window needs more room. -->
-                    <StackPane.margin>
-                        <Insets top="0" right="96" bottom="40" left="0"/>
-                    </StackPane.margin>
-                </M3SpeedDial>
             </children>
         </StackPane>
         <StackPane
@@ -339,6 +323,24 @@
         </GridPane>
         <VBox fx:id="vizStack" managed="false" pickOnBounds="false" spacing="16"/>
         <VBox fx:id="diagnosticsStack" managed="false" pickOnBounds="false" spacing="16"/>
+        <!-- The dial lives on the page overlay, not inside contentHost: inside the scroller it
+             was anchored to the bottom of the scrolling content and sat below the window, so
+             it was cut whatever the inset. Here it is anchored to the viewport and never
+             scrolls. The right inset carries the open fan: it reaches a full dial radius (80)
+             past the FAB centre, so the outer edge sits 52px past the 56px frame and its
+             shadow adds ~16; 96 = that 68 plus the scrollbar (12) plus a 4px gap plus the
+             rotated trigger's own 12px corner. M3SpeedDial.fitOpenDialInsideViewport() still
+             re-measures the open dial in scene coordinates and nudges it in if a narrower
+             window needs more room. -->
+        <M3SpeedDial
+            fx:id="quickActionSpeedDial"
+            maxHeight="56"
+            maxWidth="56"
+            StackPane.alignment="BOTTOM_RIGHT">
+            <StackPane.margin>
+                <Insets top="0" right="96" bottom="40" left="0"/>
+            </StackPane.margin>
+        </M3SpeedDial>
         <M3Overlay fx:id="overlay"/>
     </children>
 </StackPane>
