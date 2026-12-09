@@ -107,6 +107,7 @@ public class MembershipController implements ScreenController {
     private WindowSizeClass membershipWidthClass = WindowSizeClass.EXPANDED;
 
     private M3Overlay feedback;
+    private boolean selectFirstMemberOnOpen;
 
     @FXML private Label lblInspectorCustomer;
     @FXML private Label lblInspectorStatus;
@@ -816,6 +817,12 @@ public class MembershipController implements ScreenController {
         openCustomerPickerMenu(null);
     }
 
+    /** Opens the picker for a capture with its first member already highlighted. */
+    public void openSellPickerWithFirstMemberSelectedForCapture() {
+        selectFirstMemberOnOpen = true;
+        openCustomerPickerMenu(null);
+    }
+
     private void openCustomerPickerMenu(PlanType fixedPlan) {
         Data.submit(
                 () -> {
@@ -850,6 +857,10 @@ public class MembershipController implements ScreenController {
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
         results.getItems().setAll(sellable);
+        if (selectFirstMemberOnOpen) {
+            selectFirstMemberOnOpen = false;
+            results.getSelectionModel().selectFirst();
+        }
         M3Button sell = new M3Button(I18n.tr("membership.picker.choose"), ButtonVariant.FILLED);
         sell.setId("btnMemberPickerChoose");
         M3Button close = M3Button.text(I18n.tr("membership.picker.cancel"));
@@ -1005,10 +1016,9 @@ public class MembershipController implements ScreenController {
     private javafx.scene.layout.VBox pickerPanel() {
         javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12);
         panel.setId("memberPickerPanel");
+        panel.getStyleClass().add("member-picker-panel");
         panel.setMaxWidth(560);
         panel.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        panel.setStyle("-fx-background-color: white; -fx-padding: 20; -fx-border-color: #c9c9c9;"
-                + " -fx-border-radius: 12; -fx-background-radius: 12;");
         javafx.scene.layout.StackPane.setAlignment(panel, javafx.geometry.Pos.CENTER);
         return panel;
     }
