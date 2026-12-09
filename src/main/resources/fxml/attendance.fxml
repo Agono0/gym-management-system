@@ -186,6 +186,9 @@
                                     spacing="10"
                                     GridPane.columnIndex="1"
                                     GridPane.rowIndex="1">
+                                    <padding>
+                                        <Insets topRightBottomLeft="14"/>
+                                    </padding>
                                     <styleClass>
                                         <String fx:value="table-container-card"/>
                                     </styleClass>
