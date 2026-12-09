@@ -15,7 +15,11 @@
    `-md-sys-color-*` lookups resolve for every control. Switching theme = one call.
    A probe or a capture that builds a screen without that call photographs a component that is not
    shipping: an M3TextField keeps its label at the resting 16px and the label lands on the value,
-   which reads as a component bug and is only a missing stylesheet.
+   which reads as a component bug and is only a missing stylesheet. The same rule covers the other
+   three setup calls a real screen gets: the theme, `root.setNodeOrientation(I18n.nodeOrientation())`
+   and `I18n.applyFontFamily(root)`. Without them an Arabic line lays out left to right and every
+   mixed Arabic, Latin or numeric line reorders, which reads as a bidi defect and is only an
+   un-oriented render.
 5. **Extend standard JavaFX controls instead of custom Control+Skin everywhere.** Only `M3Card`,
    `M3Switch`, `M3LinearProgress` use custom skins; the rest extend Button/ToggleButton/CheckBox/
    TabPane/etc. with variant properties + CSS. Same visuals, far less code, native keyboard and
