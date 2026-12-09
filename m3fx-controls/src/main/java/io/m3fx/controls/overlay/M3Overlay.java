@@ -41,8 +41,15 @@ public class M3Overlay extends StackPane {
     /** The fallback bar, created on first use when the scene has no inline bar. */
     private M3StatusBar floatingStatusBar;
 
-    /** The margin a floating strip keeps from the window edges: clear of the bottom and the sides. */
+    /** The margin a floating strip keeps from the window's sides. */
     private static final double STATUS_MARGIN = 24;
+
+    /**
+     * The room a floating strip keeps under it. The strip floats over the page, and at the side
+     * margin it came to rest on the dashboard's bottom row of cards; a little more air under it
+     * lifts it clear of them. Sideways placement and the strip's own styling are untouched.
+     */
+    private static final double STATUS_BOTTOM_MARGIN = 32;
 
     /** Creates a new public M3 overlay container. */
     public M3Overlay() {
@@ -166,10 +173,10 @@ public class M3Overlay extends StackPane {
             floatingStatusBar.setMaxHeight(Region.USE_PREF_SIZE);
             StackPane.setAlignment(floatingStatusBar, Pos.BOTTOM_CENTER);
             // A floating strip sits over the page, so it keeps its distance from every edge it can
-            // touch: 24px under it and 24px to either side, instead of resting flush on the bottom
+            // touch: a little more under it than beside it, instead of resting flush on the bottom
             // of the window with nothing under it.
             StackPane.setMargin(floatingStatusBar, new Insets(
-                    0, STATUS_MARGIN, STATUS_MARGIN, STATUS_MARGIN));
+                    0, STATUS_MARGIN, STATUS_BOTTOM_MARGIN, STATUS_MARGIN));
             getChildren().add(floatingStatusBar);
         }
         return floatingStatusBar;
