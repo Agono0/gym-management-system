@@ -141,7 +141,7 @@ public class MembershipController implements ScreenController {
     private WindowSizeClass membershipWidthClass = WindowSizeClass.EXPANDED;
 
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
     /** Labels of the inspector sheet, filled from the selected agreement. */
     @FXML private Label lblInspectorCustomer;
@@ -165,7 +165,7 @@ public class MembershipController implements ScreenController {
         wireView();
         wireRosterColumns();
         wireFilterListeners();
-        installFeedbackLayer(viewRoot);
+        feedback = UiKit.installFeedback(viewRoot);
         loadAgreements();
 
         // Width-class listener (library breakpoints, same pattern as the shell's
@@ -1305,21 +1305,4 @@ public class MembershipController implements ScreenController {
         menu.showBelow(anchor);
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible.
-     * Attach/detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so
-     * the scene root children list is never mutated re-entrantly during a screen swap.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
-    }
 }

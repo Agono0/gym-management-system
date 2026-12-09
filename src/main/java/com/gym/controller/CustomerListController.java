@@ -189,9 +189,8 @@ public class CustomerListController implements ScreenController {
         colActions = column(I18n.tr("roster.column.actions"), 120);
 
         rootContainer = FxmlSupport.load(this, "customer-list");
-        overlay = new M3Overlay();
         wireView();
-        rootContainer.getChildren().add(overlay);
+        overlay = UiKit.installFeedback(rootContainer);
 
         wireRosterColumns();
         mainLayout.widthProperty().addListener((observable, before, after) -> applyPeekLayout());

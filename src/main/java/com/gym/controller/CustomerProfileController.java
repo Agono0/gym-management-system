@@ -158,7 +158,7 @@ public class CustomerProfileController implements ScreenController {
     private List<Trainer> trainerRoster = new ArrayList<>();
 
     /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
-    private final M3Overlay overlay = new M3Overlay();
+    private M3Overlay overlay;
     /** Member identity on the holographic pass ("M-—" until the roster handoff replaces it). */
     private String currentMemberId = "M-\u2014";
     /** Explains the disabled Save while no member is loaded. */
@@ -260,7 +260,7 @@ public class CustomerProfileController implements ScreenController {
         com.gym.ui.PermissionGate.apply(btnFreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
         com.gym.ui.PermissionGate.apply(btnUnfreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
         com.gym.ui.PermissionGate.apply(btnRenewPlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
-        rootPane.getChildren().add(overlay);
+        overlay = UiKit.installFeedback(rootPane);
 
         // Compact counterpart of the cockpit: the SAME three zones stacked full-width
         // (a 28% column cannot fit a 600dp window). Starts EMPTY, filling it here would

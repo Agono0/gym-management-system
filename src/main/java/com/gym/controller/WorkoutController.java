@@ -165,7 +165,7 @@ public class WorkoutController implements ScreenController {
     @FXML private M3Chip chipCurl;
 
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
     /** Content host around the arena: swaps loading/error/empty states around DAO loads. */
     @FXML private StackPane contentHost;
@@ -224,7 +224,7 @@ public class WorkoutController implements ScreenController {
         });
 
         wireLibraryFiltering();
-        installFeedbackLayer(viewRoot);
+        feedback = UiKit.installFeedback(viewRoot);
         loadPrograms();
     }
 
@@ -576,23 +576,6 @@ public class WorkoutController implements ScreenController {
         rebuildPipeline();
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with Platform.runLater so the scene root children list is never
-     * mutated re-entrantly during a screen swap.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
-    }
 
     /**
      * Loads the builder context on a background task: the customer roster for both selectors

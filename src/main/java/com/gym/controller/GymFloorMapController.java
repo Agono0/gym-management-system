@@ -109,7 +109,7 @@ public class GymFloorMapController implements ScreenController {
      * The screen's feedback layer. Without one a status message or a dialog has nowhere to draw, so
      * the map's "open the Equipment screen" notice used to be created and thrown away unseen.
      */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
     /** Scales the blueprint inside the clipped viewport; 1.0 = 100%. */
     private final Scale mapScale = new Scale(1.0, 1.0);
@@ -123,7 +123,7 @@ public class GymFloorMapController implements ScreenController {
         viewRoot = FxmlSupport.load(this, "gym-floor-map");
         // The screen root carries the feedback layer, the way the pages that declare it in their
         // FXML do, so it leaves the scene with the page.
-        viewRoot.getChildren().add(feedback);
+        feedback = UiKit.installFeedback(viewRoot);
 
         // Clip the zoomed blueprint to the canvas viewport so it scales instead of spilling
         // over the telemetry rail; keep zoom pivoted at the center of the map.

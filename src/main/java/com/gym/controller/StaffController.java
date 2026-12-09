@@ -99,7 +99,7 @@ public class StaffController implements ScreenController {
     @FXML private StackPane rosterHost;
 
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
     /** The administrator the toolbar currently acts on (set by activating a roster row). */
     private Administrator selectedAdmin;
@@ -126,7 +126,7 @@ public class StaffController implements ScreenController {
         viewRoot = FxmlSupport.load(this, "staff");
         wireView();
 
-        installFeedbackLayer(viewRoot);
+        feedback = UiKit.installFeedback(viewRoot);
         populateStaffTable();
         loadStaff();
         wireSearch();
@@ -1041,24 +1041,5 @@ public class StaffController implements ScreenController {
     /** Selects a staff row the way a click does, so a test can drive the actions on it. */
     void selectStaffForTest(Administrator admin) {
         selectStaffRow(admin);
-    }
-
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
     }
 }
