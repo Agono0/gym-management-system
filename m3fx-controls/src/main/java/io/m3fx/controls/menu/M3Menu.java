@@ -1,7 +1,6 @@
 package io.m3fx.controls.menu;
 
 import io.m3fx.controls.internal.MotionUtil;
-import io.m3fx.core.token.MotionTokens;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
@@ -198,14 +197,30 @@ public class M3Menu {
     private void animateOpen() {
         javafx.scene.Scene scene = popup.getScene();
         if (scene != null && scene.getRoot() != null) {
-            MotionUtil.slideIn(scene.getRoot(), 8, MotionTokens.DURATION_SHORT_3);
+            // The menu's own spring entrance (fade plus a short travel) instead of a fixed-duration
+            // slide: the settle is what makes the expansion read as smooth. Scale is pinned at 1.0
+            // because a scaling popup root would resize the popup window on every frame.
+            MotionUtil.enter(scene.getRoot(), MotionUtil.MotionDirection.UP, 1.0);
         }
     }
 
     /** Hides the menu and cancels a deferred {@link #showBelow(javafx.scene.Node)} still waiting. */
     public void hide() {
         cancelDeferredShow();
-        popup.hide();
+        javafx.scene.Scene scene = popup.isShowing() ? popup.getScene() : null;
+        if (scene == null || scene.getRoot() == null) {
+            popup.hide();
+            return;
+        }
+        // Collapse the same way it expanded: the popup fades out on the way down and is only
+        // dropped once the motion is done. A re-open during that window cancels the exit (enter()
+        // stops the tracked animation), so the menu never disappears under the pointer.
+        javafx.scene.Node root = scene.getRoot();
+        MotionUtil.exit(root, () -> {
+            if (popup.isShowing()) {
+                popup.hide();
+            }
+        });
     }
 
     /**
