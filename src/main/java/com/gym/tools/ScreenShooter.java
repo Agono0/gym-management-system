@@ -128,6 +128,8 @@ public final class ScreenShooter extends Application {
     private boolean membershipSheet;
     private boolean palette;
     private boolean memberDialog;
+    /** A page state to apply once the scene exists (a dialog cannot open before then). */
+    private Runnable pendingPageState;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -300,6 +302,14 @@ public final class ScreenShooter extends Application {
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
+            if (pendingPageState != null) {
+                Runnable state = pendingPageState;
+                pendingPageState = null;
+                // Two pulses: the first lets the scene lay the page out, the second opens the
+                // dialog onto a layer that has real bounds, so the settle pause then covers it.
+                javafx.application.Platform.runLater(() ->
+                        javafx.application.Platform.runLater(state));
+            }
             if (pendingGate != null) {
                 // The gate needs a live scene root to attach its overlay to, so it goes on after
                 // setScene rather than in buildRoot; the settle pause covers its entry fade.
@@ -392,16 +402,17 @@ public final class ScreenShooter extends Application {
             }
         }
         if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
-            // The add-member dialog, opened the way the page's own button opens it, so a capture can
-            // show it in place on the page rather than only its empty host.
-            try {
-                var button = com.gym.controller.CustomerListController.class
-                        .getDeclaredField("btnAddMember");
-                button.setAccessible(true);
-                ((javafx.scene.control.ButtonBase) button.get(roster)).fire();
-            } catch (ReflectiveOperationException | RuntimeException ex) {
-                failures.add("customer-list — could not open the add-member dialog: " + ex);
-            }
+            // The add-member dialog goes on the page's overlay layer, and a dialog shown before the
+            // root is in a scene never reaches the picture: the first attempt fired the button here
+            // and produced a capture identical to the plain page. Defer it to the settle step, which
+            // runs after setScene, and open it the way the page's own action does.
+            pendingPageState = () -> {
+                try {
+                    roster.onAdd();
+                } catch (RuntimeException ex) {
+                    failures.add("customer-list — could not open the add-member dialog: " + ex);
+                }
+            };
         }
         if (palette && controller instanceof com.gym.controller.AppShellController shell) {
             shell.onOpenCommandPalette();
