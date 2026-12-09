@@ -33,7 +33,8 @@
     <children>
         <BorderPane fx:id="mainLayout">
             <center>
-                <BorderPane fx:id="contentHost">
+                <StackPane>
+                    <BorderPane fx:id="contentHost">
                     <center>
                         <ScrollPane fx:id="cockpitDossier" fitToWidth="true" hbarPolicy="NEVER">
                             <content>
@@ -361,6 +362,11 @@
                                                                                 <String fx:value="m3-button-text"/>
                                                                             </styleClass>
                                                                         </M3Button>
+                                                                        <M3Button fx:id="btnMemberStanding" text="%profile.action.suspend" variant="TEXT">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-text"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
                                                                     </children>
                                                                 </HBox>
                                                             </children>
@@ -462,6 +468,12 @@
                         </ScrollPane>
                     </center>
                 </BorderPane>
+                    <StackPane fx:id="dossierStatus" visible="false" managed="false">
+                        <styleClass>
+                            <String fx:value="dossier-status-overlay"/>
+                        </styleClass>
+                    </StackPane>
+                </StackPane>
             </center>
             <top>
                 <HBox alignment="CENTER_LEFT">

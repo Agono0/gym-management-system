@@ -853,3 +853,10 @@
 .typeahead-row-highlighted {
     -fx-background-color: -md-sys-color-surface-container-highest;
 }
+
+/* The profile's loading and error state floats over the dossier instead of replacing it: taking
+   the dossier out of the scene and putting it back rebuilds its skin, and a skin rebuilt while the
+   pulse is still walking the scene takes the window down. */
+.dossier-status-overlay {
+    -fx-background-color: -md-sys-color-surface;
+}

@@ -121,6 +121,8 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3Button btnFreezePlan;
     @FXML private M3Button btnUnfreezePlan;
     @FXML private M3Button btnRenewPlan;
+    /** Suspend, unsuspend or reinstate, whichever the member's standing allows right now. */
+    @FXML private M3Button btnMemberStanding;
     @FXML private Label lblTrainerName;
     @FXML private Label lblTrainerSpecialization;
     @FXML private M3Button btnChangeTrainer;
@@ -134,6 +136,8 @@ public class CustomerProfileController implements ScreenController {
 
     /** Content host around the dossier: swaps loading/error states around DAO loads. */
     @FXML private BorderPane contentHost;
+    /** Loading and error state, floating over the dossier rather than replacing it. */
+    @FXML private javafx.scene.layout.StackPane dossierStatus;
     /** The scrollable dossier node, restored after loading/error states. */
     @FXML private javafx.scene.Node cockpitDossier;
     /** Desktop cockpit grid: the three zones in 28/44/28 percent columns. */
@@ -199,6 +203,12 @@ public class CustomerProfileController implements ScreenController {
         topAppBar.setId("topAppBar");
         btnBack.setId("btnBack");
         btnSaveProfile.setId("btnSaveProfile");
+        // The standing is a background read, and the button is the one control whose label is
+        // also the action: "Suspend" on an already-suspended member is a wrong click, not just a
+        // wrong word. So the control exists under its selector from the first pulse, disabled,
+        // and only applyStandingButton turns it on once the standing is known.
+        btnMemberStanding.setId("btnMemberStanding");
+        btnMemberStanding.setDisable(true);
         identityPassHost.setId("holographicPass");
         statWeight.setId("statWeight");
         statBodyFat.setId("statBodyFat");
@@ -371,7 +381,12 @@ public class CustomerProfileController implements ScreenController {
      * the summary can say "restricted" instead of pretending no profile exists.
      */
     private void loadMember(int customerId) {
-        Data.loadAsync(contentHost,
+        // The dossier is never taken out of the scene: the status floats over it. Removing a
+        // ScrollPane and putting it back disposes and rebuilds its skin, and a skin rebuilt while
+        // the pulse is still walking the scene leaves the CSS pass reading a children list whose
+        // length changed, which took the whole window down when a member was opened.
+        showDossierStatus(UiKit.loadingState());
+        Data.loadInPlace(contentHost,
             () -> {
                 Data.ensureReady();
                 StaffRole operator = SessionContext.role();
@@ -397,17 +412,33 @@ public class CustomerProfileController implements ScreenController {
                         medicalVisible, trainers);
             },
             snapshot -> {
-                // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
-                // center slot: clear it and drop the stray child before re-seating the dossier
-                // (otherwise "duplicate children" aborts the load and the profile stays empty).
-                contentHost.setCenter(null);
-                contentHost.getChildren().remove(cockpitDossier);
-                contentHost.setCenter(cockpitDossier);
+                hideDossierStatus();
                 applyProfile(snapshot);
             },
-            error -> contentHost.setCenter(UiKit.errorState(
+            error -> showDossierStatus(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
                     () -> loadMember(customerId))));
+    }
+
+    /**
+     * Puts a loading or error state over the dossier. The dossier stays in the scene underneath
+     * and stops taking input, so the two states can swap without the profile's node tree moving.
+     *
+     * @param state the state to show, from {@link UiKit}
+     */
+    private void showDossierStatus(javafx.scene.Node state) {
+        dossierStatus.getChildren().setAll(state);
+        dossierStatus.setManaged(true);
+        dossierStatus.setVisible(true);
+        contentHost.setMouseTransparent(true);
+    }
+
+    /** Takes the loading or error state away and hands the dossier back to the pointer. */
+    private void hideDossierStatus() {
+        dossierStatus.getChildren().clear();
+        dossierStatus.setVisible(false);
+        dossierStatus.setManaged(false);
+        contentHost.setMouseTransparent(false);
     }
 
     /**
@@ -544,6 +575,7 @@ public class CustomerProfileController implements ScreenController {
 
     /** Applies one membership (badge, plan copy, dates, and the freeze/unfreeze pair). */
     private void applyMembership(Membership membership) {
+        refreshStandingButton();
         loadedMembershipRef = membership;
         if (membership == null) {
             badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
@@ -812,6 +844,84 @@ public class CustomerProfileController implements ScreenController {
                             program.getName(), program.getVersion()));
                 },
                 error -> overlay.showStatus(I18n.tr("profile.status.assignFailed", error.getMessage())));
+    }
+
+    /** The member's standing as last read, so the button knows what its click means. */
+    private com.gym.data.MemberStanding currentStanding = com.gym.data.MemberStanding.ACTIVE;
+
+    /**
+     * Points the standing button at the member as they are now: Suspend while they are with us,
+     * Unsuspend while they are suspended, Reinstate once they are deleted. The label, the id and
+     * the action are set here rather than wired once, because which of the three applies is only
+     * known after the member loads.
+     */
+    private void refreshStandingButton() {
+        if (btnMemberStanding == null || loadedCustomer == null) {
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        Data.submit(() -> com.gym.data.MemberLifecycle.standingOf(customerId),
+                this::applyStandingButton,
+                error -> {
+                    // The read failed, so the standing is unknown: the button stays disabled
+                    // rather than offering an action that may be the wrong one.
+                });
+    }
+
+    /** Applies one standing to the button's copy and its action. */
+    private void applyStandingButton(com.gym.data.MemberStanding standing) {
+        if (btnMemberStanding == null) {
+            return;
+        }
+        currentStanding = standing;
+        btnMemberStanding.setId("btnMemberStanding");
+        String action = switch (standing) {
+            case INACTIVE -> "profile.action.reinstate";
+            case SUSPENDED -> "profile.action.unsuspend";
+            default -> "profile.action.suspend";
+        };
+        btnMemberStanding.setText(I18n.tr(action));
+        btnMemberStanding.setOnAction(e -> onMemberStanding());
+        // Label and action are in place now; the permission gate decides whether this operator
+        // may press it, and it is the only thing that enables the control.
+        // setDisabled, not apply: apply only ever takes an action away, and this control starts
+        // disabled by design, so the gate has to be able to give it back.
+        com.gym.ui.PermissionGate.setDisabled(btnMemberStanding,
+                com.gym.model.Permission.CUSTOMER_WRITE, false);
+    }
+
+    /**
+     * Suspend the member (rule 14, which freezes the agreements that are running), or put them
+     * back. Both go through {@code MemberLifecycle}, the same code the console runs.
+     */
+    public void onMemberStanding() {
+        if (loadedCustomer == null) {
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        boolean back = currentStanding == com.gym.data.MemberStanding.SUSPENDED
+                || currentStanding == com.gym.data.MemberStanding.INACTIVE;
+        if (back) {
+            Data.submit(() -> {
+                com.gym.data.MemberLifecycle.reinstate(customerId);
+                return null;
+            },
+                    done -> {
+                        overlay.showStatus(I18n.tr("profile.status.reinstated"));
+                        loadMember(customerId);
+                    },
+                    error -> overlay.showStatus(I18n.tr("profile.status.reinstateFailed",
+                            error.getMessage())));
+            return;
+        }
+        Data.submit(() -> com.gym.data.MemberLifecycle.suspend(customerId),
+                frozen -> {
+                    overlay.showStatus(I18n.tr("profile.status.suspended", frozen));
+                    loadMember(customerId);
+                },
+                error -> overlay.showStatus(I18n.tr("profile.status.suspendFailed",
+                        error.getMessage())));
     }
 
     /**

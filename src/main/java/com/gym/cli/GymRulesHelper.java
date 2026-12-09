@@ -151,29 +151,10 @@ public class GymRulesHelper {
         trainerDao.delete(trainerId);
     }
 
-    // Rule 14: Suspending a customer freezes all active memberships
+    // Rule 14: Suspending a customer freezes all active memberships. The rule lives in
+    // MemberLifecycle so the console and the screens cannot answer it differently.
     public int suspendCustomer(int customerId) throws DatabaseException, ValidationException {
-        Customer c = customerDao.findById(customerId);
-        if (c == null) {
-            throw new ValidationException("Customer not found with id: " + customerId);
-        }
-        c.setStatus(CustomerStatus.SUSPENDED);
-        customerDao.update(c);
-
-        int frozenCount = 0;
-        List<Membership> list = membershipDao.findByCustomerId(customerId);
-        for (int i = 0; i < list.size(); i++) {
-            Membership m = list.get(i);
-            if (m.getStatus() == MembershipStatus.ACTIVE) {
-                m.setStatus(MembershipStatus.FROZEN);
-                if (m.getFrozenDays() <= 0) {
-                    m.setFrozenDays(7);
-                }
-                membershipDao.update(m);
-                frozenCount++;
-            }
-        }
-        return frozenCount;
+        return com.gym.data.MemberLifecycle.suspend(customerId);
     }
 
     // Rule 7: Only ACTIVE membership can be frozen
