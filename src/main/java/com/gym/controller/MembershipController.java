@@ -464,6 +464,42 @@ public class MembershipController implements ScreenController {
         renewAgreement(membershipId);
     }
 
+    /** Capture hook: selects one agreement in the inspector, the way its row click does. */
+    public void selectAgreementForCapture(int membershipId) {
+        selectedMembershipId = membershipId;
+        applyDetailSheet();
+    }
+
+    /**
+     * Capture hook: sets one agreement's standing directly, so a still can start from a state the
+     * seed does not contain (a frozen or cancelled agreement) and put it back afterwards. This
+     * builds the state to photograph; the transition under test still runs through the page's own
+     * action, never through this.
+     *
+     * @param membershipId the agreement
+     * @param status the standing to store
+     * @param frozenDays the frozen-day counter that goes with it
+     */
+    public void setStandingForCapture(int membershipId, String status, int frozenDays) {
+        try {
+            com.gym.model.Membership current = new MembershipDao().findById(membershipId);
+            if (current == null) {
+                return;
+            }
+            current.setStatus(MembershipStatus.valueOf(status));
+            current.setFrozenDays(frozenDays);
+            new MembershipDao().update(current);
+            applyDetailSheet();
+        } catch (Exception ex) {
+            // A capture setup that cannot run leaves the state as it was; the still shows that.
+        }
+    }
+
+    /** Capture hook: the standing label the inspector is showing, for a still that must prove it. */
+    public String inspectorStatusForCapture() {
+        return lblInspectorStatus == null ? "" : lblInspectorStatus.getText();
+    }
+
     /** The day an expiry string names, or null when it is missing or blank. */
     private static LocalDate expiryOrNull(String date) {
         return date == null || date.isBlank() ? null : LocalDate.parse(date);

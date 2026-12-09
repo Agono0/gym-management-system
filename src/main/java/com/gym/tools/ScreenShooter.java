@@ -157,6 +157,13 @@ public final class ScreenShooter extends Application {
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
     private String paymentPick;
+    /** Picks the first member with this standing instead of naming an id (--customer-standing). */
+    private String customerStanding;
+    /** The standing to store on that member's agreement before the still (--standing-setup). */
+    private String standingSetup;
+    /** The member the standing flag resolved, and their newest agreement. */
+    private int standingCustomerId;
+    private int standingMembershipId;
     /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
     private boolean paymentMoved;
     /** Shows the floor map's own status message (--floor-status) for a still. */
@@ -394,6 +401,10 @@ public final class ScreenShooter extends Application {
                 paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--payment-pick=")) {
                 paymentPick = arg.substring("--payment-pick=".length());
+            } else if (arg.startsWith("--customer-standing=")) {
+                customerStanding = arg.substring("--customer-standing=".length()).trim();
+            } else if (arg.startsWith("--standing-setup=")) {
+                standingSetup = arg.substring("--standing-setup=".length()).trim();
             } else if ("--payment-move".equals(arg)) {
                 paymentMoved = true;
             } else if ("--floor-status".equals(arg)) {
@@ -442,6 +453,39 @@ public final class ScreenShooter extends Application {
             com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
             com.gym.ui.SessionContext.signedOut();
+        }
+    }
+
+    /**
+     * Resolves the first member whose standing is the one the shot names, and their newest
+     * agreement: a still about a suspended or cancelled member should say so in its arguments
+     * rather than carry an id that only this seed knows.
+     */
+    private void resolveStandingMember() {
+        try {
+            com.gym.ui.Data.ensureReady();
+            String wanted = customerStanding.toUpperCase(java.util.Locale.ROOT);
+            for (com.gym.model.Customer candidate : new com.gym.dao.CustomerDao().findAll()) {
+                if (com.gym.data.MemberLifecycle.standingOf(candidate.getId()).name().equals(wanted)) {
+                    standingCustomerId = candidate.getId();
+                    break;
+                }
+            }
+            if (standingCustomerId == 0) {
+                failures.add("standing — no member currently reads " + wanted);
+                return;
+            }
+            for (com.gym.model.Membership membership : new com.gym.dao.MembershipDao().findAll()) {
+                if (membership.getCustomerId() == standingCustomerId
+                        && membership.getId() > standingMembershipId) {
+                    standingMembershipId = membership.getId();
+                }
+            }
+            System.out.println("[ScreenShooter] standing " + wanted + " is member "
+                    + String.format("M-%04d", standingCustomerId)
+                    + " agreement " + standingMembershipId);
+        } catch (Exception ex) {
+            failures.add("standing — could not resolve " + customerStanding + ": " + ex);
         }
     }
 
@@ -905,6 +949,24 @@ public final class ScreenShooter extends Application {
             floorMap.inspectFirstPin();
         }
 
+        if (customerStanding != null) {
+            resolveStandingMember();
+        }
+        if (controller instanceof com.gym.controller.MembershipController plans) {
+            if (standingSetup != null && standingMembershipId > 0) {
+                String[] parts = standingSetup.split(":");
+                plans.setStandingForCapture(standingMembershipId,
+                        parts[0].trim().toUpperCase(java.util.Locale.ROOT),
+                        parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 0);
+            }
+            if (standingMembershipId > 0) {
+                plans.selectAgreementForCapture(standingMembershipId);
+            }
+        }
+        if (customerStanding != null && standingCustomerId > 0
+                && controller instanceof com.gym.controller.CustomerProfileController standingMember) {
+            standingMember.showMember("", String.format("M-%04d", standingCustomerId));
+        }
         if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
             member.showMember("", String.format("M-%04d", customerId));
         }
