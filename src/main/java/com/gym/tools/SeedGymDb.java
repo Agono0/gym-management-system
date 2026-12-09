@@ -93,8 +93,6 @@ public final class SeedGymDb {
         medical();
         equipment();
 
-        // A seed that writes no members would let a capture job photograph empty states and call
-        // them a pass, so it fails here instead of at the top of a still nobody questions.
         if (CUSTOMERS.isEmpty() || MEMBERSHIPS.isEmpty()) {
             throw new IllegalStateException("the seed wrote " + CUSTOMERS.size() + " members and "
                     + MEMBERSHIPS.size() + " agreements; an empty database cannot stand in for a "
@@ -209,10 +207,6 @@ public final class SeedGymDb {
             } else if (i % 9 == 4) {
                 end = LocalDate.now().plusDays(3);
             } else if (i % 13 == 5) {
-                // A pause is only meaningful while the term is still running: rule 7 refuses a
-                // frozen agreement whose end date has passed, and the start date above is old
-                // enough that a monthly term would already be over. Keep the variety, make the
-                // row one the app's own rules allow.
                 status = MembershipStatus.FROZEN;
                 frozenDays = 14;
                 end = LocalDate.now().plusDays(20);

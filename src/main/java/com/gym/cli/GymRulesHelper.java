@@ -44,7 +44,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Coordinates cross-entity business rules 1-19 using the 13 concrete DAOs
 public class GymRulesHelper {
 
     private final AdministratorDao adminDao = new AdministratorDao();
@@ -61,7 +60,6 @@ public class GymRulesHelper {
     private final ProgressRecordDao progressDao = new ProgressRecordDao();
     private final MedicalProfileDao medicalDao = new MedicalProfileDao();
 
-    // Rule 16: Authenticate user and reject inactive accounts
     public Administrator authenticate(String username, String password) throws DatabaseException, ValidationException {
         if (username == null || username.trim().isEmpty()) {
             throw new ValidationException("Username is required");
@@ -79,8 +77,6 @@ public class GymRulesHelper {
                 throw new ValidationException("Invalid username or password");
             }
         } else {
-            // Legacy row written before password hashing: verify the raw value once, then
-            // upgrade it to a PBKDF2 record so the plaintext no longer sits in the database.
             if (!stored.equals(password)) {
                 throw new ValidationException("Invalid username or password");
             }
@@ -93,7 +89,6 @@ public class GymRulesHelper {
         return admin;
     }
 
-    // Rule 16: Enforce ADMIN role for restricted actions
     public void requireAdmin(Administrator actor) throws ValidationException {
         if (actor == null || actor.getRole() != StaffRole.ADMIN) {
             String current = actor != null && actor.getRole() != null ? actor.getRole().name() : "NONE";
@@ -101,7 +96,6 @@ public class GymRulesHelper {
         }
     }
 
-    // Rule 4: Soft delete customer sets INACTIVE
     public void softDeleteCustomer(int customerId) throws DatabaseException, ValidationException {
         Customer c = customerDao.findById(customerId);
         if (c == null) {
@@ -111,7 +105,6 @@ public class GymRulesHelper {
         customerDao.update(c);
     }
 
-    // Rule 4: Admin-only hard delete refuses while child references exist
     public void hardDeleteCustomer(Administrator actor, int customerId) throws DatabaseException, ValidationException {
         requireAdmin(actor);
         Customer c = customerDao.findById(customerId);
@@ -133,7 +126,6 @@ public class GymRulesHelper {
         customerDao.delete(customerId);
     }
 
-    // Rule 4: Admin-only trainer hard delete refuses while references exist
     public void hardDeleteTrainer(Administrator actor, int trainerId) throws DatabaseException, ValidationException {
         requireAdmin(actor);
         if (trainerDao.findById(trainerId) == null) {
@@ -151,13 +143,10 @@ public class GymRulesHelper {
         trainerDao.delete(trainerId);
     }
 
-    // Rule 14: Suspending a customer freezes all active memberships. The rule lives in
-    // MemberLifecycle so the console and the screens cannot answer it differently.
     public int suspendCustomer(int customerId) throws DatabaseException, ValidationException {
         return com.gym.data.MemberLifecycle.suspend(customerId);
     }
 
-    // Rule 7: Only ACTIVE membership can be frozen
     public void freezeMembership(int membershipId, int frozenDays) throws DatabaseException, ValidationException {
         Membership m = membershipDao.findById(membershipId);
         if (m == null) {
@@ -174,7 +163,6 @@ public class GymRulesHelper {
         membershipDao.update(m);
     }
 
-    // Rule 7: Unfreeze shifts endDate forward by frozenDays and clears frozenDays
     public Membership unfreezeMembership(int membershipId) throws DatabaseException, ValidationException {
         Membership m = membershipDao.findById(membershipId);
         if (m == null) {
@@ -191,7 +179,6 @@ public class GymRulesHelper {
         return m;
     }
 
-    // Rule 7: Renew extends endDate for ACTIVE or EXPIRED plans; refuses CANCELLED
     public Membership renewMembership(int membershipId) throws DatabaseException, ValidationException {
         Membership m = membershipDao.findById(membershipId);
         if (m == null) {
@@ -219,7 +206,6 @@ public class GymRulesHelper {
         return 30;
     }
 
-    // Rule 13: Derived membership status (EXPIRED if endDate < today while stored ACTIVE)
     public MembershipStatus effectiveMembershipStatus(Membership m, String todayIso) {
         if (m.getStatus() == MembershipStatus.ACTIVE && m.getEndDate() != null && m.getEndDate().compareTo(todayIso) < 0) {
             return MembershipStatus.EXPIRED;
@@ -227,7 +213,6 @@ public class GymRulesHelper {
         return m.getStatus();
     }
 
-    // Rule 17: Occupancy counts CONFIRMED sessions only
     public int countConfirmedInSlot(int availabilityId) throws DatabaseException {
         String sql = "SELECT COUNT(*) FROM sessions WHERE availability_id = ? AND status = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -245,8 +230,6 @@ public class GymRulesHelper {
         }
     }
 
-    // Rule 13 & 17: Derived FULL status when CONFIRMED occupancy reaches maxCustomers.
-    // The occupancy test is TrainerAvailability.isFull, so the rule has one implementation.
     public AvailabilityStatus effectiveSlotStatus(TrainerAvailability slot) throws DatabaseException {
         if (slot.getStatus() == AvailabilityStatus.CLOSED) {
             return AvailabilityStatus.CLOSED;
@@ -255,7 +238,6 @@ public class GymRulesHelper {
         return slot.isFull(booked) ? AvailabilityStatus.FULL : AvailabilityStatus.OPEN;
     }
 
-    // Rule 1, 11, 13, 17: Book a published OPEN availability slot directly as CONFIRMED
     public Session bookOpenSlot(int customerId, int availabilityId, int durationMin,
                                 Integer subscriptionId, BigDecimal price, String notes)
             throws DatabaseException, ValidationException {
@@ -280,7 +262,6 @@ public class GymRulesHelper {
         return sessionDao.insert(s);
     }
 
-    // Rule 1: Request session outside published slots -> REQUESTED (default 60m)
     public Session requestOutsideSlots(int customerId, int trainerId, String date, String startTime,
                                        int durationMin, Integer subscriptionId, BigDecimal price, String notes)
             throws DatabaseException, ValidationException {
@@ -291,7 +272,6 @@ public class GymRulesHelper {
         return sessionDao.insert(s);
     }
 
-    // Rule 1 & 16: Admin override booking ignores slot cap/status -> CONFIRMED
     public Session adminReserve(Administrator actor, int customerId, int trainerId, String date,
                                 String startTime, int durationMin, Integer availabilityId,
                                 BigDecimal price, String notes) throws DatabaseException, ValidationException {
@@ -303,7 +283,6 @@ public class GymRulesHelper {
         return sessionDao.insert(s);
     }
 
-    // Rule 18 & 17: Confirm a REQUESTED session (checking slot cap if attached to an availability slot)
     public void confirmSession(int sessionId) throws DatabaseException, ValidationException {
         Session s = sessionDao.findById(sessionId);
         if (s == null) {
@@ -319,7 +298,6 @@ public class GymRulesHelper {
         sessionDao.update(s);
     }
 
-    // Rule 18: Complete a CONFIRMED session
     public void completeSession(int sessionId) throws DatabaseException, ValidationException {
         Session s = sessionDao.findById(sessionId);
         if (s == null) {
@@ -329,7 +307,6 @@ public class GymRulesHelper {
         sessionDao.update(s);
     }
 
-    // Rule 2 & 18: Mark CONFIRMED session as NO_SHOW
     public void markNoShow(int sessionId) throws DatabaseException, ValidationException {
         Session s = sessionDao.findById(sessionId);
         if (s == null) {
@@ -339,7 +316,6 @@ public class GymRulesHelper {
         sessionDao.update(s);
     }
 
-    // Rule 10 & 18: Cancel CONFIRMED session, computing 2h notice status
     public String cancelSession(int sessionId, String cancelReason) throws DatabaseException, ValidationException {
         Session s = sessionDao.findById(sessionId);
         if (s == null) {
@@ -348,8 +324,6 @@ public class GymRulesHelper {
         if (cancelReason == null || cancelReason.trim().isEmpty()) {
             throw new ValidationException("Cancel reason is required (Rule 10)");
         }
-        // Rule 10's notice arithmetic is owned by SessionDao (cancelNoticeMinutes /
-        // isFreeCancellation); this console asks it instead of keeping its own copy of the sum.
         LocalDateTime now = LocalDateTime.now();
         long minutesUntilStart = sessionDao.cancelNoticeMinutes(s, now);
         boolean free = sessionDao.isFreeCancellation(s, now);
@@ -364,7 +338,6 @@ public class GymRulesHelper {
         return "Rule 10: Late cancellation (< 2h before start). Marked CANCELLED with reason recorded.";
     }
 
-    // Rule 2: Count trainer NO_SHOW sessions for trainer statistics
     public int countTrainerNoShows(int trainerId) throws DatabaseException {
         List<Session> sessions = sessionDao.findByTrainerId(trainerId);
         int count = 0;
@@ -376,7 +349,6 @@ public class GymRulesHelper {
         return count;
     }
 
-    // Rule 5: Check-in validates ACTIVE status + unexpired plan and reuses today's existing row
     public Attendance checkIn(int customerId, String dateIso, String timeIso) throws DatabaseException, ValidationException {
         Customer cust = customerDao.findById(customerId);
         if (cust == null) {
@@ -398,9 +370,6 @@ public class GymRulesHelper {
             throw new ValidationException("Rule 5: Check-in denied - no ACTIVE unexpired membership on " + dateIso);
         }
 
-        // Rule 5's write is the DAO's: recordCheckIn reuses the same-day row, keeps the first
-        // arrival time and clears a recorded check-out. The copy that lived here overwrote the
-        // arrival time and left the check-out in place, so the CLI and the GUI disagreed.
         return attendanceDao.recordCheckIn(customerId, dateIso, timeIso);
     }
 
@@ -421,22 +390,17 @@ public class GymRulesHelper {
             attendanceDao.update(row);
             return row;
         }
-        // The visit was already closed, so re-checking out would move the recorded departure
-        // time of a visit that ended earlier. Corrections go through the row editor instead.
         throw new ValidationException(closedVisit
                 ? "The visit of customer #" + customerId + " on " + dateIso
                         + " is already closed; correct the row instead of checking out again"
                 : "No check-in record found for customer #" + customerId + " on " + dateIso);
     }
 
-    // Rule 15 & 3: Medical profile read check for assigned trainer. The check itself lives in
-    // MedicalProfileDao so the JavaFX screens answer the same rule instead of a second copy.
     public MedicalProfile getMedicalProfileForTrainer(int trainerId, int customerId)
             throws DatabaseException, ValidationException {
         return medicalDao.findByCustomerIdForTrainer(customerId, trainerId);
     }
 
-    // Rule 6: Outstanding unpaid balance across memberships, subscriptions, and non-zero ad-hoc sessions
     public BigDecimal computeOutstandingBalance(int customerId) throws DatabaseException {
         List<Payment> payments = paymentDao.findByCustomerId(customerId);
         BigDecimal total = BigDecimal.ZERO;
@@ -492,7 +456,6 @@ public class GymRulesHelper {
         return total;
     }
 
-    // Rule 19: Void an existing payment and optionally create a replacement payment
     public Payment voidAndReplacePayment(int paymentId, String voidReason, String todayIso,
                                          BigDecimal replacementAmount, PaymentMethod replacementMethod,
                                          String replacementReceiptNo) throws DatabaseException, ValidationException {
@@ -522,8 +485,6 @@ public class GymRulesHelper {
     }
 
     public GymBackupSnapshot exportSnapshotToFile(String filePath, String actorUsername) throws DatabaseException {
-        // One immutable snapshot: the builder copies each table read, so nothing that happens
-        // after this point can change what was written to the file.
         GymBackupSnapshot snap = GymBackupSnapshot.builder()
                 .createdAt(LocalDate.now().toString())
                 .createdBy(actorUsername)

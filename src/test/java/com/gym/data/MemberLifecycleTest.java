@@ -23,15 +23,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Suspending a member, putting them back, and the two refusals that keep a frozen agreement's
- * days from being dropped on the floor.
- *
- * <p>Rule 14 used to live in the console only, so the screens could not suspend a member at all;
- * renewing a frozen agreement silently set it ACTIVE and left the days it was owed uncredited;
- * and an agreement that had already run out could still be frozen, which let a later unfreeze
- * push a lapsed end date forward and call it live again.
- */
 class MemberLifecycleTest {
 
     private static Path tempDir;
@@ -52,7 +43,6 @@ class MemberLifecycleTest {
         }
     }
 
-    /** A fresh member of this test's own, so no assertion depends on the seeded roster. */
     private static int member(String name, String phone) throws Exception {
         Customer customer = new Customer();
         customer.setFullName(name);
@@ -64,7 +54,6 @@ class MemberLifecycleTest {
         return new CustomerDao().insert(customer).getId();
     }
 
-    /** An ACTIVE agreement for the member that ends the given number of days from today. */
     private static Membership agreement(int customerId, int endsInDays) throws Exception {
         LocalDate start = LocalDate.now().minusDays(30);
         LocalDate end = LocalDate.now().plusDays(endsInDays);
@@ -124,9 +113,6 @@ class MemberLifecycleTest {
         MemberLifecycle.suspend(customerId);
 
         Membership frozen = new MembershipDao().findById(agreement.getId());
-        // What both renew paths do: extend the end date and call the agreement ACTIVE.
-        // A separate local for the refused attempt: the lambda below cannot capture a variable the
-        // second half of this test reassigns.
         Membership refusedRenewal = new MembershipDao().findById(agreement.getId());
         refusedRenewal.setEndDate(
                 LocalDate.parse(refusedRenewal.getEndDate()).plusDays(30).toString());
@@ -135,7 +121,6 @@ class MemberLifecycleTest {
                 () -> new MembershipDao().update(refusedRenewal));
         assertTrue(refused.getMessage().toLowerCase().contains("unfreeze"), refused.getMessage());
 
-        // The unfreeze pays the days back and clears the counter, so the renew then lands.
         frozen.setEndDate(LocalDate.parse(frozen.getEndDate())
                 .plusDays(frozen.getFrozenDays()).toString());
         frozen.setFrozenDays(0);

@@ -26,61 +26,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Dev-only visual regression tool (QA lane): snapshots every screen and the app shell
- * into PNGs so the multi-agent review loop can compare renders against the M3 spec notes and the
- * anti-slop checklist without manually clicking through the app.
- *
- * <p>Run with {@code ./gradlew screenshots}; output lands in
- * {@code build/screens/<screen>_<theme>_w<width>.png}, with the gallery page written as
- * {@code gallery-analytics_<theme>_w<width>.png} because it is not a gym screen. Optional flags:
- * {@code --widths=1280}, {@code --themes=dark,light}, {@code --screens=dashboard,customer-list},
- * {@code --settle=2500}, plus an unprefixed argument to override the output directory.
- *
- * <p>Populated captures: {@code --trainer=1} loads coach 1 into the trainer profile,
- * {@code --customer=1} loads M-0001 into the member profile, {@code --medical=1} selects
- * member 1 in the medical console, and {@code --dossier=1} opens the clinical-dossier side
- * sheet over the trainer profile. The medical console and the dossier are different surfaces:
- * {@code --medical} photographs the console itself (its own picker, its own record), while
- * {@code --dossier} photographs what a coach's profile shows when it opens the same record. A
- * single {@code --medical} value used to do both, which covered the trainer profile with the
- * side sheet and left the console itself never photographed with a record loaded.
- *
- * <p>Three environment traps, each of which looks like a defect in the screen:
- * <ul>
- *   <li><b>No display.</b> Run the suite under {@code xvfb-run -a}; without a display
- *       {@code AttendanceProfileFxmlReflowTest} fails in {@code @BeforeAll} with
- *       "Unable to open DISPLAY", which reads as a red test rather than a headless environment.</li>
- *   <li><b>No slf4j-api on the classpath.</b> Running the shooter by hand with only
- *       {@code sqlite-jdbc} makes the driver class fail to initialise, and every screen then says
- *       "Could not connect to SQLite database", which is indistinguishable from an empty state.
- *       Add {@code slf4j-api} or the render is worthless.</li>
- *   <li><b>No stylesheets and no theme.</b> A probe that renders a screen has to apply
- *       {@code M3Stylesheets} and the theme first, or it photographs a component that is not the
- *       one shipping: the floated field label lives in {@code m3fx.css}, so a bare probe draws the
- *       prompt over the value and reports a bug nobody can see in the app. Same class as a still
- *       that misses its subject - a probe that cannot see its subject looks like proof.</li>
- * </ul>
- *
- * <p>Settle: each capture waits {@code --settle} ms (default 2500) before the snapshot so springs
- * and async loads finish. At 900 ms a floating label is still travelling to its floated position,
- * which reads as a label overlapping its own value.
- *
- * <p>Implementation notes: the stage is shown at opacity 0 purely so JavaFX runs real layout and
- * CSS pulses — node snapshots ignore stage opacity. Pixels transfer through the
- * {@link WritableImage} reader (no javafx.swing dependency). Every capture is isolated in
- * try/catch so one broken screen cannot stop the rest of the matrix; failures are summarized on
- * stderr when the run finishes.
- */
 public final class ScreenShooter extends Application {
 
-    /** Per-capture settle in ms before the snapshot; --settle= overrides the property.
-     *  900 ms is too short: a floating label is still mid-spring and reads as an
-     *  overlap. 2500 ms lets every spring and async load finish. */
     private static long screenSettleMs = Long.getLong("shooter.settleMs", 2500L);
-    private static final long SHELL_SETTLE_MS = 1_000; // shell-with-dashboard runs an enter animation
+    private static final long SHELL_SETTLE_MS = 1_000;
 
-    /** m3fx type-scale classes and their px sizes: the 200% pass doubles these. */
     private static final String[][] TYPE_SCALE = {
         {"headline-large", "32"}, {"headline-medium", "28"}, {"headline-small", "24"},
         {"title-large", "32"}, {"title-medium", "16"}, {"title-small", "14"},
@@ -89,30 +39,11 @@ public final class ScreenShooter extends Application {
     };
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";
-    /** The shell's own screen key: the page the command palette navigates inside. */
     private static final String APP_SHELL_KEY = "app-shell";
-    /**
-     * The Cyber Analytics page, which is built in Java rather than from FXML and so cannot join the
-     * {@link Screen} registry (every entry there is a screen the editor can round-trip). It gets a
-     * capture key of its own instead: without one the page was never photographed, which is how its
-     * charts kept invented numbers for as long as they did.
-     */
     private static final String ANALYTICS_KEY = "analytics";
-    /** Shot-name prefix that marks the gallery capture as gallery, not a gym surface. */
     private static final String GALLERY_SHOT_PREFIX = "gallery-";
-    /**
-     * The launch gate (splash and login card). It is not a {@link Screen} either: it is an overlay
-     * the gate controller attaches to the shell's scene root, so it can only be photographed once a
-     * scene exists. Nothing in the capture set covered it, which is how it kept its own hand-timed
-     * motion while every other surface moved onto the shared helpers.
-     */
     private static final String LAUNCH_GATE_KEY = "launch-gate";
 
-    /**
-     * Every catalog symbol on one page, each beside the label it is used with. A name is a claim
-     * about a glyph, and the only way to check the claim is to look at the drawing: a still of the
-     * catalog answers "does this name draw that symbol" without trusting the name.
-     */
     private static final String ICON_SHEET_KEY = "icon-sheet";
 
     private com.gym.controller.LaunchGateController pendingGate;
@@ -122,10 +53,8 @@ public final class ScreenShooter extends Application {
     private int[] widths = {1024, 1280, 1600};
     private boolean[] darkFlags = {true, false};
     private List<String> screenFilter = List.of();
-    /** Text scale (--scale=2 renders the 200% type scale); 1.0 is the shipped scale. */
     private double textScale = 1.0;
 
-    /** Fixed capture height (--height=800); 0 keeps the legacy width * 0.625 ratio. */
     private int fixedHeight = 0;
 
     private int heightFor(int width) {
@@ -134,240 +63,107 @@ public final class ScreenShooter extends Application {
 
     private int trainerId = -1;
     private int trainerTab;
-    /** Medical console selection (--medical=): the member whose record the console renders. */
     private int medicalId;
-    /** Clinical-dossier side sheet over the trainer profile (--dossier=). */
     private int dossierId;
-    /** Seeded-member capture for the member profile (--customer=1 loads M-0001). */
     private int customerId;
-    /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
     private boolean membershipSheet;
     private boolean paletteShowcase;
     private boolean memberDialog;
-    /** Records the seeded admin as the signed-in operator (--signin-admin). */
     private boolean signInAsAdmin;
-    /** Records the seeded manager as the signed-in operator (--signin-manager). */
     private boolean signInAsManager;
 
-    /**
-     * Records the last scene-graph list mutation, so a crash thrown inside a JavaFX pulse can name
-     * the node it was working on (--watch-mutations). A trace that stops at Node.processCSS names
-     * no application code, and a get() past the end of a list that shrank mid-pass only makes sense
-     * beside the mutation that shrank it.
-     */
     private boolean watchMutations;
-    /** Records the seeded staff member as the signed-in operator (--signin-staff). */
     private boolean signInAsStaff;
 
-    /**
-     * Photographs the screen framebuffer rather than the scene (--screen-capture). A tooltip is a
-     * popup in its own window, so no scene snapshot can hold one: the pixels have to come from the
-     * display the popup is drawn on.
-     */
     private boolean screenCapture;
 
-    /** Tooltip assertions, node id then expected text (--expect-tooltip=#id=text). */
     private List<String> expectTooltips = List.of();
 
-    /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
 
-    /** Reveal the login password (--reveal-password): typed, then the eye is pressed. */
     private boolean revealPassword;
 
-    /** A second photograph of one screen, taken later (--late-shot=), so a still can show motion. */
     private String lateShotKey;
 
-    /** How long after the first photograph the second one is taken (--late-delay=, ms). */
     private long lateDelayMs = 1500;
 
-    /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
     private String paymentPick;
-    /** Picks the first member with this standing instead of naming an id (--customer-standing). */
     private String customerStanding;
-    /** The standing to store on that member's agreement before the still (--standing-setup). */
     private String standingSetup;
-    /** The member the standing flag resolved, and their newest agreement. */
     private int standingCustomerId;
     private int standingMembershipId;
-    /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
     private boolean paymentMoved;
-    /** Shows the floor map's own status message (--floor-status) for a still. */
     private boolean floorStatus;
 
-    /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
 
-    /** Types into Quick Command and activates the first row (--quickcommand=), then photographs it. */
     private String quickCommand;
 
-    /**
-     * Edits one asset's status through the equipment inspector and photographs the ledger after
-     * the write (--equipment-status=assetId). The row has to show the new status: that is the one
-     * thing a stale table cannot fake.
-     */
     private String equipmentStatus;
 
-    /**
-     * Leaves one status chip on the schedule page (--schedule-filter=confirmed|requested|
-     * cancelled) and reloads, so a still shows the filter actually filtering the grid.
-     */
     private String scheduleFilter;
 
-    /**
-     * Applies a custom window to the schedule page (--schedule-range=from:to). Either side is a
-     * yyyy-MM-dd date or a day offset from today (-3, +10), so a capture can sit around the
-     * seeded sessions instead of a fixed calendar day.
-     */
     private String scheduleRange;
 
-    /**
-     * Sells a plan on the dashboard capture (--sell-plan=MONTHLY|QUARTERLY|YEARLY): the first
-     * still is the figure before the sale, the second the same live page after it.
-     */
     private String sellPlan;
 
-    /**
-     * Sells one plan before a screen is built (--sale-before=MONTHLY), so a still shows a page
-     * that was opened after a sale the way a user sees it after walking over from plans.
-     */
     private String saleBefore;
 
-    /** Set once the --sale-before plan is sold, so a multi-capture run sells exactly one. */
     private boolean saleBeforeDone;
 
-    /**
-     * Renews a live agreement between the two stills of a run (--renew-membership), so the pair
-     * shows the expiry before and after the term is stacked.
-     */
     private boolean renewMembership;
 
-    /** Suffix of the late snapshot (--late-shot); the dashboard sale run names it after. */
     private String lateSuffix = "_late";
 
-    /** Runs just before the late snapshot's pause, for state that has to change between stills. */
     private Runnable pendingLateState;
 
-    /**
-     * Scripted interactions between the two stills of a run (--act=), so the second still shows
-     * what a click or a keystroke actually did instead of a log line that says a property was set.
-     * Steps are separated by {@code ;}: {@code click:#fxId}, {@code type:#fxId=text},
-     * {@code key:ENTER}, {@code wait:800}. The script runs on its own thread, so the FX thread is
-     * free to deliver the very events it is sending.
-     */
     private List<String> actionScript = List.of();
 
-    /** The thread running the --act script, kept so the late still can wait for it. */
     private volatile Thread actionWorker;
 
-    /** How long the late still waits for the act script before it fails the run. */
     private static final long ACTION_JOIN_MS = 60_000L;
 
-    /**
-     * Selectors the page has to show once the script has run (--expect-after=#id,#id2). A click that
-     * lands on the wrong page still leaves a still behind; this is what stops that still passing as
-     * proof of the navigation it was meant to show.
-     */
     private List<String> expectAfter = List.of();
-    /**
-     * Selectors the page must already show when the act script starts (--expect-before=#a,#b). A
-     * capture that begins on the wrong page otherwise photographs it, and a click that never had a
-     * target reads as a click that did nothing.
-     */
     private List<String> expectBefore = List.of();
 
-    /**
-     * What a field has to read once the run is done (--expect-text=#id=value). This is the check
-     * that turns "the save probably worked" into something a still and a red run can settle: the
-     * value on screen is compared with the value the run asked for.
-     */
     private List<String> expectText = List.of();
-    /**
-     * Nodes to interrogate before and after the act script (--probe=#a,#b). A still cannot tell a
-     * click that landed and did nothing from one that never landed, so the probe prints what each
-     * node actually is and what changed about it.
-     */
     private List<String> probeIds = List.of();
 
-    /**
-     * Property assertions a step declares for itself (--expect-prop=#id.prop=value,...). A step
-     * that declares none passes on "the click reached the control" alone: judging a momentary
-     * button by a toggle flag it never had made a working click look like a failure.
-     */
     private List<String> expectProps = List.of();
 
-    /**
-     * How long a --expect-prop may take to come true before the step fails. A single read 400ms
-     * after the act cannot tell a slow refresh from a screen that never changed; --prop-wait=
-     * overrides the window.
-     */
     private static long propWaitMs = 8000L;
-    /** Nodes that must be inside the visible viewport when the still is written. */
     private List<String> expectOnScreen = List.of();
-    /** Node counts the page must hold when the still is written: scope:styleClass[:visible]=N. */
     private List<String> expectCounts = List.of();
-    /** How long an act step waits for its node to be attached before calling it missing. */
     private static final long ACT_NODE_WAIT_MS = 20_000L;
 
-    /**
-     * Photographs a page inside the app shell instead of on its own (--shell-screen=trainer-profile),
-     * reached through the rail the way the roster's Open button reaches it. Only that shape can
-     * show shell navigation, such as the dossier's back arrow, doing its job.
-     */
     private String shellScreen;
 
-    /** The screen controller the current capture built, so a late step can reach its page. */
     private Object pageController;
 
-    /** The dashboard's revenue before the capture sale, to prove the second still moved. */
     private double revenueBeforeSale = Double.NaN;
 
-    /** Renames a still (--shot-tag=nav_ar), for a run whose name is the question it answers. */
     private String shotTag;
 
-    /**
-     * Paints the right-to-left faces in another Arabic family (--arabic-face=cairo|noto|plex),
-     * so the same screen can be photographed in each candidate. The shipped family is Cairo and
-     * needs no flag; the other two are stills-only faces under {@code /fonts/compare/}.
-     */
     private String arabicFace;
 
-    /**
-     * Set when a page state has to finish before the snapshot: the settle step re-checks it and
-     * shoots only once it answers true (or records a failure when it never does).
-     */
     private java.util.function.BooleanSupplier pendingPageReady;
 
-    /**
-     * The palette the capture runs in (--palette=teal, or --palette=custom:#0f6e5c). It goes
-     * through {@link ThemeManager#selectPalette}, the same call Settings makes, so a still can
-     * prove a colour change that needs no restart.
-     */
     private String palette;
 
-    /** Prefixes the shot name as theme_&lt;screen&gt;_&lt;label&gt; (--theme-shot=a). */
     private String themeShot;
 
-    /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
 
-    /** A page state to apply once the scene exists (a dialog cannot open before then). */
     private Runnable pendingPageState;
 
-    /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
 
     @Override
     public void start(Stage stage) throws Exception {
         parseArgs(getParameters().getRaw());
-        // A capture is a still: springs and decorative loops must be at their end state, not at
-        // whatever phase the settle timer caught. Reduced motion makes the library snap instead of
-        // easing, which is what makes two runs of the same build byte-identical.
         io.m3fx.core.token.MotionTokens.setReducedMotion(true);
         Files.createDirectories(outDir);
-        // ThemeManager remembers the chosen theme on disk. Point it at a throwaway file for the
-        // run: photographing a theme must never rewrite the developer's own saved choice.
         ThemeManager.install(new ThemePreferences(
                 Files.createTempFile("screenshooter-preferences-", ".properties")));
 
@@ -380,7 +176,6 @@ public final class ScreenShooter extends Application {
         renderNext(stage, captures, 0);
     }
 
-    /** Parses the optional {@code --key=value} flags; an unprefixed arg overrides the output dir. */
     private void parseArgs(List<String> raw) {
         for (String arg : raw) {
             if (arg.startsWith("--widths=")) {
@@ -499,10 +294,6 @@ public final class ScreenShooter extends Application {
                 outDir = Path.of(arg);
             }
         }
-        // Rule 15 gates the medical console on the signed-in operator, and the shell records that
-        // operator on sign-in (AppShellController.setSignedInUser). A capture run has no gate, so
-        // the harness records the seeded admin the same way: without it the medical record can
-        // only ever be photographed as the restricted state.
         if (signInAsAdmin || signInAsManager || signInAsStaff) {
             com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
@@ -510,11 +301,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Resolves the first member whose standing is the one the shot names, and their newest
-     * agreement: a still about a suspended or cancelled member should say so in its arguments
-     * rather than carry an id that only this seed knows.
-     */
     private void resolveStandingMember() {
         try {
             com.gym.ui.Data.ensureReady();
@@ -543,7 +329,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** The operator name the harness signs in with (--signin-admin). */
     private String signedInName() {
         if (signInAsStaff) {
             return "Omar Adel";
@@ -551,7 +336,6 @@ public final class ScreenShooter extends Application {
         return signInAsManager ? "Hala Fathy" : "Nour El-Sayed";
     }
 
-    /** The role the harness signs in with: the seeded administrator, manager or staff member. */
     private com.gym.model.StaffRole signedInRole() {
         if (signInAsStaff) {
             return com.gym.model.StaffRole.STAFF;
@@ -568,10 +352,6 @@ public final class ScreenShooter extends Application {
         return result;
     }
 
-    /**
-     * Builds the full matrix: every registry screen plus the shell with the dashboard preloaded
-     * (the state reviewers actually care about), across every theme × width combination.
-     */
     private List<Capture> buildCaptures() {
         List<Capture> captures = new ArrayList<>();
         List<String> keys = new ArrayList<>();
@@ -598,26 +378,14 @@ public final class ScreenShooter extends Application {
 
     private String shotName(String key, boolean dark, int width) {
         String scaleSuffix = textScale == 1.0 ? "" : "_s" + Math.round(textScale * 100);
-        // The analytics page is the m3fx gallery, not a gym screen: it ships in the same capture set
-        // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
-        // counted as an app surface by anyone reviewing the output.
         String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key
                 : (quickCommand != null && APP_SHELL_KEY.equals(key) ? "quickcommand" : key);
         if (themeShot != null) {
-            // The same screen in another palette: its own name keeps it from overwriting the
-            // plain shot of that screen.
             shot = "theme_" + key + "_" + themeShot;
         }
         return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
     }
 
-    /**
-     * Reads a {@code from:to} window where either side is a {@code yyyy-MM-dd} date or a day
-     * offset from today ({@code -3} or {@code +10}).
-     *
-     * @param value the flag value
-     * @return the two dates, or null when the value is not a window
-     */
     private java.time.LocalDate[] parseRangeWindow(String value) {
         String[] parts = value.split(":");
         if (parts.length != 2) {
@@ -637,7 +405,6 @@ public final class ScreenShooter extends Application {
         return window;
     }
 
-    /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
         if (shellScreen != null && APP_SHELL_KEY.equals(key)) {
             return "_" + shellScreen;
@@ -684,8 +451,6 @@ public final class ScreenShooter extends Application {
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
         }
-        // Loaded-record states land under their own names so they never overwrite the default
-        // shot of the same screen.
         StringBuilder suffix = new StringBuilder();
         if (medicalId > 0 && "medical-profile".equals(key)) {
             suffix.append("_record");
@@ -699,7 +464,6 @@ public final class ScreenShooter extends Application {
         return suffix.toString();
     }
 
-    /** Writes the stylesheet that scales every m3fx type class (same table glassAb uses). */
     private String typeScaleStylesheet(double scale) throws Exception {
         StringBuilder css = new StringBuilder("/* generated by ScreenShooter: text scale ")
                 .append(scale).append(" */\n");
@@ -712,7 +476,6 @@ public final class ScreenShooter extends Application {
         return file.toUri().toString();
     }
 
-    /** Renders captures sequentially, giving each one settle pulse so CSS/layout/glass settle. */
     private void renderNext(Stage stage, List<Capture> captures, int index) {
         if (index >= captures.size()) {
             finish(stage);
@@ -720,8 +483,6 @@ public final class ScreenShooter extends Application {
         }
         Capture capture = captures.get(index);
         try {
-            // A screen that shows the theme in force (Settings) reads ThemeManager, so the
-            // harness selects the theme it is photographing instead of only painting it on.
             AppTheme captureTheme = capture.dark() ? AppTheme.DARK : AppTheme.LIGHT;
             ThemeManager.select(captureTheme);
             ThemeManager.selectPalette(paletteForCapture());
@@ -737,8 +498,6 @@ public final class ScreenShooter extends Application {
             if (arabicFace != null) {
                 applyArabicFace(root, arabicFace);
             }
-            // Mirror the scene for right-to-left locales (Arabic captures) and use the bundled
-            // Arabic face, exactly like the production shell does.
             root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
             com.gym.ui.I18n.applyFontFamily(root);
             stage.setScene(scene);
@@ -748,28 +507,17 @@ public final class ScreenShooter extends Application {
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
             if (screenCapture) {
-                // A popup opens beside its control, and a tooltip on a right-hand control would run
-                // off the display and be clipped in the image. The window sits at the top-left of
-                // the screen for these runs so the popup has somewhere to go; nothing about the
-                // page's own layout depends on where the window is.
                 stage.setX(0);
                 stage.setY(0);
             }
-            // A window the X server does not really have on screen is a window it cannot hit-test a
-            // click against. Snapshot-only runs stay invisible; a run that has to be clicked keeps
-            // the window live, and its stills are node snapshots, so they look the same either way.
             stage.setOpacity(actionScript.isEmpty() ? 0 : 1);
             if (pendingPageState != null) {
                 Runnable state = pendingPageState;
                 pendingPageState = null;
-                // Two pulses: the first lets the scene lay the page out, the second opens the
-                // dialog onto a layer that has real bounds, so the settle pause then covers it.
                 javafx.application.Platform.runLater(() ->
                         javafx.application.Platform.runLater(() -> runWhenWindowed(stage, state, 0)));
             }
             if (pendingGate != null) {
-                // The gate needs a live scene root to attach its overlay to, so it goes on after
-                // setScene rather than in buildRoot; the settle pause covers its entry fade.
                 var gate = pendingGate;
                 pendingGate = null;
                 gate.showLoginGate();
@@ -786,11 +534,6 @@ public final class ScreenShooter extends Application {
         settle.play();
     }
 
-    /**
-     * Runs a capture's page state once the page is in a window. A typeahead only anchors its list
-     * to a field that is on screen, so a state that runs before the scene has a window produces a
-     * still of the page with nothing open. Prints what it found, so a run can say which happened.
-     */
     private void runWhenWindowed(Stage stage, Runnable state, int attempt) {
         boolean hasScene = stage.getScene() != null;
         boolean windowed = hasScene && stage.getScene().getWindow() != null;
@@ -803,14 +546,9 @@ public final class ScreenShooter extends Application {
         again.play();
     }
 
-    /** How long a page state may take before the still is taken anyway, with a recorded failure. */
     private static final int PAGE_READY_RETRIES = 60;
     private static final long PAGE_READY_STEP_MS = 120;
 
-    /**
-     * Takes the still once the page state has finished. A status edit is written on a background
-     * task, and photographing before it lands would show the row the capture exists to disprove.
-     */
     private void snapshotWhenPageReady(Stage stage, Capture capture, List<Capture> captures,
                                        int index, int attempt) {
         java.util.function.BooleanSupplier ready = pendingPageReady;
@@ -827,21 +565,15 @@ public final class ScreenShooter extends Application {
         }
         pendingPageReady = null;
         try {
-            // Async screen loads (Data.loadAsync) can momentarily collapse the root's
-            // layout height (the loading state's pref is small), which produced sliver
-            // captures; force the root back to the capture size before snapping.
             Parent root = stage.getScene().getRoot();
             root.resize(capture.width(), heightFor(capture.width()));
             root.applyCss();
             if (scrollBottom) {
                 scrollToBottom(root);
             }
-            // A run with no script has no second still to check after: what it claims to show is
-            // already on screen, so the expectations are settled here.
             if (actionScript.isEmpty()) {
                 verifyExpectations(stage);
                 if (!expectProps.isEmpty()) {
-                    // No interaction to wait for, so each property is read once, right here.
                     checkProps(stage);
                 }
             }
@@ -855,8 +587,6 @@ public final class ScreenShooter extends Application {
                     pendingLateState = null;
                     javafx.application.Platform.runLater(lateState);
                 }
-                // The same live scene, photographed again a moment later: one still cannot show
-                // that a control has stopped moving, two frames of the same page can.
                 PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
                 Capture lateCapture = renewShot(saleShot(revenueShot(capture, "after")), "after");
                 late.setOnFinished(ignored -> whenActionScriptDone(0, () -> {
@@ -868,9 +598,6 @@ public final class ScreenShooter extends Application {
                             failures.add(lateCapture.shot()
                                     + " — the revenue figure did not change after the sale");
                         }
-                        // Checked here, on the frame that is about to be written: what the run
-                        // promised to show is settled against the same scene the still records,
-                        // and anything it missed is stamped onto the still itself.
                         verifyExpectations(stage);
                         writeSnapshot(stage, lateCapture, lateSuffix);
                     } catch (Exception ex) {
@@ -887,11 +614,6 @@ public final class ScreenShooter extends Application {
         renderNext(stage, captures, index + 1);
     }
 
-    /**
-     * Scrolls the page's own scroll pane to its end. A page taller than the window hides the rest
-     * of its content, and the dock or the viewport edge can only be judged from a photograph of
-     * the page at its end, not from its top.
-     */
     private static void scrollToBottom(Parent root) {
         if (root.lookup("#pageScroll") instanceof javafx.scene.control.ScrollPane pane) {
             pane.setVvalue(1.0);
@@ -900,12 +622,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * The catalog contact sheet: every symbol, its name, and the label the rail uses it with, so a
-     * still can answer whether a name draws the glyph it claims instead of trusting the name.
-     *
-     * @return the sheet as a scrollable page
-     */
     private Parent buildIconSheet() {
         java.util.Map<String, String> railLabels = new java.util.LinkedHashMap<>();
         railLabels.put("home", "shell.rail.dashboard");
@@ -947,12 +663,10 @@ public final class ScreenShooter extends Application {
         return scroll;
     }
 
-    /** Instantiates the screen controller for a capture key (registry keys or shell-dashboard). */
     private Parent buildRoot(Capture capture) throws Exception {
         if (LAUNCH_GATE_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
-            // Attached to the scene root by the settle step, once the scene exists.
             pendingGate = new com.gym.controller.LaunchGateController(shell);
             return shell.getRoot();
         }
@@ -965,10 +679,6 @@ public final class ScreenShooter extends Application {
         if (SHELL_DASHBOARD_KEY.equals(capture.key())
                 || (APP_SHELL_KEY.equals(capture.key()) && shellScreen != null)) {
             AppShellController shell = new AppShellController();
-            // A shell capture has to be the shell an operator sees: the header identity and the
-            // rail come from the session, and a signed-out shell answers a cross-screen handoff
-            // with the dashboard instead of the page it names, which is how a back-arrow capture
-            // photographed the dashboard instead of the roster.
             if (signInAsAdmin || signInAsStaff) {
                 shell.setSignedInUser(signedInName(), signedInRole());
             }
@@ -1000,12 +710,8 @@ public final class ScreenShooter extends Application {
                 failures.add(capture.key() + " — the capture sale failed: " + ex);
             }
         }
-        // The role the screen will read while it builds itself, printed so a still that depends on
-        // the signed-in operator can be trusted without re-deriving it from the image.
         System.out.println("[ScreenShooter] session " + capture.key() + " role="
                 + com.gym.ui.SessionContext.role() + " name=" + com.gym.ui.SessionContext.name());
-        // A still that claims to show a staff member's view is worth nothing if the harness was
-        // signed in as somebody else, so the requested role is asserted, not assumed.
         if (signInAsStaff && com.gym.ui.SessionContext.role() != com.gym.model.StaffRole.STAFF) {
             failures.add(capture.key() + " — the harness asked for a STAFF session but the app reads "
                     + com.gym.ui.SessionContext.role());
@@ -1018,8 +724,6 @@ public final class ScreenShooter extends Application {
         var controller = screen.create();
         pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
-            // Seeded-coach capture: the roster handoff, then the requested tab (reflection keeps the
-            // production controller free of a test-only tab setter).
             profile.showTrainer(new com.gym.controller.TrainerProfileController.TrainerSnapshot(
                     trainerId, "", "", 0, 0, 0, 0, ""));
             var tabsField = com.gym.controller.TrainerProfileController.class.getDeclaredField("profileTabs");
@@ -1030,12 +734,8 @@ public final class ScreenShooter extends Application {
             }
         }
         if (floorStatus && controller instanceof com.gym.controller.GymFloorMapController map) {
-            // The status the map shows when the shell is missing: it needs the page's own feedback
-            // layer, which is the whole point of the still.
             pendingPageState = map::showOpenShellStatusForCapture;
         } else if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
-            // The inspection card is the app's one glass surface with a backdrop under it, so the
-            // floor map capture opens it; otherwise the pane is hidden and there is nothing to see.
             floorMap.inspectFirstPin();
         }
 
@@ -1061,10 +761,6 @@ public final class ScreenShooter extends Application {
             member.showMember("", String.format("M-%04d", customerId));
         }
         if (medicalId > 0 && controller instanceof com.gym.controller.MedicalProfileController medical) {
-            // The console's picker defaults to the most recently joined member, who has no record,
-            // so the default capture is always the rule-3 empty state. Preselect the requested
-            // member here: loadMedical() keeps a selection that is already set when its async
-            // load resolves, which is the same state a picker click produces.
             try {
                 var selected = com.gym.controller.MedicalProfileController.class
                         .getDeclaredField("selectedCustomer");
@@ -1076,19 +772,15 @@ public final class ScreenShooter extends Application {
         }
         if (quickCommand != null
                 && controller instanceof com.gym.controller.AppShellController shell) {
-            // After setScene: the palette builds its rows against a live scene.
             pendingPageState = () -> shell.openQuickCommandForCapture(quickCommand);
         }
         if (paymentLookup != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
-            // After setScene: the suggestion list is anchored to a field that must be in a window.
             pendingPageState = () -> payment.showLookupSuggestionsForCapture(
                     lookupQuery(paymentLookup));
         }
         if (paymentMoved
                 && controller instanceof com.gym.controller.PaymentController payment) {
-            // After setScene: the phone prefix opens the list, then the highlight moves down it the
-            // way the arrow keys do, so the still shows the keyboard path on a real list.
             pendingPageState = () -> {
                 payment.showLookupSuggestionsForCapture(lookupQuery("number"));
                 payment.moveLookupHighlightForCapture(1);
@@ -1096,29 +788,22 @@ public final class ScreenShooter extends Application {
         }
         if (paymentPick != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
-            // After setScene: type the prefix, pick the first suggestion, then the page's own
-            // balance lookup runs; the still waits until it has resolved a customer.
             pendingPageState = () -> payment.pickSuggestionForCapture(pickQuery(paymentPick));
             pendingPageReady = payment::lookupReadyForCapture;
         }
         if (attendanceLookup != null
                 && controller instanceof com.gym.controller.AttendanceController gateway) {
-            // After setScene: the suggestion list is anchored to a field that must be in a window.
             pendingPageState = () -> gateway.showLookupSuggestionsForCapture(
                     lookupQuery(attendanceLookup));
         }
         if (equipmentStatus != null
                 && controller instanceof com.gym.controller.EquipmentController equipment) {
-            // After setScene: the press runs the page's own write path (status control -> DAO ->
-            // ledger row), and the snapshot waits until the row draws the new status.
             int assetId = parseAssetId(equipmentStatus);
             pendingPageState = () -> equipment.applyStatusForCapture(assetId);
             pendingPageReady = equipment::ledgerShowsCaptureChange;
         }
         if (renewMembership
                 && controller instanceof com.gym.controller.MembershipController plans) {
-            // Two stills of the agreements table: the expiry as it stands, then the same live
-            // page after the page's own renew path has stacked a term on it.
             lateSuffix = "";
             lateShotKey = "membership";
             lateDelayMs = Math.max(lateDelayMs, 2000);
@@ -1133,8 +818,6 @@ public final class ScreenShooter extends Application {
         }
         if (sellPlan != null
                 && controller instanceof com.gym.controller.DashboardController board) {
-            // Two stills from one live page: the figure as it stands, then the same page after a
-            // real sale, so the pair proves the write reaches the number the dashboard draws.
             com.gym.model.PlanType plan = null;
             try {
                 plan = com.gym.model.PlanType.valueOf(
@@ -1160,8 +843,6 @@ public final class ScreenShooter extends Application {
         }
         if (scheduleFilter != null
                 && controller instanceof com.gym.controller.ScheduleController agenda) {
-            // The page's own filter control: set the one status the flag names and reload, then
-            // wait for that render before the snapshot.
             try {
                 com.gym.model.SessionStatus only = com.gym.model.SessionStatus.valueOf(
                         scheduleFilter.trim().toUpperCase(java.util.Locale.ROOT));
@@ -1174,8 +855,6 @@ public final class ScreenShooter extends Application {
         }
         if (scheduleRange != null
                 && controller instanceof com.gym.controller.ScheduleController agenda) {
-            // The window the picker would apply, so a still shows a range that is not a calendar
-            // week and the header label that follows it.
             java.time.LocalDate[] window = parseRangeWindow(scheduleRange);
             if (window == null) {
                 failures.add("schedule — --schedule-range=" + scheduleRange
@@ -1186,15 +865,9 @@ public final class ScreenShooter extends Application {
             }
         }
         if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
-            // Deferred to the settle step, which runs after setScene: the field's input row only
-            // exists once the page is in a scene.
             pendingPageState = () -> login.revealPasswordForCapture(CAPTURE_PASSWORD);
         }
         if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
-            // The add-member dialog goes on the page's overlay layer, and a dialog shown before the
-            // root is in a scene never reaches the picture: the first attempt fired the button here
-            // and produced a capture identical to the plain page. Defer it to the settle step, which
-            // runs after setScene, and open it the way the page's own action does.
             pendingPageState = () -> {
                 try {
                     roster.onAdd();
@@ -1213,10 +886,6 @@ public final class ScreenShooter extends Application {
         return controller.getRoot();
     }
 
-    /**
-     * The palette a capture runs in: the quick theme named by --palette, the custom seed after
-     * {@code custom:#rrggbb}, and the palette in force when the flag is absent.
-     */
     private ThemePalette paletteForCapture() {
         if (palette == null) {
             return ThemeManager.palette();
@@ -1237,7 +906,6 @@ public final class ScreenShooter extends Application {
         });
     }
 
-    /** The asset id behind --equipment-status; anything unreadable falls back to the seeded row 1. */
     private static int parseAssetId(String raw) {
         try {
             return Integer.parseInt(raw.trim());
@@ -1246,12 +914,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Opens the membership inspector on the first agreement the roster loads. The roster fills on a
-     * background task, so this polls the loaded id map on the FX thread and opens the sheet the
-     * moment there is something to inspect; reflection keeps the production controller free of a
-     * capture-only entry point.
-     */
     private void openMembershipSheetWhenLoaded(com.gym.controller.MembershipController membership) {
         new javafx.animation.AnimationTimer() {
             @Override
@@ -1285,39 +947,15 @@ public final class ScreenShooter extends Application {
         }.start();
     }
 
-    /**
-     * The name a dashboard still carries in a sale run: the pair reads before and after in the
-     * file name, so the two stills sort next to each other.
-     *
-     * @param capture the render being photographed
-     * @param when "before" or "after" the capture sale
-     * @return the capture with its own shot name, or the original when this is not a sale run
-     */
-    /**
-     * Renames a still when a run asks for its own name, so the file says what it answers.
-     *
-     * @param capture the render being photographed
-     * @return the capture with the tag as its shot name, or the original
-     */
     private Capture tagShot(Capture capture) {
         if (shotTag == null) {
             return capture;
         }
-        // A run that photographs several screens needs the screen in the name, or every still in
-        // the run lands on the same file. A single-screen run keeps the bare tag.
         String screen = screenFilter.size() > 1 ? "_" + capture.key() : "";
         return new Capture(shotTag + screen + "_" + (capture.dark() ? "dark" : "light")
                 + "_w" + capture.width(), capture.key(), capture.dark(), capture.width());
     }
 
-    /**
-     * Paints the right-to-left faces in a candidate Arabic family. The shipped stylesheets name
-     * their faces, so the override is a copy of both sheets with the family swapped, added to
-     * the root last: equal-specificity rules then resolve to it.
-     *
-     * @param root the scene root
-     * @param face "cairo", "noto" or "plex"
-     */
     private void applyArabicFace(Parent root, String face) {
         String family;
         switch (face.trim().toLowerCase(java.util.Locale.ROOT)) {
@@ -1362,12 +1000,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Registers the comparison faces, which live in the app's resources rather than the
-     * library's, so a capture can photograph them without them being the shipped face.
-     *
-     * @param files the face files under {@code /fonts/compare/}
-     */
     private void loadCompareFonts(String... files) {
         for (String file : files) {
             try (var in = getClass().getResourceAsStream("/fonts/compare/" + file)) {
@@ -1382,13 +1014,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * The name a renewal still carries: the pair reads before and after in the file name.
-     *
-     * @param capture the render being photographed
-     * @param when "before" or "after" the renewal
-     * @return the capture with its own shot name, or the original when this is not a renew run
-     */
     private Capture renewShot(Capture capture, String when) {
         if (!renewMembership || !"membership".equals(capture.key())) {
             return capture;
@@ -1398,12 +1023,6 @@ public final class ScreenShooter extends Application {
                 capture.key(), capture.dark(), capture.width());
     }
 
-    /**
-     * The first live agreement in the database: a member whose expiry is still ahead, which is
-     * the case a renewal has to stack on.
-     *
-     * @return its id, or 0 when nothing is live
-     */
     private int futureMembershipId() {
         try {
             java.time.LocalDate today = java.time.LocalDate.now();
@@ -1422,13 +1041,6 @@ public final class ScreenShooter extends Application {
         return 0;
     }
 
-    /**
-     * The name a finance still carries when it follows a sale: the page is the payments screen,
-     * but the still that answers "did the sale reach finance" is named for that question.
-     *
-     * @param capture the render being photographed
-     * @return the capture with the after-sale name, or the original
-     */
     private Capture saleShot(Capture capture) {
         if (saleBefore == null || !"payment".equals(capture.key())) {
             return capture;
@@ -1438,12 +1050,6 @@ public final class ScreenShooter extends Application {
                 capture.key(), capture.dark(), capture.width());
     }
 
-    /**
-     * Sells one plan to the first ACTIVE customer, through the app's own sale path.
-     *
-     * @param plan the plan to sell
-     * @throws Exception when the sale is refused
-     */
     private void sellOnePlan(com.gym.model.PlanType plan) throws Exception {
         for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {
             if (customer.getStatus() == com.gym.model.CustomerStatus.ACTIVE) {
@@ -1463,14 +1069,6 @@ public final class ScreenShooter extends Application {
                 capture.key(), capture.dark(), capture.width());
     }
 
-    /**
-     * The rail destination that owns a shell screen, so a shell capture reaches a page the way a
-     * rail click does. Only the destinations the captures use are mapped; anything else fails
-     * loudly instead of silently photographing the dashboard.
-     *
-     * @param screen the screen to reach
-     * @return the rail button key
-     */
     private static String railKeyFor(Screen screen) {
         return switch (screen) {
             case TRAINER_PROFILE, TRAINER_LIST -> "navTrainers";
@@ -1479,13 +1077,6 @@ public final class ScreenShooter extends Application {
         };
     }
 
-    /**
-     * The handoff a shell capture runs once its page controller exists: the same one the roster's
-     * Open button performs, so the dossier is opened by production code, not by a test hook.
-     *
-     * @param target the screen being opened
-     * @return the setup consumer, or null when the page needs none
-     */
     private java.util.function.Consumer<Object> shellSetup(Screen target) {
         if (target == Screen.TRAINER_PROFILE && trainerId > 0) {
             return controller -> {
@@ -1498,26 +1089,10 @@ public final class ScreenShooter extends Application {
         return null;
     }
 
-    /**
-     * The id an act step names, without the leading "#" the scripts write it with. The lookup adds
-     * its own "#", so an unstripped selector searched for "##navCustomers" and never matched.
-     *
-     * @param raw the selector as the script wrote it
-     * @return the bare id
-     */
     private static String selector(String raw) {
         return raw.trim().replaceFirst("^#", "");
     }
 
-    /**
-     * Runs {@code next} once the act script's thread has finished. The late still is written from
-     * the FX thread, and the script needs that thread to deliver its clicks, so this polls instead
-     * of joining. If the script is still running after {@link #ACTION_JOIN_MS}, the run fails
-     * loudly rather than writing a frame taken before the script ended.
-     *
-     * @param waitedMs how long this wait has lasted so far
-     * @param next what to run when the script is done or the wait has timed out
-     */
     private void whenActionScriptDone(long waitedMs, Runnable next) {
         Thread worker = actionWorker;
         if (worker == null) {
@@ -1539,7 +1114,6 @@ public final class ScreenShooter extends Application {
             again.play();
             return;
         }
-        // Finished: give the last click or key one more beat to redraw before the frame.
         System.out.println("[ScreenShooter] act script finished after "
                 + waitedMs + "ms of extra wait");
         actionWorker = null;
@@ -1548,14 +1122,6 @@ public final class ScreenShooter extends Application {
         redraw.play();
     }
 
-    /**
-     * Runs the --act script on its own thread. The FX thread stays free to deliver the clicks and
-     * keystrokes, which is what makes the second still show a real interaction: a robot click goes
-     * through X11 hit testing, so a control that is covered, disabled or missing its handler still
-     * photographs as unchanged.
-     *
-     * @param stage the capture stage
-     */
     private void runActionScript(Stage stage) {
         Thread worker = new Thread(() -> {
           try {
@@ -1597,9 +1163,6 @@ public final class ScreenShooter extends Application {
                         clickForRobot(stage, robot, selector(step.substring("click:".length())), false);
                         Thread.sleep(400);
                     } else if (step.startsWith("press:")) {
-                        // The same click, delivered to the control inside the process. A display
-                        // that swallows synthetic pointer input leaves the first path unproven,
-                        // and this one still shows the page's own answer to the gesture.
                         clickForRobot(stage, robot, selector(step.substring("press:".length())), true);
                         Thread.sleep(400);
                     } else if (step.startsWith("type:")) {
@@ -1631,14 +1194,6 @@ public final class ScreenShooter extends Application {
         worker.start();
     }
 
-    /**
-     * Scrolls the nearest scroll pane above a control until the control sits inside the window, and
-     * says whether it had to move anything. Runs on the FX thread.
-     *
-     * @param stage the capture stage
-     * @param control the control about to be clicked
-     * @return whether the page was scrolled
-     */
     private boolean scrollIntoView(Stage stage, javafx.scene.Node control) {
         javafx.scene.Node scroller = control.getParent();
         javafx.scene.control.ScrollPane pane = null;
@@ -1659,8 +1214,6 @@ public final class ScreenShooter extends Application {
         if (viewport == null || viewport.getHeight() <= 0 || content.getHeight() <= 0) {
             return false;
         }
-        // The control's offset inside the scrollable content, then the value that puts it in the
-        // middle of the viewport: the same move a person makes with the wheel.
         double offset = target.getMinY() - paneInScene.getMinY() + pane.getVvalue()
                 * (content.getHeight() - viewport.getHeight());
         double want = (offset - viewport.getHeight() / 2 + target.getHeight() / 2)
@@ -1677,12 +1230,6 @@ public final class ScreenShooter extends Application {
         return true;
     }
 
-    /**
-     * Moves the real pointer over a node's centre and reports what the tooltip does there. A
-     * disabled control takes no pointer events in JavaFX, so this prints the two halves of the
-     * question separately: the tooltip attached to the control, and whether any popup window is
-     * actually on screen. Only the second one can appear in a photograph.
-     */
     private void hoverForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId)
             throws Exception {
         javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
@@ -1690,9 +1237,6 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
-        // A layout that has not settled gives coordinates the control will not be at, and a move
-        // to the wrong place is a hover that never happens: retry until the pointer reads back
-        // inside the control's own box, and say each attempt so a miss is visible in the log.
         for (int attempt = 1; attempt <= 3; attempt++) {
             final int attemptNumber = attempt;
             java.util.concurrent.FutureTask<String> gesture =
@@ -1702,8 +1246,6 @@ public final class ScreenShooter extends Application {
                         if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
                             return "the control has no on-screen box to hover";
                         }
-                        // The near edge, not the centre: a tooltip opens to the right of the
-                        // pointer, so the left edge leaves the most room for it on the display.
                         double x = box.getMinX() + Math.min(6, box.getWidth() / 4);
                         double y = box.getMinY() + box.getHeight() / 2;
                         robot.mouseMove(x, y);
@@ -1737,12 +1279,9 @@ public final class ScreenShooter extends Application {
         javafx.application.Platform.runLater(this::reportTooltipPopups);
     }
 
-    /** Prints every tooltip window JavaFX has on screen right now, if any. */
     private void reportTooltipPopups() {
         int popups = 0;
         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
-            // A Tooltip is itself a window (a PopupControl), not a node in the scene, so the
-            // popup list is where a tooltip that is really showing turns up.
             if (window instanceof javafx.scene.control.Tooltip tooltip && window.isShowing()) {
                 popups++;
                 System.out.println("[ScreenShooter] tooltip popup showing: \""
@@ -1752,7 +1291,6 @@ public final class ScreenShooter extends Application {
         System.out.println("[ScreenShooter] tooltip popups on screen: " + popups);
     }
 
-    /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
     private javafx.scene.robot.Robot robotOnFx() throws Exception {
         java.util.concurrent.FutureTask<javafx.scene.robot.Robot> task =
                 new java.util.concurrent.FutureTask<>(javafx.scene.robot.Robot::new);
@@ -1760,11 +1298,6 @@ public final class ScreenShooter extends Application {
         return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    /**
-     * Clicks a node's centre with the real mouse, through X11 hit testing. The robot calls are
-     * posted to the FX thread and this method's thread sleeps afterwards, so the FX thread is free
-     * to deliver the click it just sent.
-     */
     private void clickForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId,
                                boolean inProcess) throws Exception {
         javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
@@ -1772,9 +1305,6 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
-        // A control below the fold has an on-screen box that is outside the window, so the pointer
-        // is clamped to the window edge and never enters it. Bring it into the viewport first: the
-        // click then lands where a person's would after they scrolled to the action.
         java.util.concurrent.FutureTask<Boolean> scrolled = new java.util.concurrent.FutureTask<>(
                 () -> scrollIntoView(stage, control));
         javafx.application.Platform.runLater(scrolled);
@@ -1789,8 +1319,6 @@ public final class ScreenShooter extends Application {
             }
             double x = box.getMinX() + box.getWidth() / 2;
             double y = box.getMinY() + box.getHeight() / 2;
-            // A click whose target is outside the window cannot land, whatever the pointer does:
-            // say so here instead of letting the gesture miss and the still look unchanged.
             javafx.geometry.Rectangle2D window = new javafx.geometry.Rectangle2D(
                     stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
             if (!window.contains(x, y)) {
@@ -1806,8 +1334,6 @@ public final class ScreenShooter extends Application {
                 robot.mousePress(javafx.scene.input.MouseButton.PRIMARY);
                 robot.mouseRelease(javafx.scene.input.MouseButton.PRIMARY);
             }
-            // The pointer readback is the difference between "the click missed" and "the click
-            // landed and the page ignored it": both photograph as an unchanged still.
             javafx.scene.Node focusOwner = target.getScene() == null ? null
                     : target.getScene().getFocusOwner();
             System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #"
@@ -1838,28 +1364,11 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * What a click left behind, as the live scene sees it. Empty when the gesture reached the
-     * control; otherwise the reason the still cannot be trusted, because a click that missed
-     * photographs exactly like a fix that does nothing.
-     *
-     * @param control the control the script named
-     * @param wasDisabled whether the control was already disabled before the gesture
-     * @return the reason, or "" when the click reached it
-     */
     private static String clickVerdict(javafx.scene.Node control, boolean wasDisabled) {
-        // No state check here: whether the page answered is what a step's own --expect-prop
-        // asserts, and a momentary button has no toggle flag to change.
         if (control.getScene() == null || !control.isVisible()) {
-            // The control left the page when the gesture landed (a back button that navigates
-            // away is the plainest case). It cannot be hovered any more, and what it did is what
-            // the step's own expectation asserts.
             return "";
         }
         if (!wasDisabled && control.isDisabled()) {
-            // The control switched itself off in answer to the gesture. An unfreeze that leaves
-            // its own button disabled is the page answering, and a disabled node cannot keep
-            // focus or hover, so the checks below would call that a miss.
             return "";
         }
         if (control.isHover() || holdsFocus(control)) {
@@ -1868,16 +1377,6 @@ public final class ScreenShooter extends Application {
         return "the pointer is not over it and nothing took focus, so the click did not land";
     }
 
-    /**
-     * Prints what each --probe node is and what it holds, labelled before or after the act script.
-     *
-     * <p>The point is to separate three outcomes a still cannot: the gesture never landed, it
-     * landed on a control that cannot take it (a label, a disabled field), or it landed and the
-     * page answered with no visible change.
-     *
-     * @param stage the capture stage
-     * @param phase "before" or "after"
-     */
     private void probeNodes(Stage stage, String phase) {
         for (String raw : probeIds) {
             String id = raw.trim().replaceFirst("^#", "");
@@ -1897,14 +1396,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Reads each --expect-prop before the act script runs and fails the step when it already holds
-     * the value the step is waiting for. A property that never moved cannot show that the gesture
-     * changed anything: the shot is a still of the state it started in, and a "matched" line on it
-     * reads as proof when it is the opposite.
-     *
-     * @param stage the capture stage
-     */
     private void guardPropsBeforeAct(Stage stage) {
         for (String raw : expectProps) {
             String spec = raw.trim();
@@ -1930,13 +1421,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Checks the property assertions the step declared for itself, after the act script has run.
-     * Each entry is {@code #id.prop=value}; a mismatch is a failure, because that is the step
-     * saying what the page should look like once the gesture has been delivered.
-     *
-     * @param stage the capture stage
-     */
     private void checkProps(Stage stage) {
         for (String raw : expectProps) {
             String spec = raw.trim();
@@ -1955,9 +1439,6 @@ public final class ScreenShooter extends Application {
             String prop = path.substring(dot + 1).trim();
             long started = System.currentTimeMillis();
             String got = readProp(stage, id, prop);
-            // On the act worker the page may still be redrawing, so poll until the expected value
-            // arrives or the window runs out, and say which of the two happened. On the capture
-            // thread there is no interaction to wait for: one read is the whole truth.
             if (!javafx.application.Platform.isFxApplicationThread()) {
                 long deadline = started + propWaitMs;
                 while (!want.equals(got) && System.currentTimeMillis() < deadline) {
@@ -1983,7 +1464,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** One property of a node, read on the FX thread. */
     private static String readProp(Stage stage, String id, String prop) {
         if (javafx.application.Platform.isFxApplicationThread()) {
             return propOf(stage, id, prop);
@@ -1998,7 +1478,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** The property itself, read on the FX thread by {@link #readProp}. */
     private static String propOf(Stage stage, String id, String prop) {
             javafx.scene.Node node = nodeById(stage, id);
             if (node == null) {
@@ -2018,7 +1497,6 @@ public final class ScreenShooter extends Application {
             };
     }
 
-    /** One of the carousel's own numbers, or why this node cannot give it. */
     private static String carouselProp(javafx.scene.Node node, String prop) {
         if (!(node instanceof io.m3fx.controls.carousel.M3Carousel carousel)) {
             return "not-a-carousel";
@@ -2032,7 +1510,6 @@ public final class ScreenShooter extends Application {
         };
     }
 
-    /** One node's facts as a single line, read on the FX thread. */
     private static String describeNode(Stage stage, String id) {
         javafx.scene.Node node = nodeById(stage, id);
         if (node == null) {
@@ -2069,24 +1546,7 @@ public final class ScreenShooter extends Application {
         return sb.toString();
     }
 
-    /**
-     * Waits for a selector's node to appear, polling with the same lookup the assertions use.
-     *
-     * <p>The act script starts a fixed 300 ms after the capture begins, but the screen it is meant
-     * to drive is attached later: the launch gate has to sign in, and the page then loads its data
-     * on a background task. Looking the node up once, that early, is why every act step reported
-     * "no node with fx:id" for ids that were plainly on screen in the still taken seconds later.
-     *
-     * @param stage the capture stage
-     * @param fxId the id to wait for
-     * @param timeoutMs how long to keep looking
-     * @return the node, or null if it never appeared
-     */
     private static javafx.scene.Node awaitNode(Stage stage, String rawId, long timeoutMs) {
-        // The act scripts name their target the way the assertions do, with a leading "#"
-        // (--act=click:#navCustomers). The lookup below adds its own "#", so an unstripped
-        // selector searched for "##navCustomers" and never matched: every act step waited out the
-        // full timeout for a node the probe had printed a line earlier, and no click ever landed.
         String fxId = rawId.trim().replaceFirst("^#", "");
         long deadline = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < deadline) {
@@ -2099,7 +1559,6 @@ public final class ScreenShooter extends Application {
                     return found;
                 }
             } catch (Exception ex) {
-                // A pending layout or a half-built page; keep looking until the deadline.
             }
             try {
                 Thread.sleep(100);
@@ -2111,7 +1570,6 @@ public final class ScreenShooter extends Application {
         return null;
     }
 
-    /** The node a selector names: a scene lookup, with a walk of the tree behind it. */
     private static javafx.scene.Node nodeById(Stage stage, String fxId) {
         if (stage.getScene() == null) {
             return null;
@@ -2120,7 +1578,6 @@ public final class ScreenShooter extends Application {
         return found != null ? found : findById(stage.getScene().getRoot(), fxId);
     }
 
-    /** Finds a node by id anywhere under the given root. */
     private static javafx.scene.Node findById(javafx.scene.Node node, String fxId) {
         if (fxId.equals(node.getId())) {
             return node;
@@ -2136,11 +1593,6 @@ public final class ScreenShooter extends Application {
         return null;
     }
 
-    /**
-     * The node a click should land on. A text field's clickable input is the inner field, not the
-     * wrapper that also carries the label and the supporting row, so the gesture aims at the input
-     * the way a user aiming at the box does.
-     */
     private static javafx.scene.Node clickTarget(javafx.scene.Node node) {
         if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
             return field.getInput();
@@ -2148,7 +1600,6 @@ public final class ScreenShooter extends Application {
         return node;
     }
 
-    /** Whether the scene's focus owner is the node or sits inside it. */
     private static boolean holdsFocus(javafx.scene.Node node) {
         if (node == null || node.getScene() == null) {
             return false;
@@ -2163,15 +1614,6 @@ public final class ScreenShooter extends Application {
         return false;
     }
 
-    /**
-     * Delivers a mouse gesture to a node inside the process, through the control's own handlers.
-     * Used by {@code press:} when the display swallows synthetic pointer input: it still exercises
-     * the page's real click handling, it just does not prove the control is reachable on screen.
-     *
-     * @param node the node to click
-     * @param screenX the point to click, in screen coordinates
-     * @param screenY the point to click, in screen coordinates
-     */
     private static void dispatchClick(javafx.scene.Node node, double screenX, double screenY) {
         javafx.geometry.Point2D local = node.screenToLocal(screenX, screenY);
         javafx.geometry.Point2D scenePoint = node.localToScene(local);
@@ -2187,7 +1629,6 @@ public final class ScreenShooter extends Application {
                 local, screenX, screenY, javafx.scene.input.MouseButton.PRIMARY, false, pick));
     }
 
-    /** One synthetic mouse event for {@link #dispatchClick}. */
     private static javafx.scene.input.MouseEvent mouse(
             javafx.event.EventType<javafx.scene.input.MouseEvent> type,
             javafx.geometry.Point2D local, double screenX, double screenY,
@@ -2198,12 +1639,6 @@ public final class ScreenShooter extends Application {
                 true, pick);
     }
 
-    /**
-     * Checks what the page must show and read once its interaction is done (--expect-after,
-     * --expect-text). Runs on the FX thread, where the scene graph may be read.
-     *
-     * @param stage the capture stage
-     */
     private void verifyExpectations(Stage stage) {
         checkSubjects(stage);
         for (String selector : expectAfter) {
@@ -2219,8 +1654,6 @@ public final class ScreenShooter extends Application {
                 continue;
             }
             String id = spec.substring(0, eq).trim().replaceFirst("^#", "");
-            // The job passes every argument through one space-joined string, so a value with a
-            // space in it arrives split; a plus stands in for the space inside a wanted text.
             String want = spec.substring(eq + 1).replace('+', ' ');
             javafx.scene.Node node = nodeById(stage, id);
             String actual = node == null ? "(no such field)" : fieldText(node);
@@ -2233,14 +1666,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * Checks that the still shows the thing it exists to prove, before it is written: a node that
-     * must sit inside the visible viewport (--expect-on-screen), and a node count the page must
-     * hold (--expect-count=scope:styleClass[:visible]=N). A capture that misses its subject fails
-     * the run instead of passing quietly, which is the difference between a screenshot and a test.
-     *
-     * @param stage the capture stage
-     */
     private void checkSubjects(Stage stage) {
         javafx.scene.Scene scene = stage.getScene();
         if (scene == null) {
@@ -2309,9 +1734,6 @@ public final class ScreenShooter extends Application {
                 failures.add("expect-tooltip — #" + id + " is not on the page");
                 continue;
             }
-            // The gate's reason is a tooltip it shows from the parent's pointer events, because a
-            // disabled control cannot show one itself: read it wherever the gate parked it rather
-            // than only from Control.getTooltip, which is the arrangement that did not work.
             javafx.scene.control.Tooltip tooltip = node instanceof javafx.scene.control.Control control
                     ? control.getTooltip() : null;
             if (tooltip == null) {
@@ -2334,8 +1756,6 @@ public final class ScreenShooter extends Application {
                         + " show a control the matrix forbids");
             }
             if (want.startsWith("permission:")) {
-                // The labels come from the bundle in the language the run is in, so the same line
-                // proves the English and the Arabic still without a translation in the workflow.
                 String action = want.substring("permission:".length()).trim();
                 String actionLabel = com.gym.ui.I18n.tr("permission.action." + action);
                 String roleLabel = com.gym.ui.I18n.tr(
@@ -2357,7 +1777,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** Whether a count satisfies the expected form: {@code N}, {@code >=N}, {@code >N}, {@code <=N} or {@code <N}. */
     private static boolean countMatches(int got, String want) {
         try {
             if (want.endsWith("+")) {
@@ -2381,7 +1800,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** How many descendants carry a style class, optionally counting only the visible ones. */
     private static int countWithClass(javafx.scene.Parent parent, String styleClass, boolean visibleOnly) {
         int count = 0;
         for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
@@ -2395,15 +1813,11 @@ public final class ScreenShooter extends Application {
         return count;
     }
 
-    /** Whether the scene shows a selector, on the FX thread. */
     private static boolean showsNow(Stage stage, String selector) {
         return stage.getScene() != null && stage.getScene().lookup(selector) != null;
     }
 
-    /** The text a control holds, or null when the node has no text of its own. */
     private static String fieldText(javafx.scene.Node node) {
-        // An M3Button is a PressableControl, not a Labeled, so a text dump that only looks for
-        // Labeled nodes reads nothing on it and reports null for a control that names its action.
         if (node instanceof io.m3fx.controls.button.M3Button button) {
             return button.getText();
         }
@@ -2427,7 +1841,6 @@ public final class ScreenShooter extends Application {
         return null;
     }
 
-    /** Clicks a field, selects what is there and types the given text as real keystrokes. */
     private void typeForRobot(Stage stage, javafx.scene.robot.Robot robot, String step)
             throws Exception {
         int eq = step.indexOf('=');
@@ -2441,10 +1854,6 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
-        // Focus the field that takes the keys, not the control that wraps it. An M3TextField keeps
-        // its prompt over the inner TextField, so a synthetic click at the wrapper's centre can
-        // land on the prompt and leave the field unfocused - the still then reads as a refusal the
-        // app never made. Ask the input for focus first and keep the pointer click as a fallback.
         javafx.scene.Node input = inputOf(control);
         java.util.concurrent.FutureTask<Boolean> focused =
                 new java.util.concurrent.FutureTask<>(() -> {
@@ -2459,7 +1868,6 @@ public final class ScreenShooter extends Application {
                     new java.util.concurrent.FutureTask<>(() -> holdsFocus(control));
             javafx.application.Platform.runLater(afterClick);
             if (!afterClick.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
-                // Keystrokes without focus land nowhere, and the still then reads as a refusal.
                 failures.add("act type #" + fxId + " — neither focus nor the click reached it, so \""
                         + text + "\" never reached the field");
                 return;
@@ -2493,13 +1901,6 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /**
-     * The node that actually takes typed characters: an M3TextField's inner TextField, or the node
-     * itself when it is already an input.
-     *
-     * @param node the control the act step names
-     * @return the node to focus and read
-     */
     private static javafx.scene.Node inputOf(javafx.scene.Node node) {
         if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
             return field.getInput();
@@ -2507,7 +1908,6 @@ public final class ScreenShooter extends Application {
         return node;
     }
 
-    /** Presses one named key (--act=key:ENTER). */
     private void pressKey(javafx.scene.robot.Robot robot, String name) throws InterruptedException {
         javafx.scene.input.KeyCode code = javafx.scene.input.KeyCode.valueOf(
                 name.toUpperCase(java.util.Locale.ROOT));
@@ -2517,7 +1917,6 @@ public final class ScreenShooter extends Application {
         });
     }
 
-    /** The key code that types one character of a scripted text. */
     private static javafx.scene.input.KeyCode keyFor(char c) {
         if (c >= '0' && c <= '9') {
             return javafx.scene.input.KeyCode.valueOf("DIGIT" + c);
@@ -2536,24 +1935,6 @@ public final class ScreenShooter extends Application {
         };
     }
 
-    /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
-    /**
-     * The partial query a --payment-lookup or --attendance-lookup shot types: a name prefix for
-     * "name", a phone prefix for "number", read from the seeded directory so the shot always has a
-     * match to show.
-     *
-     * @param mode the flag's value: "name" or "number"
-     * @return the partial query to type
-     */
-    /**
-     * The query a --payment-pick shot types before it picks: the same name prefix for "name", and
-     * for "number" a run of digits only one member's phone holds, so the phone pick lands on a
-     * member of its own instead of on the first row of the whole directory, which is the member the
-     * name path picks.
-     *
-     * @param mode the flag's value: "name" or "number"
-     * @return the partial query to type
-     */
     private String pickQuery(String mode) {
         if (!"number".equals(mode)) {
             return lookupQuery(mode);
@@ -2580,7 +1961,6 @@ public final class ScreenShooter extends Application {
                 }
             }
         } catch (Exception ex) {
-            // Fall back to the list's own prefix; the shot still shows a pick, just not a new one.
         }
         return lookupQuery(mode);
     }
@@ -2599,8 +1979,6 @@ public final class ScreenShooter extends Application {
                     }
                 }
             } else {
-                // A still has to show a list, not one row: take the first Latin fragment of a name
-                // that at least two people match, so the panel has candidates under the field.
                 for (com.gym.model.Customer customer : directory) {
                     String name = customer.getFullName() == null ? "" : customer.getFullName();
                     for (int start = 0; start + 2 <= name.length(); start++) {
@@ -2631,14 +2009,8 @@ public final class ScreenShooter extends Application {
         return byNumber ? "010" : "a";
     }
 
-    /**
-     * The last few list mutations the watch saw, printed when the FX thread throws. One mutation is
-     * not enough: the change that breaks the pass can be the one before the last, because a skin
-     * building its own children is a consequence of the node that appeared a moment earlier.
-     */
     private static final java.util.ArrayDeque<String> RECENT_MUTATIONS = new java.util.ArrayDeque<>();
 
-    /** Keeps the last few mutations, so the throw is printed beside its own history. */
     private static void recordMutation(String text) {
         synchronized (RECENT_MUTATIONS) {
             RECENT_MUTATIONS.addLast(text);
@@ -2648,16 +2020,8 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** Marks a node the watch has already covered, so a re-walk does not stack listeners. */
     private static final String WATCHED = "capture.mutation.watched";
 
-    /**
-     * Watches every list a CSS pass iterates — a node's style classes and a parent's children — and
-     * prints the owner of the last change from the FX thread's uncaught handler. The crash this was
-     * built for has no application frame, so the mutation is the only thing that names a node.
-     *
-     * @param scene the scene about to be photographed
-     */
     private void installMutationWatch(javafx.scene.Scene scene) {
         Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
             System.out.println("[ScreenShooter] FX thread threw: " + error);
@@ -2679,7 +2043,6 @@ public final class ScreenShooter extends Application {
         System.out.println("[ScreenShooter] watching scene-graph mutations");
     }
 
-    /** Attaches the watch to one node and everything under it. Runs on the FX thread. */
     private static void watchNode(javafx.scene.Node node) {
         if (node == null || node.getProperties().containsKey(WATCHED)) {
             return;
@@ -2692,8 +2055,6 @@ public final class ScreenShooter extends Application {
             parent.getChildrenUnmodifiable().addListener(
                     (javafx.collections.ListChangeListener<javafx.scene.Node>) change -> {
                         recordMutation("children of " + describeNode(parent) + " " + change);
-                        // A node added during the run has to be covered too, or the next mutation
-                        // on it is the one nobody records.
                         while (change.next()) {
                             for (javafx.scene.Node added : change.getAddedSubList()) {
                                 watchNode(added);
@@ -2706,13 +2067,10 @@ public final class ScreenShooter extends Application {
         }
     }
 
-    /** A node as a person can find it: class, id and style classes. */
     private static String describeNode(javafx.scene.Node node) {
         StringBuilder text = new StringBuilder(node.getClass().getSimpleName())
                 .append(node.getId() == null ? "" : "#" + node.getId())
                 .append(node.getStyleClass());
-        // The node's own id is often empty (a skin's scroll bar has none), so the chain above it
-        // is what tells the reader which part of the page they are looking at.
         javafx.scene.Node above = node.getParent();
         for (int depth = 0; above != null && depth < 5; depth++) {
             text.append(" < ").append(above.getClass().getSimpleName())
@@ -2727,13 +2085,7 @@ public final class ScreenShooter extends Application {
         Parent root = stage.getScene().getRoot();
         WritableImage image;
         if (screenCapture) {
-            // The display, not the scene: a tooltip is a popup in its own window and no scene
-            // snapshot can hold it. The grab is the stage's area plus a margin, so a popup that
-            // opens beside the control is inside the frame.
             javafx.scene.robot.Robot robot = new javafx.scene.robot.Robot();
-            // The whole display, not the window plus a margin: a popup opens beside its control and
-            // a margin narrower than the popup cuts the sentence in half, which is how the first
-            // two of these stills failed.
             javafx.geometry.Rectangle2D screen = javafx.stage.Screen.getPrimary().getBounds();
             double left = screen.getMinX();
             double top = screen.getMinY();
@@ -2754,8 +2106,6 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
-        // A scripted interaction that changed nothing on screen is the failure the byte sizes
-        // caught last round: the still has to say so itself, or it reads as a fix that does nothing.
         if (nameSuffix.isEmpty()) {
             beforePixels = pixels;
         } else if (nameSuffix.equals(lateSuffix) && !actionScript.isEmpty() && beforePixels != null
@@ -2771,16 +2121,8 @@ public final class ScreenShooter extends Application {
         written.add(file);
     }
 
-    /** The pixels of the before still, so the after still can be compared against it. */
     private int[] beforePixels;
 
-    /**
-     * Draws the run's failures onto the still itself. A click that never landed produces a picture
-     * that looks exactly like a page refusing the interaction, and the band is what tells the two
-     * apart for anyone reading the artifact instead of the log.
-     *
-     * @param image the still to stamp
-     */
     private void banner(BufferedImage image) {
         java.awt.Graphics2D g = image.createGraphics();
         try {
@@ -2820,16 +2162,12 @@ public final class ScreenShooter extends Application {
         if (!failures.isEmpty()) {
             System.err.println("[ScreenShooter] " + failures.size() + " capture(s) failed — "
                     + "review the list above before trusting the matrix.");
-            // A red run is the point. A still taken after a click that never landed looks exactly
-            // like a page that ignored the click, and only the exit code refuses that confusion.
             System.exit(1);
         }
         Platform.exit();
     }
 
     public static void main(String[] args) {
-        // A capture is not a role test: the harness signs in as an admin unless the capture itself
-        // says otherwise, so a screen that needs a role still renders.
         com.gym.ui.SessionContext.signedIn("capture", com.gym.model.StaffRole.ADMIN);
         launch(args);
     }

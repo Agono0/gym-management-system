@@ -24,9 +24,6 @@ public final class MembershipSales {
 
     public static Membership sell(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
-        // The member row decides whether there is a member to sell to. A deleted or suspended
-        // member has to be reinstated first: rule 4 keeps the record, and rule 14 put the person
-        // out, so a new agreement for them would be a plan nobody is allowed to attend.
         com.gym.model.Customer buyer = new com.gym.dao.CustomerDao().findById(customerId);
         if (buyer == null) {
             throw new ValidationException(I18n.tr("member.error.notFound", customerId));
