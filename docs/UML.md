@@ -6,7 +6,7 @@
 > - **Data access (`com.gym.dao`)**: **13 concrete SQLite DAOs** (`CustomerDao`, `TrainerDao`, …) using plain JDBC `PreparedStatement` + `try-with-resources`.
 > - **Utilities & exceptions (`com.gym.util`, `com.gym.exception`)**: `DatabaseConnection` (SQLite connection + 13-table `CREATE TABLE IF NOT EXISTS` DDL), `SerializationUtil` (binary object I/O), and checked exceptions `GymException -> ValidationException, DatabaseException`.
 > - **Retired layers (`DECISIONS.md` 77)**: the 11-service tier (`com.gym.service`), abstract DAO interfaces, and redundant planned helpers were removed to keep the codebase aligned with COMP 301 Lectures 1–6.
-> - **UI (`com.gym`, `com.gym.controller`)**: `MainApp` (m3fx gallery), `GymApp` (shell launcher), `Screen` + `ScreenController`, and 20 Java-built controllers running on demo data until Milestone 3 connects them to the DAOs.
+> - **UI (`com.gym`, `com.gym.controller`)**: `Main` -> `GymApp` (shell launcher), `Screen` + `ScreenController`, and 20 Java-built controllers running on demo data until Milestone 3 connects them to the DAOs.
 >
 > `docs/COVERAGE.md` tracks what exists. `docs/UML_TEAM.md` holds team ownership.
 >
@@ -326,10 +326,6 @@ classDiagram
         WEIGHT_KG
         BODY_FAT_PCT
     }
-    class MainApp {
-        +start(Stage) void
-        +main(String[]) void
-    }
     Membership "0..*" --> "1" Customer : is held by
     WorkoutProgram "0..*" --> "1" Customer : is followed by
     Attendance "0..*" --> "1" Customer : is recorded by
@@ -530,7 +526,7 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    APP[GymApp / MainApp<br/>entry points, shell, theme] --> CTRL[Controllers<br/>Screen / ScreenController + LaunchGateController<br/>19 Java-built screens — demo data today]
+    APP[GymApp<br/>entry point, shell, theme] --> CTRL[Controllers<br/>Screen / ScreenController + LaunchGateController<br/>19 Java-built screens — demo data today]
     CLI[GymCliApp / com.gym.cli<br/>CMD Workflow Console + TA Suite — shipped Decision 78] --> DAO[Concrete DAOs<br/>13 JDBC DAOs in com.gym.dao — shipped Milestone 2 + Decision 78 validation]
     CTRL -. Milestone 3 wiring .-> DAO
     DAO --> DB[(SQLite<br/>gym.db — auto-created via DatabaseConnection)]
@@ -546,7 +542,7 @@ Layer rules (following COMP 301 beginner architecture, `DECISIONS.md` 77, 78):
 - `com.gym.model`, `com.gym.dao`, `com.gym.util`, `com.gym.exception`, and `com.gym.cli` never import JavaFX (`Swing` / headless-portable).
 - Checked exception contract: `ValidationException` reports bad input or rule breaches before writes run; `DatabaseException` wraps `SQLException` or `IOException`/`ClassNotFoundException` from `SerializationUtil`.
 
-**Shipped runtime spine (`GymApp` / `MainApp`):**
+**Shipped runtime spine (`GymApp`):**
 
 1. `GymApp.start(Stage)` builds `M3Theme.fromSeed(SEED_PURPLE, TONAL_SPOT, dark)`, registers it with `M3Stylesheets.setLatestTheme(theme)`, constructs `new AppShellController(launchGates)` (which builds the shell UI in Java — no FXML loaded), applies stylesheets to the maximized `1280×800` scene, and starts the daemon freeze watchdog (`DECISIONS.md` 70).
 2. For normal runs (`main()` appends `--launch-gates` to the launch arguments, so `start` reads `launchGates = true`), `AppShellController.beginLaunchGates()` hands off to `LaunchGateController`: splash → glass login card → shell morph. Demo auth accepts any email + 4+ character password until Milestone 3 connects `AdministratorDao`.
@@ -770,10 +766,10 @@ classDiagram
     ScreenControllers <|.. ScreenController : implements
 ```
 
-Notes on the shipped spine: `GymApp.stop()` calls `Platform.exit()` — never `System.exit` (so
-`MainApp` can co-host a `GymApp` window inside the same JVM). `GymApp` keeps no launch-gate switch:
+Notes on the shipped spine: `GymApp.stop()` calls `Platform.exit()` — never `System.exit` (so a `GymApp`
+stage can be started inside an already running JVM). `GymApp` keeps no launch-gate switch:
 `main(String[])` appends `LAUNCH_GATES_ARG` to the launch arguments, `start(Stage)` reads them once,
-and the shell holds the answer in a `final` field, so a direct `start` call (tests, the gallery) runs
+and the shell holds the answer in a `final` field, so a direct `start` call (tests) runs
 without gates and nothing can flip the choreography later. `LaunchGateController` and
 `LoginController` currently use demo authentication (any email + 4+ char password) until Milestone 3
 connects `AdministratorDao`.
@@ -980,10 +976,6 @@ shown here with our shipped hierarchy (`«external»` marks JDK or JavaFX platfo
 ```mermaid
 classDiagram
     direction TB
-    class MainApp {
-        +start(Stage) void
-        +main(String[]) void
-    }
     class GymApp {
         +start(Stage) void
         +main(String[]) void
@@ -1009,7 +1001,6 @@ classDiagram
     class Serializable {
         <<external>>
     }
-    MainApp --|> Application : extends
     GymApp --|> Application : extends
     GymException --|> Exception : extends
     ValidationException --|> GymException : extends
@@ -1097,16 +1088,14 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 
 ### UI (`com.gym`, `com.gym.controller`)
 
-> **Shipped (UI + Demo Mode).** All 20 controllers, `Screen`, `ScreenController`, `GymApp`, `MainApp`,
-> and `M3Samples` are shipped as Java-built screens. Today they display demo data; Milestone 3 will connect
+> **Shipped (UI + Demo Mode).** All 20 controllers, `Screen`, `ScreenController` and `GymApp`
+> are shipped as Java-built screens. Today they display demo data; Milestone 3 will connect
 > them to the Milestone 2 DAOs.
 
 | Class | Description |
 |---|---|
 | `Main` | The application entry point (`gradlew run`): starts `GymApp`, never the CLI |
-| `MainApp` | Entry point of the m3fx showcase gallery and 19-screen interactive viewer (`gradlew runSamples`) |
 | `GymApp` | Entry point of the standalone desktop shell (`gradlew runGym`): themes scene, freeze watchdog, launch gates |
-| `M3Samples` | Launcher alias forwarding to `MainApp.main` |
 | `Screen` | Enum mapping screen keys (`"dashboard"`, etc.) to `ScreenController` factories |
 | `ScreenController` | Interface returning the Java-built `Parent getRoot()` node |
 | `AppShellController` | Persistent navigation rail, top app bar, workspace host, command palette, global snackbar |
