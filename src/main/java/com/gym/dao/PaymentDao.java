@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Payment;
@@ -52,6 +54,7 @@ public class PaymentDao {
     }
 
     public Payment insert(Payment payment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_WRITE);
         validate(payment, false);
         if (payment.getId() != 0) {
             throw new ValidationException("Payment #" + payment.getId()
@@ -110,6 +113,18 @@ public class PaymentDao {
     }
 
     public void update(Payment payment) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_WRITE);
+        // Rule 19 keeps a voided payment as history; who may void one, and who may change what a
+        // recorded payment says, are both manager decisions.
+        Payment stored = findById(payment.getId());
+        if (stored != null) {
+            if (!stored.isVoided() && payment.isVoided()) {
+                Permissions.require(Permission.PAYMENT_VOID);
+            }
+            if (stored.getAmount().compareTo(payment.getAmount()) != 0) {
+                Permissions.require(Permission.PAYMENT_REPRICE);
+            }
+        }
         validate(payment, true);
         String sql = "UPDATE payments SET customer_id = ?, membership_id = ?, subscription_id = ?, session_id = ?, "
                 + "amount = ?, method = ?, payment_date = ?, receipt_no = ?, voided = ?, "
@@ -158,6 +173,7 @@ public class PaymentDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PAYMENT_VOID);
         String sql = "DELETE FROM payments WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

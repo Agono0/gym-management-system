@@ -154,6 +154,8 @@ public class MedicalProfileController implements ScreenController {
     private void wireView() {
         btnBack.setOnAction(e -> onNavigateBack());
         btnDeleteProfile.setOnAction(e -> onDelete());
+        // Staff write and read medical notes (rule 15); deleting one is an admin's call.
+        com.gym.ui.PermissionGate.apply(btnDeleteProfile, com.gym.model.Permission.MEDICAL_DELETE);
         btnSaveProfile.setOnAction(e -> onSave());
         btnAddAllergy.setOnAction(e -> onAddAllergyTag());
         btnResetCamera.setOnAction(e -> onReset3DCamera());
@@ -408,11 +410,11 @@ public class MedicalProfileController implements ScreenController {
                                             },
                                             error -> overlay.showStatus(
                                                     I18n.tr("medical.status.undoError",
-                                                            error.getMessage())));
+                                                            com.gym.ui.PermissionGate.message(error))));
                                 });
                     },
                     error -> overlay.showStatus(
-                            I18n.tr("medical.status.deleteError", error.getMessage())));
+                            I18n.tr("medical.status.deleteError", com.gym.ui.PermissionGate.message(error))));
         });
         cancel.setOnAction(e -> dialog.hide());
         overlay.showDialog(dialog);
@@ -485,7 +487,7 @@ public class MedicalProfileController implements ScreenController {
                     overlay.showStatus(I18n.tr("medical.status.saved", memberLabel()));
                 },
                 error -> overlay.showStatus(
-                        I18n.tr("medical.status.saveError", error.getMessage())));
+                        I18n.tr("medical.status.saveError", com.gym.ui.PermissionGate.message(error))));
     }
 
     private String memberLabel() {
@@ -592,7 +594,7 @@ public class MedicalProfileController implements ScreenController {
 
     /** The failure text for the error state; a null message would render as an empty line. */
     private static String causeOf(Throwable error) {
-        String message = error.getMessage();
+        String message = com.gym.ui.PermissionGate.message(error);
         return message == null || message.isBlank()
                 ? error.getClass().getSimpleName() : message;
     }

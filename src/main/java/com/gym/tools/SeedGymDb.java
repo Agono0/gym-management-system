@@ -101,6 +101,9 @@ public final class SeedGymDb {
     }
 
     public static void main(String[] args) throws Exception {
+        // Seeding writes rows before any sign-in exists, so it declares itself an admin here
+        // rather than letting the permission matrix refuse every insert.
+        com.gym.ui.SessionContext.signedIn("seed", com.gym.model.StaffRole.ADMIN);
         Path db = Path.of(args.length > 0 ? args[0] : "gym.db");
         if (db.toAbsolutePath().getParent() != null) {
             Files.createDirectories(db.toAbsolutePath().getParent());

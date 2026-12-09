@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Attendance;
@@ -25,6 +27,7 @@ public class AttendanceDao {
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public Attendance insert(Attendance attendance) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         validate(attendance, false);
         if (attendance.getId() != 0) {
             throw new ValidationException("Attendance #" + attendance.getId()
@@ -53,6 +56,7 @@ public class AttendanceDao {
     }
 
     public void update(Attendance attendance) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         validate(attendance, true);
         String sql = "UPDATE attendance SET customer_id = ?, attendance_date = ?, check_in = ?, check_out = ? WHERE id = ?";
 
@@ -75,6 +79,7 @@ public class AttendanceDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         String sql = "DELETE FROM attendance WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

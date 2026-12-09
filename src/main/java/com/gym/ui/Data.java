@@ -58,7 +58,20 @@ public final class Data {
      */
     public static synchronized void ensureReady() throws DatabaseException, ValidationException {
         DatabaseConnection.initializeDatabase();
-        DemoSeeder.seedIfEmpty();
+        // The first admin account is created before anyone can sign in, so the permission matrix
+        // would refuse the bootstrap that creates it. It runs as an explicit bootstrap operator and
+        // clears it afterwards, so a caller that never signs in is still refused by every write.
+        boolean bootstrap = SessionContext.role() == null;
+        if (bootstrap) {
+            SessionContext.signedIn("bootstrap", com.gym.model.StaffRole.ADMIN);
+        }
+        try {
+            DemoSeeder.seedIfEmpty();
+        } finally {
+            if (bootstrap) {
+                SessionContext.signedOut();
+            }
+        }
     }
 
     /**

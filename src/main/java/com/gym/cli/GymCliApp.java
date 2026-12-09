@@ -42,6 +42,8 @@ public class GymCliApp {
     }
 
     public static void main(String[] args) {
+        // The console has no sign-in of its own: the person at the machine is the operator.
+        com.gym.ui.SessionContext.signedIn("console", com.gym.model.StaffRole.ADMIN);
         GymCliApp app = new GymCliApp();
         app.start();
     }

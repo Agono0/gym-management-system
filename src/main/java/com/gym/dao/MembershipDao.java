@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Membership;
@@ -37,6 +39,7 @@ public class MembershipDao {
     }
 
     public Membership insert(Membership membership) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_SELL);
         validate(membership, false);
         if (membership.getId() != 0) {
             throw new ValidationException("Membership #" + membership.getId()
@@ -69,6 +72,14 @@ public class MembershipDao {
     }
 
     public void update(Membership membership) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_WRITE);
+        // Freezing, unfreezing, renewing and cancelling are desk work; moving the agreement to
+        // another plan or another price is not, so the floor rises when either one moves.
+        Membership stored = findById(membership.getId());
+        if (stored != null && (stored.getPlan() != membership.getPlan()
+                || stored.getPrice().compareTo(membership.getPrice()) != 0)) {
+            Permissions.require(Permission.MEMBERSHIP_PLAN_CHANGE);
+        }
         validate(membership, true);
         String sql = "UPDATE memberships SET customer_id = ?, plan = ?, price = ?, start_date = ?, "
                 + "end_date = ?, status = ?, frozen_days = ? WHERE id = ?";
@@ -95,6 +106,7 @@ public class MembershipDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.MEMBERSHIP_WRITE);
         String sql = "DELETE FROM memberships WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

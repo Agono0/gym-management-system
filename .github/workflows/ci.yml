@@ -141,6 +141,13 @@ jobs:
             shot settings-1280-rows --screens=settings --signin-admin --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost --expect-count=#businessRowsHost:m3-button-filled:visible=1+
             shot settings-1280-ar --screens=settings --signin-admin --lang=ar --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost
             shot settings-1280-manager --screens=settings --signin-manager --widths=1280 --themes=light --height=1000 --scroll-bottom --expect-on-screen=#businessRowsHost --expect-count=#businessRowsHost:m3-button-filled:visible=0
+            # The permission matrix where an operator meets it: a staff member signed in, a control
+            # the matrix forbids disabled, and the reason on hover. A tooltip is a popup in its own
+            # window, so these two stills come from the display rather than the scene, and the
+            # assertion checks the attached text carries the action and role labels of the
+            # language the run is in, not the English ones.
+            shot tooltip-denied-1280 --screens=staff --signin-staff --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
+            shot tooltip-denied-1280-ar --screens=staff --signin-staff --lang=ar --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
             # The page the user circled: the register at the widths a till actually runs, in both
             # themes, and in Arabic, which is the language the operator reads.
             shot register-1280 --screens=payment --signin-admin --widths=1280 --themes=light --height=800 --expect-on-screen=#settleEmptyState

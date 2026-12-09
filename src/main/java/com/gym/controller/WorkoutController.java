@@ -283,6 +283,11 @@ public class WorkoutController implements ScreenController {
         btnReassign.setOnAction(e -> onReassign());
         btnDelete.setOnAction(e -> onDelete());
         btnDuplicate.setOnAction(e -> onDuplicate());
+        // Building, duplicating, reassigning, deleting and versioning a programme all write one.
+        for (javafx.scene.Node control : new javafx.scene.Node[] {saveSplitButton, btnDuplicate,
+                btnReassign, btnDelete, btnHistory}) {
+            com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.WORKOUT_WRITE);
+        }
         saveSplitButton.setOnAction(e -> onBuild());
         arenaView = arenaSplit;
         applyCatalogFilter("all");

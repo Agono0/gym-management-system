@@ -179,6 +179,13 @@ public class StaffController implements ScreenController {
      */
     private void wireView() {
         btnTopAddStaff.setOnAction(e -> onAddStaff());
+        // A staff account is a manager's to change, exactly as it is an admin's, so the controls
+        // say so before anyone presses one.
+        com.gym.ui.PermissionGate.apply(btnTopAddStaff, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnEditStaffAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnResetPasswordAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnToggleActiveAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnDeleteStaffAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
         // B/C7: activating a roster row selects the administrator the toolbar acts on.
         staffDataTable.setOnRowAction(this::selectStaffRow);
         btnEditStaffAction.setOnAction(e -> onEditStaffClick());
@@ -311,7 +318,7 @@ public class StaffController implements ScreenController {
                     applyStaffSnapshot();
                 },
                 error -> rosterHost.getChildren().setAll(UiKit.errorState(
-                        error.getMessage() == null ? error.toString() : error.getMessage(),
+                        com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error),
                         this::loadStaff)));
     }
 
@@ -470,8 +477,8 @@ public class StaffController implements ScreenController {
                                 inserted.getFullName(), roleName(inserted)));
                     },
                     error -> {
-                        String message = error.getMessage() == null
-                                ? error.toString() : error.getMessage();
+                        String message = com.gym.ui.PermissionGate.message(error) == null
+                                ? error.toString() : com.gym.ui.PermissionGate.message(error);
                         markFieldError(nameField, usernameField, passwordField, phoneField,
                                 roleField, message);
                         feedback.showStatus(message);
@@ -565,7 +572,7 @@ public class StaffController implements ScreenController {
                             ? I18n.tr("staff.status.enabled", updated.getFullName())
                             : I18n.tr("staff.status.disabled", updated.getFullName()));
                 },
-                error -> feedback.showStatus(I18n.tr("staff.status.updateFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("staff.status.updateFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
     /** Destructive: confirms the delete in an M3Dialog, then removes the account via the DAO. */
@@ -594,7 +601,7 @@ public class StaffController implements ScreenController {
                             },
                             error -> {
                                 loadStaff();
-                                feedback.showStatus(I18n.tr("staff.status.deleteFailed", error.getMessage()));
+                                feedback.showStatus(I18n.tr("staff.status.deleteFailed", com.gym.ui.PermissionGate.message(error)));
                             });
                 });
     }
@@ -735,7 +742,7 @@ public class StaffController implements ScreenController {
                             I18n.tr("staff.status.reassigned", athleteId, trainer.getFullName()));
                 },
                 error -> feedback.showStatus(I18n.tr("staff.status.reassignFailed",
-                        error.getMessage() == null ? error.toString() : error.getMessage())));
+                        com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error))));
     }
 
     /** Answers an override field that does not hold a whole-number id. */
@@ -838,7 +845,7 @@ public class StaffController implements ScreenController {
                         updated -> feedback.showStatus(
                                 I18n.tr("staff.status.passwordReset", updated.getFullName())),
                         error -> feedback.showStatus(
-                                I18n.tr("staff.status.passwordResetFailed", error.getMessage())));
+                                I18n.tr("staff.status.passwordResetFailed", com.gym.ui.PermissionGate.message(error))));
                 onCloseSideSheetClick();
                 return;
             }
@@ -865,7 +872,7 @@ public class StaffController implements ScreenController {
                         },
                         error -> {
                             loadStaff();
-                            feedback.showStatus(I18n.tr("staff.status.profileUpdateFailed", error.getMessage()));
+                            feedback.showStatus(I18n.tr("staff.status.profileUpdateFailed", com.gym.ui.PermissionGate.message(error)));
                         });
             }
             onCloseSideSheetClick();

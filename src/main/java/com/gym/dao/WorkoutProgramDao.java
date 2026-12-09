@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.WorkoutProgram;
@@ -19,6 +21,7 @@ import java.util.List;
 public class WorkoutProgramDao {
 
     public WorkoutProgram insert(WorkoutProgram program) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.WORKOUT_WRITE);
         validate(program, false);
         if (program.getId() != 0) {
             throw new ValidationException("WorkoutProgram #" + program.getId()
@@ -50,6 +53,7 @@ public class WorkoutProgramDao {
     }
 
     public void update(WorkoutProgram program) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.WORKOUT_WRITE);
         validate(program, true);
         String sql = "UPDATE workout_programs SET customer_id = ?, creator_trainer_id = ?, name = ?, "
                 + "exercises = ?, version = ?, created_date = ? WHERE id = ?";
@@ -75,6 +79,7 @@ public class WorkoutProgramDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.WORKOUT_WRITE);
         String sql = "DELETE FROM workout_programs WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
