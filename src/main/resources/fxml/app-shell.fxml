@@ -263,7 +263,7 @@
                                              It opens a menu of labelled rows, one per setting. -->
                                         <M3IconButton fx:id="appearanceButton" accessibleText="%shell.appearance.accessible">
                                             <graphic>
-                                                <M3Icon accessibleText="tune" symbolName="tune"/>
+                                                <M3Icon accessibleText="settings" symbolName="settings"/>
                                             </graphic>
                                         </M3IconButton>
                                         <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="%shell.lang.target"/>
