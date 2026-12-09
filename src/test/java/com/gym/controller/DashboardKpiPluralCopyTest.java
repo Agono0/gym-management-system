@@ -67,21 +67,21 @@ class DashboardKpiPluralCopyTest {
 
     @Test
     void theSlotCapTheCohortTheSaturationLineAndTheExportNoticeAgreeWithTheirCount() {
-        assertEquals("1 Athlete", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("1 Customer", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 1).trim());
-        assertEquals("4 Athletes", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("4 Customers", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 4).trim());
-        assertEquals("15 Athletes", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("15 Customers", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 15).trim());
-        assertEquals("1 active assigned athlete", I18n.countCopy("coach.cohort.count.one",
+        assertEquals("1 active assigned customer", I18n.countCopy("coach.cohort.count.one",
                 "coach.cohort.count.few", "coach.cohort.count", 1).trim());
-        assertEquals("4 active assigned athletes", I18n.countCopy("coach.cohort.count.one",
+        assertEquals("4 active assigned customers", I18n.countCopy("coach.cohort.count.one",
                 "coach.cohort.count.few", "coach.cohort.count", 4).trim());
-        assertEquals("4 / 20 athletes of the published cap",
+        assertEquals("4 / 20 customers of the published cap",
                 I18n.countCopy("trainers.stat.utilizationDetail.one",
                         "trainers.stat.utilizationDetail.few",
                         "trainers.stat.utilizationDetail", 4, 4, 20).trim());
-        assertEquals("Copied 4 athletes as CSV to the clipboard.",
+        assertEquals("Copied 4 customers as CSV to the clipboard.",
                 I18n.countCopy("roster.status.exported.one", "roster.status.exported.few",
                         "roster.status.exported", 4).trim());
     }
@@ -89,19 +89,19 @@ class DashboardKpiPluralCopyTest {
     @Test
     void theSameFourStringsAgreeInArabic() {
         I18n.setLocale(Locale.forLanguageTag("ar"));
-        assertEquals("4 أعضاء", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("4 عملاء", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 4).trim());
-        assertEquals("15 عضو", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("15 عميل", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 15).trim());
-        assertEquals("1 عضو", I18n.countCopy("availability.slot.capAthletes.one",
+        assertEquals("1 عميل", I18n.countCopy("availability.slot.capAthletes.one",
                 "availability.slot.capAthletes.few", "availability.slot.capAthletes", 1).trim());
-        assertEquals("4 أعضاء نشطين معيَّنين", I18n.countCopy("coach.cohort.count.one",
+        assertEquals("4 عملاء نشطين معيَّنين", I18n.countCopy("coach.cohort.count.one",
                 "coach.cohort.count.few", "coach.cohort.count", 4).trim());
-        assertEquals("4 / 20 أعضاء من السعة المنشورة",
+        assertEquals("4 / 20 عملاء من السعة المنشورة",
                 I18n.countCopy("trainers.stat.utilizationDetail.one",
                         "trainers.stat.utilizationDetail.few",
                         "trainers.stat.utilizationDetail", 4, 4, 20).trim());
-        assertEquals("اتنسخ 4 أعضاء كـ CSV على الحافظة.",
+        assertEquals("اتنسخ 4 عملاء كـ CSV على الحافظة.",
                 I18n.countCopy("roster.status.exported.one", "roster.status.exported.few",
                         "roster.status.exported", 4).trim());
     }

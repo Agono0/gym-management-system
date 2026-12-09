@@ -53,7 +53,7 @@ class CustomerListLocaleTest {
             I18n.setLocale(Locale.ENGLISH);
             String english = CustomerListController.csvHeader();
             assertTrue(english.startsWith("\"ID\","), english);
-            assertTrue(english.contains("\"Athlete Full Name\""), english);
+            assertTrue(english.contains("\"Customer Full Name\""), english);
             assertTrue(english.endsWith("\n"), english);
 
             I18n.setLocale(Locale.forLanguageTag("ar"));
