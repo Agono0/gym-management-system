@@ -180,8 +180,8 @@ cd gym-management-system
 git checkout main
 .\gradlew.bat build                        # POSIX: ./gradlew build  (compiles all modules + runs m3fx JUnit suites)
 .\gradlew.bat runCli -q --console=plain    # opens interactive CMD workflow + [T] TA suite (or run-cli.bat)
-.\gradlew.bat run                          # opens the m3fx component gallery (MainApp)
-.\gradlew.bat runGym                       # opens the full app shell (GymApp → AppShellController, all 19 screens)
+.\gradlew.bat run                          # opens the app: splash, login gate, then the shell (same as runGym)
+.\gradlew.bat runGym                       # same app through the same entry point: splash, login gate, all 19 screens
 ```
 
 When the backend persistence layer runs (`DatabaseConnection.initializeDatabase()`), SQLite creates

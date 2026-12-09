@@ -175,7 +175,7 @@ the demo seed through the DAOs on the first screen load, and every screen then c
 |---|---|---|
 | Second window closes unexpectedly | `System.exit` added inside `stop()` or a handler | Use `Platform.exit()` and let the launcher finish JVM shutdown |
 | Gallery or shell shows unstyled controls briefly | `setLatestTheme` / `applyTo` called too late | Register `M3Stylesheets.setLatestTheme(theme)` before building controllers and `applyTo(scene, theme)` before `show()` |
-| Splash/login never shows on `./gradlew runGym` | `main()` stopped appending the launch-gate argument | Keep the `LAUNCH_GATES_ARG` append before `launch(launched)` in `GymApp.main` |
+| Splash/login never shows | the launch skipped `com.gym.Main`, the one entry point that appends `--launch-gates` (a direct `Application.launch` call, or a test's `start(Stage)`, gets the plain shell) | launch through `./gradlew run`, `./gradlew runGym`, or the packaged jar: all three go through `com.gym.Main` |
 | JVM lingers after window closes | Non-daemon background thread | Always call `setDaemon(true)` on utility/watchdog threads |
 | App screen changes missing in `GymApp` | Edited a legacy `.fxml` instead of Java controller | Edit the Java controller in `com.gym.controller`; `.fxml` files are legacy artifacts |
 
