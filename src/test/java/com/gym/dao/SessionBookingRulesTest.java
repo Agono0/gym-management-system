@@ -86,8 +86,8 @@ class SessionBookingRulesTest {
         // Rule 17: the slot holds one CONFIRMED session, so a second one is refused.
         ValidationException full = assertThrows(ValidationException.class,
                 () -> confirmed(dao, customerAt(1), trainerId, slot));
-        assertTrue(full.getMessage().contains("FULL"), "the refusal should say the slot is full: "
-                + full.getMessage());
+        assertTrue(full.getMessage().contains("Slot #" + slot.getId() + " is full"),
+                "the refusal names the slot that is full: " + full.getMessage());
 
         // A request for the same slot is still allowed: only CONFIRMED sessions fill capacity.
         dao.insert(new Session(0, customerAt(1), trainerId, slot.getDate(), slot.getStartTime(),

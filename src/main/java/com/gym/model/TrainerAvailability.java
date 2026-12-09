@@ -130,8 +130,8 @@ public class TrainerAvailability implements Serializable {
         FieldRules.requireIsoTime(endTime, "TrainerAvailability.endTime");
         if (startTime != null && !startTime.isEmpty()
                 && !LocalTime.parse(startTime).isBefore(LocalTime.parse(endTime.trim()))) {
-            throw new InvalidFieldException("Rule 8: TrainerAvailability.startTime (" + startTime
-                    + ") must precede endTime (" + endTime.trim() + ")");
+            throw new InvalidFieldException("The start time (" + startTime
+                    + ") must be before the end time (" + endTime.trim() + ")");
         }
         this.endTime = endTime.trim();
     }
@@ -166,7 +166,7 @@ public class TrainerAvailability implements Serializable {
                     + "starts as " + AvailabilityStatus.OPEN);
         }
         if (status.isDerived()) {
-            throw new InvalidFieldException("Rule 13: " + status + " is derived from occupancy and "
+            throw new InvalidFieldException(status + " is derived from occupancy and "
                     + "cannot be set by hand; use " + AvailabilityStatus.OPEN + " or "
                     + AvailabilityStatus.CLOSED);
         }

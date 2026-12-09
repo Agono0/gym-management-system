@@ -229,7 +229,7 @@ public class AttendanceDao {
         if (!isUpdate) {
             checkCustomerAndMembershipEligibility(a.getCustomerId(), a.getDate().trim());
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), -1)) {
-                throw new ValidationException("Rule 5: Member already checked in on " + a.getDate() + " (reuse existing row)");
+                throw new ValidationException("This member is already checked in on " + a.getDate());
             }
         } else {
             // Correcting a row must not create a second row for the same member and day
@@ -283,7 +283,7 @@ public class AttendanceDao {
                 }
                 String status = rs.getString("status");
                 if (!CustomerStatus.ACTIVE.name().equals(status)) {
-                    throw new ValidationException("Rule 5: Check-in blocked - customer status is " + status);
+                    throw new ValidationException("Check-in is blocked: the member's status is " + status);
                 }
             }
         } catch (SQLException e) {
@@ -298,7 +298,7 @@ public class AttendanceDao {
             ps.setString(3, date);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new ValidationException("Rule 5: Check-in blocked - no ACTIVE unexpired membership for " + date);
+                    throw new ValidationException("Check-in is blocked: no active, unexpired membership on " + date);
                 }
             }
         } catch (SQLException e) {

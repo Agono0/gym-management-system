@@ -80,7 +80,7 @@ class AdHocSessionOverlapTest {
         ValidationException refused = assertThrows(ValidationException.class,
                 () -> adHoc(dao, customerAt(1), trainerId, day, "10:30", 60, SessionStatus.CONFIRMED));
 
-        assertTrue(refused.getMessage().contains("Rule 20"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("is already booked at that time"), refused.getMessage());
         assertTrue(refused.getMessage().contains("Session #" + held.getId()),
                 "the refusal names the session that blocks it: " + refused.getMessage());
     }

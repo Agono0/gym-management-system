@@ -256,17 +256,19 @@ public class MembershipDao {
             return;
         }
         if (from == MembershipStatus.CANCELLED) {
-            throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+            throw new ValidationException("A cancelled membership cannot be renewed or reactivated");
         }
         if (to == MembershipStatus.FROZEN && from != MembershipStatus.ACTIVE) {
-            throw new ValidationException("Rule 7: Only an ACTIVE membership can be frozen (current: " + from + ")");
+            throw new ValidationException("Only an ACTIVE membership can be frozen (current status: " + from + ")");
         }
         if (from == MembershipStatus.FROZEN && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
-            throw new ValidationException("Rule 7: Unfreezing must move the end date forward by the frozen days");
+            throw new ValidationException("Unfreezing must move the end date forward by the frozen days ("
+                    + existing.getEndDate() + " -> " + next.getEndDate() + ")");
         }
         if (from == MembershipStatus.EXPIRED && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
-            throw new ValidationException("Rule 7: Reactivating an expired membership needs a renewal, "
-                    + "which moves the end date forward");
+            throw new ValidationException("Reactivating an expired membership needs a renewal, "
+                    + "which moves the end date forward (" + existing.getEndDate()
+                    + " -> " + next.getEndDate() + ")");
         }
     }
 

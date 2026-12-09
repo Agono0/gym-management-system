@@ -106,7 +106,8 @@ class CrossEntryPointAgreementTest {
                 () -> dao.insert(new Session(0, customerAt(1), slot.getTrainerId(), slot.getDate(),
                         slot.getStartTime(), 60, SessionStatus.CONFIRMED, slot.getId(), null,
                         BigDecimal.ZERO, null, "dao")));
-        assertTrue(viaDao.getMessage().contains("FULL"), viaDao.getMessage());
+        assertTrue(viaDao.getMessage().contains("Slot #" + slot.getId() + " is full"),
+                viaDao.getMessage());
     }
 
     /** Rule 17 one place below the cap: both entry points accept. */
