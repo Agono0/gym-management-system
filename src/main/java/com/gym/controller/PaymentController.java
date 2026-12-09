@@ -39,6 +39,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
@@ -123,6 +124,12 @@ public class PaymentController implements ScreenController {
 
     /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
+    /** The page's scroll area: its viewport height is the budget the form card may use. */
+    @FXML private ScrollPane workspaceScroll;
+    /** The form card's scrolling body; the money row and Record action sit below it. */
+    @FXML private ScrollPane registerBodyScroll;
+    /** The pinned money row (amount, quick tender) and Record action: always on screen. */
+    @FXML private VBox actionDock;
 
     // ---- Responsive layout (width-class reflow, shared nodes — see applyBillingLayout) ----
     /** Desktop top row: title, spacer, receipt search and the lookup action share one line. */
@@ -190,10 +197,12 @@ public class PaymentController implements ScreenController {
     private static final int RECEIPT_ATTEMPTS = 3;
 
     /** The settle form's card width at desktop widths; the ledger card takes the rest. */
-    private static final double REGISTER_CARD_WIDTH = 420;
+    private static final double REGISTER_CARD_WIDTH = 500;
+    /** Never squeeze the form card below its pinned action plus one field row. */
+    private static final double REGISTER_CARD_MIN_HEIGHT = 260;
 
     /** Below this page width the two cards stack instead of squeezing the ledger's columns. */
-    private static final double TWO_CARD_MIN_WIDTH = 1040;
+    private static final double TWO_CARD_MIN_WIDTH = 1230;
 
     /** Builds one payment once its receipt number is known (the retry loop re-invokes it). */
     private interface ReceiptedPayment {
@@ -231,6 +240,8 @@ public class PaymentController implements ScreenController {
     private void applyAthletePresence(boolean present) {
         formSections.setVisible(present);
         formSections.setManaged(present);
+        actionDock.setVisible(present);
+        actionDock.setManaged(present);
         settleEmptyState.setVisible(!present);
         settleEmptyState.setManaged(!present);
         actionSplitButton.setDisable(!present);
@@ -324,6 +335,16 @@ public class PaymentController implements ScreenController {
             billingWidthClass = next;
             twoCardRowTooNarrow = w < TWO_CARD_MIN_WIDTH;
             javafx.application.Platform.runLater(this::applyBillingLayout);
+        });
+
+        // The form card is capped by the viewport, so its pinned Record Payment row is on screen
+        // at every window height: on a short window the fields scroll inside the card instead of
+        // pushing the one control the page exists for below the fold.
+        workspaceScroll.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+            double viewportHeight = bounds.getHeight();
+            registerCard.setMaxHeight(viewportHeight > 0
+                    ? Math.max(REGISTER_CARD_MIN_HEIGHT, viewportHeight - 8)
+                    : Double.MAX_VALUE);
         });
     }
 
