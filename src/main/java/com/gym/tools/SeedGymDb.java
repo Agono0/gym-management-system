@@ -70,6 +70,16 @@ public final class SeedGymDb {
     }
 
     public static void main(String[] args) throws Exception {
+<<<<<<< HEAD
+=======
+        TRAINERS.clear();
+        CUSTOMERS.clear();
+        MEMBERSHIPS.clear();
+        SUBSCRIPTIONS.clear();
+        SLOTS.clear();
+        SESSIONS.clear();
+        REFUSALS.clear();
+>>>>>>> 1fafad9 (fix(seed): the seeder starts from empty lists and names the trainer it actually inserted)
         com.gym.ui.SessionContext.signedIn("seed", com.gym.model.StaffRole.ADMIN);
         Path db = Path.of(args.length > 0 ? args[0] : "gym.db");
         if (db.toAbsolutePath().getParent() != null) {
@@ -185,7 +195,7 @@ public final class SeedGymDb {
                     "أسرة " + r[0], "0100999" + (1000 + i),
                     CustomerStatus.valueOf(r[4]),
                     LocalDate.now().minusDays(20L + i * 9).format(DATE),
-                    1 + (i % TRAINERS.size()));
+                    TRAINERS.get(i % TRAINERS.size()).getId());
             CUSTOMERS.add(dao.insert(c));
         }
     }
