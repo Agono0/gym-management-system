@@ -139,6 +139,11 @@ class PermissionsTest {
                 })),
                 new Guarded("change a member", Permission.CUSTOMER_WRITE, () -> attempt(() ->
                         new CustomerDao().insert(customer("0100000" + (9000 + ROLE_SEQ.incrementAndGet()))))),
+                new Guarded("write a programme", Permission.WORKOUT_WRITE, () -> attempt(() ->
+                        new com.gym.dao.WorkoutProgramDao().insert(new com.gym.model.WorkoutProgram(
+                                0, 1, 1, "Permission programme " + ROLE_SEQ.incrementAndGet(),
+                                "[]", 1000 + ROLE_SEQ.incrementAndGet(),
+                                LocalDate.now().toString())))),
                 new Guarded("set availability", Permission.AVAILABILITY_WRITE, () -> attempt(() ->
                         new com.gym.dao.TrainerAvailabilityDao().insert(openSlot()))),
                 new Guarded("record a payment", Permission.PAYMENT_WRITE, () -> attempt(() -> {
