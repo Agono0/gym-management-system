@@ -43,37 +43,6 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
-      - name: Capture the lookup list and the picks (temporary)
-        id: probe
-        if: always()
-        env:
-          JAVA_TOOL_OPTIONS: -Dprism.order=sw
-        run: |
-          mkdir -p build/probe
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            openbox &
-            sleep 2
-            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --payment-lookup=name" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/name.log
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --payment-lookup=number" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/number.log
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --payment-move" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/moved.log
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --payment-pick=name" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/pickname.log
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --payment-pick=number" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/picknumber.log
-          '
-          grep -h "LIST-PROBE\|LOOKUP-PROBE" build/probe/*.log | head -20 || true
-          tag=$(grep -h "LOOKUP-PROBE" build/probe/*.log | sed 's/^[A-Z-]*PROBE //' | tr ' =+' '---' | tr -cd 'a-zA-Z0-9.-' | tr '\n' '-' | cut -c1-400)
-          echo "tag=${tag:-none}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload the round captures (temporary)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-round14-${{ steps.probe.outputs.tag }}
-          path: |
-            build/screens/*.png
-            build/probe/*.log
-          if-no-files-found: ignore
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
