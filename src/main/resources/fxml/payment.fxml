@@ -48,6 +48,13 @@
                         <Insets top="12" right="24" bottom="6" left="24"/>
                     </padding>
                     <children>
+                        <!-- The gym's own name, from the admin's settings: the page belongs to a
+                             gym, not to the app. -->
+                        <Label fx:id="lblGymName" text="">
+                            <styleClass>
+                                <String fx:value="card-subtitle"/>
+                            </styleClass>
+                        </Label>
                         <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="12">
                             <children>
                                 <Label fx:id="topTitle" text="%payment.title" wrapText="true">
