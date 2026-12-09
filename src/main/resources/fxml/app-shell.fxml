@@ -258,9 +258,6 @@
                                                 </Label>
                                             </children>
                                         </HBox>
-                                        <!-- One labelled control for the three appearance settings the
-                                             bare switches used to hide (motion, motion scheme, theme).
-                                             It opens a menu of labelled rows, one per setting. -->
                                         <M3IconButton fx:id="appearanceButton" accessibleText="%shell.appearance.accessible">
                                             <graphic>
                                                 <M3Icon accessibleText="settings" symbolName="settings"/>
@@ -282,10 +279,6 @@
             </top>
         </BorderPane>
         <M3CommandPalette fx:id="commandPalette"/>
-        <!-- The window-anchored toast every screen's feedback lands on. It is a bounded bar
-             floating over the bottom edge of the window, not a row of any page, so a message is
-             in the same place whichever screen the operator is on. pickOnBounds="false" keeps
-             the space around it from taking clicks meant for the page underneath. -->
         <StackPane
             fx:id="feedbackToast"
             pickOnBounds="false"

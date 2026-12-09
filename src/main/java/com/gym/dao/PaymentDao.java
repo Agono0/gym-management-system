@@ -21,15 +21,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for payments
 public class PaymentDao {
 
-    /**
-     * Issues the next unique receipt number from the existing rows (REC-####).
-     *
-     * @param payments the rows already stored
-     * @return the next number in the sequence
-     */
     public static String nextReceiptNumber(List<Payment> payments) {
         String prefix = com.gym.settings.SettingsService.get().receiptPrefix();
         String shape = java.util.regex.Pattern.quote(prefix) + "-\\d+";
@@ -43,19 +36,6 @@ public class PaymentDao {
         return prefix + "-" + (max + 1);
     }
 
-    /**
-     * The day a stored payment is dated, read the way every screen has to read it: trimmed and
-     * parsed, {@code null} when the column is blank or malformed.
-     *
-     * <p>This is one rule because it used to be two. The dashboard trimmed the column and parsed
-     * it; the register compared it to today with {@code equals}. The two agreed only because
-     * {@link Payment#setDate} normalises what it stores: a reader that took the column raw, or a
-     * change to that normalisation, would have split the two screens into two revenue figures for
-     * one day. Both ask this now.
-     *
-     * @param payment the row, or null
-     * @return the day it is dated, or null when there is no usable date
-     */
     public static LocalDate dayOf(Payment payment) {
         if (payment == null || payment.getDate() == null) {
             return null;
@@ -67,12 +47,6 @@ public class PaymentDao {
         }
     }
 
-    /**
-     * True when the DAO refused a row because its receipt number was already taken.
-     *
-     * @param refusal the validation refusal
-     * @return whether the refusal is a duplicate receipt
-     */
     public static boolean isDuplicateReceipt(ValidationException refusal) {
         String message = refusal == null ? null : refusal.getMessage();
         return message != null && message.startsWith("Duplicate receipt number");
@@ -129,7 +103,6 @@ public class PaymentDao {
             }
             return payment;
         } catch (SQLException e) {
-            // UNIQUE receipt race: same message as the app-level check
             if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
                 throw new ValidationException("Duplicate receipt number: " + payment.getReceiptNo().trim());
             }
@@ -139,9 +112,6 @@ public class PaymentDao {
 
     public void update(Payment payment) throws DatabaseException, ValidationException {
         Permissions.require(Permission.PAYMENT_WRITE);
-        // Rule 19 keeps a voided payment as history; who may void one, and who may change what a
-        // recorded payment says, are both manager decisions. The link is neither: it is the
-        // payment's identity, so it is refused to every role.
         Payment stored = findById(payment.getId());
         if (stored != null) {
             requireLinkUnchanged(stored, payment);
@@ -203,20 +173,6 @@ public class PaymentDao {
         }
     }
 
-    /**
-     * Refuses an update that moves a saved payment to another member or another target.
-     *
-     * <p>What a payment is against is what it settled: the member it belongs to and the one
-     * membership, subscription or session it paid for. Changing that is not a correction of this
-     * payment, it is a different transaction wearing the same row, and the money would move
-     * between members with nothing in the ledger to say so. The audit-clean route already exists -
-     * rule 19's void plus a replacement payment - so this is refused for every role, admin
-     * included, and the refusal names the route.
-     *
-     * @param stored the row as it is saved
-     * @param requested the row as the caller wants it
-     * @throws ValidationException naming what changed and how to record it instead
-     */
     private void requireLinkUnchanged(Payment stored, Payment requested) throws ValidationException {
         boolean moved = stored.getCustomerId() != requested.getCustomerId()
                 || !java.util.Objects.equals(stored.getMembershipId(), requested.getMembershipId())
@@ -230,7 +186,6 @@ public class PaymentDao {
                 + "; void it and record the new payment instead");
     }
 
-    /** The member and the one target a payment is recorded against, for a refusal that names both. */
     private String describeTarget(Payment payment) {
         String target;
         if (payment.getMembershipId() != null) {
@@ -245,12 +200,6 @@ public class PaymentDao {
         return "member #" + payment.getCustomerId() + " for " + target;
     }
 
-    /**
-     * Whether an update changes how the payment was taken - its method, its receipt number or the
-     * day on it - as opposed to its void fields, which rule 19 handles on its own. These are the
-     * facts the ledger and the paper receipt are reconciled on, so a change to one is a
-     * correction that has to be asked for by someone who may make it.
-     */
     private boolean correctsSettlement(Payment stored, Payment requested) {
         if (stored.getMethod() != requested.getMethod()) {
             return true;
@@ -377,8 +326,6 @@ public class PaymentDao {
         try {
             p.setDate(storedDate);
         } catch (com.gym.exception.InvalidFieldException unreadable) {
-            // A row whose date the model cannot parse is still money that was taken: keep the
-            // column as stored so the row loads, and let every figure read it through dayOf.
             p.setStoredDate(storedDate);
         }
         p.setReceiptNo(rs.getString("receipt_no"));
@@ -439,9 +386,6 @@ public class PaymentDao {
             verifyLinkedOwner("sessions", p.getSessionId().intValue(), p.getCustomerId());
         }
 
-        // Rule 19: a voided payment is history. It cannot be un-voided and its amount cannot be
-        // edited, because the correction is the void fields plus a replacement payment, and a
-        // second route to the same end leaves two audit trails that disagree.
         if (isUpdate) {
             Payment existing = findById(p.getId());
             if (existing != null && existing.isVoided()) {
@@ -461,9 +405,6 @@ public class PaymentDao {
             }
         }
 
-        // A voided payment is the record of money that came back, so it has to say why and when:
-        // a void with no reason is a row nobody can explain a month later, and the register's
-        // dialog asks for both.
         if (p.isVoided()) {
             if (p.getVoidReason() == null || p.getVoidReason().trim().isEmpty()) {
                 throw new ValidationException("A voided payment must record why it was voided");
@@ -473,22 +414,11 @@ public class PaymentDao {
             }
         }
 
-        // The price ceiling holds for every row on its way in, and for a saved row only while it is
-        // live: a row is never born voided over the price, and voiding money already taken must not
-        // be blocked by a balance the void can no longer change.
         if (!isUpdate || !p.isVoided()) {
             requireWithinRemaining(p, p.getId());
         }
     }
 
-    /**
-     * Rule 6 for one membership, as a read: its price minus every live payment linked to it,
-     * floored at zero, in {@link BigDecimal}. A cancelled membership owes nothing, and a
-     * membership with no price owes nothing - the same reading {@link #requireWithinRemaining}
-     * enforces when a payment is recorded. The membership inspector asks this instead of adding
-     * the payments up itself in {@code double}, so the balance a screen shows and the balance the
-     * write guard enforces cannot disagree.
-     */
     public BigDecimal outstandingForMembership(int membershipId) throws DatabaseException {
         String sql = "SELECT m.price, m.status, "
                 + "COALESCE((SELECT SUM(p.amount) FROM payments p "
@@ -515,9 +445,6 @@ public class PaymentDao {
         }
     }
 
-    // Rule 6, ported from the submission snapshot: refuses a live payment for a
-    // cancelled/unconfirmed item, or one larger than what is still owed. ignorePaymentId is
-    // left out of the "already paid" total (the payment itself, or one about to be voided).
     public void requireWithinRemaining(Payment p, int ignorePaymentId) throws ValidationException, DatabaseException {
         if (p.getAmount() != null && p.getAmount().stripTrailingZeros().scale() > 2) {
             throw new ValidationException("Payment amount can have at most 2 decimal places: "
@@ -577,7 +504,6 @@ public class PaymentDao {
             throw new ValidationException("There is nothing to pay for " + label + " #" + targetId + " (price EGP 0)");
         }
 
-        // Sum in Java with BigDecimal, so the total stays exact
         BigDecimal paid = BigDecimal.ZERO;
         String paidSql = "SELECT amount FROM payments WHERE " + linkColumn + " = ? AND voided = 0 AND id <> ? AND id <> ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -626,7 +552,6 @@ public class PaymentDao {
         }
     }
 
-    /** What a payment can link to, in the operator's words rather than the table's. */
     private static String targetLabel(String table) {
         return switch (table) {
             case "memberships" -> I18n.tr("payment.target.membership");

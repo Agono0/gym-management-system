@@ -40,29 +40,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Dev-only A/B renderer for the two glass treatments in {@link GlassStyles}, so the choice between
- * "glass as an M3 surface" and "M3 Expressive plus a Liquid Glass layer" can be made by looking at
- * both at once instead of by argument.
- *
- * <p>Each run renders one PNG holding both treatments over the same backdrop and the same content:
- * a member card with a title, body copy, an Arabic line and a filled action, at 100% and then at
- * 200% text scale. Output lands in {@code build/glass-ab/glass-ab_scale100.png} and
- * {@code glass-ab_scale200.png}. Run it with {@code ./gradlew glassAb}.
- *
- * <p>The 200% pass doubles every m3fx type-scale class through a generated stylesheet, which is
- * what "200% text" means for these controls: the type grows and the container has to follow.
- */
 public final class GlassAbShooter extends Application {
 
     private static final long SETTLE_MS = Long.getLong("glassab.settleMs", 2500L);
     private static final int WIDTH = 1280;
 
-    /** Width the sample content wraps at, so both text scales wrap instead of overflowing. */
     private static final double CONTENT_WIDTH = 286;
     private static final int HEIGHT = 800;
 
-    /** m3fx type classes and their px sizes in m3fx.css, doubled or kept per pass. */
     private static final String[][] TYPE_SCALE = {
         {"headline-large", "32"}, {"headline-medium", "28"}, {"headline-small", "24"},
         {"title-large", "32"}, {"title-medium", "16"}, {"title-small", "14"},
@@ -71,7 +56,6 @@ public final class GlassAbShooter extends Application {
     };
 
     private Path outDir = Path.of("build", "glass-ab");
-    /** The frame that is rendered; it is sized explicitly so a capture is always WIDTH x HEIGHT. */
     private Parent captureRoot;
     private final List<Path> written = new ArrayList<>();
     private final List<String> failures = new ArrayList<>();
@@ -89,7 +73,6 @@ public final class GlassAbShooter extends Application {
         render(stage, 0);
     }
 
-    /** Renders the 100% pass, then the 200% pass, then exits. */
     private void render(Stage stage, int index) {
         double scale = index == 0 ? 1.0 : 2.0;
         if (index > 1) {
@@ -100,8 +83,6 @@ public final class GlassAbShooter extends Application {
             M3Theme theme = M3Theme.fromSeed(GymApp.SEED_PURPLE, ThemeVariant.TONAL_SPOT, true);
             M3Stylesheets.setLatestTheme(theme);
             captureRoot = buildRoot(theme);
-            // A fixed-size frame keeps the capture at exactly WIDTH x HEIGHT no matter what the
-            // window manager does to the stage.
             StackPane frame = new StackPane(captureRoot);
             frame.setMinSize(WIDTH, HEIGHT);
             frame.setPrefSize(WIDTH, HEIGHT);
@@ -128,7 +109,6 @@ public final class GlassAbShooter extends Application {
         settle.play();
     }
 
-    /** Builds the shared backdrop with both treatments side by side on top of it. */
     private Parent buildRoot(M3Theme theme) {
         Color surfaceContainer = theme.get(ColorRole.SURFACE_CONTAINER);
 
@@ -161,7 +141,6 @@ public final class GlassAbShooter extends Application {
         return root;
     }
 
-    /** One row holding the two treatments, each labelled, over the shared backdrop. */
     private Node cardRow(Color surfaceContainer) {
         HBox row = new HBox(32,
                 treatment("A — M3 surface", GlassStyles.m3Surface(sampleContent(), surfaceContainer)),
@@ -172,7 +151,6 @@ public final class GlassAbShooter extends Application {
         return row;
     }
 
-    /** Wraps one glass pane with its caption and gives it a fixed card footprint. */
     private Node treatment(String caption, M3GlassPane pane) {
         Label label = new Label(caption);
         label.getStyleClass().add("label-large");
@@ -189,7 +167,6 @@ public final class GlassAbShooter extends Application {
         return column;
     }
 
-    /** The same content in both treatments: title, body, an Arabic line, and a filled action. */
     private Node sampleContent() {
         Label title = new Label("Gold membership");
         title.getStyleClass().add("title-medium");
@@ -206,8 +183,6 @@ public final class GlassAbShooter extends Application {
         arabic.setWrapText(true);
         arabic.setMaxWidth(CONTENT_WIDTH);
         arabic.setPrefWidth(CONTENT_WIDTH);
-        // RTL copy inside an LTR scene needs its own orientation, or the label lays out past the
-        // surface's right edge instead of wrapping inside it.
         arabic.setNodeOrientation(javafx.geometry.NodeOrientation.RIGHT_TO_LEFT);
 
         Label small = new Label("Body copy sits on the surface, not behind it");
@@ -230,7 +205,6 @@ public final class GlassAbShooter extends Application {
         return box;
     }
 
-    /** Writes the stylesheet that doubles every m3fx type class for the 200% pass. */
     private String typeScaleStylesheet(double scale) throws Exception {
         StringBuilder css = new StringBuilder("/* generated by GlassAbShooter: text scale ")
                 .append(scale).append(" */\n");
@@ -243,7 +217,6 @@ public final class GlassAbShooter extends Application {
         return file.toUri().toString();
     }
 
-    /** Renders the scene root into a PNG (stage opacity does not affect a node snapshot). */
     private void write(Stage stage, double scale) throws Exception {
         Parent root = captureRoot;
         root.resize(WIDTH, HEIGHT);
@@ -262,7 +235,6 @@ public final class GlassAbShooter extends Application {
         written.add(file);
     }
 
-    /** Prints what was written, then exits. */
     private void finish(Stage stage) {
         stage.close();
         System.out.println("[GlassAbShooter] wrote " + written.size() + " renders to "
@@ -281,16 +253,10 @@ public final class GlassAbShooter extends Application {
     }
 }
 
-/**
- * Classpath launcher for {@link GlassAbShooter}: JavaFX refuses to start when the main class is
- * itself an {@link javafx.application.Application}, so the Gradle task points at this class and
- * the shooter is launched from here instead.
- */
 final class GlassAbLauncher {
 
     private GlassAbLauncher() {}
 
-    /** Starts the shooter. */
     public static void main(String[] args) {
         javafx.application.Application.launch(GlassAbShooter.class, args);
     }

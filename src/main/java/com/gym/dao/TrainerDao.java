@@ -19,7 +19,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for trainers
 public class TrainerDao {
 
     public Trainer insert(Trainer trainer) throws DatabaseException, ValidationException {
@@ -86,7 +85,6 @@ public class TrainerDao {
 
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.TRAINER_DELETE);
-        // Refuse deleting a trainer that customers, sessions or subscriptions still reference
         int refs = countReferences("customers", "trainer_id", id)
                 + countReferences("sessions", "trainer_id", id)
                 + countReferences("trainer_availability", "trainer_id", id)

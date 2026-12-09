@@ -20,10 +20,6 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 
-<!-- Exported from the Java-built GymFloorMapController (tools/FxmlExporter) and fixed up by
-     hand: unnamed buttons got fx:ids, the legend dot fills are theme roles reapplied in
-     wireView() (markup cannot call UiKit.themeRole), and handlers/tooltips moved into
-     wireView(). -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -162,10 +158,6 @@
                                 <String fx:value="telemetry-section-title"/>
                             </styleClass>
                         </Label>
-                        <!-- No cards here on purpose: GymFloorMapController.rebuildZoneCards
-                             clears this box and adds one card per zone from the loaded equipment
-                             rows. The loading state it used to hold was replaced on the first
-                             load, so it only ever showed in the preview. -->
                         <VBox fx:id="zoneCardsBox" spacing="14"/>
                         <Region VBox.vgrow="ALWAYS"/>
                         <VBox spacing="8">
@@ -280,9 +272,6 @@
                                         <String fx:value="layer-label"/>
                                     </styleClass>
                                 </Label>
-                                <!-- Disabled: no machine pin can stand for a stored row (equipment records
-                                     carry no floor position), so there is no pin layer to toggle. The
-                                     caption under this strip says so in words. -->
                                 <M3Chip
                                     fx:id="layerPinsChip"
                                     disable="true"
@@ -307,9 +296,6 @@
                                     variant="FILTER"/>
                             </children>
                         </FlowPane>
-                        <!-- The note the canvas used to carry as a floating card. It sits in the
-                             card's top block, above the drawing, so it never covers a zone and the
-                             page's floating status strip can never reach it. -->
                         <Label fx:id="mapNotice" text="%floor.map.noPins" wrapText="true">
                             <styleClass>
                                 <String fx:value="map-caption"/>

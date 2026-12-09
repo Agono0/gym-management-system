@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-// Database operations for attendance check-ins
 public class AttendanceDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
@@ -192,10 +191,6 @@ public class AttendanceDao {
         }
     }
 
-    /**
-     * A blank check-out means the member is still inside. Storing "" instead of NULL would make
-     * the row look checked out to every caller that tests for null.
-     */
     private String blankToNull(String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
@@ -246,22 +241,12 @@ public class AttendanceDao {
                 throw new ValidationException("This member is already checked in on " + a.getDate());
             }
         } else {
-            // Correcting a row must not create a second row for the same member and day
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), a.getId())) {
                 throw new ValidationException("Member already has another attendance row on " + a.getDate());
             }
         }
     }
 
-    /**
-     * Rule 5, in one place: a check-in for a member who already has a row that day updates that row
-     * instead of inserting a second one.
-     *
-     * The first check-in time is kept, because it is the record of when the member arrived, and a
-     * recorded check-out is cleared, because they are inside again. The GUI and the CLI each had
-     * their own version of this and disagreed: both overwrote the first arrival time, and only one
-     * of them cleared the check-out.
-     */
     public Attendance recordCheckIn(int customerId, String date, String time)
             throws DatabaseException, ValidationException {
         String day = date == null ? "" : date.trim();
@@ -348,9 +333,6 @@ public class AttendanceDao {
         }
     }
 
-    /**
-     * Rule 9: attendance times are HH:mm exactly, the same shape the rest of the app stores.
-     */
     private static boolean closesAfterMidnight(String date) {
         if (date == null || date.isBlank()) {
             return false;

@@ -513,10 +513,6 @@
                 </HBox>
             </top>
         </BorderPane>
-        <!-- Compact counterpart of the cockpit: the same three zones stacked full width.
-             Declared here, empty, so the file carries every container of the screen;
-             applyCockpitLayout() fills it and makes it the dossier scroll pane's content when the
-             window is narrow, and leaves it unmanaged and invisible otherwise. -->
         <VBox fx:id="cockpitStack" spacing="16" pickOnBounds="false">
             <padding>
                 <Insets bottom="64" left="24" right="24" top="20"/>

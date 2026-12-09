@@ -19,9 +19,6 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Exported from the Java-built EquipmentController (tools/FxmlExporter) and fixed up by
-     hand: runtime placeholders named, handlers/tooltips/toggle groups wired in wireView(),
-     variant style classes deduplicated (the variant attribute re-adds them). -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -357,10 +354,6 @@
             </styleClass>
         </M3SideSheet>
         <M3Overlay fx:id="overlay"/>
-        <!-- The compact counterpart of the workspace split: the same two panes stacked full
-             width. It is declared here, empty, so the file carries every container of the
-             screen; applyEquipmentLayout() fills it and swaps it into the layout's centre when
-             the window narrows, and leaves it unmanaged and invisible otherwise. -->
         <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>

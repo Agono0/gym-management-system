@@ -1,6 +1,5 @@
 package com.gym.exception;
 
-// Base exception for gym application
 public class GymException extends Exception {
 
     private static final long serialVersionUID = 1L;

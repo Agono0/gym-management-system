@@ -9,17 +9,6 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-/**
- * Represents a personal training session between a customer and a trainer, and is one of the three
- * charges a payment can settle ({@link Billable}).
- *
- * <p>Rule 11 has two halves. The price half is local to the session, so the setters enforce it: a
- * session covered by a subscription must be priced zero, checked from both sides so neither order of
- * assignment can slip past it. The trainer half needs the subscription and the customer rows, so it
- * stays in {@code SessionDao}. Rule 18's legal transitions are a question about a change of state, so
- * they live on {@link SessionStatus#canTransitionTo(SessionStatus)} and {@code SessionDao} asks the
- * enum instead of keeping its own copy.
- */
 public class Session implements Billable, Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -30,10 +19,6 @@ public class Session implements Billable, Serializable {
     private String date;
     private String startTime;
     private int durationMin;
-    /**
-     * Never null: a new session starts as REQUESTED, the default the DAO used to invent at insert
-     * time.
-     */
     private SessionStatus status = SessionStatus.REQUESTED;
     private Integer availabilityId;
     private Integer subscriptionId;
@@ -44,11 +29,6 @@ public class Session implements Billable, Serializable {
     public Session() {
     }
 
-    /**
-     * Builds a session from every field, through the setters.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public Session(int id, int customerId, int trainerId, String date, String startTime,
                    int durationMin, SessionStatus status, Integer availabilityId,
                    Integer subscriptionId, BigDecimal price, String cancelReason, String sessionNotes) {
@@ -70,13 +50,6 @@ public class Session implements Billable, Serializable {
         return id;
     }
 
-    /**
-     * Assigns the row identity, once. An insert hands back the key the database generated and the
-     * object adopts it here; a different id afterwards would make this object describe a row other
-     * than the one that was saved, so the change is refused.
-     *
-     * @throws IllegalStateException when the entity already carries a different saved id
-     */
     public void setId(int id) {
         if (this.id == id) {
             return;
@@ -92,11 +65,6 @@ public class Session implements Billable, Serializable {
         return customerId;
     }
 
-    /**
-     * Sets the member the session is booked for.
-     *
-     * @throws InvalidFieldException when the id is not positive
-     */
     public void setCustomerId(int customerId) {
         FieldRules.requirePositive(customerId, "Session.customerId");
         this.customerId = customerId;
@@ -106,11 +74,6 @@ public class Session implements Billable, Serializable {
         return trainerId;
     }
 
-    /**
-     * Sets the coach who takes the session.
-     *
-     * @throws InvalidFieldException when the id is not positive
-     */
     public void setTrainerId(int trainerId) {
         FieldRules.requirePositive(trainerId, "Session.trainerId");
         this.trainerId = trainerId;
@@ -120,11 +83,6 @@ public class Session implements Billable, Serializable {
         return date;
     }
 
-    /**
-     * Sets the day of the session.
-     *
-     * @throws InvalidFieldException when the value is missing or not a yyyy-MM-dd date
-     */
     public void setDate(String date) {
         FieldRules.requireIsoDate(date, "Session.date");
         this.date = date.trim();
@@ -134,11 +92,6 @@ public class Session implements Billable, Serializable {
         return startTime;
     }
 
-    /**
-     * Sets the start time of the session.
-     *
-     * @throws InvalidFieldException when the value is missing or not an HH:mm time
-     */
     public void setStartTime(String startTime) {
         FieldRules.requireIsoTime(startTime, "Session.startTime");
         this.startTime = startTime.trim();
@@ -148,11 +101,6 @@ public class Session implements Billable, Serializable {
         return durationMin;
     }
 
-    /**
-     * Sets how long the session runs, in minutes.
-     *
-     * @throws InvalidFieldException when the value is zero or negative
-     */
     public void setDurationMin(int durationMin) {
         FieldRules.requirePositive(durationMin, "Session.durationMin");
         this.durationMin = durationMin;
@@ -162,12 +110,6 @@ public class Session implements Billable, Serializable {
         return status;
     }
 
-    /**
-     * Sets the session state. Whether a change is legal is rule 18's business and belongs to
-     * {@link SessionStatus#canTransitionTo(SessionStatus)}; the setter only refuses a missing state.
-     *
-     * @throws InvalidFieldException when the value is null
-     */
     public void setStatus(SessionStatus status) {
         if (status == null) {
             throw new InvalidFieldException("Session.status cannot be null; a new session starts as "
@@ -180,11 +122,6 @@ public class Session implements Billable, Serializable {
         return availabilityId;
     }
 
-    /**
-     * Sets the published slot the session is fitted into, when it has one.
-     *
-     * @throws InvalidFieldException when the value is present but not a positive id
-     */
     public void setAvailabilityId(Integer availabilityId) {
         if (availabilityId != null && availabilityId.intValue() <= 0) {
             throw new InvalidFieldException("Session.availabilityId must be a positive id when it is "
@@ -197,13 +134,6 @@ public class Session implements Billable, Serializable {
         return subscriptionId;
     }
 
-    /**
-     * Sets the subscription that covers this session. Rule 11: a covered session is priced zero, so
-     * attaching a subscription to a session that already carries a price is refused.
-     *
-     * @throws InvalidFieldException when the id is present but not positive, or when the session
-     *     already carries a non-zero price
-     */
     public void setSubscriptionId(Integer subscriptionId) {
         if (subscriptionId != null && subscriptionId.intValue() <= 0) {
             throw new InvalidFieldException("Session.subscriptionId must be a positive id when it is "
@@ -221,13 +151,6 @@ public class Session implements Billable, Serializable {
         return price;
     }
 
-    /**
-     * Sets the ad-hoc price of the session. Rule 11: a session covered by a subscription must be
-     * priced zero, so a non-zero price on a covered session is refused here as well.
-     *
-     * @throws InvalidFieldException when the value is negative, carries more than two decimal
-     *     places, or is non-zero while a subscription covers the session
-     */
     public void setPrice(BigDecimal price) {
         if (price != null) {
             FieldRules.requireNonNegative(price, "Session.price");
@@ -245,10 +168,6 @@ public class Session implements Billable, Serializable {
         return cancelReason;
     }
 
-    /**
-     * Sets why the session was cancelled. Rule 10 records the reason with the cancellation; the
-     * workflow that cancels a session supplies it, so the setter keeps the text as given.
-     */
     public void setCancelReason(String cancelReason) {
         this.cancelReason = cancelReason;
     }
@@ -281,10 +200,6 @@ public class Session implements Billable, Serializable {
         payment.setSessionId(id);
     }
 
-    /**
-     * Restores the state default when an older snapshot deserializes with a null status, so a
-     * restored session cannot reach a DAO without a state.
-     */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (status == null) {
@@ -292,10 +207,6 @@ public class Session implements Billable, Serializable {
         }
     }
 
-    /**
-     * Identity equality: two entities are the same row only once both are saved, so an unsaved
-     * session never equals every other unsaved one.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

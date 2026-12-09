@@ -38,15 +38,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Dev-only frame strip for {@link MotionUtil#enter} and {@link MotionUtil#exit}: the same page
- * captured at fixed offsets through one entrance and one exit, composed into a single PNG.
- *
- * <p>A measured trace says the property reached a value; a strip says what the eye sees at 0, 60,
- * 120, 180, 240, 300 and 420 ms, which is the evidence a transition that changes every screen
- * needs. Run with {@code ./gradlew motionStrip}; output lands in
- * {@code build/motion-strip/motion-enter-exit-strip.png}.
- */
 public final class MotionStripShooter extends Application {
 
     private static final long[] OFFSETS = {0, 60, 120, 180, 240, 300, 420};
@@ -59,7 +50,6 @@ public final class MotionStripShooter extends Application {
     private final List<BufferedImage> exitFrames = new ArrayList<>();
     private Stage stage;
     private VBox page;
-    /** Set by the exit callback, so the strip stops at the frame where the page is gone. */
     private boolean exitDone;
 
     @Override
@@ -89,7 +79,6 @@ public final class MotionStripShooter extends Application {
         after(700, () -> captureEnter());
     }
 
-    /** The page whose entrance and exit are being photographed. */
     private VBox buildPage() {
         Label title = new Label("Session schedule");
         title.getStyleClass().add("title-medium");
@@ -106,14 +95,12 @@ public final class MotionStripShooter extends Application {
         return box;
     }
 
-    /** Runs one entrance, sampling the scene at every offset. */
     private void captureEnter() {
         resetPage();
         MotionUtil.enter(page, MotionDirection.UP);
         sample(enterFrames, () -> false, () -> after(300, this::captureExit));
     }
 
-    /** Runs one exit, sampling the scene at every offset. */
     private void captureExit() {
         resetPage();
         exitDone = false;
@@ -121,7 +108,6 @@ public final class MotionStripShooter extends Application {
         sample(exitFrames, () -> exitDone, () -> after(300, this::finish));
     }
 
-    /** Snapshots the scene at each offset, then calls {@code done}. */
     private void sample(List<BufferedImage> into, java.util.function.BooleanSupplier skip, Runnable done) {
         Timeline timeline = new Timeline();
         for (long offset : OFFSETS) {
@@ -140,7 +126,6 @@ public final class MotionStripShooter extends Application {
         timeline.play();
     }
 
-    /** Puts the page back at its resting state without animating. */
     private void resetPage() {
         page.setOpacity(1);
         page.setTranslateX(0);
@@ -151,7 +136,6 @@ public final class MotionStripShooter extends Application {
         stage.getScene().getRoot().layout();
     }
 
-    /** Renders the scene root into an AWT image. */
     private BufferedImage snapshot() {
         Parent root = stage.getScene().getRoot();
         WritableImage image = root.snapshot(null, null);
@@ -165,7 +149,6 @@ public final class MotionStripShooter extends Application {
         return buffered;
     }
 
-    /** Composes both rows into one strip and exits. */
     private void finish() {
         try {
             int thumbW = (int) (W * THUMB);
@@ -196,7 +179,6 @@ public final class MotionStripShooter extends Application {
         Platform.exit();
     }
 
-    /** Draws one labelled row of thumbnails. */
     private void drawRow(Graphics2D g, List<BufferedImage> frames, int row, int thumbW, int thumbH,
                          int gutter, int labelH, String label) {
         int y = gutter + row * (labelH + thumbH + gutter);
@@ -215,7 +197,6 @@ public final class MotionStripShooter extends Application {
         }
     }
 
-    /** Runs an action after a delay on the FX thread. */
     private void after(long millis, Runnable action) {
         PauseTransition pause = new PauseTransition(Duration.millis(millis));
         pause.setOnFinished(e -> action.run());
@@ -227,12 +208,10 @@ public final class MotionStripShooter extends Application {
     }
 }
 
-/** Classpath launcher: JavaFX will not start when the main class is itself an Application. */
 final class MotionStripLauncher {
 
     private MotionStripLauncher() {}
 
-    /** Starts the strip shooter. */
     public static void main(String[] args) {
         javafx.application.Application.launch(MotionStripShooter.class, args);
     }

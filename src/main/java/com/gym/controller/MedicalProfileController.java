@@ -43,33 +43,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import javafx.scene.layout.VBox;
 
-/**
- * Controller for the Clinical Medical &amp; Safety Console on real data (C9).
- * Conforms to docs/ui/members/MEDICAL_PROFILE_UI.md Section 7 and the com.gym.ui foundation
- * contracts (app-ui-foundation.md section 11).
- *
- * <p>Rule 3: zero-or-one medical profile per customer, created on demand. A customer picker
- * (default: the most recently joined member) loads their record or the designed empty state;
- * Save maps the dossier fields onto {@code MedicalProfileDao.insert/update} (the DAO's
- * ValidationException surfaces verbatim, rule 3 duplicates included); allergy tags are
- * closable chips rendered from the record's comma-separated allergies field and persisted
- * back on save; the CRITICAL beacon reflects real allergy data; Delete Record confirms and
- * calls the DAO delete with a real Undo (the captured record is re-inserted).
- * The 3D anatomy viewer stays presentational and carries the record's injury notes.
- *
- * <p>Rules 15 and 16: the console loads only for an operator the rule lets read medical data, and a
- * refused viewer gets the restricted state with no profile read at all; Save and Delete Record pass
- * the signed-in role to the DAO, which owns the gate; Delete Record is absent for a MANAGER because
- * rule 16 makes deletion an ADMIN action.
- *
- * <p>The node tree lives in {@code /fxml/medical-profile.fxml} (standard FXML: it loads with a
- * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
- * and {@link #wireView()} adds what markup cannot express — handlers, the stepper titles and
- * the removable-chip callbacks.
- */
 public class MedicalProfileController implements ScreenController {
 
-    // ---- View fields (injected from medical-profile.fxml) ----
     @FXML private StackPane rootPane;
     @FXML private BorderPane mainLayout;
     @FXML private M3TopAppBar topAppBar;
@@ -86,7 +61,6 @@ public class MedicalProfileController implements ScreenController {
     @FXML private M3IconButton btnResetCamera;
     @FXML private M3AnatomyViewer3D anatomyViewer;
     @FXML private Label lblActiveInjuryDetail;
-    /** The three console columns and the hosts that re-flow them at a narrow width. */
     @FXML private javafx.scene.layout.VBox columnsStack;
     @FXML private javafx.scene.layout.HBox topRow;
     @FXML private javafx.scene.layout.VBox bottomSlot;
@@ -102,43 +76,18 @@ public class MedicalProfileController implements ScreenController {
     @FXML private VBox emptyStateContainer;
     @FXML private M3Button btnCreateProfile;
     @FXML private M3Button btnCustomerPicker;
-    /** Overlay host for status messages and dialogs (declared as the last child in the FXML). */
     @FXML private M3Overlay overlay;
 
-    // ---- Loaded state (C9) ----
     @FXML private StackPane mainStateHost;
     private List<Customer> customers = List.of();
-    /**
-     * The loaded records by member id. A delete removes its entry, so the console cannot show a
-     * record that no longer exists and Save cannot update a row that is gone.
-     */
-    /**
-     * Below this width the three console columns cannot sit side by side: the form column is
-     * 380, the anatomy column needs 420 for its 3D viewer and the right column is 420, so the
-     * row needs about 1260 plus the 20 px gaps. At 1100 the row used to overflow the scroll
-     * body and cut the left card, in both languages. Under the breakpoint the right column
-     * drops below the other two and takes the full width instead of being clipped.
-     */
     private static final double COLUMN_STACK_BREAKPOINT = 1200;
 
     private Map<Integer, MedicalProfile> profileByCustomer = new HashMap<>();
-    /**
-     * The designed rule-3 empty state exactly as the FXML built it. The container is also the
-     * host for the error, restricted and no-members states, so the designed children are kept
-     * here and put back whenever a member with no record is selected again.
-     */
     private final List<Node> designedEmptyState = new ArrayList<>();
     private Customer selectedCustomer;
-    /** The loaded record for the selected customer; {@code null} = rule-3 empty. */
     private MedicalProfile currentProfile;
 
-    /**
-     * Creates the screen: loads the FXML tree (which injects every field, overlay included),
-     * wires behavior and starts the first real load. Same ordering semantics the FXMLLoader
-     * used to provide: the node tree exists before the former {@code initialize()} work runs.
-     */
     public MedicalProfileController() {
-        // The node tree lives in /fxml/medical-profile.fxml; loading it injects every @FXML field.
         rootPane = FxmlSupport.load(this, "medical-profile");
         designedEmptyState.addAll(emptyStateContainer.getChildren());
         wireView();
@@ -150,19 +99,13 @@ public class MedicalProfileController implements ScreenController {
             }
             javafx.application.Platform.runLater(() -> applyColumnLayout(w));
         });
-        // Former build order, kept for parity: the step index clamps to 0 while the stepper
-        // has no titles, so the titles must be added after this call.
         stepperClearance.setCurrentStep(3);
         labelClearanceStepper();
         makeAllergyChipsRemovable();
-        // Rule 15: the console loads only for an operator the rule lets read medical data. A
-        // denied viewer gets the restricted state and no profile is read from the database.
         if (!MedicalProfileDao.operatorMayRead(SessionContext.role())) {
             showRestricted();
             return;
         }
-        // Rule 16: only an ADMIN deletes a medical record, so the action is absent for a MANAGER
-        // rather than present and refusing; onDelete enforces the same rule if it is called anyway.
         if (!MedicalProfileDao.operatorMayDelete(SessionContext.role())) {
             btnDeleteProfile.setVisible(false);
             btnDeleteProfile.setManaged(false);
@@ -170,13 +113,6 @@ public class MedicalProfileController implements ScreenController {
         loadMedical();
     }
 
-    /**
-     * Makes the console's free-text fields follow the script of the data they hold. A member's
-     * doctor may be recorded in Arabic and read in an English session, or the other way round;
-     * the field then takes the direction of its own value instead of the page's. Only the input
-     * node is re-pointed, so the field's own Arabic label keeps the page direction. The code
-     * fields (blood type, phone) are fixed-shape Latin and keep their direction.
-     */
     private void wireDataDirection() {
         for (M3TextField field : List.of(txtDoctorName, txtConditions, txtAllergies,
                 txtMedications, txtInjuries)) {
@@ -184,17 +120,11 @@ public class MedicalProfileController implements ScreenController {
             field.getInput().textProperty().addListener(
                     (obs, oldText, newText) -> BidiText.apply(field.getInput(), newText));
         }
-        // The notes box is a plain TextArea: it takes the direction itself.
         BidiText.apply(txtNotes, txtNotes.getText());
         txtNotes.textProperty().addListener(
                 (obs, oldText, newText) -> BidiText.apply(txtNotes, newText));
     }
 
-    /**
-     * Re-flows the three console columns for the current width. Wide keeps the single row; narrow
-     * moves the right column under the other two so no card is cut. The move is guarded because a
-     * node that is already a child of the target cannot be added again.
-     */
     private void applyColumnLayout(double width) {
         boolean stacked = width > 0 && width < COLUMN_STACK_BREAKPOINT;
         if (stacked) {
@@ -220,23 +150,15 @@ public class MedicalProfileController implements ScreenController {
         bottomSlot.setVisible(stacked);
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code medical-profile.fxml}: every button
-     * handler and the customer-picker menu (markup cannot express them).
-     */
     private void wireView() {
         btnBack.setOnAction(e -> onNavigateBack());
         btnDeleteProfile.setOnAction(e -> onDelete());
-        // Staff write and read medical notes (rule 15); deleting one is an admin's call.
         com.gym.ui.PermissionGate.apply(btnDeleteProfile, com.gym.model.Permission.MEDICAL_DELETE);
         btnSaveProfile.setOnAction(e -> onSave());
-        // Writing a medical record is a manager's call under rule 15, so the button says so before
-        // the operator fills a form the DAO would refuse.
         com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.MEDICAL_WRITE);
         btnAddAllergy.setOnAction(e -> onAddAllergyTag());
         btnResetCamera.setOnAction(e -> onReset3DCamera());
         btnCreateProfile.setOnAction(e -> onCreateOnDemand());
-        // The customer selector: a button opening an M3Menu over the loaded members.
         btnCustomerPicker.setOnAction(e -> {
             M3Menu menu = new M3Menu();
             for (Customer customer : customers) {
@@ -247,11 +169,7 @@ public class MedicalProfileController implements ScreenController {
             }
             menu.showBelow(btnCustomerPicker);
         });
-        // The blood type is a Latin token with a trailing neutral sign, so in the RTL paragraph
-        // the "+" detaches and draws to the left of the letter ("+O" for the stored "O+"). The
-        // field keeps its own LTR direction, the same fix the typeahead rows use for Latin data.
         txtBloodType.setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
-        // Pressing Enter in the allergies field tags the chip (no mouse detour needed).
         txtAllergies.getInput().setOnAction(e -> onAddAllergyTag());
     }
 
@@ -260,25 +178,13 @@ public class MedicalProfileController implements ScreenController {
         return rootPane;
     }
 
-    // ------------------------------------------------------------------
-    // Event handlers (answers for every visible action)
-    // ------------------------------------------------------------------
 
-    /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
                 I18n.tr("medical.status.standaloneBack"));
     }
 
-    // ------------------------------------------------------------------
-    // Data loading (CustomerDao + MedicalProfileDao)
-    // ------------------------------------------------------------------
 
-    /**
-     * Loads members and their medical profiles on a background task; defaults the selection to
-     * the most recently joined member (highest id) and renders the record or the rule-3 empty
-     * state for them.
-     */
     public void loadMedical() {
         if (!MedicalProfileDao.operatorMayRead(SessionContext.role())) {
             showRestricted();
@@ -298,8 +204,6 @@ public class MedicalProfileController implements ScreenController {
                     customers = snapshot.customers();
                     profileByCustomer = new HashMap<>(snapshot.profiles());
                     if (customers.isEmpty()) {
-                        // Rule 3 needs a member: with an empty roster there is no profile to
-                        // create, so the screen says so instead of offering Create.
                         selectedCustomer = null;
                         currentProfile = null;
                         btnCustomerPicker.setText(I18n.tr("medical.picker.empty"));
@@ -314,7 +218,6 @@ public class MedicalProfileController implements ScreenController {
                         selectCustomer(kept);
                         return;
                     }
-                    // Default: the most recently joined member (highest id).
                     Customer defaultCustomer = customers.isEmpty()
                             ? null : customers.get(customers.size() - 1);
                     selectCustomer(defaultCustomer);
@@ -322,12 +225,10 @@ public class MedicalProfileController implements ScreenController {
                 error -> showState(UiKit.errorState(causeOf(error), this::loadMedical)));
     }
 
-    /** One load's worth of DAO data. */
     private record MedicalSnapshot(List<Customer> customers,
                                    Map<Integer, MedicalProfile> profiles) {
     }
 
-    /** Selects a member and renders their record or the rule-3 empty state. */
     private void selectCustomer(Customer customer) {
         selectedCustomer = customer;
         btnCustomerPicker.setText(customer == null
@@ -350,7 +251,6 @@ public class MedicalProfileController implements ScreenController {
         refreshEmergencyCards(currentProfile);
     }
 
-    /** Clears the dossier fields for a fresh rule-3 profile. */
     private void clearDossierFields() {
         txtBloodType.setText("");
         txtConditions.setText("");
@@ -363,7 +263,6 @@ public class MedicalProfileController implements ScreenController {
         txtNotes.setText("");
     }
 
-    /** Maps a loaded record onto the dossier fields, allergy chips and emergency cards. */
     private void applyProfileToFields(MedicalProfile profile) {
         txtBloodType.setText(profile.getBloodType() == null ? "" : profile.getBloodType());
         txtConditions.setText(nvl(profile.getConditions()));
@@ -379,7 +278,6 @@ public class MedicalProfileController implements ScreenController {
         txtNotes.setText(nvl(profile.getNotes()));
     }
 
-    /** Syncs the emergency HUD cards and the allergy beacon from real record data. */
     private void refreshEmergencyCards(MedicalProfile profile) {
         String bloodType = profile.getBloodType() == null ? "" : profile.getBloodType();
         statBloodType.setValue(bloodType.isEmpty() ? "—" : bloodType);
@@ -409,11 +307,6 @@ public class MedicalProfileController implements ScreenController {
         }
     }
 
-    /**
-     * The neutral HUD for a member with no record, or for no member at all: no blood type, no
-     * physician, an ONLINE beacon and the "no injury notes" line. Nothing here is a guess and
-     * nothing is carried over from the member selected before.
-     */
     private void resetEmergencyCards() {
         statBloodType.setValue("—");
         statBloodType.setDeltaText(I18n.tr("medical.stat.notRecorded"));
@@ -424,7 +317,6 @@ public class MedicalProfileController implements ScreenController {
         lblActiveInjuryDetail.setText(I18n.tr("medical.anatomy.noInjury"));
     }
 
-    /** Splits the record's comma-separated allergy field into clean tag strings. */
     private static List<String> splitAllergies(String allergies) {
         if (allergies == null || allergies.isBlank()
                 || "None".equalsIgnoreCase(allergies.trim())) {
@@ -437,14 +329,7 @@ public class MedicalProfileController implements ScreenController {
         return value == null ? "" : value;
     }
 
-    // ------------------------------------------------------------------
-    // Actions
-    // ------------------------------------------------------------------
 
-    /**
-     * Delete Record: destructive, so it confirms first and then calls the DAO delete; the
-     * status message offers a real Undo (the captured record is re-inserted through the DAO).
-     */
     public void onDelete() {
         StaffRole operator = SessionContext.role();
         if (!MedicalProfileDao.operatorMayDelete(operator)) {
@@ -501,11 +386,6 @@ public class MedicalProfileController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
-    /**
-     * Saves the clinical dossier as a real record: field errors name the problem, the DAO's
-     * verdict (rule 3 duplicates, phone format) surfaces verbatim, and success syncs the
-     * emergency cards from the freshly written row.
-     */
     public void onSave() {
         if (selectedCustomer == null) {
             overlay.showStatus(I18n.tr("medical.status.selectFirst"));
@@ -516,8 +396,6 @@ public class MedicalProfileController implements ScreenController {
         String doctorPhone = txtDoctorPhone.getText() == null
                 ? "" : txtDoctorPhone.getText().trim();
         boolean bloodOk = bloodType.matches("(A|B|AB|O)[+-]");
-        // The physician is optional, as MedicalProfileDao.validate says: a member with a
-        // condition but no doctor is a real member. The number is checked only when given.
         boolean phoneOk = doctorPhone.isEmpty() || PhoneUtil.isValid(doctorPhone);
         txtBloodType.setError(!bloodOk);
         txtDoctorName.setError(false);
@@ -576,7 +454,6 @@ public class MedicalProfileController implements ScreenController {
                 : selectedCustomer.getFullName();
     }
 
-    /** Adds an allergy tag chip from the field; duplicates and blanks are called out. */
     public void onAddAllergyTag() {
         String tag = txtAllergies.getText();
         if (tag == null || tag.isBlank()) {
@@ -594,34 +471,25 @@ public class MedicalProfileController implements ScreenController {
         txtAllergies.setText("");
     }
 
-    /** Resets the 3D camera pose via the viewer's own API. */
     public void onReset3DCamera() {
         anatomyViewer.resetCamera();
         overlay.showStatus(I18n.tr("medical.status.cameraReset"));
     }
 
-    /** Rule 3: profile is created on demand — swap the empty state for the console. */
     public void onCreateOnDemand() {
         clearDossierFields();
-        // A profile that does not exist yet has no blood type, no physician and no allergy
-        // alert, so the HUD starts neutral instead of keeping the last member's values.
         resetEmergencyCards();
         restoreConsole();
         overlay.showStatus(I18n.tr("medical.status.initialized", memberLabel()));
     }
 
-    // ------------------------------------------------------------------
-    // Chips, stepper copy and layout swaps
-    // ------------------------------------------------------------------
 
-    /** Localizes the clearance stepper titles. */
     private void labelClearanceStepper() {
         stepperClearance.getStepTitles().addAll(
                 I18n.tr("medical.step.screening"), I18n.tr("medical.step.assessment"),
                 I18n.tr("medical.step.rehabPlan"), I18n.tr("medical.step.returnToPlay"));
     }
 
-    /** Allergy chips become closable with a working remove callback. */
     private void makeAllergyChipsRemovable() {
         for (Node node : paneAllergyChips.getChildren()) {
             if (node instanceof M3Chip chip) {
@@ -653,38 +521,26 @@ public class MedicalProfileController implements ScreenController {
         mainLayout.setManaged(false);
     }
 
-    /** Puts the designed rule-3 empty state back into the state host. */
     private void showDesignedEmptyState() {
         swapToEmptyState();
         emptyStateContainer.getChildren().setAll(designedEmptyState);
     }
 
-    /** Replaces the state host's content with a built state: an error, a refusal, no members. */
     private void showState(Node state) {
         swapToEmptyState();
         emptyStateContainer.getChildren().setAll(state);
     }
 
-    /**
-     * No members on file. A medical profile belongs to a member (rule 3), so there is nothing to
-     * create from here and no Create action to offer: the roster is where a member is added.
-     */
     private void showNoMembers() {
         showState(UiKit.emptyState(I18n.tr("medical.empty.noMembers"), null, null));
     }
 
-    /** The failure text for the error state; a null message would render as an empty line. */
     private static String causeOf(Throwable error) {
         String message = com.gym.ui.PermissionGate.message(error);
         return message == null || message.isBlank()
                 ? error.getClass().getSimpleName() : message;
     }
 
-    /**
-     * Rule 15: answers a denied viewer with the restricted state instead of the console. Nothing
-     * is loaded — the profiles never leave the database — and the dossier, the picker and the
-     * save/delete actions stay inside the hidden main layout.
-     */
     private void showRestricted() {
         StaffRole operator = SessionContext.role();
         showState(UiKit.restrictedState(
@@ -700,15 +556,7 @@ public class MedicalProfileController implements ScreenController {
         mainLayout.setManaged(true);
     }
 
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
 
-    /**
-     * Navigates by firing the shell's own pinned rail button (same pathway as clicking the
-     * rail). Outside the shell — standalone previews and tests — it answers with a
-     * status message instead of pretending to navigate.
-     */
     private void navigateViaShellRail(String railButtonId, String fallbackText) {
         Node railButton = findInScene(railButtonId);
         if (railButton instanceof ButtonBase button && !button.isDisabled()) {
@@ -726,7 +574,6 @@ public class MedicalProfileController implements ScreenController {
         return sceneRoot == null ? null : findById(sceneRoot, id);
     }
 
-    /** Id-based tree search (no CSS dependency, unlike Node.lookup). */
     private Node findById(Parent parent, String id) {
         if (id.equals(parent.getId())) {
             return parent;
