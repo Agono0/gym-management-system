@@ -260,8 +260,8 @@ public class EquipmentController implements ScreenController {
 
     /**
      * Applies the current width class to the workspace by swapping between the desktop
-     * 56/44 split and the compact full-width stack (both panes share nodes across swaps;
-     * idempotent fills keep repeated swaps safe).
+     * 56/44 split and the compact full-width stack. The two panes are the same nodes in both
+     * arrangements, so each swap has to reparent them explicitly in both directions.
      */
     private void applyEquipmentLayout() {
         boolean compact = equipmentWidthClass != WindowSizeClass.EXPANDED;
@@ -270,7 +270,19 @@ public class EquipmentController implements ScreenController {
             layout.setCenter(compactWorkspace);
             return;
         }
-        if (workspaceSplit.getItems().isEmpty()) {
+        // Coming back to the split has to hand both panes over explicitly. The compact stack
+        // reparents them out of the split pane's content while the split's item list still
+        // names them, so "items is empty" is never true on this path: guarding the re-add on
+        // it left the split mounted with its divider and nothing on either side, which is how
+        // the ledger, the 3D viewer and the inspector all vanished after a status write
+        // resized the page back to the wide class. Take the panes out of the stack first, so
+        // the re-add is a plain reparent instead of a "node already has a parent" failure.
+        boolean stacked = compactWorkspace.getChildren().contains(ledgerPane)
+                || compactWorkspace.getChildren().contains(inspectorPane);
+        if (stacked) {
+            compactWorkspace.getChildren().clear();
+        }
+        if (stacked || workspaceSplit.getItems().isEmpty()) {
             workspaceSplit.getItems().setAll(ledgerPane, inspectorPane);
             workspaceSplit.setDividerPositions(0.56);
         }
