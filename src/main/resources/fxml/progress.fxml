@@ -95,7 +95,6 @@
                                                                             </styleClass>
                                                                         </Label>
                                                                         <Region HBox.hgrow="ALWAYS"/>
-                                                                        <M3Badge text="%progress.badge.dualSpline"/>
                                                                     </children>
                                                                 </HBox>
                                                                 <M3SplineChart fx:id="splineBiometrics" minWidth="0" prefHeight="320"/>
