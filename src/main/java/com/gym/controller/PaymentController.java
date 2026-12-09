@@ -710,6 +710,11 @@ public class PaymentController implements ScreenController {
         customerTypeahead.moveHighlightForCapture(steps);
     }
 
+    /** Capture probe: the list's chain to the scene root and what it holds. */
+    public String probeLookupForCapture() {
+        return customerTypeahead.probeForCapture();
+    }
+
     /**
      * Rule-12 record: the resolved customer's oldest unpaid item of the selected type is the
      * payment's single link (exactly one of membershipId/subscriptionId/sessionId), the amount

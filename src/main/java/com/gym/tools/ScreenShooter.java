@@ -618,6 +618,10 @@ public final class ScreenShooter extends Application {
                     + " — the page state never finished, so the still does not show it");
         }
         pendingPageReady = null;
+        if ((paymentLookup != null || paymentMoved || paymentPick != null)
+                && pageController instanceof com.gym.controller.PaymentController paymentProbe) {
+            System.out.println("LOOKUP-PROBE " + paymentProbe.probeLookupForCapture());
+        }
         try {
             // Async screen loads (Data.loadAsync) can momentarily collapse the root's
             // layout height (the loading state's pref is small), which produced sliver
@@ -821,7 +825,7 @@ public final class ScreenShooter extends Application {
                 && controller instanceof com.gym.controller.PaymentController payment) {
             // After setScene: type the prefix, pick the first suggestion, then the page's own
             // balance lookup runs; the still waits until it has resolved a customer.
-            pendingPageState = () -> payment.pickSuggestionForCapture(lookupQuery(paymentPick));
+            pendingPageState = () -> payment.pickSuggestionForCapture(pickQuery(paymentPick));
             pendingPageReady = payment::lookupReadyForCapture;
         }
         if (attendanceLookup != null
@@ -1195,6 +1199,46 @@ public final class ScreenShooter extends Application {
      * @param mode the flag's value: "name" or "number"
      * @return the partial query to type
      */
+    /**
+     * The query a --payment-pick shot types before it picks: the same name prefix for "name", and
+     * for "number" a run of digits only one member's phone holds, so the phone pick lands on a
+     * member of its own instead of on the first row of the whole directory, which is the member the
+     * name path picks.
+     *
+     * @param mode the flag's value: "name" or "number"
+     * @return the partial query to type
+     */
+    private String pickQuery(String mode) {
+        if (!"number".equals(mode)) {
+            return lookupQuery(mode);
+        }
+        try {
+            com.gym.ui.Data.ensureReady();
+            java.util.List<com.gym.model.Customer> directory =
+                    new com.gym.dao.CustomerDao().findAll();
+            for (com.gym.model.Customer customer : directory) {
+                String phone = customer.getPhone() == null ? "" : customer.getPhone();
+                if (phone.length() < 6 || customer.getId() <= 1) {
+                    continue;
+                }
+                String fragment = phone.substring(phone.length() - 6);
+                int hits = 0;
+                for (com.gym.model.Customer other : directory) {
+                    String otherPhone = other.getPhone() == null ? "" : other.getPhone();
+                    if (otherPhone.contains(fragment)) {
+                        hits++;
+                    }
+                }
+                if (hits == 1) {
+                    return fragment;
+                }
+            }
+        } catch (RuntimeException ex) {
+            // Fall back to the list's own prefix; the shot still shows a pick, just not a new one.
+        }
+        return lookupQuery(mode);
+    }
+
     private String lookupQuery(String mode) {
         boolean byNumber = "number".equals(mode);
         try {

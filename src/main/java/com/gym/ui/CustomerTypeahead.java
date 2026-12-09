@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -23,6 +24,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Window;
 
 /**
@@ -233,17 +235,35 @@ public final class CustomerTypeahead {
 
     /** One suggestion row: the member's name, then their id, then their phone. */
     private Node row(Customer customer) {
-        String phone = customer.getPhone() == null ? "" : customer.getPhone();
-        Label name = new Label(customer.getFullName() == null ? "" : customer.getFullName());
-        name.getStyleClass().add("body-medium");
-        Label id = new Label(String.format("M-%04d", customer.getId()));
-        id.getStyleClass().add("label-small");
-        Label contact = new Label(phone);
-        contact.getStyleClass().add("label-small");
-        VBox row = new VBox(name, id, contact);
+        VBox row = new VBox(
+                line(customer.getFullName(), "body-medium"),
+                line(String.format("M-%04d", customer.getId()), "label-small"),
+                line(customer.getPhone(), "label-small"));
         row.getStyleClass().add("typeahead-row");
+        row.setAlignment(Pos.TOP_LEFT);
+        row.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         row.setOnMouseClicked(e -> pick(customer));
         return row;
+    }
+
+    /**
+     * One line of a row, pinned to the row's left edge.
+     *
+     * <p>The page is laid out left to right, so every line of every row has to begin at the same
+     * left edge. A label that fills the row and carries a right-to-left name lays its text out from
+     * the row's right edge, which is why an Arabic name used to sit away from a Latin one. The line
+     * therefore asks for left alignment and a left-to-right orientation, and takes only the width
+     * its own text needs, so the text block starts where a Latin one starts. The name itself is
+     * untouched: it still reads right to left inside its own block.
+     */
+    private static Label line(String text, String styleClass) {
+        Label label = new Label(text == null ? "" : text);
+        label.getStyleClass().add(styleClass);
+        label.setAlignment(Pos.CENTER_LEFT);
+        label.setTextAlignment(TextAlignment.LEFT);
+        label.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        label.setMaxWidth(Region.USE_PREF_SIZE);
+        return label;
     }
 
     /** Fills the field from the picked row and lets the page continue from there. */
@@ -451,4 +471,57 @@ public final class CustomerTypeahead {
                     requested = false;
                 });
     }
+    /** Capture probe: the list's chain to the scene root, its place, and what it holds. */
+    public String probeForCapture() {
+        StringBuilder chain = new StringBuilder();
+        int nodes = 0;
+        boolean all = true;
+        for (Node node = panel; node != null; node = node.getParent()) {
+            nodes++;
+            boolean onScene = node.getScene() != null;
+            all = all && onScene;
+            chain.append(node.getClass().getSimpleName())
+                    .append(onScene ? "[scene]" : "[off]").append(" > ");
+        }
+        boolean visible = panel != null && panel.isVisible();
+        boolean same = panel != null && field.getScene() != null
+                && panel.getScene() == field.getScene();
+        Bounds list = null;
+        if (panel != null && panel.getScene() != null) {
+            list = panel.localToScene(panel.getBoundsInLocal());
+        }
+        Bounds line = field.getScene() == null ? null : field.localToScene(field.getBoundsInLocal());
+        boolean aligned = true;
+        if (!rows.isEmpty() && rows.get(0) instanceof VBox first) {
+            for (Node child : first.getChildren()) {
+                if (child instanceof Label label) {
+                    aligned = aligned
+                            && label.getTextAlignment() == TextAlignment.LEFT
+                            && label.getAlignment() == Pos.CENTER_LEFT
+                            && label.getNodeOrientation() == NodeOrientation.LEFT_TO_RIGHT
+                            && Math.abs(label.getWidth() - label.prefWidth(-1)) < 2;
+                }
+            }
+        }
+        System.out.println("LIST-PROBE chain=" + chain + "rows=" + shown.size()
+                + " visible=" + visible + " highlighted=" + highlighted
+                + " sameScene=" + same + " aligned=" + aligned
+                + " field=" + boundsText(line) + " list=" + boundsText(list));
+        return "n" + nodes + "all" + (all ? 1 : 0) + "-rows" + shown.size()
+                + "-vis" + (visible ? 1 : 0) + "-hl" + highlighted
+                + "-b" + (list == null ? "-"
+                        : Math.round(list.getMinY()) + "x" + Math.round(list.getHeight()))
+                + "-same" + (same ? 1 : 0)
+                + "-al" + (aligned ? 1 : 0)
+                + "-ft" + (field.getText() == null ? "" : field.getText().trim());
+    }
+
+    /** Capture probe: a bounds rectangle as x,y,width x height. */
+    private static String boundsText(Bounds bounds) {
+        return bounds == null ? "none"
+                : Math.round(bounds.getMinX()) + "," + Math.round(bounds.getMinY())
+                        + "," + Math.round(bounds.getWidth()) + "x"
+                        + Math.round(bounds.getHeight());
+    }
+
 }
