@@ -68,7 +68,9 @@ class AccountRosterAuthorityTest {
         for (StaffRole operator : StaffRole.values()) {
             for (StaffRole target : StaffRole.values()) {
                 SessionContext.signedIn(1, "operator", operator);
-                assertEquals(rank(operator) > rank(target), Permissions.mayActOnAccount(2, target),
+                boolean expected = rank(operator) > rank(target)
+                        || (operator == StaffRole.ADMIN && target == StaffRole.ADMIN);
+                assertEquals(expected, Permissions.mayActOnAccount(2, target),
                         operator + " acting on a " + target + " account");
             }
         }
@@ -127,6 +129,61 @@ class AccountRosterAuthorityTest {
         new AdministratorDao().update(manager);
         assertEquals("Renamed By Admin",
                 new AdministratorDao().findById(manager.getId()).getFullName());
+    }
+
+    @Test
+    void anAdminChangesAnotherAdminsAccountButNeverTheirOwn() throws Exception {
+        Administrator first = account(StaffRole.ADMIN, "roster_admin_three");
+        Administrator second = account(StaffRole.ADMIN, "roster_admin_four");
+        SessionContext.signedIn(first.getId(), "admin", StaffRole.ADMIN);
+
+        assertTrue(Permissions.mayActOnAccount(second.getId(), StaffRole.ADMIN));
+        second.setFullName("Renamed By Another Admin");
+        new AdministratorDao().update(second);
+        assertEquals("Renamed By Another Admin",
+                new AdministratorDao().findById(second.getId()).getFullName());
+
+        assertFalse(Permissions.mayActOnAccount(first.getId(), StaffRole.ADMIN));
+        assertThrows(ValidationException.class, () -> new AdministratorDao().update(first));
+    }
+
+    @Test
+    void theLastActiveAdminIsStillProtected() throws Exception {
+        Administrator only = account(StaffRole.ADMIN, "roster_last_admin");
+        SessionContext.signedIn("provisioning", StaffRole.ADMIN);
+        for (Administrator other : new AdministratorDao().findAll()) {
+            if (other.getId() != only.getId() && other.getRole() == StaffRole.ADMIN
+                    && other.isActive()) {
+                other.setActive(false);
+                new AdministratorDao().update(other);
+            }
+        }
+        SessionContext.signedIn("provisioning", StaffRole.ADMIN);
+        only.setActive(false);
+        ValidationException refused = assertThrows(ValidationException.class,
+                () -> new AdministratorDao().update(only));
+        assertTrue(refused.getMessage().contains("no one who can manage staff or settings"),
+                refused.getMessage());
+    }
+
+    @Test
+    void aManagerIsTurnedAwayFromAnotherManager() throws Exception {
+        Administrator first = account(StaffRole.MANAGER, "roster_manager_five");
+        Administrator second = account(StaffRole.MANAGER, "roster_manager_six");
+        SessionContext.signedIn(first.getId(), "manager", StaffRole.MANAGER);
+
+        assertFalse(Permissions.mayActOnAccount(second.getId(), StaffRole.MANAGER));
+        assertThrows(ValidationException.class, () -> new AdministratorDao().update(second));
+    }
+
+    @Test
+    void noOperatorMeansNoRosterAction() throws Exception {
+        SessionContext.signedOut();
+        assertFalse(Permissions.mayActOnAccount(1, StaffRole.STAFF));
+        assertFalse(Permissions.mayCreateAccount(StaffRole.STAFF));
+        assertFalse(Permissions.allows(com.gym.model.Permission.STAFF_ACCOUNT_WRITE));
+        assertThrows(com.gym.exception.PermissionDeniedException.class,
+                () -> new AdministratorDao().delete(1));
     }
 
     @Test

@@ -48,6 +48,9 @@ public final class Permissions {
         if (accountId != null && accountId.equals(selfId)) {
             return false;
         }
+        if (operator == StaffRole.ADMIN && targetRole == StaffRole.ADMIN) {
+            return true;
+        }
         return outranks(operator, targetRole);
     }
 
@@ -68,7 +71,8 @@ public final class Permissions {
             return "Refused: this is the account you are signed in with; another operator has to change it.";
         }
         if (targetRole == StaffRole.ADMIN) {
-            return "Refused: an admin account is not changed from the staff roster; only an admin acting outside it can.";
+            return "Refused: only an admin may change an admin account, and this operator is signed in as "
+                    + (operator == null ? "nobody" : operator.name()) + ".";
         }
         String who = operator == null ? "no operator is signed in"
                 : "this operator is signed in as " + operator;
