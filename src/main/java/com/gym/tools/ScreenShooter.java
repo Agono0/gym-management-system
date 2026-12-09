@@ -885,6 +885,10 @@ public final class ScreenShooter extends Application {
                 failures.add(capture.key() + " — the capture sale failed: " + ex);
             }
         }
+        // The role the screen will read while it builds itself, printed so a still that depends on
+        // the signed-in operator can be trusted without re-deriving it from the image.
+        System.out.println("[ScreenShooter] session " + capture.key() + " role="
+                + com.gym.ui.SessionContext.role() + " name=" + com.gym.ui.SessionContext.name());
         var controller = screen.create();
         pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {

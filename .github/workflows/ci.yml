@@ -135,9 +135,12 @@ jobs:
             shot drawer --screens=payment --signin-admin --widths=1280 --themes=light --height=800 --late-shot=payment --late-delay=3500 --act="type:#txtSearchReceipt=rec-1002;click:#lookupReceiptBtn" --probe=#receiptBottomSheet --expect-prop=#receiptBottomSheet.visible=true
             # The settings screen on the head that lands: the admin view, the Arabic view, and the
             # manager view, which is the one that proves read-only rather than disabled-looking.
+            # The stored rows sit under the appearance cards, so the top of the page and the end of
+            # it are two stills: the top proves the cards survived, the end proves the rows.
             shot settings-1280 --screens=settings --signin-admin --widths=1280 --themes=light --height=1000
-            shot settings-1280-ar --screens=settings --signin-admin --lang=ar --widths=1280 --themes=light --height=1000
-            shot settings-1280-manager --screens=settings --signin-manager --widths=1280 --themes=light --height=1000
+            shot settings-1280-rows --screens=settings --signin-admin --widths=1280 --themes=light --height=1000 --scroll-bottom
+            shot settings-1280-ar --screens=settings --signin-admin --lang=ar --widths=1280 --themes=light --height=1000 --scroll-bottom
+            shot settings-1280-manager --screens=settings --signin-manager --widths=1280 --themes=light --height=1000 --scroll-bottom
             # The page the user circled: the register at the widths a till actually runs, in both
             # themes, and in Arabic, which is the language the operator reads.
             shot register-1280 --screens=payment --signin-admin --widths=1280 --themes=light --height=800
