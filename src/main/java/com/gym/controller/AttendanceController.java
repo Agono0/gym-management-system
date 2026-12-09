@@ -135,7 +135,8 @@ public class AttendanceController implements ScreenController {
     private final List<AttendanceRow> loadedRows = new ArrayList<>();
 
     /** One visible stream row: a real attendance row joined with its member display strings. */
-    record AttendanceRow(int id, String time, String member, String plan, String status) {
+    record AttendanceRow(int id, int customerId, String time, String member, String plan,
+                         String status) {
     }
 
     /** The result of one turnstile action, rendered into the dossier and the status message. */
@@ -327,7 +328,8 @@ public class AttendanceController implements ScreenController {
             String out = attendance.getCheckOut() == null || attendance.getCheckOut().isBlank()
                     ? "" : attendance.getCheckOut();
             String time = out.isEmpty() ? in : in + " → " + out;
-            rows.add(new AttendanceRow(attendance.getId(), time, name, plan,
+            rows.add(new AttendanceRow(attendance.getId(), attendance.getCustomerId(),
+                    time, name, plan,
                     out.isEmpty() ? I18n.tr("attendance.status.checkedIn")
                             : I18n.tr("attendance.status.checkedOut")));
             if (out.isEmpty()) {
@@ -541,7 +543,7 @@ public class AttendanceController implements ScreenController {
         String checkedIn = I18n.tr("attendance.status.checkedIn");
         int checkIns = 0;
         int checkOuts = 0;
-        java.util.Set<String> members = new java.util.HashSet<>();
+        java.util.Set<Integer> members = new java.util.HashSet<>();
         for (AttendanceRow row : rows) {
             if (row == null) {
                 continue;
@@ -550,9 +552,7 @@ public class AttendanceController implements ScreenController {
             if (!checkedIn.equals(row.status())) {
                 checkOuts++;
             }
-            if (row.member() != null) {
-                members.add(row.member());
-            }
+            members.add(row.customerId());
         }
         return new DailyReportCounts(checkIns, checkOuts, members.size());
     }
