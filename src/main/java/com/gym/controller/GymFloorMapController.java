@@ -22,18 +22,17 @@ import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.core.theme.ColorRole;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -101,10 +100,16 @@ public class GymFloorMapController implements ScreenController {
 
     private boolean pinsShown = true;
     private List<M3GymFloorMap.EquipmentNode> savedPins = List.of();
-    /** The honest state over the blueprint: no machine pin can stand for a stored row. */
-    private VBox mapNotice;
+    /** The honest caption under the blueprint: no machine pin can stand for a stored row. */
+    @FXML private Label mapNotice;
     /** The pin currently shown in the inspection card (presentational; map-local state). */
     private M3GymFloorMap.EquipmentNode inspectedNode;
+
+    /**
+     * The screen's feedback layer. Without one a status message or a dialog has nowhere to draw, so
+     * the map's "open the Equipment screen" notice used to be created and thrown away unseen.
+     */
+    private final M3Overlay feedback = new M3Overlay();
 
     /** Scales the blueprint inside the clipped viewport; 1.0 = 100%. */
     private final Scale mapScale = new Scale(1.0, 1.0);
@@ -116,6 +121,9 @@ public class GymFloorMapController implements ScreenController {
     public GymFloorMapController() {
         // The node tree lives in /fxml/gym-floor-map.fxml; loading it injects every @FXML field.
         viewRoot = FxmlSupport.load(this, "gym-floor-map");
+        // The screen root carries the feedback layer, the way the pages that declare it in their
+        // FXML do, so it leaves the scene with the page.
+        viewRoot.getChildren().add(feedback);
 
         // Clip the zoomed blueprint to the canvas viewport so it scales instead of spilling
         // over the telemetry rail; keep zoom pivoted at the center of the map.
@@ -132,16 +140,19 @@ public class GymFloorMapController implements ScreenController {
         // stand for a real machine: drop them and say what the map is, instead of drawing a
         // floor that no record backs.
         gymFloorMap.getEquipmentList().clear();
-        // The component's four zones are fixed demo geometry with English names, not this gym's
-        // layout, so the blueprint shows the grid and nothing invented.
-        gymFloorMap.setZonesVisible(false);
-        mapNotice = UiKit.emptyState(I18n.tr("floor.map.noPins"), null, null);
-        mapNotice.setMouseTransparent(true);
-        mapNotice.setMaxWidth(420);
-        mapNotice.setMaxHeight(Region.USE_PREF_SIZE);
-        StackPane.setAlignment(mapNotice, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(mapNotice, new Insets(0, 24, 20, 24));
-        canvasStackPane.getChildren().add(1, mapNotice);
+        // The canvas draws the four zones the rail knows, named from the same table and in the
+        // same order, so the map and the rail never disagree about which zones exist. The
+        // rectangles are the component's quadrant grid: they say which zones there are, not
+        // where they sit in the building.
+        List<String> zoneNames = new ArrayList<>();
+        for (String zone : ZONE_CATEGORIES.keySet()) {
+            zoneNames.add(zoneName(zone));
+        }
+        gymFloorMap.setZoneNames(zoneNames);
+        gymFloorMap.setZonesVisible(true);
+        // The "no machine pin" note is the map card's caption above the canvas (in the FXML's top
+        // block), not a card floating over the drawing: the canvas draws the four zones now, and a
+        // note over them read as a label for whichever zone it happened to cover.
 
         wireView();
         // One-click 3D inspection: open the floating card for the tapped machine pin.
@@ -188,11 +199,21 @@ public class GymFloorMapController implements ScreenController {
      * from the zone's equipment readiness (operational = not RETIRED and not IN_MAINTENANCE);
      * a zone without equipment rows shows an honest "no data" state.
      */
-    static final Map<String, String> ZONE_CATEGORIES = new LinkedHashMap<>(Map.of(
-            "Cardio Deck", "CARDIO",
-            "Free Weights Arena", "FREE WEIGHTS",
-            "Olympic Platforms", "STRENGTH",
-            "Functional Turf", "RECOVERY"));
+    static final Map<String, String> ZONE_CATEGORIES = zoneCategories();
+
+    /**
+     * The zone table in a fixed order: the rail's cards and the canvas's rectangles both read it,
+     * so neither the card order nor the zone positions may change from one launch to the next
+     * (a {@code Map.of} source would have handed them over in an arbitrary order).
+     */
+    private static Map<String, String> zoneCategories() {
+        Map<String, String> zones = new LinkedHashMap<>();
+        zones.put("Cardio Deck", "CARDIO");
+        zones.put("Free Weights Arena", "FREE WEIGHTS");
+        zones.put("Olympic Platforms", "STRENGTH");
+        zones.put("Functional Turf", "RECOVERY");
+        return zones;
+    }
 
     /**
      * The localized zone name for a {@link #ZONE_CATEGORIES} key (the map keys are the zone's
@@ -269,7 +290,7 @@ public class GymFloorMapController implements ScreenController {
                     .filter(item -> zone.getValue().equalsIgnoreCase(
                             item.getCategory() == null ? "" : item.getCategory().trim()))
                     .toList();
-            zoneCardsBox.getChildren().add(zoneCard(zone.getKey(), zone.getValue(), inZone));
+            zoneCardsBox.getChildren().add(zoneCard(zone.getKey(), inZone));
         }
     }
 
@@ -277,7 +298,7 @@ public class GymFloorMapController implements ScreenController {
      * One zone readiness card: "n of m operational" with the ratio as the progress value, or
      * the honest "no equipment data" state when the zone's category has no rows.
      */
-    private M3Card zoneCard(String zone, String category, List<Equipment> inZone) {
+    private M3Card zoneCard(String zone, List<Equipment> inZone) {
         M3Card card = new M3Card(CardVariant.ELEVATED);
         card.getStyleClass().add("zone-stat-card");
         VBox content = new VBox(8);
@@ -291,9 +312,7 @@ public class GymFloorMapController implements ScreenController {
         if (inZone.isEmpty()) {
             Label noData = styledLabel(I18n.tr("floor.zone.noData"), "zone-val-low");
             noData.setWrapText(true);
-            Label noRows = styledLabel(I18n.tr("floor.zone.noRows", category), "zone-name");
-            noRows.setWrapText(true);
-            content.getChildren().addAll(new VBox(2, nameLabel, noData), noRows);
+            content.getChildren().addAll(new VBox(2, nameLabel, noData));
             card.setContent(content);
             return card;
         }
@@ -431,7 +450,7 @@ public class GymFloorMapController implements ScreenController {
 
     /** Forces a map redraw through the public API (re-attaching fires the scene listener). */
     private void refreshMapCanvas() {
-        canvasStackPane.getChildren().setAll(gymFloorMap, mapNotice, inspectionGlassCard);
+        canvasStackPane.getChildren().setAll(gymFloorMap, inspectionGlassCard);
     }
 
     public void onToggleHeatmapLayer() {
@@ -472,11 +491,15 @@ public class GymFloorMapController implements ScreenController {
     public void onOpenFullAssetDetails() {
         AppShellController shell = shellFromScene();
         if (shell == null) {
-            M3Overlay feedback = new M3Overlay();
             feedback.showStatus(I18n.tr("floor.status.openShell"));
             return;
         }
         shell.openScreenViaRail("navEquipment", Screen.EQUIPMENT, null);
+    }
+
+    /** Capture seam: shows the status the map gives when the owning shell is missing. */
+    public void showOpenShellStatusForCapture() {
+        feedback.showStatus(I18n.tr("floor.status.openShell"));
     }
 
     /** The owning shell controller, published by AppShellController in the scene properties. */

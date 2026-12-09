@@ -281,8 +281,8 @@
                                     </styleClass>
                                 </Label>
                                 <!-- Disabled: no machine pin can stand for a stored row (equipment records
-                                     carry no floor position), so there is no pin layer to toggle. The canvas
-                                     says so in words. -->
+                                     carry no floor position), so there is no pin layer to toggle. The
+                                     caption under this strip says so in words. -->
                                 <M3Chip
                                     fx:id="layerPinsChip"
                                     disable="true"
@@ -307,6 +307,14 @@
                                     variant="FILTER"/>
                             </children>
                         </FlowPane>
+                        <!-- The note the canvas used to carry as a floating card. It sits in the
+                             card's top block, above the drawing, so it never covers a zone and the
+                             page's floating status strip can never reach it. -->
+                        <Label fx:id="mapNotice" text="%floor.map.noPins" wrapText="true">
+                            <styleClass>
+                                <String fx:value="map-caption"/>
+                            </styleClass>
+                        </Label>
                     </children>
                 </VBox>
             </top>

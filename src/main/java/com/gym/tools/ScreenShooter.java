@@ -159,6 +159,8 @@ public final class ScreenShooter extends Application {
     private String paymentPick;
     /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
     private boolean paymentMoved;
+    /** Shows the floor map's own status message (--floor-status) for a still. */
+    private boolean floorStatus;
 
     /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
@@ -323,6 +325,9 @@ public final class ScreenShooter extends Application {
                 paymentPick = arg.substring("--payment-pick=".length());
             } else if ("--payment-move".equals(arg)) {
                 paymentMoved = true;
+            } else if ("--floor-status".equals(arg)) {
+                floorStatus = true;
+
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
@@ -775,11 +780,16 @@ public final class ScreenShooter extends Application {
                 profile.showMedicalProfile(dossierId);
             }
         }
-        if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
+        if (floorStatus && controller instanceof com.gym.controller.GymFloorMapController map) {
+            // The status the map shows when the shell is missing: it needs the page's own feedback
+            // layer, which is the whole point of the still.
+            pendingPageState = map::showOpenShellStatusForCapture;
+        } else if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
             // The inspection card is the app's one glass surface with a backdrop under it, so the
             // floor map capture opens it; otherwise the pane is hidden and there is nothing to see.
             floorMap.inspectFirstPin();
         }
+
         if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
             member.showMember("", String.format("M-%04d", customerId));
         }

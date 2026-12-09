@@ -405,7 +405,11 @@ public class M3GymFloorMap extends StackPane {
             // Zone Title: follows the control's reading direction and is trimmed to the zone box.
             // Left-aligned in an RTL scene, an Arabic zone name started at the zone's left edge and
             // ran out of the box, where the canvas cut it mid-word.
-            gc.setFill(z.color);
+            // The name is text, not an accent: painted in the zone's own colour, the fourth zone
+            // (SURFACE_CONTAINER_HIGH, near-white in light mode) drew its title at a tenth of the
+            // contrast of the other three and read as a smudge. The fill and border keep the
+            // accent; the title uses the same on-surface ink as the pin labels.
+            gc.setFill(pinLabelColor);
             gc.setFont(zoneTitleFont);
             gc.setTextBaseline(VPos.TOP);
             boolean rtlTitle = M3Fonts.isRtl(this);
@@ -524,6 +528,33 @@ public class M3GymFloorMap extends StackPane {
     /** Shows or hides the zone boundaries layer. */
     public void setZonesVisible(boolean visible) {
         zonesVisible.set(visible);
+    }
+
+    /** The four quadrant slots a zone grid uses, in the map's 720x420 design space. */
+    private static final double[][] ZONE_SLOTS = {
+        {20, 20, 320, 180}, {360, 20, 320, 180}, {20, 220, 320, 180}, {360, 220, 320, 180}};
+
+    /** The accent each quadrant uses, so adjacent zones never read as one shape. */
+    private static final ColorRole[] ZONE_ROLES = {
+        ColorRole.PRIMARY, ColorRole.TERTIARY, ColorRole.SECONDARY, ColorRole.SURFACE_CONTAINER_HIGH};
+
+    /**
+     * Replaces the zones with the given names, laid out in the map's own quadrant grid and coloured
+     * from the theme, so a caller that knows its own zones draws them without knowing the design
+     * space. The slots are the grid's, not a survey of a room: the names carry the meaning.
+     *
+     * @param names the zone names in draw order, at most four; {@code null} draws none
+     */
+    public void setZoneNames(List<String> names) {
+        zones.clear();
+        if (names != null) {
+            for (int i = 0; i < names.size() && i < ZONE_SLOTS.length; i++) {
+                double[] slot = ZONE_SLOTS[i];
+                zones.add(new ZoneArea(names.get(i), slot[0], slot[1], slot[2], slot[3],
+                        ThemeColors.resolve(this, ZONE_ROLES[i])));
+            }
+        }
+        redraw();
     }
 
     /** Returns the live equipment list rendered as pins on the map. */

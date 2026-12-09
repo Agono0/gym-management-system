@@ -170,7 +170,7 @@ public class TrainerListController implements ScreenController {
         viewRoot = FxmlSupport.load(this, "trainer-list");
         wireView();
 
-        installFeedbackLayer(topAppBar);
+        installFeedbackLayer(viewRoot);
         wireRosterColumns();
         keepDomainChipsExclusive();
         wireSearchAndChips();
@@ -924,18 +924,17 @@ public class TrainerListController implements ScreenController {
      * children list of the scene root (or of the pane hosting this screen) is never mutated
      * re-entrantly while the shell swaps screen content.
      */
-    private void installFeedbackLayer(Node anchor) {
-        anchor.sceneProperty().addListener((obs, oldScene, scene) -> {
-            if (scene != null && scene.getRoot() instanceof Pane root
-                    && !root.getChildren().contains(feedback)) {
-                root.getChildren().add(feedback);
-            }
-            if (oldScene != null && oldScene.getRoot() instanceof Pane oldRoot) {
-                // Deferred so a screen swap that is mid-mutation of the pane hosting this screen
-                // never re-enters a JavaFX children list from inside this listener.
-                Platform.runLater(() -> oldRoot.getChildren().remove(feedback));
-            }
-        });
+    /**
+     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
+     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
+     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
+     *
+     * @param root the screen root
+     */
+    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
+        if (!root.getChildren().contains(feedback)) {
+            root.getChildren().add(feedback);
+        }
     }
 
     public void onCarouselPrev() {
