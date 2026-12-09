@@ -187,7 +187,7 @@ class M3CommandPaletteTest {
     }
 
     @Test
-    void paletteOpenCloseAnimationHidesAndRestoresVisibility() throws Throwable {
+    void paletteShowsAndHidesWithoutAnimation() throws Throwable {
         AtomicReference<M3CommandPalette> ref = new AtomicReference<>();
         runOnFx(() -> {
             M3CommandPalette palette = new M3CommandPalette();
@@ -198,17 +198,17 @@ class M3CommandPaletteTest {
         });
 
         runOnFx(() -> {
-            // Close, then immediately re-open before the exit animation can finish: the
-            // re-open must cancel the pending exit and keep the palette visible.
+            // Close hides it in the same pulse - there is no fade to wait out - and a re-open in
+            // the same pulse shows it again.
             ref.get().close();
+            assertFalse(ref.get().isVisible(), "Close hides the palette at once, with no fade");
             ref.get().show();
-            assertTrue(ref.get().isVisible(), "Re-open during the exit keeps the palette visible");
+            assertTrue(ref.get().isVisible(), "Re-open shows the palette again");
             assertTrue(ref.get().isOpen());
         });
 
         runOnFx(() -> ref.get().close());
         assertFalse(ref.get().isOpen(), "isOpen flips immediately on close");
-        awaitFx(() -> !ref.get().isVisible(),
-                "Exit animation must hide the palette after close");
+        assertFalse(ref.get().isVisible(), "the palette is hidden in the same pulse");
     }
 }

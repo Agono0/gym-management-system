@@ -2,7 +2,6 @@ package io.m3fx.controls.command;
 
 import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.internal.MotionUtil;
 import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -125,17 +124,13 @@ public class M3CommandPalette extends StackPane {
                 searchField.setText("");
                 filterResults("");
                 searchField.requestFocus();
-                // Token-driven fade + rise on the card so the palette settles in instead of
-                // popping (MotionUtil cancels any in-flight exit first).
-                MotionUtil.enter(card, MotionUtil.MotionDirection.UP);
+                // No entrance animation: the palette is an operator tool that has to appear under
+                // the cursor the instant Ctrl+K lands, so it shows as it is.
             } else {
-                // Fade out, then drop from the layout once the exit finishes. Reopening during
-                // the exit is safe: MotionUtil.enter cancels the tracked exit before it can run
-                // its callback, so visibility is never left off after a quick re-open.
-                MotionUtil.exit(card, () -> {
-                    setVisible(false);
-                    setManaged(false);
-                });
+                // No exit animation either: it drops out of the layout at once, which also means a
+                // re-open can never race a fade that has not finished.
+                setVisible(false);
+                setManaged(false);
                 Node owner = previousFocus;
                 previousFocus = null;
                 if (owner != null && owner.getScene() != null) {
