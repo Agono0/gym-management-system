@@ -1552,6 +1552,12 @@ public final class ScreenShooter extends Application {
     private static String clickVerdict(javafx.scene.Node control) {
         // No state check here: whether the page answered is what a step's own --expect-prop
         // asserts, and a momentary button has no toggle flag to change.
+        if (control.getScene() == null || !control.isVisible()) {
+            // The control left the page when the gesture landed (a back button that navigates
+            // away is the plainest case). It cannot be hovered any more, and what it did is what
+            // the step's own expectation asserts.
+            return "";
+        }
         if (control.isHover() || holdsFocus(control)) {
             return "";
         }
