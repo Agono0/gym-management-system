@@ -116,7 +116,7 @@ class PermissionGateTest {
             I18n.setLocale(Locale.forLanguageTag("ar"));
             String arabic = PermissionGate.message(refused);
             assertTrue(arabic.contains("إلغاء دفعة"), arabic);
-            assertTrue(arabic.contains("مدير أو أدمن"), arabic);
+            assertTrue(arabic.contains("مدير أو مدير النظام"), arabic);
             assertTrue(arabic.contains("موظف"), arabic);
         } finally {
             I18n.setLocale(originalLocale);
@@ -190,7 +190,7 @@ class PermissionGateTest {
             assertTrue(screen.button().isDisabled(), "a staff member may not delete a medical record");
             String reason = PermissionGate.reasonFor(screen.button()).getText();
             assertTrue(reason.contains("حذف سجل طبي"), reason);
-            assertTrue(reason.contains("أدمن"), reason);
+            assertTrue(reason.contains("مدير النظام"), reason);
             fx(() -> {
                 screen.stage().hide();
                 return null;
