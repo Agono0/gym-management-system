@@ -45,6 +45,8 @@ public enum Permission {
 
     /** Member records. */
     CUSTOMER_WRITE(StaffRole.STAFF, "change a member"),
+
+    CUSTOMER_DELETE(StaffRole.ADMIN, "delete a member"),
     /** Check-ins and attendance rows. */
     ATTENDANCE_WRITE(StaffRole.STAFF, "record attendance"),
     /** Equipment records. */
