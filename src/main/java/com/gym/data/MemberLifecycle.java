@@ -58,6 +58,9 @@ public final class MemberLifecycle {
             if (agreement.getStatus() != MembershipStatus.ACTIVE) {
                 continue;
             }
+            if (LocalDate.parse(agreement.getEndDate().trim()).isBefore(LocalDate.now())) {
+                continue;
+            }
             agreement.setStatus(MembershipStatus.FROZEN);
             if (agreement.getFrozenDays() <= 0) {
                 agreement.setFrozenDays(DEFAULT_FREEZE_DAYS);
