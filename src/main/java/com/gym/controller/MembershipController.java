@@ -372,15 +372,17 @@ public class MembershipController implements ScreenController {
         }
 
         // Per-agreement non-voided payment sums (rule 6/19: voided money never counts).
-        Map<Integer, Double> paidByMembership = new HashMap<>();
-        double paidRevenue = 0;
+        // Summed in BigDecimal: money is exact end to end (DECISIONS 31), and a KPI that adds
+        // payments as double disagrees with the ledger it came from.
+        Map<Integer, BigDecimal> paidByMembership = new HashMap<>();
+        BigDecimal paidRevenue = BigDecimal.ZERO;
         for (com.gym.model.Payment payment : payments) {
             if (payment.isVoided() || payment.getMembershipId() == null) {
                 continue;
             }
             paidByMembership.merge(payment.getMembershipId(),
-                    payment.getAmount().doubleValue(), Double::sum);
-            paidRevenue += payment.getAmount().doubleValue();
+                    payment.getAmount(), BigDecimal::add);
+            paidRevenue = paidRevenue.add(payment.getAmount());
         }
 
         Map<Integer, Membership> heldByMember = new HashMap<>();
@@ -403,17 +405,17 @@ public class MembershipController implements ScreenController {
         List<AgreementRow> rows = new ArrayList<>();
         Map<PlanType, Integer> soldPlans = new HashMap<>();
         Map<PlanType, Integer> activePlans = new HashMap<>();
-        Map<PlanType, List<Double>> pricesByPlan = new HashMap<>();
+        Map<PlanType, List<BigDecimal>> pricesByPlan = new HashMap<>();
         int paidCount = 0;
         int activeCount = 0;
         int yearlyActive = 0;
         for (Membership membership : memberships) {
             PlanType plan = membership.getPlan() == null ? PlanType.MONTHLY : membership.getPlan();
             soldPlans.merge(plan, 1, Integer::sum);
-            double price = membership.getPrice() == null ? 0 : membership.getPrice().doubleValue();
+            BigDecimal price = membership.getPrice() == null ? BigDecimal.ZERO : membership.getPrice();
             pricesByPlan.computeIfAbsent(plan, k -> new ArrayList<>()).add(price);
-            double paid = paidByMembership.getOrDefault(membership.getId(), 0.0);
-            if (paid > 0) {
+            BigDecimal paid = paidByMembership.getOrDefault(membership.getId(), BigDecimal.ZERO);
+            if (paid.compareTo(BigDecimal.ZERO) > 0) {
                 paidCount++;
             }
             boolean cancelled = membership.getStatus() == MembershipStatus.CANCELLED;
@@ -442,14 +444,9 @@ public class MembershipController implements ScreenController {
                     heldEnd == null ? "-" : heldEnd));
         }
 
-        Map<PlanType, Double> avgPriceByPlan = new HashMap<>();
-        for (Map.Entry<PlanType, List<Double>> entry : pricesByPlan.entrySet()) {
-            double sum = 0;
-            for (double value : entry.getValue()) {
-                sum += value;
-            }
-            avgPriceByPlan.put(entry.getKey(),
-                    entry.getValue().isEmpty() ? 0 : sum / entry.getValue().size());
+        Map<PlanType, BigDecimal> avgPriceByPlan = new HashMap<>();
+        for (Map.Entry<PlanType, List<BigDecimal>> entry : pricesByPlan.entrySet()) {
+            avgPriceByPlan.put(entry.getKey(), Money.average(entry.getValue()));
         }
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
                 memberships.size(), paidCount, paidRevenue, activeCount, paidRevenue,
@@ -592,10 +589,10 @@ public class MembershipController implements ScreenController {
     private record MembershipSnapshot(List<AgreementRow> rows,
                                       Map<PlanType, Integer> soldPlans,
                                       Map<PlanType, Integer> activePlans,
-                                      Map<PlanType, Double> avgPriceByPlan,
-                                      int totalSold, int paidCount, double paidRevenue,
-                                      int activeCount, double activeRevenue,
-                                      int yearlyActive, double yearlyRevenue) {
+                                      Map<PlanType, BigDecimal> avgPriceByPlan,
+                                      int totalSold, int paidCount, BigDecimal paidRevenue,
+                                      int activeCount, BigDecimal activeRevenue,
+                                      int yearlyActive, BigDecimal yearlyRevenue) {
     }
 
     /** Applies a finished snapshot: tier cards, funnel, roster rows and filters. */
@@ -621,7 +618,7 @@ public class MembershipController implements ScreenController {
     private VBox tierCardContent(String title, PlanType plan, MembershipSnapshot snapshot) {
         int active = snapshot.activePlans().getOrDefault(plan, 0);
         int sold = snapshot.soldPlans().getOrDefault(plan, 0);
-        double avgPrice = snapshot.avgPriceByPlan().getOrDefault(plan, 0.0);
+        BigDecimal avgPrice = snapshot.avgPriceByPlan().getOrDefault(plan, BigDecimal.ZERO);
         // The metric is a value + caption pair: one long headline-medium string slivered
         // mid-amount on every tier card ("$60.00 average sold …" — the card skin does not
         // honor wrapped-content minimums), so the amount renders alone and the caption
