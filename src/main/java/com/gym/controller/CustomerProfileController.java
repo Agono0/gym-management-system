@@ -389,12 +389,18 @@ public class CustomerProfileController implements ScreenController {
             },
             snapshot -> {
                 // Data.loadAsync swaps the host's raw children, which desyncs a BorderPane's
-                // center slot: clear it and drop the stray child before re-seating the dossier
-                // (otherwise "duplicate children" aborts the load and the profile stays empty).
-                contentHost.setCenter(null);
-                contentHost.getChildren().remove(cockpitDossier);
-                contentHost.setCenter(cockpitDossier);
-                applyProfile(snapshot);
+                // center slot: the dossier is no longer among the children while the pane still
+                // believes it is centred. Re-seat it in one move, and do it on the next pulse
+                // rather than inside the one that is finishing: taking a ScrollPane out of the
+                // scene and putting it back disposes and rebuilds its skin, and doing that while
+                // the pulse is still walking the scene is how a children list changes under the
+                // CSS pass and the window dies with an IndexOutOfBoundsException.
+                javafx.application.Platform.runLater(() -> {
+                    contentHost.setCenter(null);
+                    contentHost.getChildren().remove(cockpitDossier);
+                    contentHost.setCenter(cockpitDossier);
+                    applyProfile(snapshot);
+                });
             },
             error -> contentHost.setCenter(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
