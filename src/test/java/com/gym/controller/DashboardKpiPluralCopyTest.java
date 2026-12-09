@@ -52,17 +52,17 @@ class DashboardKpiPluralCopyTest {
         I18n.setLocale(Locale.forLanguageTag("ar"));
         assertEquals("من 4 دفعات", DashboardController.revenueDeltaCopy(true, 4).trim());
         assertEquals("من 4 دفعات النهاردة", DashboardController.revenueDeltaCopy(false, 4).trim());
-        assertEquals("من 4 أعضاء في القائمة", DashboardController.activeMembersDeltaCopy(false, 4).trim());
-        assertEquals("من 4 أعضاء في القائمة", CustomerListController.rosterActiveDeltaCopy(4).trim());
+        assertEquals("من 4 أعضاء بالقائمة", DashboardController.activeMembersDeltaCopy(false, 4).trim());
+        assertEquals("من 4 أعضاء بالقائمة", CustomerListController.rosterActiveDeltaCopy(4).trim());
     }
 
     @Test
     void arabicKeepsTheSingularAndTheElevenAndUpForm() {
         I18n.setLocale(Locale.forLanguageTag("ar"));
         assertEquals("من 1 دفعة", DashboardController.revenueDeltaCopy(true, 1).trim());
-        assertEquals("من 1 عضو في القائمة", DashboardController.activeMembersDeltaCopy(false, 1).trim());
+        assertEquals("من 1 عضو بالقائمة", DashboardController.activeMembersDeltaCopy(false, 1).trim());
         assertEquals("من 15 دفعة", DashboardController.revenueDeltaCopy(true, 15).trim());
-        assertEquals("من 15 عضو في القائمة", CustomerListController.rosterActiveDeltaCopy(15).trim());
+        assertEquals("من 15 عضو بالقائمة", CustomerListController.rosterActiveDeltaCopy(15).trim());
     }
 
     @Test
