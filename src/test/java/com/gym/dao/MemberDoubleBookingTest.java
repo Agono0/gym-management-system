@@ -11,6 +11,7 @@ import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
+import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.SessionContext;
 import com.gym.util.DatabaseConnection;
@@ -25,10 +26,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 20 has two halves. The coach's half has always refused a second session at the same hour;
- * the member's half did not exist, so one person could sit on two coaches' books for one hour.
- */
 class MemberDoubleBookingTest {
 
     private static Path tempDir;
@@ -132,5 +129,28 @@ class MemberDoubleBookingTest {
                 "a 23:30 session and a 00:15 one are the same clash on two dates");
         assertTrue(refusal.getMessage().contains(coaches.get(0).getFullName().trim()),
                 "the refusal names the coach across midnight too: " + refusal.getMessage());
+    }
+
+    @Test
+    void aMemberCannotTakeTwoSeatsInOnePublishedSlot() throws Exception {
+        List<Customer> members = customers();
+        List<Trainer> coaches = trainers();
+        int member = members.get(0).getId();
+        LocalDate day = LocalDate.now().plusDays(44);
+        int slotId = new TrainerAvailabilityDao().insert(new TrainerAvailability(0,
+                coaches.get(0).getId(), day.toString(), "18:00", "19:00", 2, null))
+                .getId();
+
+        new SessionDao().insert(new Session(0, member, coaches.get(0).getId(), day.toString(),
+                "18:00", 60, SessionStatus.CONFIRMED, slotId, null, new BigDecimal("200.00"),
+                null, null));
+
+        ValidationException refusal = assertThrows(ValidationException.class,
+                () -> new SessionDao().insert(new Session(0, member, coaches.get(0).getId(),
+                        day.toString(), "18:00", 60, SessionStatus.CONFIRMED, slotId, null,
+                        new BigDecimal("200.00"), null, null)),
+                "one member must not take two seats of the same slot");
+        assertTrue(refusal.getMessage().contains(coaches.get(0).getFullName().trim()),
+                "the refusal names the coach: " + refusal.getMessage());
     }
 }
