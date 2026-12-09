@@ -67,6 +67,8 @@ public final class ScreenShooter extends Application {
 
     private boolean sellPicker;
     private boolean sellPickerSelected;
+    private boolean bookSlots;
+    private String bookSlotsQuery;
     private int dossierId;
     private int customerId;
     private boolean membershipSheet;
@@ -204,6 +206,11 @@ public final class ScreenShooter extends Application {
             } else if (arg.equals("--sell-picker-selected")) {
                 sellPicker = true;
                 sellPickerSelected = true;
+            } else if (arg.equals("--book-slots")) {
+                bookSlots = true;
+            } else if (arg.startsWith("--book-slots-query=")) {
+                bookSlots = true;
+                bookSlotsQuery = arg.substring("--book-slots-query=".length());
             } else if (arg.startsWith("--medical=")) {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--dossier=")) {
@@ -822,6 +829,9 @@ public final class ScreenShooter extends Application {
             pendingPageState = sellPickerSelected
                     ? plans::openSellPickerWithFirstMemberSelectedForCapture
                     : plans::openSellPickerForCapture;
+        }
+        if (bookSlots && controller instanceof com.gym.controller.ScheduleController plan) {
+            pendingPageState = () -> plan.openSlotPickerForCapture(bookSlotsQuery);
         }
         if (renewMembership
                 && controller instanceof com.gym.controller.MembershipController plans) {
