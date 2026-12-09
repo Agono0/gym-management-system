@@ -259,6 +259,12 @@ public final class ScreenShooter extends Application {
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
         }
+        if (medicalId > 0 && "medical-profile".equals(key)) {
+            return "_record";
+        }
+        if (trainerId > 0 && "trainer-profile".equals(key)) {
+            return "_coach";
+        }
         return "";
     }
 

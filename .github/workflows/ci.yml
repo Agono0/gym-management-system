@@ -54,6 +54,7 @@ jobs:
             ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
             ./gradlew screenshots --no-daemon -PshooterArgs="--screens=login,app-shell,dashboard,customer-list,customer-profile,medical-profile,progress,trainer-list,trainer-profile,availability,workout,schedule,equipment,gym-floor-map,attendance,membership,payment,staff,settings,shell-dashboard,analytics,launch-gate --widths=1280 --themes=light,dark" -Dorg.gradle.jvmargs=-Xmx1g
             ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell,customer-list --widths=1280 --themes=light,dark --palette --member-dialog" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=customer-profile,medical-profile,trainer-profile --widths=1280 --themes=light,dark --customer=1 --medical=1 --trainer=1" -Dorg.gradle.jvmargs=-Xmx1g
           '
 
       - name: Upload sweep screenshots (temporary)
