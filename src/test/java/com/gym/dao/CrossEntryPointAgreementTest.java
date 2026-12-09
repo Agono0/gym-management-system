@@ -167,7 +167,7 @@ class CrossEntryPointAgreementTest {
     void aTimeWithSecondsIsRefusedThroughBothEntryPoints() throws Exception {
         GymRulesHelper cli = new GymRulesHelper();
         AttendanceDao dao = new AttendanceDao();
-        String day = LocalDate.now().plusDays(70).toString();
+        String day = LocalDate.now().minusDays(70).toString();
 
         assertThrows(ValidationException.class, () -> cli.checkIn(customerAt(0), day, "08:00:00"));
         assertThrows(ValidationException.class, () -> dao.recordCheckIn(customerAt(0), day, "08:00:00"));
@@ -175,7 +175,7 @@ class CrossEntryPointAgreementTest {
         // And the plain shape is accepted by both, on separate days so they do not share a row.
         Attendance viaDao = dao.recordCheckIn(customerAt(0), day, "08:00");
         assertEquals("08:00", viaDao.getCheckIn());
-        Attendance viaCli = cli.checkIn(customerAt(0), LocalDate.now().plusDays(71).toString(), "08:15");
+        Attendance viaCli = cli.checkIn(customerAt(0), LocalDate.now().minusDays(71).toString(), "08:15");
         assertEquals("08:15", viaCli.getCheckIn());
     }
 

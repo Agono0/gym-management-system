@@ -142,7 +142,7 @@ class SessionBookingRulesTest {
 
         ValidationException checkInTime = assertThrows(ValidationException.class,
                 () -> new AttendanceDao().insert(new Attendance(
-                        0, customerAt(0), LocalDate.now().plusDays(20).toString(), "08:00:00", null)));
+                        0, customerAt(0), LocalDate.now().minusDays(35).toString(), "08:00:00", null)));
         assertTrue(checkInTime.getMessage().contains("HH:mm"), checkInTime.getMessage());
     }
 
@@ -150,7 +150,7 @@ class SessionBookingRulesTest {
     void aBlankCheckOutIsStoredAsNullSoTheMemberStillReadsAsInside() throws Exception {
         AttendanceDao dao = new AttendanceDao();
         Attendance saved = dao.insert(new Attendance(
-                0, customerAt(0), LocalDate.now().plusDays(30).toString(), "08:00", "   "));
+                0, customerAt(0), LocalDate.now().minusDays(36).toString(), "08:00", "   "));
 
         assertNull(dao.findById(saved.getId()).getCheckOut(),
                 "a blank check-out must come back as null, not as an empty string");
