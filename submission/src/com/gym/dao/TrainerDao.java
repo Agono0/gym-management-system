@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Trainer;
@@ -21,7 +23,12 @@ import java.util.List;
 public class TrainerDao {
 
     public Trainer insert(Trainer trainer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.TRAINER_CREATE);
         validate(trainer);
+        if (trainer.getId() != 0) {
+            throw new ValidationException("Trainer #" + trainer.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainers (full_name, phone, email, specialization, experience_years, "
                 + "certifications, hire_date, hourly_rate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
@@ -50,6 +57,7 @@ public class TrainerDao {
     }
 
     public void update(Trainer trainer) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.TRAINER_EDIT);
         validate(trainer);
         String sql = "UPDATE trainers SET full_name = ?, phone = ?, email = ?, specialization = ?, "
                 + "experience_years = ?, certifications = ?, hire_date = ?, hourly_rate = ? WHERE id = ?";
@@ -77,6 +85,7 @@ public class TrainerDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.TRAINER_DELETE);
         // Refuse deleting a trainer that customers, sessions or subscriptions still reference
         int refs = countReferences("customers", "trainer_id", id)
                 + countReferences("sessions", "trainer_id", id)
@@ -97,22 +106,6 @@ public class TrainerDao {
             }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete trainer with id: " + id, e);
-        }
-    }
-
-    private int countReferences(String table, String column, int targetId) throws DatabaseException {
-        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, targetId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-            }
-            return 0;
-        } catch (SQLException e) {
-            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 
@@ -202,6 +195,22 @@ public class TrainerDao {
             return true;
         } catch (DateTimeParseException e) {
             return false;
+        }
+    }
+
+    private int countReferences(String table, String column, int targetId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM " + table + " WHERE " + column + " = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, targetId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed counting references in " + table, e);
         }
     }
 }

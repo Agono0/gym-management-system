@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.selection.M3RadioButton?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Settings (SettingsController): the app's appearance, chosen here and remembered between
+     runs. Each theme is one radio button plus the line under it that says what the theme is for,
+     and the radio group is the single choice. The screen holds no colour of its own: the card is
+     styled by the settings-* classes in theme/app.css, which look up theme roles, so it follows
+     the theme it is switching. Adding a theme to AppTheme is one more radio row here. -->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.SettingsController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="settings-root"/>
+    </styleClass>
+    <children>
+        <ScrollPane fx:id="pageScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+            <content>
+                <VBox alignment="TOP_CENTER" spacing="20">
+                    <padding>
+                        <Insets top="24" right="24" bottom="64" left="24"/>
+                    </padding>
+                    <children>
+                        <VBox maxWidth="880" spacing="6">
+                            <children>
+                                <Label text="%settings.title">
+                                    <styleClass>
+                                        <String fx:value="header-title-text"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.subtitle" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="appearanceCard" maxWidth="880" spacing="12">
+                            <padding>
+                                <Insets top="20" right="20" bottom="20" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="settings-card"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%settings.appearance.title">
+                                    <styleClass>
+                                        <String fx:value="card-section-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.appearance.hint" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <VBox spacing="2">
+                                    <children>
+                                        <M3RadioButton fx:id="rbThemeLight" text="%settings.theme.light.name">
+                                            <toggleGroup>
+                                                <ToggleGroup fx:id="themeGroup"/>
+                                            </toggleGroup>
+                                        </M3RadioButton>
+                                        <HBox>
+                                            <children>
+                                                <Region minWidth="40" prefWidth="40"/>
+                                                <Label text="%settings.theme.light.detail" wrapText="true" HBox.hgrow="ALWAYS">
+                                                    <styleClass>
+                                                        <String fx:value="settings-theme-detail"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
+                                        <M3RadioButton fx:id="rbThemeDark" text="%settings.theme.dark.name">
+                                            <toggleGroup>
+                                                <fx:reference source="themeGroup"/>
+                                            </toggleGroup>
+                                        </M3RadioButton>
+                                        <HBox>
+                                            <children>
+                                                <Region minWidth="40" prefWidth="40"/>
+                                                <Label text="%settings.theme.dark.detail" wrapText="true" HBox.hgrow="ALWAYS">
+                                                    <styleClass>
+                                                        <String fx:value="settings-theme-detail"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                                <Label fx:id="lblThemeState" text="%settings.appearance.current">
+                                    <styleClass>
+                                        <String fx:value="settings-theme-state"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="paletteCard" maxWidth="880" spacing="12">
+                            <padding>
+                                <Insets top="20" right="20" bottom="20" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="settings-card"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%settings.palette.title">
+                                    <styleClass>
+                                        <String fx:value="card-section-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.palette.hint" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.palette.quick">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <FlowPane fx:id="quickThemesPane" hgap="8" vgap="8"/>
+                                <VBox fx:id="seedPickerHost" spacing="10"/>
+                                <Label fx:id="lblPaletteState">
+                                    <styleClass>
+                                        <String fx:value="settings-theme-state"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox maxWidth="880" spacing="8">
+                            <children>
+                                <M3TextField fx:id="txtSettingsSearch" labelText="%settings.search.prompt"/>
+                                <Label fx:id="lblSettingsStatus" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="businessCard" maxWidth="880" spacing="12">
+                            <padding>
+                                <Insets top="20" right="20" bottom="20" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="settings-card"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%settings.business.title">
+                                    <styleClass>
+                                        <String fx:value="card-section-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.business.hint" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <VBox fx:id="businessRowsHost" spacing="18"/>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="referenceCard" maxWidth="880" spacing="8">
+                            <padding>
+                                <Insets top="20" right="20" bottom="20" left="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="settings-card"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%settings.reference.title">
+                                    <styleClass>
+                                        <String fx:value="card-section-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.reference.hint" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.reference.password" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.reference.phone" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                                <Label text="%settings.reference.lockout" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="card-subtitle"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </children>
+</StackPane>

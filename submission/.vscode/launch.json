@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "gym (main.java)",
+      "request": "launch",
+      "mainClass": "main",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

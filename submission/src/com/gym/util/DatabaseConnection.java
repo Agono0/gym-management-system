@@ -11,11 +11,25 @@ import java.sql.Statement;
 public class DatabaseConnection {
 
     private static final String DEFAULT_DB_URL = "jdbc:sqlite:gym.db";
-    private static String dbUrl = DEFAULT_DB_URL;
+
+    /**
+     * The one URL the whole process reads. Only the bootstrap and the test suite point it at
+     * another file: the running application reads it through {@link #getConnection()} and never
+     * repoints it, so a menu or a screen cannot silently move every later query to a different
+     * database. A one-off connection elsewhere goes through {@link #probeConnection(String)},
+     * which leaves this value alone.
+     */
+    private static volatile String dbUrl = DEFAULT_DB_URL;
 
     private DatabaseConnection() {
     }
 
+    /**
+     * Test, bootstrap and demo-harness seam: the DAO and CLI tests point the process at a
+     * temporary database here and restore it with {@link #resetDbUrl()}, and the TA showcase
+     * runner does the same while its sandbox suite runs. No screen or menu of the running
+     * application calls it any more.
+     */
     public static void setDbUrl(String newUrl) {
         dbUrl = newUrl;
     }
@@ -28,18 +42,23 @@ public class DatabaseConnection {
         return dbUrl;
     }
 
+    /**
+     * Opens, uses and closes one connection to the given URL without touching the process-wide
+     * one. This is how a caller proves that an unreachable database raises a
+     * {@link DatabaseException}: the connection is scoped to the call, so a failed probe cannot
+     * leave the application pointed at the bad path.
+     */
+    public static void probeConnection(String url) throws DatabaseException {
+        try (Connection conn = DriverManager.getConnection(url)) {
+            conn.getMetaData();
+        } catch (SQLException e) {
+            throw new DatabaseException("Could not connect to SQLite database: " + url, e);
+        }
+    }
+
     public static Connection getConnection() throws DatabaseException {
         try {
-            Connection conn = DriverManager.getConnection(dbUrl);
-            // Wait up to 5 seconds on the SQLite file lock instead of failing instantly
-            try (Statement pragmaStmt = conn.createStatement()) {
-                pragmaStmt.execute("PRAGMA busy_timeout = 5000");
-            } catch (SQLException e) {
-                // Close the connection we just opened so it is not left open (leaked)
-                conn.close();
-                throw e;
-            }
-            return conn;
+            return DriverManager.getConnection(dbUrl);
         } catch (SQLException e) {
             throw new DatabaseException("Could not connect to SQLite database: " + dbUrl, e);
         }
@@ -186,7 +205,16 @@ public class DatabaseConnection {
                 + "start_time TEXT,"
                 + "end_time TEXT,"
                 + "max_customers INTEGER NOT NULL,"
-                + "status TEXT NOT NULL);"
+                + "status TEXT NOT NULL);",
+
+            // Admin-editable values. No default rows: a key with no row answers with the value the
+            // app shipped with, so an empty table and a configured one behave the same until an
+            // admin changes something, and a new key never needs a migration row.
+            "CREATE TABLE IF NOT EXISTS app_setting ("
+                + "key TEXT PRIMARY KEY,"
+                + "value TEXT NOT NULL,"
+                + "updated_by TEXT,"
+                + "updated_at TEXT);"
         };
 
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
@@ -196,5 +224,7 @@ public class DatabaseConnection {
         } catch (SQLException e) {
             throw new DatabaseException("Failed to create database tables", e);
         }
+        // The settings table exists now, so a value read before this point can be refreshed.
+        com.gym.settings.SettingsService.get().reload();
     }
 }

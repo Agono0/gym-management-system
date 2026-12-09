@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.data.M3DataTable?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.overlay.M3Overlay?>
+<?import io.m3fx.controls.scene3d.M3ModelViewer3D?>
+<?import io.m3fx.controls.sheet.M3SideSheet?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Exported from the Java-built EquipmentController (tools/FxmlExporter) and fixed up by
+     hand: runtime placeholders named, handlers/tooltips/toggle groups wired in wireView(),
+     variant style classes deduplicated (the variant attribute re-adds them). -->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.EquipmentController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="equipment-root"/>
+    </styleClass>
+    <children>
+        <BorderPane fx:id="layout">
+            <bottom>
+                <HBox alignment="CENTER_RIGHT" spacing="16">
+                    <padding>
+                        <Insets top="12" right="24" bottom="16" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="contextual-action-dock"/>
+                    </styleClass>
+                    <children>
+                        <M3Button fx:id="exportBtn" text="%equipment.action.export" variant="OUTLINED">
+                        </M3Button>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <M3Button fx:id="refreshBtn" text="%equipment.action.refresh" variant="TEXT">
+                        </M3Button>
+                    </children>
+                </HBox>
+            </bottom>
+            <center>
+                <SplitPane fx:id="workspaceSplit" dividerPositions="0.56">
+                    <padding>
+                        <Insets top="8" right="24" bottom="48" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="bento-split-pane"/>
+                    </styleClass>
+                    <items>
+                        <VBox fx:id="ledgerPane" spacing="10">
+                            <styleClass>
+                                <String fx:value="table-container-box"/>
+                            </styleClass>
+                            <children>
+                                <StackPane fx:id="ledgerStateHost" VBox.vgrow="ALWAYS">
+                                    <children>
+                                        <VBox spacing="10">
+                                            <children>
+                                                <M3DataTable fx:id="equipmentTableView" pageSize="12" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </StackPane>
+                                <StackPane fx:id="stateOverlay" visible="false" VBox.vgrow="ALWAYS"/>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="inspectorPane" spacing="14">
+                            <styleClass>
+                                <String fx:value="inspector-container-box"/>
+                            </styleClass>
+                            <children>
+                                <VBox spacing="8" VBox.vgrow="ALWAYS">
+                                    <padding>
+                                        <Insets top="10" right="14" bottom="10" left="14"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="model-3d-glass-container"/>
+                                    </styleClass>
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT" spacing="10">
+                                            <styleClass>
+                                                <String fx:value="viewport-toolbar"/>
+                                            </styleClass>
+                                            <children>
+                                                <Label fx:id="selectedModelTitleLabel" text="%equipment.inspector.none" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="model-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3Button fx:id="resetCamBtn" text="%equipment.action.resetCam" variant="OUTLINED">
+                                                    <styleClass>
+                                                        <String fx:value="text-btn-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                        <StackPane VBox.vgrow="ALWAYS">
+                                            <M3ModelViewer3D
+                                                fx:id="modelViewer3D"
+                                                prefHeight="360"
+                                                prefWidth="520">
+                                                <styleClass>
+                                                    <String fx:value="viewport-3d-canvas"/>
+                                                </styleClass>
+                                            </M3ModelViewer3D>
+                                            <Label fx:id="viewerEmptyHint" mouseTransparent="true" text="%equipment.inspector.emptyHint" textAlignment="CENTER" wrapText="true">
+                                                <styleClass>
+                                                    <String fx:value="m3-list-supporting"/>
+                                                </styleClass>
+                                            </Label>
+                                        </StackPane>
+                                    </children>
+                                </VBox>
+                                <M3Card>
+                                    <content>
+                                        <VBox spacing="12">
+                                            <padding>
+                                                <Insets top="14" right="16" bottom="14" left="16"/>
+                                            </padding>
+                                            <styleClass>
+                                                <String fx:value="details-card-inner"/>
+                                            </styleClass>
+                                            <children>
+                                                <Label text="%equipment.dock.header">
+                                                    <styleClass>
+                                                        <String fx:value="card-section-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <FlowPane fx:id="conditionPane" alignment="CENTER_LEFT" hgap="16" vgap="8">
+                                                    <children>
+                                                        <Label text="%equipment.dock.conditionLabel">
+                                                            <styleClass>
+                                                                <String fx:value="dock-label"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3Chip
+                                                            fx:id="conditionNewChip"
+                                                            id="conditionNewRadio"
+                                                            disable="true"
+                                                            text="%equipment.condition.new"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip
+                                                            fx:id="conditionGoodChip"
+                                                            id="conditionGoodRadio"
+                                                            disable="true"
+                                                            text="%equipment.condition.good"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip
+                                                            fx:id="conditionFairChip"
+                                                            id="conditionFairRadio"
+                                                            disable="true"
+                                                            text="%equipment.condition.fair"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip
+                                                            fx:id="conditionPoorChip"
+                                                            id="conditionPoorRadio"
+                                                            disable="true"
+                                                            text="%equipment.condition.poor"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                    </children>
+                                                </FlowPane>
+                                                <FlowPane fx:id="statusPane" alignment="CENTER_LEFT" hgap="16" vgap="8">
+                                                    <children>
+                                                        <Label text="%equipment.dock.statusLabel">
+                                                            <styleClass>
+                                                                <String fx:value="dock-label"/>
+                                                            </styleClass>
+                                                        </Label>
+                                                        <M3Chip
+                                                            fx:id="statusAvailChip"
+                                                            id="statusAvailRadio"
+                                                            disable="true"
+                                                            text="%equipment.status.available"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip
+                                                            fx:id="statusMaintChip"
+                                                            id="statusMaintRadio"
+                                                            disable="true"
+                                                            text="%equipment.status.maintenance"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip
+                                                            fx:id="statusRetireChip"
+                                                            id="statusRetireRadio"
+                                                            disable="true"
+                                                            text="%equipment.status.retired"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-selection-chip"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                    </children>
+                                                </FlowPane>
+                                                <HBox fx:id="actionRow" alignment="CENTER_LEFT" spacing="12">
+                                                    <children>
+                                                        <M3Button
+                                                            fx:id="logMaintenanceBtn"
+                                                            disable="true"
+                                                            text="%equipment.action.logMaintenance"
+                                                            variant="TONAL">
+                                                            <graphic>
+                                                                <M3Icon accessibleText="edit" symbolName="edit"/>
+                                                            </graphic>
+                                                        </M3Button>
+                                                        <M3Button
+                                                            fx:id="deleteBtn"
+                                                            disable="true"
+                                                            text="%equipment.action.delete"
+                                                            variant="TEXT">
+                                                            <graphic>
+                                                                <M3Icon accessibleText="delete" symbolName="delete"/>
+                                                            </graphic>
+                                                            <styleClass>
+                                                                <String fx:value="danger-text-btn"/>
+                                                            </styleClass>
+                                                        </M3Button>
+                                                    </children>
+                                                </HBox>
+                                                <Label fx:id="inspectorEmptyLabel" text="%equipment.inspector.none" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="body-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <styleClass>
+                                        <String fx:value="inspector-details-card"/>
+                                    </styleClass>
+                                </M3Card>
+                            </children>
+                        </VBox>
+                    </items>
+                </SplitPane>
+            </center>
+            <top>
+                <VBox spacing="10">
+                    <padding>
+                        <Insets top="16" right="24" bottom="12" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="top-bar-box"/>
+                    </styleClass>
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="16">
+                            <styleClass>
+                                <String fx:value="app-header-box"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%equipment.title">
+                                    <styleClass>
+                                        <String fx:value="header-title-text"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3Button fx:id="addBtn" text="%equipment.action.add">
+                                </M3Button>
+                            </children>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <styleClass>
+                                <String fx:value="category-filter-strip"/>
+                            </styleClass>
+                            <children>
+                                <M3Chip
+                                    fx:id="allAssetsChip"
+                                    id="filterAllAssetsChip"
+                                    selected="true"
+                                    text="%equipment.filter.all"
+                                    variant="FILTER">
+                                    <styleClass>
+                                        <String fx:value="m3-category-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <M3Chip fx:id="cardioChip" text="%equipment.filter.cardio" variant="FILTER">
+                                    <styleClass>
+                                        <String fx:value="m3-category-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <M3Chip fx:id="strengthChip" text="%equipment.filter.strength" variant="FILTER">
+                                    <styleClass>
+                                        <String fx:value="m3-category-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <M3Chip fx:id="freeWeightsChip" text="%equipment.filter.freeWeights" variant="FILTER">
+                                    <styleClass>
+                                        <String fx:value="m3-category-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <M3Chip fx:id="recoveryChip" text="%equipment.filter.recovery" variant="FILTER">
+                                    <styleClass>
+                                        <String fx:value="m3-category-chip"/>
+                                    </styleClass>
+                                </M3Chip>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </top>
+            <styleClass>
+                <String fx:value="equipment-layout"/>
+            </styleClass>
+        </BorderPane>
+        <M3SideSheet
+            fx:id="maintenanceSideSheet"
+            managed="false"
+            visible="false"
+            StackPane.alignment="CENTER_RIGHT">
+            <content>
+                <VBox spacing="12">
+                    <children>
+                        <Label text="%equipment.history.title">
+                            <styleClass>
+                                <String fx:value="title-medium"/>
+                            </styleClass>
+                        </Label>
+                        <M3DataTable fx:id="maintenanceHistoryTable" VBox.vgrow="ALWAYS"/>
+                    </children>
+                </VBox>
+            </content>
+            <styleClass>
+                <String fx:value="maintenance-side-sheet"/>
+            </styleClass>
+        </M3SideSheet>
+        <M3Overlay fx:id="overlay"/>
+        <!-- The compact counterpart of the workspace split: the same two panes stacked full
+             width. It is declared here, empty, so the file carries every container of the
+             screen; applyEquipmentLayout() fills it and swaps it into the layout's centre when
+             the window narrows, and leaves it unmanaged and invisible otherwise. -->
+        <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
+    </children>
+</StackPane>

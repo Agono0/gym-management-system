@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.AvailabilityStatus;
@@ -16,12 +18,20 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for trainer availability slots
 public class TrainerAvailabilityDao {
 
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
+
     public TrainerAvailability insert(TrainerAvailability slot) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
         validate(slot);
+        if (slot.getId() != 0) {
+            throw new ValidationException("TrainerAvailability #" + slot.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainer_availability (trainer_id, slot_date, start_time, end_time, max_customers, status) "
                 + "VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -33,7 +43,7 @@ public class TrainerAvailabilityDao {
             ps.setString(3, slot.getStartTime());
             ps.setString(4, slot.getEndTime());
             ps.setInt(5, slot.getMaxCustomers());
-            ps.setString(6, slot.getStatus() != null ? slot.getStatus().name() : AvailabilityStatus.OPEN.name());
+            ps.setString(6, slot.getStatus().name());
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -48,6 +58,7 @@ public class TrainerAvailabilityDao {
     }
 
     public void update(TrainerAvailability slot) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
         validate(slot);
         String sql = "UPDATE trainer_availability SET trainer_id = ?, slot_date = ?, start_time = ?, "
                 + "end_time = ?, max_customers = ?, status = ? WHERE id = ?";
@@ -60,7 +71,7 @@ public class TrainerAvailabilityDao {
             ps.setString(3, slot.getStartTime());
             ps.setString(4, slot.getEndTime());
             ps.setInt(5, slot.getMaxCustomers());
-            ps.setString(6, slot.getStatus() != null ? slot.getStatus().name() : AvailabilityStatus.OPEN.name());
+            ps.setString(6, slot.getStatus().name());
             ps.setInt(7, slot.getId());
 
             int rows = ps.executeUpdate();
@@ -72,7 +83,21 @@ public class TrainerAvailabilityDao {
         }
     }
 
+    /**
+     * Deletes a slot. Rule 4's shape: a row something else still depends on refuses to go. A
+     * CONFIRMED session standing in the slot is that dependency - it is a member's booking, and
+     * cancelling it is not a side effect of editing a coach's hours - so the delete names the
+     * sessions that block it instead of leaving them pointing at a slot that no longer exists
+     * (which then fails every later status change on that session).
+     */
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
+        List<String> blockers = confirmedSessionsIn(id);
+        if (!blockers.isEmpty()) {
+            throw new ValidationException("Slot #" + id + " still holds " + blockers.size()
+                    + " CONFIRMED session(s): " + String.join(", ", blockers)
+                    + ". Cancel or move them before deleting the slot.");
+        }
         String sql = "DELETE FROM trainer_availability WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -134,7 +159,7 @@ public class TrainerAvailabilityDao {
         }
     }
 
-    private TrainerAvailability mapRow(ResultSet rs) throws SQLException {
+    private TrainerAvailability mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         TrainerAvailability s = new TrainerAvailability();
         s.setId(rs.getInt("id"));
         s.setTrainerId(rs.getInt("trainer_id"));
@@ -142,14 +167,7 @@ public class TrainerAvailabilityDao {
         s.setStartTime(rs.getString("start_time"));
         s.setEndTime(rs.getString("end_time"));
         s.setMaxCustomers(rs.getInt("max_customers"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(AvailabilityStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(AvailabilityStatus.OPEN);
-            }
-        }
+        s.setStatus(EnumColumn.require(AvailabilityStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         return s;
     }
 
@@ -172,7 +190,7 @@ public class TrainerAvailabilityDao {
         LocalTime start = LocalTime.parse(s.getStartTime().trim());
         LocalTime end = LocalTime.parse(s.getEndTime().trim());
         if (!start.isBefore(end)) {
-            throw new ValidationException("Slot start time must precede end time");
+            throw new ValidationException("Rule 8: Slot start time must precede end time");
         }
         // A coach cannot publish two slots that overlap on the same day
         List<TrainerAvailability> sameCoach = findByTrainerId(s.getTrainerId());
@@ -191,7 +209,7 @@ public class TrainerAvailabilityDao {
             }
         }
         if (s.getMaxCustomers() <= 0) {
-            throw new ValidationException("Slot maxCustomers must be greater than zero");
+            throw new ValidationException("Rule 8: Slot maxCustomers must be greater than zero");
         }
         // When editing a slot, capacity cannot drop below the sessions already CONFIRMED in it
         if (s.getId() > 0) {
@@ -200,6 +218,27 @@ public class TrainerAvailabilityDao {
                 throw new ValidationException("Slot #" + s.getId() + " already has " + confirmed
                         + " CONFIRMED session(s); maxCustomers cannot be lower than that");
             }
+        }
+    }
+
+    /** The CONFIRMED sessions standing in a slot, labelled "id (member #n, date time)". */
+    private List<String> confirmedSessionsIn(int availabilityId) throws DatabaseException {
+        List<String> sessions = new ArrayList<>();
+        String sql = "SELECT id, customer_id, session_date, start_time FROM sessions "
+                + "WHERE availability_id = ? AND status = 'CONFIRMED' "
+                + "ORDER BY session_date ASC, start_time ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    sessions.add("#" + rs.getInt("id") + " (member #" + rs.getInt("customer_id")
+                            + ", " + rs.getString("session_date") + " " + rs.getString("start_time") + ")");
+                }
+            }
+            return sessions;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to list the sessions in slot: " + availabilityId, e);
         }
     }
 
@@ -241,12 +280,11 @@ public class TrainerAvailabilityDao {
         }
     }
 
+    /**
+     * Rule 9: slot times are HH:mm exactly. A "09:00:30" would compare as a different string
+     * from "09:00" and break the overlap check below.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

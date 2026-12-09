@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.common.M3Divider?>
+<?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.data.M3Stepper?>
+<?import io.m3fx.controls.effect.M3PulseBeacon?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.overlay.M3Overlay?>
+<?import io.m3fx.controls.scene3d.M3AnatomyViewer3D?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Exported from the Java-built MedicalProfileController (tools/FxmlExporter) and fixed up by
+     hand: the M3StatCard <content> subtrees were the controls' own bound internals and are
+     stripped (the controls rebuild them), runtime-computed accessible texts are dropped so the
+     controls re-derive them, handlers moved into wireView(), and variant style classes
+     deduplicated (the variant attribute re-adds them).
+
+     The biometric cards and the injury line carry the neutral "nothing recorded" copy, not a
+     patient: this file is what Scene Builder previews and what the screen shows for the frame
+     before the first load lands. MedicalProfileController.refreshEmergencyCards() writes the
+     loaded record over them, and resetEmergencyCards() puts them back for a member with no
+     record. -->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.MedicalProfileController"
+    fx:id="rootPane">
+    <styleClass>
+        <String fx:value="medical-profile-root"/>
+    </styleClass>
+    <children>
+        <StackPane fx:id="mainStateHost">
+            <children>
+                <BorderPane fx:id="mainLayout">
+                    <center>
+                        <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED">
+                            <content>
+                                <VBox fx:id="columnsStack" spacing="20">
+                                    <padding>
+                                        <Insets top="20" right="24" bottom="64" left="24"/>
+                                    </padding>
+                                    <children>
+                                    <HBox fx:id="topRow" spacing="20">
+                                    <children>
+                                        <VBox prefWidth="380" spacing="16">
+                                            <children>
+                                                <M3Card>
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%medical.biometrics.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <HBox spacing="12">
+                                                                    <children>
+                                                                        <M3StatCard
+                                                                            fx:id="statBloodType"
+                                                                            deltaText="%medical.stat.notRecorded"
+                                                                            title="%medical.stat.bloodType"
+                                                                            value="—"
+                                                                            HBox.hgrow="ALWAYS"/>
+                                                                        <M3StatCard
+                                                                            fx:id="statPhysician"
+                                                                            title="%medical.stat.physician"
+                                                                            value="—"
+                                                                            HBox.hgrow="ALWAYS"/>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                                <M3Card fx:id="cardAllergiesAlert" variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                                                    <children>
+                                                                        <M3PulseBeacon fx:id="beaconAllergyAlert" accessibleText="%medical.a11y.allergyNormal" status="ONLINE"/>
+                                                                        <Label text="%medical.allergies.title">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </HBox>
+                                                                <!-- No chips here on purpose: MedicalProfileController.applyProfileToFields
+                                                                     clears this pane and adds one chip per allergy on the loaded record, so
+                                                                     anything placed here would be thrown away and would show the preview a
+                                                                     patient history that does not exist. -->
+                                                                <FlowPane fx:id="paneAllergyChips" hgap="8" vgap="8"/>
+                                                                <M3Button fx:id="btnAddAllergy" text="%medical.action.addAllergy" variant="TONAL"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="allergy-alert-card"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                                <M3Card variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%medical.clearance.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3Stepper fx:id="stepperClearance"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                        <VBox prefWidth="460" spacing="16" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <M3Card>
+                                                    <content>
+                                                        <VBox alignment="CENTER" spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label minWidth="0" text="%medical.anatomy.title" wrapText="true">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <M3IconButton fx:id="btnResetCamera" accessibleText="%medical.a11y.resetCamera">
+                                                                            <graphic>
+                                                                                <M3Icon accessibleText="refresh" symbolName="refresh"/>
+                                                                            </graphic>
+                                                                        </M3IconButton>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3AnatomyViewer3D fx:id="anatomyViewer" prefHeight="480" prefWidth="420"/>
+                                                                <Label fx:id="lblActiveInjuryDetail" text="%medical.anatomy.noInjury">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                        <VBox fx:id="columnRight" minWidth="380" prefWidth="420" spacing="16">
+                                            <children>
+                                                <M3Card variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="14">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%medical.dossier.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3TextField
+                                                                    fx:id="txtBloodType"
+                                                                    labelText="%medical.field.bloodType"
+                                                                    supportingText="%medical.field.bloodTypeHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3TextField
+                                                                    fx:id="txtConditions"
+                                                                    labelText="%medical.field.conditions"
+                                                                    supportingText="%medical.field.conditionsHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3TextField
+                                                                    fx:id="txtAllergies"
+                                                                    labelText="%medical.field.allergies"
+                                                                    supportingText="%medical.field.allergiesHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3TextField
+                                                                    fx:id="txtMedications"
+                                                                    labelText="%medical.field.medications"
+                                                                    supportingText="%medical.field.medicationsHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3TextField
+                                                                    fx:id="txtInjuries"
+                                                                    labelText="%medical.field.injuries"
+                                                                    supportingText="%medical.field.injuriesHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3Divider/>
+                                                                <Label text="%medical.dossier.physicianSection">
+                                                                    <styleClass>
+                                                                        <String fx:value="label-large"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3TextField
+                                                                    fx:id="txtDoctorName"
+                                                                    labelText="%medical.field.doctor"
+                                                                    supportingText="%medical.field.doctorHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3TextField
+                                                                    fx:id="txtDoctorPhone"
+                                                                    labelText="%medical.field.doctorPhone"
+                                                                    supportingText="%medical.field.doctorPhoneHint"
+                                                                    variant="OUTLINED"/>
+                                                                <M3Divider/>
+                                                                <Label text="%medical.dossier.notesSection">
+                                                                    <styleClass>
+                                                                        <String fx:value="label-large"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <TextArea
+                                                                    fx:id="txtNotes"
+                                                                    prefRowCount="4"
+                                                                    promptText="%medical.field.notesPrompt"
+                                                                    wrapText="true"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                    </HBox>
+                                    <VBox fx:id="bottomSlot" spacing="20"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </center>
+                    <top>
+                        <HBox alignment="CENTER_LEFT">
+                            <styleClass>
+                                <String fx:value="app-bar-container"/>
+                            </styleClass>
+                            <children>
+                                <M3TopAppBar
+                                    fx:id="topAppBar"
+                                    title="%medical.title"
+                                    variant="CENTER_ALIGNED"
+                                    HBox.hgrow="ALWAYS">
+                                    <navigationIcon>
+                                        <M3IconButton fx:id="btnBack" accessibleText="%medical.a11y.back">
+                                            <graphic>
+                                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </navigationIcon>
+                                </M3TopAppBar>
+                                <HBox fillHeight="false" alignment="CENTER_RIGHT" spacing="8">
+                                    <padding>
+                                        <Insets top="0" right="16" bottom="0" left="0"/>
+                                    </padding>
+                                    <children>
+                                        <M3Button fx:id="btnCustomerPicker" text="%medical.picker.select" variant="OUTLINED">
+                                        </M3Button>
+                                        <M3Button fx:id="btnDeleteProfile" text="%medical.action.delete" variant="TEXT">
+                                            <graphic>
+                                                <M3Icon accessibleText="delete" symbolName="delete"/>
+                                            </graphic>
+                                        </M3Button>
+                                        <M3Button fx:id="btnSaveProfile" text="%medical.action.save">
+                                            <graphic>
+                                                <M3Icon accessibleText="check" symbolName="check"/>
+                                            </graphic>
+                                        </M3Button>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
+                    </top>
+                </BorderPane>
+            </children>
+        </StackPane>
+        <VBox
+            fx:id="emptyStateContainer"
+            alignment="CENTER"
+            spacing="16"
+            visible="false">
+            <padding>
+                <Insets topRightBottomLeft="24"/>
+            </padding>
+            <styleClass>
+                <String fx:value="empty-state-pane"/>
+            </styleClass>
+            <children>
+                <M3Icon accessibleText="favorite" symbolName="favorite">
+                    <styleClass>
+                        <String fx:value="large-hero-icon"/>
+                    </styleClass>
+                </M3Icon>
+                <Label text="%medical.empty.title">
+                    <styleClass>
+                        <String fx:value="headline-medium"/>
+                    </styleClass>
+                </Label>
+                <Label
+                    maxWidth="460"
+                    text="%medical.empty.helper"
+                    textAlignment="CENTER"
+                    wrapText="true">
+                    <styleClass>
+                        <String fx:value="body-large"/>
+                    </styleClass>
+                </Label>
+                <M3Button fx:id="btnCreateProfile" maxWidth="-Infinity" text="%medical.action.create"/>
+            </children>
+        </VBox>
+        <M3Overlay fx:id="overlay"/>
+    </children>
+</StackPane>

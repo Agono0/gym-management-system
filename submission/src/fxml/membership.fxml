@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.carousel.M3Carousel?>
+<?import io.m3fx.controls.chart.M3BarChart?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.data.M3DataTable?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.sheet.M3SideSheet?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Exported from the Java-built MembershipController (tools/FxmlExporter) and fixed up by
+     hand: the invalid GridPane.column/row attributes became columnIndex/rowIndex, the split
+     grid's column/row constraints (set in code, not exported) are declared here, the tier
+     cards the exporter could not see inside M3Carousel are hand-written from the controller's
+     monthlyCard/yearlyVipCard/quarterlyCard factories, the M3GlassPane wrapper around the
+     inspector sheet is removed (applyDetailSheetGlass() re-wraps it at runtime, including the
+     transparent fill), runtime-computed accessible texts are dropped, handlers and tooltips
+     moved into wireView(), and variant style classes deduplicated. The inspector summary
+     labels carry placeholder text; wireView() applies the parameterized i18n strings. -->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.MembershipController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="membership-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <center>
+                <StackPane fx:id="contentHost">
+                    <children>
+                        <ScrollPane fx:id="workspaceScroll" fitToWidth="true" hbarPolicy="NEVER" pannable="true">
+                            <content>
+                                <VBox fx:id="workspace" spacing="16">
+                                    <padding>
+                                        <Insets top="16" right="20" bottom="64" left="20"/>
+                                    </padding>
+                                    <children>
+                                        <VBox spacing="8">
+                                            <children>
+                                                <Label text="%membership.tiers.header">
+                                                    <styleClass>
+                                                        <String fx:value="label-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3Carousel fx:id="tierCarousel">
+                                                    <items>
+                                                        <M3Card
+                                                            fx:id="cardMonthly"
+                                                            maxHeight="1.7976931348623157E308"
+                                                            prefHeight="285"
+                                                            prefWidth="310"
+                                                            variant="OUTLINED">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <content>
+                                                                <VBox spacing="10"/>
+                                                            </content>
+                                                            <styleClass>
+                                                                <String fx:value="tier-card-standard"/>
+                                                            </styleClass>
+                                                        </M3Card>
+                                                        <M3Card
+                                                            fx:id="cardYearlyVip"
+                                                            maxHeight="1.7976931348623157E308"
+                                                            prefHeight="285"
+                                                            prefWidth="350"
+                                                            variant="ELEVATED">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <content>
+                                                                <VBox spacing="10"/>
+                                                            </content>
+                                                            <styleClass>
+                                                                <String fx:value="tier-card-vip"/>
+                                                            </styleClass>
+                                                        </M3Card>
+                                                        <M3Card
+                                                            fx:id="cardQuarterly"
+                                                            maxHeight="1.7976931348623157E308"
+                                                            prefHeight="285"
+                                                            prefWidth="310"
+                                                            variant="OUTLINED">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <content>
+                                                                <VBox spacing="10"/>
+                                                            </content>
+                                                            <styleClass>
+                                                                <String fx:value="tier-card-standard"/>
+                                                            </styleClass>
+                                                        </M3Card>
+                                                    </items>
+                                                </M3Carousel>
+                                            </children>
+                                        </VBox>
+                                        <GridPane
+                                            fx:id="splitGrid"
+                                            hgap="16"
+                                            vgap="16"
+                                            VBox.vgrow="ALWAYS">
+                                            <columnConstraints>
+                                                <ColumnConstraints percentWidth="38"/>
+                                                <ColumnConstraints percentWidth="62"/>
+                                            </columnConstraints>
+                                            <rowConstraints>
+                                                <RowConstraints vgrow="ALWAYS"/>
+                                            </rowConstraints>
+                                            <children>
+                                                <!-- The distribution card keeps its own height: the roster beside it is
+                                                     taller, and a stretched card reads as an empty panel with a chart
+                                                     stuck at the top of it. -->
+                                                <VBox spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
+                                                      GridPane.valignment="TOP" maxHeight="-Infinity">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="16"/>
+                                                    </padding>
+                                                    <styleClass>
+                                                        <String fx:value="card-surface"/>
+                                                    </styleClass>
+                                                    <children>
+                                                        <HBox alignment="CENTER_LEFT" spacing="8">
+                                                            <children>
+                                                                <Label text="%membership.funnel.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <Label text="%membership.funnel.badge">
+                                                                    <styleClass>
+                                                                        <String fx:value="badge-featured"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </HBox>
+                                                        <M3BarChart
+                                                            fx:id="conversionFunnelChart"
+                                                            minHeight="350"
+                                                            prefHeight="390"
+                                                            maxHeight="-Infinity"/>
+                                                    </children>
+                                                </VBox>
+                                                <VBox
+                                                    spacing="12"
+                                                    GridPane.columnIndex="1"
+                                                    GridPane.rowIndex="0"
+                                                    GridPane.hgrow="ALWAYS">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="16"/>
+                                                    </padding>
+                                                    <styleClass>
+                                                        <String fx:value="card-surface"/>
+                                                    </styleClass>
+                                                    <children>
+                                                        <HBox alignment="CENTER_LEFT" spacing="12">
+                                                            <children>
+                                                                <Label text="%membership.roster.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                <M3Chip
+                                                                    fx:id="chipExpiringFilter"
+                                                                    accessibleText="%membership.filter.expiring"
+                                                                    text="%membership.filter.expiring"
+                                                                    variant="ASSIST"/>
+                                                            </children>
+                                                        </HBox>
+                                                        <M3DataTable fx:id="membershipDataTable" VBox.vgrow="ALWAYS"/>
+                                                        <FlowPane alignment="CENTER_RIGHT" hgap="10" vgap="8">
+                                                            <children>
+                                                                <M3Button fx:id="btnRenewAction" text="%membership.action.renew" variant="TONAL"/>
+                                                                <M3Button fx:id="btnFreezeAction" text="%membership.action.freeze" variant="OUTLINED"/>
+                                                                <M3Button fx:id="btnUnfreezeAction" text="%membership.action.unfreeze" variant="OUTLINED"/>
+                                                                <M3Button fx:id="btnCancelAction" text="%membership.action.cancel" variant="TEXT">
+                                                                </M3Button>
+                                                            </children>
+                                                        </FlowPane>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </GridPane>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox fx:id="topBarBox" spacing="8">
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <HBox fx:id="topRow" alignment="CENTER_LEFT" spacing="16">
+                            <padding>
+                                <Insets top="16" right="24" bottom="16" left="24"/>
+                            </padding>
+                            <children>
+                                <Label fx:id="screenTitle" text="%membership.title" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="banner-title"/>
+                                    </styleClass>
+                                </Label>
+                                <Region fx:id="topSpacer" HBox.hgrow="ALWAYS"/>
+                                <M3TextField
+                                    fx:id="searchMemberField"
+                                    labelText="%membership.search.prompt"
+                                    maxWidth="1.7976931348623157E308"
+                                    prefWidth="280"/>
+                                <M3Button fx:id="btnTopSell" text="%membership.action.sell"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </top>
+            <styleClass>
+                <String fx:value="membership-base-pane"/>
+            </styleClass>
+        </BorderPane>
+        <M3SideSheet
+            fx:id="membershipDetailSheet"
+            prefWidth="380"
+            maxWidth="380"
+            visible="false"
+            StackPane.alignment="CENTER_RIGHT">
+            <styleClass>
+                <String fx:value="inspector-sheet"/>
+            </styleClass>
+            <content>
+                <VBox spacing="16">
+                    <padding>
+                        <Insets topRightBottomLeft="20"/>
+                    </padding>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%membership.inspector.title">
+                                    <styleClass>
+                                        <String fx:value="headline-small"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnCloseInspector" accessibleText="%membership.inspector.closeAccessible">
+                                    <graphic>
+                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                        <Label text="%membership.inspector.subtitle" wrapText="true">
+                            <styleClass>
+                                <String fx:value="body-small"/>
+                            </styleClass>
+                        </Label>
+                        <Separator/>
+                        <VBox spacing="8" VBox.vgrow="ALWAYS">
+                            <children>
+                                <Label text="%membership.inspector.summaryHeader">
+                                    <styleClass>
+                                        <String fx:value="label-small"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblInspectorCustomer" text="%membership.inspector.placeholder.customer" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblInspectorStatus" text="%membership.inspector.placeholder.status" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblInspectorFrozen" text="%membership.inspector.placeholder.frozen">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblInspectorDates" text="%membership.inspector.placeholder.dates" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblInspectorOutstanding" text="%membership.inspector.placeholder.outstanding" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </content>
+        </M3SideSheet>
+
+        <!-- Responsive counterparts of the desktop top row and the funnel/roster split: the same
+             nodes stacked full width. Declared here, empty, so the file carries every container
+             of the screen; applyMembershipLayout() fills them and mounts them on the first
+             compact swap, and they take no space until then. -->
+        <VBox fx:id="topStack" spacing="12" pickOnBounds="false">
+            <padding>
+                <Insets bottom="16" left="24" right="24" top="16"/>
+            </padding>
+        </VBox>
+        <HBox fx:id="controlsRow" spacing="16" pickOnBounds="false"/>
+        <VBox fx:id="splitStack" spacing="16" pickOnBounds="false"/>
+    </children>
+</StackPane>

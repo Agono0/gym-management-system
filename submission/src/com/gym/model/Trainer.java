@@ -1,17 +1,22 @@
 package com.gym.model;
 
-import java.io.Serializable;
-import java.math.BigDecimal;
-import java.util.Objects;
+import com.gym.exception.InvalidFieldException;
+import com.gym.util.FieldRules;
 
-public class Trainer implements Serializable {
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Represents a gym trainer or coach.
+ *
+ * <p>The four fields every person carries ({@code id}, {@code fullName}, {@code phone},
+ * {@code email}) live in {@link Person}. The coach-specific fields stay here unchanged, and their
+ * setters check what a coach record can know about itself.
+ */
+public class Trainer extends Person {
 
     private static final long serialVersionUID = 1L;
 
-    private int id;
-    private String fullName;
-    private String phone;
-    private String email;
     private String specialization;
     private int experienceYears;
     private String certifications;
@@ -21,49 +26,19 @@ public class Trainer implements Serializable {
     public Trainer() {
     }
 
+    /**
+     * Builds a coach from every field, through the setters.
+     *
+     * @throws InvalidFieldException when a required value is missing or a format is wrong
+     */
     public Trainer(int id, String fullName, String phone, String email, String specialization,
                    int experienceYears, String certifications, String hireDate, BigDecimal hourlyRate) {
-        this.id = id;
-        this.fullName = fullName;
-        this.phone = phone;
-        this.email = email;
-        this.specialization = specialization;
-        this.experienceYears = experienceYears;
-        this.certifications = certifications;
-        this.hireDate = hireDate;
-        this.hourlyRate = hourlyRate;
-    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
+        super(id, fullName, phone, email);
+        setSpecialization(specialization);
+        setExperienceYears(experienceYears);
+        setCertifications(certifications);
+        setHireDate(hireDate);
+        setHourlyRate(hourlyRate);
     }
 
     public String getSpecialization() {
@@ -78,7 +53,13 @@ public class Trainer implements Serializable {
         return experienceYears;
     }
 
+    /**
+     * Sets how many years the coach has been working.
+     *
+     * @throws InvalidFieldException when the value is negative
+     */
     public void setExperienceYears(int experienceYears) {
+        FieldRules.requireNonNegative(experienceYears, "Trainer.experienceYears");
         this.experienceYears = experienceYears;
     }
 
@@ -94,36 +75,48 @@ public class Trainer implements Serializable {
         return hireDate;
     }
 
+    /**
+     * Sets the hire date, which is optional.
+     *
+     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date or lies in the
+     *     future
+     */
     public void setHireDate(String hireDate) {
-        this.hireDate = hireDate;
+        FieldRules.requireOptionalIsoDate(hireDate, "Trainer.hireDate");
+        if (hireDate != null && !hireDate.trim().isEmpty()
+                && LocalDate.parse(hireDate.trim()).isAfter(LocalDate.now())) {
+            throw new InvalidFieldException("Trainer.hireDate cannot be in the future (got: "
+                    + hireDate.trim() + ")");
+        }
+        this.hireDate = hireDate == null ? null : hireDate.trim();
     }
 
     public BigDecimal getHourlyRate() {
         return hourlyRate;
     }
 
+    /**
+     * Sets the hourly rate the coach is paid.
+     *
+     * @throws InvalidFieldException when the value is missing, negative, or carries more than two
+     *     decimal places
+     */
     public void setHourlyRate(BigDecimal hourlyRate) {
+        FieldRules.requireNonNegative(hourlyRate, "Trainer.hourlyRate");
+        FieldRules.requireAtMostTwoDecimals(hourlyRate, "Trainer.hourlyRate");
         this.hourlyRate = hourlyRate;
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Trainer trainer = (Trainer) o;
-        return id == trainer.id;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
+    public String getDisplayName() {
+        return getFullName();
     }
 
     @Override
     public String toString() {
         return "Trainer{" +
-                "id=" + id +
-                ", fullName='" + fullName + '\'' +
+                "id=" + getId() +
+                ", fullName='" + getFullName() + '\'' +
                 ", specialization='" + specialization + '\'' +
                 ", experienceYears=" + experienceYears +
                 ", hourlyRate=" + hourlyRate +

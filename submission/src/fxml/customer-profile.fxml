@@ -1,0 +1,526 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chart.M3RadarChart?>
+<?import io.m3fx.controls.common.M3Badge?>
+<?import io.m3fx.controls.common.M3Divider?>
+<?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.CustomerProfileController"
+    fx:id="rootPane">
+    <styleClass>
+        <String fx:value="customer-profile-root"/>
+    </styleClass>
+    <children>
+        <BorderPane fx:id="mainLayout">
+            <center>
+                <StackPane>
+                    <BorderPane fx:id="contentHost">
+                    <center>
+                        <ScrollPane fx:id="cockpitDossier" fitToWidth="true" hbarPolicy="NEVER">
+                            <content>
+                                <GridPane fx:id="cockpitGrid" hgap="20">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="28"/>
+                                        <ColumnConstraints percentWidth="44"/>
+                                        <ColumnConstraints percentWidth="28"/>
+                                    </columnConstraints>
+                                    <padding>
+                                        <Insets top="20" right="24" bottom="64" left="24"/>
+                                    </padding>
+                                    <children>
+                                        <VBox
+                                            maxWidth="1.7976931348623157E308"
+                                            spacing="16"
+                                            GridPane.columnIndex="0"
+                                            GridPane.rowIndex="0">
+                                            <children>
+                                                <StackPane fx:id="identityPassHost"/>
+                                                <M3Card fx:id="biometricCard" variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%profile.biometrics.header">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <GridPane hgap="12" vgap="12">
+                                                                    <columnConstraints>
+                                                                        <ColumnConstraints percentWidth="50"/>
+                                                                        <ColumnConstraints percentWidth="50"/>
+                                                                    </columnConstraints>
+                                                                    <children>
+                                                                        <M3StatCard
+                                                                            fx:id="statWeight"
+                                                                            maxWidth="1.7976931348623157E308"
+                                                                            title="%profile.stat.weight"
+                                                                            GridPane.columnIndex="0"
+                                                                            GridPane.rowIndex="0"/>
+                                                                        <M3StatCard
+                                                                            fx:id="statBodyFat"
+                                                                            maxWidth="1.7976931348623157E308"
+                                                                            title="%profile.stat.bodyFat"
+                                                                            GridPane.columnIndex="1"
+                                                                            GridPane.rowIndex="0"/>
+                                                                        <M3StatCard
+                                                                            fx:id="statTarget"
+                                                                            maxWidth="1.7976931348623157E308"
+                                                                            title="%profile.stat.target"
+                                                                            GridPane.columnIndex="0"
+                                                                            GridPane.rowIndex="1"/>
+                                                                        <M3StatCard
+                                                                            fx:id="statVbt"
+                                                                            maxWidth="1.7976931348623157E308"
+                                                                            title="%profile.stat.vbt"
+                                                                            GridPane.columnIndex="1"
+                                                                            GridPane.rowIndex="1"/>
+                                                                    </children>
+                                                                </GridPane>
+                                                                <M3Button
+                                                                    fx:id="btnLogBiometric"
+                                                                    maxHeight="56"
+                                                                    maxWidth="1.7976931348623157E308"
+                                                                    text="%profile.action.logBiometric"
+                                                                    variant="TONAL">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-button-tonal"/>
+                                                                    </styleClass>
+                                                                </M3Button>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                                <M3Card fx:id="biometricEmpty" variant="OUTLINED" visible="false" managed="false">
+                                                    <content>
+                                                        <VBox spacing="8">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%profile.empty.biometrics.title">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label text="%profile.empty.biometrics.body" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3Button fx:id="btnOpenRoster" text="%profile.empty.biometrics.action" variant="TONAL"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                                <M3Card fx:id="cardMedicalAlert">
+                                                    <content>
+                                                        <VBox spacing="8">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="14"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                                                    <children>
+                                                                        <M3Icon accessibleText="favorite" symbolName="favorite"/>
+                                                                        <Label text="%profile.medical.header">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </HBox>
+                                                                <Label fx:id="lblMedicalSummary" text="%profile.medical.none" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3Button fx:id="btnOpenMedical" text="%profile.action.openMedical" variant="TEXT">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-button-text"/>
+                                                                    </styleClass>
+                                                                </M3Button>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                        <VBox
+                                            maxWidth="1.7976931348623157E308"
+                                            spacing="16"
+                                            GridPane.columnIndex="1"
+                                            GridPane.rowIndex="0">
+                                            <children>
+                                                <M3Card maxWidth="1.7976931348623157E308">
+                                                    <content>
+                                                        <VBox alignment="CENTER" spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%profile.radar.title">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3RadarChart fx:id="radarAthleteCapacity" maxWidth="1.7976931348623157E308" prefHeight="300" prefWidth="420"/>
+                                                                <Label fx:id="lblCapacityEmpty" text="%profile.radar.empty" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                                <M3Card maxWidth="1.7976931348623157E308" variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%profile.program.header">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <M3Badge fx:id="badgeProgramVersion" visible="false" managed="false"/>
+                                                                    </children>
+                                                                </HBox>
+                                                                <Label fx:id="lblProgramName" text="%profile.program.none">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label fx:id="lblProgramDetails" text="%profile.program.noneHint">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <HBox spacing="8">
+                                                                    <children>
+                                                                        <M3Button fx:id="btnViewProgram" text="%profile.action.viewProgram" variant="TONAL">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-tonal"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                        <M3Button fx:id="btnAssignProgram" text="%profile.action.assignProgram" variant="TEXT">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-text"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                        <VBox
+                                            maxWidth="1.7976931348623157E308"
+                                            spacing="16"
+                                            GridPane.columnIndex="2"
+                                            GridPane.rowIndex="0">
+                                            <children>
+                                                <M3Card maxWidth="1.7976931348623157E308">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%profile.plan.header">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <M3Badge fx:id="badgeMembershipStatus" text="%profile.plan.noPlan"/>
+                                                                    </children>
+                                                                </HBox>
+                                                                <Label fx:id="lblPlanType" text="%profile.plan.none">
+                                                                    <styleClass>
+                                                                        <String fx:value="headline-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <Label fx:id="lblPlanDates" text="%profile.plan.emptyHint">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-medium"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <HBox spacing="8">
+                                                                    <children>
+                                                                        <M3Button
+                                                                            fx:id="btnFreezePlan"
+                                                                            disable="true"
+                                                                            text="%profile.action.freeze"
+                                                                            variant="TONAL">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-tonal"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                        <M3Button
+                                                                            fx:id="btnUnfreezePlan"
+                                                                            disable="true"
+                                                                            text="%profile.action.unfreeze"
+                                                                            variant="TONAL">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-tonal"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                        <M3Button
+                                                                            fx:id="btnRenewPlan"
+                                                                            disable="true"
+                                                                            text="%profile.action.renew"
+                                                                            variant="TONAL">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-tonal"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                                <M3Card maxWidth="1.7976931348623157E308" variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="10">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="14"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%profile.coach.header">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <HBox alignment="CENTER_LEFT" spacing="12">
+                                                                    <children>
+                                                                        <M3Icon accessibleText="person" symbolName="person"/>
+                                                                        <VBox>
+                                                                            <children>
+                                                                                <Label fx:id="lblTrainerName" text="%profile.coach.unassigned">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="body-large"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                                <Label fx:id="lblTrainerSpecialization" text="%profile.coach.none">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="body-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                            </children>
+                                                                        </VBox>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <M3Button fx:id="btnChangeTrainer" text="%profile.action.changeCoach" variant="TEXT">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-text"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                        <M3Button fx:id="btnMemberStanding" text="%profile.action.suspend" variant="TEXT">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-text"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                                <M3Card maxWidth="1.7976931348623157E308" variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%profile.form.header">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3TextField
+                                                                    fx:id="txtFullName"
+                                                                    labelText="%profile.field.fullName"
+                                                                    supportingText="%profile.field.fullNameHelper"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3TextField
+                                                                    fx:id="txtPhone"
+                                                                    labelText="%profile.field.phone"
+                                                                    supportingText="%profile.field.phoneHelper"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3TextField
+                                                                    fx:id="txtEmail"
+                                                                    labelText="%profile.field.email"
+                                                                    supportingText="%profile.field.emailHelper"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3TextField
+                                                                    fx:id="txtAddress"
+                                                                    labelText="%profile.field.address"
+                                                                    supportingText="%profile.field.addressHelper"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3TextField
+                                                                    fx:id="txtDateOfBirth"
+                                                                    labelText="%profile.field.dob"
+                                                                    supportingText="%progress.field.entryDateHint"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3Divider/>
+                                                                <Label text="%profile.form.emergencyHeader">
+                                                                    <styleClass>
+                                                                        <String fx:value="label-large"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3TextField fx:id="txtEmergencyName" labelText="%profile.field.emergencyName" variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                                <M3TextField
+                                                                    fx:id="txtEmergencyPhone"
+                                                                    labelText="%profile.field.emergencyPhone"
+                                                                    supportingText="%profile.field.emergencyPhoneHelper"
+                                                                    variant="OUTLINED">
+                                                                    <styleClass>
+                                                                        <String fx:value="m3-text-field-outlined"/>
+                                                                    </styleClass>
+                                                                </M3TextField>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                    <styleClass>
+                                                        <String fx:value="m3-card-outlined"/>
+                                                    </styleClass>
+                                                </M3Card>
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </GridPane>
+                            </content>
+                        </ScrollPane>
+                    </center>
+                </BorderPane>
+                    <StackPane fx:id="dossierStatus" visible="false" managed="false">
+                        <styleClass>
+                            <String fx:value="dossier-status-overlay"/>
+                        </styleClass>
+                    </StackPane>
+                </StackPane>
+            </center>
+            <top>
+                <HBox alignment="CENTER_LEFT">
+                    <styleClass>
+                        <String fx:value="app-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <M3TopAppBar
+                            fx:id="topAppBar"
+                            title="%profile.title"
+                            variant="CENTER_ALIGNED"
+                            HBox.hgrow="ALWAYS">
+                            <navigationIcon>
+                                <M3IconButton fx:id="btnBack" accessibleText="%profile.back.accessible">
+                                    <graphic>
+                                        <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </navigationIcon>
+                            <styleClass>
+                                <String fx:value="m3-top-app-bar-center-aligned"/>
+                            </styleClass>
+                        </M3TopAppBar>
+                        <HBox alignment="CENTER_RIGHT" fillHeight="false" spacing="8">
+                            <padding>
+                                <Insets top="0" right="16" bottom="0" left="0"/>
+                            </padding>
+                            <children>
+                                <M3Button fx:id="btnSaveProfile" text="%profile.action.save">
+                                    <graphic>
+                                        <M3Icon accessibleText="check" symbolName="check"/>
+                                    </graphic>
+                                </M3Button>
+                            </children>
+                        </HBox>
+                    </children>
+                </HBox>
+            </top>
+        </BorderPane>
+        <!-- Compact counterpart of the cockpit: the same three zones stacked full width.
+             Declared here, empty, so the file carries every container of the screen;
+             applyCockpitLayout() fills it and makes it the dossier scroll pane's content when the
+             window is narrow, and leaves it unmanaged and invisible otherwise. -->
+        <VBox fx:id="cockpitStack" spacing="16" pickOnBounds="false">
+            <padding>
+                <Insets bottom="64" left="24" right="24" top="20"/>
+            </padding>
+        </VBox>
+    </children>
+</StackPane>

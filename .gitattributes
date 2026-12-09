@@ -9,6 +9,9 @@
 *.yml text
 *.yaml text
 *.properties text
+# Windows batch files must check out with CRLF or cmd.exe can misparse them
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
 # Binaries — don't diff, keep as-is
 *.jar binary

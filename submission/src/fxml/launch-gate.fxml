@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.progress.M3LinearProgress?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+  The sign-in page shown at startup (and on sign-out). This is the whole static tree: one card
+  with the two fields, the sign-in button and its feedback, over a plain scrim.
+
+  There is no splash any more and no launch choreography: the card does not animate in, nothing
+  morphs, and the shell behind the scrim is revealed as soon as the credential check passes. The
+  splash, its particle field, its glass panels and the brand mark it handed into this card were
+  all removed on request - the animated launch was the slowest thing in the app.
+
+  The overlay is a child of the shell's scene root, not a routed screen, so nothing in
+  Screen/ScreenController mounts it: AppShellController creates the controller lazily and asks
+  it to begin.
+-->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.LaunchGateController"
+    fx:id="gateOverlay"
+    maxHeight="Infinity"
+    maxWidth="Infinity">
+
+    <children>
+        <!-- Dimming backdrop. The overlay itself stays transparent, so the shell can be shown
+             through the scrim if a flow ever needs it. -->
+        <Region fx:id="scrim" maxHeight="Infinity" maxWidth="Infinity">
+            <styleClass>
+                <String fx:value="launch-scrim"/>
+            </styleClass>
+        </Region>
+
+        <!-- The sign-in card: one focal surface, generous whitespace, nothing else. -->
+        <StackPane fx:id="gateLayer" maxHeight="Infinity" maxWidth="Infinity">
+            <children>
+                <M3Card
+                    fx:id="loginCard"
+                    maxHeight="-Infinity"
+                    maxWidth="400"
+                    minWidth="400"
+                    prefWidth="400">
+                    <styleClass>
+                        <String fx:value="launch-login-card"/>
+                    </styleClass>
+                    <content>
+                        <VBox alignment="TOP_CENTER" maxWidth="368" spacing="10">
+                            <padding>
+                                <Insets bottom="24" left="20" right="20" top="24"/>
+                            </padding>
+                            <children>
+                                <Label text="%gate.card.headline">
+                                    <styleClass>
+                                        <String fx:value="launch-headline"/>
+                                    </styleClass>
+                                </Label>
+
+                                <M3TextField fx:id="usernameField" labelText="%gate.field.username" maxWidth="Infinity" variant="FILLED">
+                                    <VBox.margin>
+                                        <Insets top="18" right="0" bottom="0" left="0"/>
+                                    </VBox.margin>
+                                </M3TextField>
+
+                                <M3TextField fx:id="passwordField" labelText="%gate.field.password" maxWidth="Infinity" variant="FILLED"/>
+
+                                <StackPane fx:id="capsHint" managed="false" visible="false">
+                                    <styleClass>
+                                        <String fx:value="launch-caps-hint"/>
+                                    </styleClass>
+                                    <children>
+                                        <Label text="%gate.hint.capsLock">
+                                            <styleClass>
+                                                <String fx:value="launch-caps-text"/>
+                                            </styleClass>
+                                        </Label>
+                                    </children>
+                                </StackPane>
+
+                                <Label fx:id="errorCaption" managed="false" maxWidth="328" visible="false" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="launch-error-caption"/>
+                                    </styleClass>
+                                </Label>
+
+                                <M3Button fx:id="signInButton" maxWidth="Infinity" prefHeight="48" text="%gate.action.signin" variant="FILLED">
+                                    <VBox.margin>
+                                        <Insets top="14" right="0" bottom="0" left="0"/>
+                                    </VBox.margin>
+                                </M3Button>
+
+                                <M3LinearProgress fx:id="signInBeat" managed="false" maxWidth="Infinity" progress="0" visible="false"/>
+
+                                <Label fx:id="demoHint" managed="false" maxWidth="328" text="%gate.card.demoHint" textAlignment="CENTER" visible="false" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="launch-demo-hint"/>
+                                    </styleClass>
+                                    <VBox.margin>
+                                        <Insets top="12" right="0" bottom="0" left="0"/>
+                                    </VBox.margin>
+                                </Label>
+                            </children>
+                        </VBox>
+                    </content>
+                </M3Card>
+            </children>
+        </StackPane>
+    </children>
+</StackPane>

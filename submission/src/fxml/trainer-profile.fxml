@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chart.M3GaugeChart?>
+<?import io.m3fx.controls.chart.M3Heatmap?>
+<?import io.m3fx.controls.chart.M3RadarChart?>
+<?import io.m3fx.controls.data.M3DataTable?>
+<?import io.m3fx.controls.data.M3Timeline?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.scene3d.M3AnatomyViewer3D?>
+<?import io.m3fx.controls.sheet.M3SideSheet?>
+<?import io.m3fx.controls.tabs.M3Tabs?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.TrainerProfileController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="trainer-profile-root"/>
+    </styleClass>
+    <children>
+        <VBox>
+            <children>
+                <M3TopAppBar fx:id="topAppBar" title="%coach.title" variant="SMALL">
+                    <navigationIcon>
+                        <M3IconButton fx:id="btnBack" accessibleText="%coach.back.accessible">
+                            <graphic>
+                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                            </graphic>
+                        </M3IconButton>
+                    </navigationIcon>
+                </M3TopAppBar>
+                <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
+                    <children>
+                        <ScrollPane
+                            fx:id="workspaceView"
+                            fitToWidth="true"
+                            hbarPolicy="NEVER"
+                            VBox.vgrow="ALWAYS">
+                            <content>
+                                <VBox spacing="20">
+                                    <padding>
+                                        <Insets top="24" right="24" bottom="64" left="24"/>
+                                    </padding>
+                                    <children>
+                                        <StackPane fx:id="heroCard">
+                                                <VBox fx:id="heroStack" spacing="12">
+                                                <HBox fx:id="heroRow" alignment="CENTER_LEFT" spacing="24">
+                                                    <padding>
+                                                        <Insets topRightBottomLeft="20"/>
+                                                    </padding>
+                                                    <children>
+                                                        <StackPane
+                                                            fx:id="avatarPane"
+                                                            managed="false"
+                                                            maxHeight="100"
+                                                            maxWidth="100"
+                                                            minHeight="100"
+                                                            minWidth="100"
+                                                            prefHeight="100"
+                                                            prefWidth="100"
+                                                            visible="false">
+                                                            <styleClass>
+                                                                <String fx:value="avatar-container"/>
+                                                            </styleClass>
+                                                            <children>
+                                                                <Label fx:id="lblAvatarInitials">
+                                                                    <styleClass>
+                                                                        <String fx:value="avatar-initials"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </StackPane>
+                                                        <VBox fx:id="coachDetails" minWidth="0" spacing="6" HBox.hgrow="ALWAYS">
+                                                            <children>
+                                                                <VBox alignment="CENTER_LEFT" minWidth="0" spacing="4">
+                                                                    <children>
+                                                                        <Label fx:id="lblCoachName" maxWidth="Infinity" minWidth="0" text="%coach.empty" wrapText="true">
+                                                                            <styleClass>
+                                                                                <String fx:value="headline-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Label text="%coach.badge">
+                                                                            <styleClass>
+                                                                                <String fx:value="status-badge-active"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </VBox>
+                                                                <Label fx:id="lblSpecialization" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="body-large"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <HBox alignment="CENTER_LEFT" spacing="16">
+                                                                    <children>
+                                                                        <Label fx:id="lblEmail">
+                                                                            <styleClass>
+                                                                                <String fx:value="body-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Label fx:id="lblPhone">
+                                                                            <styleClass>
+                                                                                <String fx:value="body-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Label fx:id="lblExperience">
+                                                                            <styleClass>
+                                                                                <String fx:value="body-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </HBox>
+                                                            </children>
+                                                        </VBox>
+                                                        <VBox fx:id="heroSide" alignment="CENTER_RIGHT" minWidth="160" spacing="8">
+                                                            <children>
+                                                                <M3TextField
+                                                                    fx:id="txtHourlyRate"
+                                                                    labelText="%coach.rateLabel"
+                                                                    variant="OUTLINED"
+                                                                    prefWidth="160"
+                                                                    supportingText="%coach.rateHelper"/>
+                                                                <M3GaugeChart
+                                                                    fx:id="gaugeCapacity"
+                                                                    managed="false"
+                                                                    prefHeight="160"
+                                                                    prefWidth="160"
+                                                                    title="%coach.gaugeTitle"
+                                                                    visible="false"/>
+                                                                <VBox fx:id="gaugeEmptyHint" alignment="CENTER_RIGHT" spacing="4">
+                                                                    <children>
+                                                                        <Label text="—">
+                                                                            <styleClass>
+                                                                                <String fx:value="headline-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Label text="%coach.empty">
+                                                                            <styleClass>
+                                                                                <String fx:value="label-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </VBox>
+                                                                <Label fx:id="lblCapacityText" text="%coach.capacityHint" wrapText="true">
+                                                                    <styleClass>
+                                                                        <String fx:value="label-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                            </children>
+                                                        </VBox>
+                                                    </children>
+                                                </HBox>
+                                                </VBox>
+                                            <styleClass>
+                                                <String fx:value="flat-bar"/>
+                                                <String fx:value="hero-dossier-card"/>
+                                            </styleClass>
+                                        </StackPane>
+                                        
+                                        <VBox fx:id="heroEmpty" managed="false" spacing="6" visible="false">
+                                            <styleClass>
+                                                <String fx:value="hero-empty"/>
+                                            </styleClass>
+                                            <padding>
+                                                <Insets bottom="28" left="28" right="28" top="28"/>
+                                            </padding>
+                                            <children>
+                                                <Label text="%coach.emptyTitle" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="headline-small"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label maxWidth="560" text="%coach.emptyBody" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="body-medium"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <HBox alignment="CENTER_LEFT">
+                                                    <padding>
+                                                        <Insets top="12"/>
+                                                    </padding>
+                                                    <children>
+                                                        <M3Button fx:id="btnOpenRoster" text="%coach.emptyAction" variant="TONAL"/>
+                                                    </children>
+                                                </HBox>
+                                            </children>
+                                        </VBox>
+                                        <M3Tabs fx:id="profileTabs">
+                                            <tabs>
+                                                <Tab fx:id="tabOverview" closable="false" text="%coach.tab.overview">
+                                                    <content>
+                                                        <VBox spacing="20">
+                                                            <padding>
+                                                                <Insets top="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <VBox fx:id="overviewHost" spacing="20"><children><HBox fx:id="overviewRow" spacing="20">
+                                                                    <children>
+                                                                        <M3Card fx:id="cardRadar" maxHeight="-Infinity" HBox.hgrow="ALWAYS">
+                                                                            <content>
+                                                                                <VBox spacing="8">
+                                                                                    <children>
+                                                                                        <Label text="%coach.radar.title">
+                                                                                            <styleClass>
+                                                                                                <String fx:value="title-medium"/>
+                                                                                            </styleClass>
+                                                                                        </Label>
+                                                                                        <StackPane>
+                                                                                            <M3RadarChart fx:id="chartCompetency" prefHeight="240"/>
+                                                                                            <Label fx:id="lblRadarEmpty" text="%coach.radar.empty" textAlignment="CENTER" visible="false" managed="false" wrapText="true">
+                                                                                                <styleClass>
+                                                                                                    <String fx:value="m3-list-supporting"/>
+                                                                                                </styleClass>
+                                                                                            </Label>
+                                                                                        </StackPane>
+                                                                                    </children>
+                                                                                </VBox>
+                                                                            </content>
+                                                                        </M3Card>
+                                                                        <M3Card fx:id="cardScheduleDensity" HBox.hgrow="ALWAYS">
+                                                                            <content>
+                                                                                <VBox spacing="8">
+                                                                                    <children>
+                                                                                        <Label text="%coach.density.title">
+                                                                                            <styleClass>
+                                                                                                <String fx:value="title-medium"/>
+                                                                                            </styleClass>
+                                                                                        </Label>
+                                                                                        <M3Heatmap fx:id="heatmapWeeklySchedule" prefHeight="240"/>
+                                                                                    </children>
+                                                                                </VBox>
+                                                                            </content>
+                                                                        </M3Card>
+                                                                    </children>
+                                                                </HBox></children></VBox>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </Tab>
+                                                <Tab fx:id="tabAthletes" closable="false" text="%coach.tab.athletes">
+                                                    <content>
+                                                        <VBox spacing="16">
+                                                            <padding>
+                                                                <Insets top="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%coach.cohort.title">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <Label fx:id="cohortHeaderLabel" text="%coach.cohort.empty">
+                                                                            <styleClass>
+                                                                                <String fx:value="body-medium"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3DataTable fx:id="tableAssignedAthletes" minHeight="340"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </Tab>
+                                                <Tab fx:id="tabCertifications" closable="false" text="%coach.tab.certifications">
+                                                    <content>
+                                                        <VBox spacing="16">
+                                                            <padding>
+                                                                <Insets top="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <M3Card fx:id="cardTimeline">
+                                                                    <content>
+                                                                        <VBox spacing="8">
+                                                                            <children>
+                                                                                <Label text="%coach.credentials.title">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="title-medium"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                                <M3Timeline fx:id="timelineCertifications" prefHeight="260"/>
+                                                                            </children>
+                                                                        </VBox>
+                                                                    </content>
+                                                                </M3Card>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </Tab>
+                                            </tabs>
+                                        </M3Tabs>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </StackPane>
+                <!-- The Save control sits outside the scroll area: inside it, it sat at the very
+                     end of a long page, below the tabs, so a rate typed at the top had no save
+                     control on screen at all and the edit was never submitted. -->
+                <StackPane fx:id="footerBar">
+                        <HBox alignment="CENTER_RIGHT" spacing="16">
+                            <padding>
+                                <Insets topRightBottomLeft="16"/>
+                            </padding>
+                            <children>
+                                <Label fx:id="lblValidationStatus" text="%coach.status.verified">
+                                    <styleClass>
+                                        <String fx:value="body-small"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Button fx:id="btnCancel" text="%coach.action.cancel" variant="OUTLINED"/>
+                                <M3Button fx:id="btnSave" text="%coach.action.save"/>
+                            </children>
+                        </HBox>
+                    <styleClass>
+                        <String fx:value="flat-bar"/>
+                        <String fx:value="footer-command-bar"/>
+                    </styleClass>
+                </StackPane>
+            </children>
+        </VBox>
+        <M3SideSheet fx:id="sideSheetMedicalProfile" visible="false" StackPane.alignment="CENTER_RIGHT">
+            <content>
+                <VBox prefWidth="420" spacing="16">
+                    <padding>
+                        <Insets top="24" right="24" bottom="64" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="medical-drawer-content"/>
+                    </styleClass>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%coach.clinical.title">
+                                    <styleClass>
+                                        <String fx:value="headline-small"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnCloseMedicalFlyout" accessibleText="%coach.a11y.closeClinical">
+                                    <graphic>
+                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                        <Separator/>
+                        <VBox spacing="8">
+                            <children>
+                                <Label fx:id="lblMedAthleteName">
+                                    <styleClass>
+                                        <String fx:value="title-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblMedBloodType">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Label fx:id="lblMedDoctor">
+                                    <styleClass>
+                                        <String fx:value="body-medium"/>
+                                    </styleClass>
+                                </Label>
+                            </children>
+                        </VBox>
+                        <M3Card prefHeight="220">
+                            <content>
+                                <VBox spacing="8">
+                                    <children>
+                                        <Label text="%coach.clinical.anatomyTitle">
+                                            <styleClass>
+                                                <String fx:value="title-medium"/>
+                                            </styleClass>
+                                        </Label>
+                                        <M3AnatomyViewer3D fx:id="anatomyViewer"/>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </M3Card>
+                        <VBox spacing="6">
+                            <children>
+                                <Label text="%coach.clinical.conditionsLabel">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <TextArea
+                                    fx:id="txtConditions"
+                                    editable="false"
+                                    prefHeight="80"
+                                    wrapText="true"/>
+                            </children>
+                        </VBox>
+                        <VBox spacing="6">
+                            <children>
+                                <Label text="%coach.clinical.allergiesLabel">
+                                    <styleClass>
+                                        <String fx:value="label-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <TextArea
+                                    fx:id="txtAllergies"
+                                    editable="false"
+                                    prefHeight="60"
+                                    wrapText="true"/>
+                            </children>
+                        </VBox>
+                        <Region VBox.vgrow="ALWAYS"/>
+                        <M3Button fx:id="btnPrintMedical" text="%coach.clinical.print" variant="TONAL"/>
+                    </children>
+                </VBox>
+            </content>
+        </M3SideSheet>
+    </children>
+</StackPane>
