@@ -776,6 +776,9 @@ public class PaymentController implements ScreenController {
      * the customer's real rule-6 outstanding and unpaid items load on a background task.
      */
     public void onCheckBalanceClick() {
+        if (customerTypeahead != null) {
+            customerTypeahead.hide();
+        }
         String query = txtCustomerLookup.getText() == null ? "" : txtCustomerLookup.getText().trim();
         if (query.isEmpty()) {
             txtCustomerLookup.setError(true);
