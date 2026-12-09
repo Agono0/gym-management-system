@@ -11,19 +11,8 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!--
-  The sign-in page shown at startup (and on sign-out). This is the whole static tree: one card
-  with the two fields, the sign-in button and its feedback, over a plain scrim.
 
-  There is no splash any more and no launch choreography: the card does not animate in, nothing
-  morphs, and the shell behind the scrim is revealed as soon as the credential check passes. The
-  splash, its particle field, its glass panels and the brand mark it handed into this card were
-  all removed on request - the animated launch was the slowest thing in the app.
 
-  The overlay is a child of the shell's scene root, not a routed screen, so nothing in
-  Screen/ScreenController mounts it: AppShellController creates the controller lazily and asks
-  it to begin.
--->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -33,15 +22,12 @@
     maxWidth="Infinity">
 
     <children>
-        <!-- Dimming backdrop. The overlay itself stays transparent, so the shell can be shown
-             through the scrim if a flow ever needs it. -->
         <Region fx:id="scrim" maxHeight="Infinity" maxWidth="Infinity">
             <styleClass>
                 <String fx:value="launch-scrim"/>
             </styleClass>
         </Region>
 
-        <!-- The sign-in card: one focal surface, generous whitespace, nothing else. -->
         <StackPane fx:id="gateLayer" maxHeight="Infinity" maxWidth="Infinity">
             <children>
                 <M3Card

@@ -37,28 +37,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * First-run demo dataset for the GUI: extends the shared {@link SampleDataSeeder} base
- * (4 administrators, 3 trainers, 5 customers and one row set per remaining table) up to the
- * volume the screens need — 6 trainers, ~20 customers with valid Egyptian phones
- * ({@link PhoneUtil}), memberships across all {@link PlanType} values, sessions this week,
- * attendance spread over the past 8 weeks, medical profiles for some customers (rule 3) and
- * payments per rule 12.
- *
- * <p>Every insert goes through a DAO, so every row passes the DECISIONS.md 78 validation —
- * the dataset is seeded through the rules, not around them (a rule change that breaks a
- * candidate row fails loudly here instead of shipping inconsistent demo data).
- *
- * <p>Idempotency: the base seeder guards on the administrators table; this extension guards
- * on the customer count, and every dependent row (membership, medical profile, progress,
- * attendance, sessions, payments) is inserted only for customers created in the same pass,
- * so a partially completed run resumes without duplicating rows.
- *
- * <p>Must run off the FX thread (blocking JDBC) — screens call it via {@link Data#ensureReady()}.
- */
 public final class DemoSeeder {
 
-    /** One extension customer candidate; dependents derive from the flags (see seedRecords). */
     private record Candidate(String name, String phone, String email, String address,
                              String dateOfBirth, String gender, String emergencyName,
                              String emergencyPhone, CustomerStatus status, int trainerIndex,
@@ -71,11 +51,6 @@ public final class DemoSeeder {
     private DemoSeeder() {
     }
 
-    /**
-     * Seeds the base dataset through {@link SampleDataSeeder} and then the GUI extension,
-     * leaving ~20 customers and 6 trainers in a database that started empty. Safe to call
-     * repeatedly; returns without writing when the dataset is already present.
-     */
     public static void seedIfEmpty() throws DatabaseException, ValidationException {
         SampleDataSeeder.seedIfEmpty();
 
@@ -90,7 +65,6 @@ public final class DemoSeeder {
             throws DatabaseException, ValidationException {
         LocalDate today = LocalDate.now();
 
-        // 1. Three more trainers (the base seeder provided the first three).
         TrainerDao trainerDao = new TrainerDao();
         Set<String> trainerNames = new HashSet<>();
         for (Trainer trainer : trainerDao.findAll()) {
@@ -116,24 +90,14 @@ public final class DemoSeeder {
             trainerIds.add(trainer.getId());
         }
 
-        // 2. Extension customers up to the roster volume, each with its dependent rows.
         Customer[] created = createCustomers(customerDao, trainerIds, today);
 
-        // 3. Past-8-week attendance for the base customers too, so the whole roster's
-        //    activity column is alive; per-date skip keeps the base rows (c1 today,
-        //    c2 yesterday) untouched (rule 5 duplicates are refused by the DAO).
         List<Customer> allCustomers = customerDao.findAll();
         if (created.length > 0) {
             seedBaseCustomerAttendance(customerDao, allCustomers);
         }
     }
 
-    /**
-     * Inserts the extension customers that are not present yet (matched by phone) with their
-     * memberships, medical profiles, progress records, attendance, sessions and payments.
-     * Returns the customers created by this pass; dependent rows are seeded only for them,
-     * which is what makes a resumed run non-duplicating.
-     */
     private static Customer[] createCustomers(CustomerDao customerDao, List<Integer> trainerIds,
                                               LocalDate today)
             throws DatabaseException, ValidationException {
@@ -174,7 +138,6 @@ public final class DemoSeeder {
         return created.toArray(new Customer[0]);
     }
 
-    /** The 15 extension customers (bringing the roster to ~20 with the CLI base). */
     private static Candidate[] candidates() {
         return new Candidate[] {
             new Candidate("Ahmed Salah", "01014256378", "ahmed.salah@mail.com",
@@ -240,12 +203,6 @@ public final class DemoSeeder {
         };
     }
 
-    /**
-     * Membership per new customer: ACTIVE with the plan window by default, ending within
-     * {@code membershipEndsInDays} when the candidate pins a short horizon (the expiring-soon
-     * demo rows), FROZEN for SUSPENDED customers (rule 14) and CANCELLED for the INACTIVE one
-     * (rule 4 lifecycle demo).
-     */
     private static void seedMembership(Customer customer, Candidate candidate, LocalDate today)
             throws DatabaseException, ValidationException {
         MembershipStatus status = switch (candidate.status()) {
@@ -263,7 +220,6 @@ public final class DemoSeeder {
                 today.plusDays(endsInDays).toString(), status, frozenDays));
     }
 
-    /** One medical profile for the candidates flagged {@code withMedical} (rule 3: at most one). */
     private static void seedMedicalProfile(Customer customer, LocalDate today, int index)
             throws DatabaseException, ValidationException {
         String[] bloodTypes = {"O+", "A+", "B+", "AB-", "O-"};
@@ -278,7 +234,6 @@ public final class DemoSeeder {
                 "Cleared for supervised training", today.toString()), StaffRole.ADMIN);
     }
 
-    /** Three progress records per flagged candidate: 8 weeks ago, 4 weeks ago, today. */
     private static void seedProgressRecords(Customer customer, Candidate candidate,
                                             LocalDate today)
             throws DatabaseException, ValidationException {
@@ -296,17 +251,11 @@ public final class DemoSeeder {
                 "Chest and waist re-measured", target, "Down 3.2 kg over 8 weeks"));
     }
 
-    /** Plausible body-fat entry derived from the start weight (kept within the 0-100 rule). */
     private static double startBodyFat(double weightKg) {
         double value = weightKg < 70 ? 24.0 : 19.0;
         return Math.max(value, 0);
     }
 
-    /**
-     * Attendance over the past ~4 weeks for each new ACTIVE customer (rule 5 gating is the
-     * DAO's job: the customer is ACTIVE by construction and the membership seeded above is
-     * unexpired; a customer gets at most one row per day by construction of the offsets).
-     */
     private static void seedAttendance(Customer customer, LocalDate today, int index)
             throws DatabaseException, ValidationException {
         int[] offsets = {1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26};
@@ -314,7 +263,7 @@ public final class DemoSeeder {
         AttendanceDao attendanceDao = new AttendanceDao();
         for (int i = 0; i < offsets.length; i++) {
             if ((offsets[i] + index) % 2 != 0) {
-                continue; // stagger the pattern per member so activity percentages differ
+                continue;
             }
             LocalTime checkIn = LocalTime.parse(checkIns[(i + index) % checkIns.length]);
             attendanceDao.insert(new Attendance(0, customer.getId(),
@@ -323,20 +272,15 @@ public final class DemoSeeder {
         }
     }
 
-    /**
-     * Attendance for the base CLI customers (the first three by id): c1 and c2 get past-week
-     * visits on dates their base rows do not already occupy; c3 keeps dates up to yesterday
-     * where its base membership (ending yesterday) still satisfies rule 5.
-     */
     private static void seedBaseCustomerAttendance(CustomerDao customerDao,
                                                    List<Customer> allCustomers)
             throws DatabaseException, ValidationException {
         LocalDate today = LocalDate.now();
         AttendanceDao attendanceDao = new AttendanceDao();
         int[][] baseOffsets = {
-            {2, 4, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28},   // c1: base row occupies today
-            {3, 5, 8, 10, 13, 15, 17, 20, 22, 24, 27, 29},  // c2: base row occupies yesterday
-            {3, 5, 8, 10, 13, 15, 17, 20, 22, 24, 26, 29},  // c3: membership ends yesterday
+            {2, 4, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28},
+            {3, 5, 8, 10, 13, 15, 17, 20, 22, 24, 27, 29},
+            {3, 5, 8, 10, 13, 15, 17, 20, 22, 24, 26, 29},
         };
         for (int c = 0; c < baseOffsets.length && c < allCustomers.size(); c++) {
             Customer customer = allCustomers.get(c);
@@ -356,12 +300,6 @@ public final class DemoSeeder {
         }
     }
 
-    /**
-     * Sessions this week and payments for the customers created in this pass. Two CONFIRMED
-     * sessions book newly published OPEN slots (rule 1 bookOpenSlot) and one REQUESTED
-     * session sits outside slots awaiting trainer confirmation; payments link to exactly one
-     * membership each (rule 12) with unique receipt numbers.
-     */
     private static void seedSessionsAndPayments(List<Customer> created, LocalDate today)
             throws DatabaseException, ValidationException {
         if (created.isEmpty()) {
@@ -400,7 +338,6 @@ public final class DemoSeeder {
         seedPayments(created, today);
     }
 
-    /** Membership payments for the paid candidates (rule 12: one linked target, owner match). */
     private static void seedPayments(List<Customer> created, LocalDate today)
             throws DatabaseException, ValidationException {
         Set<String> receipts = new HashSet<>();
@@ -421,7 +358,7 @@ public final class DemoSeeder {
             String receiptNo = "REC-" + receiptCounter;
             receiptCounter++;
             if (receipts.contains(receiptNo)) {
-                continue; // a resumed run already issued this receipt
+                continue;
             }
             receipts.add(receiptNo);
             paymentDao.insert(Payment.forMembership(customer.getId(), membership.getId(),
@@ -431,7 +368,6 @@ public final class DemoSeeder {
         }
     }
 
-    /** Which candidates arrive prepaid; the rest intentionally show outstanding balances. */
     private static boolean isPaidCandidate(String fullName) {
         return switch (fullName) {
             case "Ahmed Salah", "Mona Hegazy", "Fatma Zaki", "Nada Sherif",
@@ -440,7 +376,6 @@ public final class DemoSeeder {
         };
     }
 
-    /** Plan window length in days, used when the candidate does not pin a horizon. */
     private static int planDays(PlanType plan) {
         return switch (plan) {
             case MONTHLY -> 30;
@@ -449,7 +384,6 @@ public final class DemoSeeder {
         };
     }
 
-    /** List price per plan: the same source a sale charges from. */
     private static BigDecimal planPrice(PlanType plan) {
         return com.gym.model.PlanCatalogue.priceOf(plan).orElseThrow();
     }

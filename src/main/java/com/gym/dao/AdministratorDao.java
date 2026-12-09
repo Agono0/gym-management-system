@@ -19,7 +19,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for staff and administrators
 public class AdministratorDao {
 
     public Administrator insert(Administrator admin) throws DatabaseException, ValidationException {

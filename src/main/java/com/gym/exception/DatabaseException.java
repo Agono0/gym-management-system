@@ -1,6 +1,5 @@
 package com.gym.exception;
 
-// Thrown when database or serialization operations fail
 public class DatabaseException extends GymException {
 
     private static final long serialVersionUID = 1L;

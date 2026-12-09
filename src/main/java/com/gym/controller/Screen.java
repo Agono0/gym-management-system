@@ -2,15 +2,6 @@ package com.gym.controller;
 
 import java.util.function.Supplier;
 
-/**
- * Central registry of the Gym-OS application screens.
- *
- * <p>Where navigation previously resolved a hand-written string to an {@code FXMLLoader}
- * resource, it now says {@code loadScreen(Screen.DASHBOARD)} and this enum instantiates the
- * screen's controller, whose constructor loads that screen's FXML through
- * {@link FxmlSupport}. One entry per screen; the key keeps the human-readable screen name
- * ({@code "dashboard"} — the FXML file name minus extension) for logs, tests and diagnostics.
- */
 public enum Screen {
 
     LOGIN("login", LoginController::new),
@@ -41,20 +32,14 @@ public enum Screen {
         this.factory = factory;
     }
 
-    /** The registry key of this screen (the historical FXML name without extension). */
     public String key() {
         return key;
     }
 
-    /**
-     * Instantiates the screen's controller. The controller loads its FXML in its constructor, so
-     * the returned value is immediately usable via {@link ScreenController#getRoot()}.
-     */
     public ScreenController create() {
         return factory.get();
     }
 
-    /** Resolves a screen by its registry key, e.g. {@code "dashboard"}. */
     public static Screen byKey(String key) {
         for (Screen screen : values()) {
             if (screen.key.equals(key)) {

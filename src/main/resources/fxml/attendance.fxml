@@ -103,9 +103,6 @@
                                                 <String fx:value="scan-viewport-pane"/>
                                             </styleClass>
                                             <children>
-                                                <!-- The sensor frame draws its corner marks
-                                                     without the sweep: animated="false" keeps
-                                                     the brackets and never starts the timer. -->
                                                 <M3Scanline fx:id="turnstileScanline" animated="false"/>
                                                 <VBox alignment="CENTER" spacing="8">
                                                     <children>
@@ -196,9 +193,6 @@
                                         <String fx:value="table-container-card"/>
                                     </styleClass>
                                     <children>
-                                        <!-- HBox, not FlowPane: in the RTL layout FlowPane ordered its
-                                             children right-to-left but placed them from the left, so the
-                                             filter field was drawn on top of the section heading. -->
                                         <HBox alignment="CENTER_LEFT" spacing="12">
                                             <children>
                                                 <Label text="%attendance.stream.title">
@@ -283,10 +277,6 @@
             </styleClass>
         </BorderPane>
 
-        <!-- Responsive counterparts of the desktop header row and bento grid: the same nodes
-             stacked full width. They are declared here, empty, so the file carries every
-             container of the screen; applyAttendanceLayout() fills them and mounts them on the
-             first compact swap. They take no space until then, because an empty box has none. -->
         <VBox fx:id="topStack" spacing="12" pickOnBounds="false"/>
         <HBox fx:id="topInfoRow" spacing="16" pickOnBounds="false"/>
         <VBox fx:id="compactStack" spacing="16" pickOnBounds="false"/>

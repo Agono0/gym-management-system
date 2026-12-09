@@ -14,21 +14,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
-/**
- * The seed picker: hue, saturation and brightness describe one seed colour, and the swatches
- * under them are the roles the library derives from that seed.
- *
- * <p>The preview is the point. A picker that tints one accent and leaves the surfaces alone is a
- * colour wheel with labels; here the swatches come from the same derivation the app paints with
- * ({@link AppTheme#resolveWith(Color)}), so what the picker shows is what every screen gets.
- *
- * <p>Every change reports the seed through {@link #setOnSeedChanged(Consumer)}; the screen turns
- * that into a palette and hands it to {@link ThemeManager}, so this control holds no theme state
- * of its own.
- */
 public final class SeedColorPicker extends VBox {
 
-    /** The roles the preview shows: primary, its container, and the surface ramp. */
     private static final List<ColorRole> PREVIEW_ROLES = List.of(
             ColorRole.PRIMARY, ColorRole.ON_PRIMARY, ColorRole.PRIMARY_CONTAINER,
             ColorRole.SURFACE, ColorRole.SURFACE_VARIANT);
@@ -39,13 +26,10 @@ public final class SeedColorPicker extends VBox {
     private final Label seedValue = new Label();
     private final HBox preview = new HBox(14);
 
-    /** Reports the seed on every change; the screen decides what a seed means. */
     private Consumer<Color> onSeedChanged = color -> { };
 
-    /** True while this control is being written to from outside, so it does not echo the change. */
     private boolean syncing;
 
-    /** Builds the picker on the seed in force. */
     public SeedColorPicker() {
         super(10);
         seedValue.getStyleClass().add("settings-theme-state");
@@ -70,8 +54,6 @@ public final class SeedColorPicker extends VBox {
                 preview);
 
         for (M3Slider slider : List.of(hue, saturation, brightness)) {
-            // The preview follows the drag; the app follows the release. Applying every pixel of
-            // a drag would repaint the whole app (and write the preference) hundreds of times.
             slider.valueChangingProperty().addListener((obs, wasChanging, changing) -> {
                 if (!changing) {
                     report();
@@ -87,23 +69,15 @@ public final class SeedColorPicker extends VBox {
         setSeed(ThemeManager.palette().seed());
     }
 
-    /** What to call when the seed changes. */
     public void setOnSeedChanged(Consumer<Color> listener) {
         onSeedChanged = listener == null ? color -> { } : listener;
     }
 
-    /** The seed the three sliders describe. */
     public Color seed() {
         return Color.hsb(hue.getValue(), saturation.getValue() / 100.0,
                 brightness.getValue() / 100.0);
     }
 
-    /**
-     * Points the sliders at {@code seed} without reporting it back: the caller already knows,
-     * and echoing it would turn one palette change into a loop.
-     *
-     * @param seed the seed to show; {@code null} is ignored
-     */
     public void setSeed(Color seed) {
         if (seed == null || ThemePalette.hex(seed).equals(ThemePalette.hex(seed()))) {
             renderPreview();
@@ -120,19 +94,16 @@ public final class SeedColorPicker extends VBox {
         renderPreview();
     }
 
-    /** Tells the screen the seed the sliders now describe, unless it is the one being set here. */
     private void report() {
         if (!syncing) {
             onSeedChanged.accept(seed());
         }
     }
 
-    /** Redraws the preview after the theme's mode or palette changed under the picker. */
     public void refresh() {
         renderPreview();
     }
 
-    /** Redraws the seed value and the derived roles for the seed the sliders now describe. */
     private void renderPreview() {
         Color seed = seed();
         seedValue.setText(ThemePalette.hex(seed));
@@ -156,7 +127,6 @@ public final class SeedColorPicker extends VBox {
         return box;
     }
 
-    /** One labelled slider row: the label, the track that takes the width, the live value. */
     private HBox sliderRow(String labelKey, M3Slider slider) {
         Label name = new Label(I18n.tr(labelKey));
         name.getStyleClass().add("card-subtitle");

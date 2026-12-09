@@ -174,7 +174,7 @@
                                                 <String fx:value="hero-dossier-card"/>
                                             </styleClass>
                                         </StackPane>
-                                        
+
                                         <VBox fx:id="heroEmpty" managed="false" spacing="6" visible="false">
                                             <styleClass>
                                                 <String fx:value="hero-empty"/>
@@ -315,9 +315,6 @@
                         </ScrollPane>
                     </children>
                 </StackPane>
-                <!-- The Save control sits outside the scroll area: inside it, it sat at the very
-                     end of a long page, below the tabs, so a rate typed at the top had no save
-                     control on screen at all and the edit was never submitted. -->
                 <StackPane fx:id="footerBar">
                         <HBox alignment="CENTER_RIGHT" spacing="16">
                             <padding>

@@ -26,21 +26,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-// Database operations for personal training sessions
 public class SessionDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
-    /** Rule 10: a cancellation is free when it is made at least two hours before the start. */
     public static final int FREE_CANCEL_MINUTES = 120;
 
-    /**
-     * Rule 10: minutes between {@code now} and the session start. Negative once the session has
-     * started, so a caller can tell "late" from "already past" if it wants to.
-     *
-     * The CLI helper and the schedule screen both compute this inline today, which is why the rule
-     * lived in two places and was tested in neither. This is the one implementation.
-     */
     public long cancelNoticeMinutes(Session session, LocalDateTime now) throws ValidationException {
         if (session == null || session.getDate() == null || session.getStartTime() == null) {
             throw new ValidationException("Session date and start time are required to work out cancellation notice");
@@ -54,7 +45,6 @@ public class SessionDao {
         return Duration.between(now, start).toMinutes();
     }
 
-    /** Rule 10: a late cancellation is still allowed, it is just not free. */
     public boolean isFreeCancellation(Session session, LocalDateTime now) throws ValidationException {
         return cancelNoticeMinutes(session, now) >= FREE_CANCEL_MINUTES;
     }
@@ -63,21 +53,6 @@ public class SessionDao {
         return insert(session, null);
     }
 
-    /**
-     * Books a session, optionally overriding a booking rule on purpose.
-     *
-     * <p>Rule 17 (a slot at its capacity) and rule 20 (a coach already holding that time) refuse a
-     * booking for everyone. Passing a reason asks to break one of them, which the matrix allows
-     * only with {@link Permission#BOOKING_OVERRIDE}, and the reason has to be given: the override
-     * is then an act somebody chose and can be named afterwards, never a rule that quietly stopped
-     * applying because the operator happened to outrank it.
-     *
-     * @param session the session to book
-     * @param overrideReason why a booking rule is being overridden, or null to obey every rule
-     * @return the saved session
-     * @throws ValidationException when a rule refuses the booking, or the override is not allowed
-     * @throws DatabaseException when the row cannot be written
-     */
     public Session insert(Session session, String overrideReason)
             throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
@@ -134,14 +109,6 @@ public class SessionDao {
         update(session, null);
     }
 
-    /**
-     * Changes a session, optionally overriding a booking rule on purpose.
-     *
-     * @param session the session as it should be saved
-     * @param overrideReason why a booking rule is being overridden, or null to obey every rule
-     * @throws ValidationException when a rule refuses the change, or the override is not allowed
-     * @throws DatabaseException when the row cannot be written
-     */
     public void update(Session session, String overrideReason)
             throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
@@ -307,13 +274,6 @@ public class SessionDao {
         return s;
     }
 
-    /**
-     * Whether this write asks to override a booking rule, and if so whether the operator may.
-     *
-     * @param overrideReason the reason the caller gave, or null for no override
-     * @return true when a rule may be overridden for this write
-     * @throws ValidationException when an override is asked for and the operator may not make one
-     */
     private boolean requireOverride(String overrideReason) throws ValidationException {
         if (overrideReason == null || overrideReason.isBlank()) {
             return false;
@@ -381,8 +341,6 @@ public class SessionDao {
             if (!recordExists("trainer_availability", slotId)) {
                 throw new ValidationException("Availability slot does not exist with id: " + slotId);
             }
-            // Rule 17: occupancy counts CONFIRMED sessions only, so a CONFIRMED booking must not
-            // push the slot past its maxCustomers. A REQUESTED session is outside the cap.
             SessionStatus status = s.getStatus();
             if (status == SessionStatus.CONFIRMED && !override) {
                 requireSlotHasRoom(slotId, s.getId());
@@ -401,11 +359,6 @@ public class SessionDao {
         }
     }
 
-    /**
-     * Rule 18: the transition table lives on {@link SessionStatus#canTransitionTo(SessionStatus)},
-     * so the lifecycle is written once and the DAO asks it rather than restating it. This method
-     * only keeps the booking-specific wording of the refusal.
-     */
     private void validateTransition(SessionStatus oldStatus, SessionStatus newStatus) throws ValidationException {
         if (oldStatus == null) {
             throw new ValidationException("Cannot change the status of a session whose "
@@ -426,10 +379,6 @@ public class SessionDao {
         throw new ValidationException("A session cannot go back to REQUESTED");
     }
 
-    /**
-     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
-     * three would leave a remainder that no payment is allowed to clear (rule 6).
-     */
     private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
         if (amount != null && amount.stripTrailingZeros().scale() > 2) {
             throw new ValidationException(label + " can have at most 2 decimal places: "
@@ -437,10 +386,6 @@ public class SessionDao {
         }
     }
 
-    /**
-     * Rule 17: a slot is full when its CONFIRMED sessions reach maxCustomers. The row being
-     * edited is left out of the count, so re-saving a confirmed session does not count twice.
-     */
     private void requireSlotHasRoom(int availabilityId, int selfId) throws ValidationException, DatabaseException {
         String sql = "SELECT max_customers FROM trainer_availability WHERE id = ?";
         int maxCustomers;
@@ -480,22 +425,6 @@ public class SessionDao {
         }
     }
 
-    /**
-     * Rule 20: a coach takes one session at a time. An ad-hoc session (one with no published slot)
-     * is refused when it overlaps a session that already holds the same coach, and the refusal
-     * names the sessions that block it, the way {@link TrainerAvailabilityDao#delete(int)} names the
-     * bookings that block a slot.
-     *
-     * <p>What holds the coach: {@code CONFIRMED}, {@code COMPLETED} and {@code NO_SHOW}. A confirmed
-     * session has the time reserved, and a completed or no-show one used it. What does not:
-     * {@code REQUESTED} is only an ask (rule 18: nothing is reserved until a coach confirms), so two
-     * members may ask for the same hour and the second one is refused at the moment it is confirmed;
-     * {@code CANCELLED} gives the time back (rule 17).</p>
-     *
-     * <p>Published-slot bookings are left to rule 17: several members share one slot up to its
-     * {@code maxCustomers}, so {@link #requireSlotHasRoom} is their guard, and a slot booking is not
-     * the "two places at once" case this rule refuses.</p>
-     */
     private void requireTrainerIsFree(Session s) throws ValidationException, DatabaseException {
         if (s.getAvailabilityId() != null || !holdsTrainer(s.getStatus())) {
             return;
@@ -587,18 +516,12 @@ public class SessionDao {
         return blockers;
     }
 
-    /** Rule 20: the statuses in which a session keeps the coach's time. */
     private boolean holdsTrainer(SessionStatus status) {
         return status == SessionStatus.CONFIRMED
                 || status == SessionStatus.COMPLETED
                 || status == SessionStatus.NO_SHOW;
     }
 
-    /**
-     * Rule 20: the sessions for this coach on this day that overlap the one being saved, labelled
-     * "Session #12 (CONFIRMED, 2026-12-10 10:00-11:00)" so a refusal can point at them. The row
-     * being saved is left out by id.
-     */
     private List<String> sessionsHoldingTrainer(Session s) throws DatabaseException {
         List<String> blockers = new ArrayList<>();
         LocalDate day = LocalDate.parse(s.getDate().trim());
@@ -678,10 +601,6 @@ public class SessionDao {
         }
     }
 
-    /**
-     * Rule 9: session times are HH:mm exactly. LocalTime.parse alone would also accept
-     * "09:00:30", which then sorts and compares as a different value in the SQLite text column.
-     */
     private boolean isValidTime(String value) {
         return value != null && HH_MM.matcher(value.trim()).matches();
     }
