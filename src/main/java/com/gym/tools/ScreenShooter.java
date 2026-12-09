@@ -215,6 +215,63 @@ public final class ScreenShooter extends Application {
     /** Runs just before the late snapshot's pause, for state that has to change between stills. */
     private Runnable pendingLateState;
 
+    /**
+     * Scripted interactions between the two stills of a run (--act=), so the second still shows
+     * what a click or a keystroke actually did instead of a log line that says a property was set.
+     * Steps are separated by {@code ;}: {@code click:#fxId}, {@code type:#fxId=text},
+     * {@code key:ENTER}, {@code wait:800}. The script runs on its own thread, so the FX thread is
+     * free to deliver the very events it is sending.
+     */
+    private List<String> actionScript = List.of();
+
+    /** The thread running the --act script, kept so the late still can wait for it. */
+    private volatile Thread actionWorker;
+
+    /** How long the late still waits for the act script before it fails the run. */
+    private static final long ACTION_JOIN_MS = 60_000L;
+
+    /**
+     * Selectors the page has to show once the script has run (--expect-after=#id,#id2). A click that
+     * lands on the wrong page still leaves a still behind; this is what stops that still passing as
+     * proof of the navigation it was meant to show.
+     */
+    private List<String> expectAfter = List.of();
+    /**
+     * Selectors the page must already show when the act script starts (--expect-before=#a,#b). A
+     * capture that begins on the wrong page otherwise photographs it, and a click that never had a
+     * target reads as a click that did nothing.
+     */
+    private List<String> expectBefore = List.of();
+
+    /**
+     * What a field has to read once the run is done (--expect-text=#id=value). This is the check
+     * that turns "the save probably worked" into something a still and a red run can settle: the
+     * value on screen is compared with the value the run asked for.
+     */
+    private List<String> expectText = List.of();
+    /**
+     * Nodes to interrogate before and after the act script (--probe=#a,#b). A still cannot tell a
+     * click that landed and did nothing from one that never landed, so the probe prints what each
+     * node actually is and what changed about it.
+     */
+    private List<String> probeIds = List.of();
+
+    /**
+     * Property assertions a step declares for itself (--expect-prop=#id.prop=value,...). A step
+     * that declares none passes on "the click reached the control" alone: judging a momentary
+     * button by a toggle flag it never had made a working click look like a failure.
+     */
+    private List<String> expectProps = List.of();
+    /** How long an act step waits for its node to be attached before calling it missing. */
+    private static final long ACT_NODE_WAIT_MS = 20_000L;
+
+    /**
+     * Photographs a page inside the app shell instead of on its own (--shell-screen=trainer-profile),
+     * reached through the rail the way the roster's Open button reaches it. Only that shape can
+     * show shell navigation, such as the dossier's back arrow, doing its job.
+     */
+    private String shellScreen;
+
     /** The screen controller the current capture built, so a late step can reach its page. */
     private Object pageController;
 
@@ -319,6 +376,20 @@ public final class ScreenShooter extends Application {
                 lateShotKey = arg.substring("--late-shot=".length());
             } else if (arg.startsWith("--late-delay=")) {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
+            } else if (arg.startsWith("--act=")) {
+                actionScript = List.of(arg.substring("--act=".length()).split(";"));
+            } else if (arg.startsWith("--expect-after=")) {
+                expectAfter = List.of(arg.substring("--expect-after=".length()).split(","));
+            } else if (arg.startsWith("--expect-before=")) {
+                expectBefore = List.of(arg.substring("--expect-before=".length()).split(","));
+            } else if (arg.startsWith("--probe=")) {
+                probeIds = List.of(arg.substring("--probe=".length()).split(","));
+            } else if (arg.startsWith("--expect-prop=")) {
+                expectProps = List.of(arg.substring("--expect-prop=".length()).split(","));
+            } else if (arg.startsWith("--expect-text=")) {
+                expectText = List.of(arg.substring("--expect-text=".length()).split(","));
+            } else if (arg.startsWith("--shell-screen=")) {
+                shellScreen = arg.substring("--shell-screen=".length()).trim();
             } else if (arg.startsWith("--payment-lookup=")) {
                 paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--payment-pick=")) {
@@ -368,10 +439,20 @@ public final class ScreenShooter extends Application {
         // the harness records the seeded admin the same way: without it the medical record can
         // only ever be photographed as the restricted state.
         if (signInAsAdmin) {
-            com.gym.ui.SessionContext.signedIn("Nour El-Sayed", com.gym.model.StaffRole.ADMIN);
+            com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
             com.gym.ui.SessionContext.signedOut();
         }
+    }
+
+    /** The operator name the harness signs in with (--signin-admin). */
+    private String signedInName() {
+        return "Nour El-Sayed";
+    }
+
+    /** The role the harness signs in with: the seeded administrator. */
+    private com.gym.model.StaffRole signedInRole() {
+        return com.gym.model.StaffRole.ADMIN;
     }
 
     private int[] parseIntList(String csv) {
@@ -454,6 +535,9 @@ public final class ScreenShooter extends Application {
 
     /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
+        if (shellScreen != null && APP_SHELL_KEY.equals(key)) {
+            return "_" + shellScreen;
+        }
         if (paletteShowcase && "app-shell".equals(key)) {
             return "_palette";
         }
@@ -556,6 +640,10 @@ public final class ScreenShooter extends Application {
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
+            // A window the X server does not really have on screen is a window it cannot hit-test a
+            // click against. Snapshot-only runs stay invisible; a run that has to be clicked keeps
+            // the window live, and its stills are node snapshots, so they look the same either way.
+            stage.setOpacity(actionScript.isEmpty() ? 0 : 1);
             if (pendingPageState != null) {
                 Runnable state = pendingPageState;
                 pendingPageState = null;
@@ -633,10 +721,17 @@ public final class ScreenShooter extends Application {
             if (scrollBottom) {
                 scrollToBottom(root);
             }
+            // A run with no script has no second still to check after: what it claims to show is
+            // already on screen, so the expectations are settled here.
+            if (actionScript.isEmpty()) {
+                verifyExpectations(stage);
+            }
             writeSnapshot(stage, tagShot(
                     renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
-                if (pendingLateState != null) {
+                if (!actionScript.isEmpty()) {
+                    runActionScript(stage);
+                } else if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
                     pendingLateState = null;
                     javafx.application.Platform.runLater(lateState);
@@ -645,7 +740,7 @@ public final class ScreenShooter extends Application {
                 // that a control has stopped moving, two frames of the same page can.
                 PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
                 Capture lateCapture = renewShot(saleShot(revenueShot(capture, "after")), "after");
-                late.setOnFinished(ignored -> {
+                late.setOnFinished(ignored -> whenActionScriptDone(0, () -> {
                     try {
                         if (!Double.isNaN(revenueBeforeSale)
                                 && pageController
@@ -654,12 +749,16 @@ public final class ScreenShooter extends Application {
                             failures.add(lateCapture.shot()
                                     + " — the revenue figure did not change after the sale");
                         }
+                        // Checked here, on the frame that is about to be written: what the run
+                        // promised to show is settled against the same scene the still records,
+                        // and anything it missed is stamped onto the still itself.
+                        verifyExpectations(stage);
                         writeSnapshot(stage, lateCapture, lateSuffix);
                     } catch (Exception ex) {
                         failures.add(capture.shot() + lateSuffix + " — snapshot failed: " + ex);
                     }
                     renderNext(stage, captures, index + 1);
-                });
+                }));
                 late.play();
                 return;
             }
@@ -744,9 +843,25 @@ public final class ScreenShooter extends Application {
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
         }
-        if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
+        if (SHELL_DASHBOARD_KEY.equals(capture.key())
+                || (APP_SHELL_KEY.equals(capture.key()) && shellScreen != null)) {
             AppShellController shell = new AppShellController();
+            // A shell capture has to be the shell an operator sees: the header identity and the
+            // rail come from the session, and a signed-out shell answers a cross-screen handoff
+            // with the dashboard instead of the page it names, which is how a back-arrow capture
+            // photographed the dashboard instead of the roster.
+            if (signInAsAdmin) {
+                shell.setSignedInUser(signedInName(), signedInRole());
+            }
             shell.loadScreen(Screen.DASHBOARD);
+            if (shellScreen != null) {
+                Screen target = Screen.byKey(shellScreen);
+                if (target == null) {
+                    throw new IllegalArgumentException("unknown shell screen: " + shellScreen);
+                }
+                shell.openScreenViaRail(railKeyFor(target), target, shellSetup(target));
+                return shell.getRoot();
+            }
             if (paletteShowcase) {
                 shell.onOpenCommandPalette();
             }
@@ -1196,6 +1311,667 @@ public final class ScreenShooter extends Application {
                 capture.key(), capture.dark(), capture.width());
     }
 
+    /**
+     * The rail destination that owns a shell screen, so a shell capture reaches a page the way a
+     * rail click does. Only the destinations the captures use are mapped; anything else fails
+     * loudly instead of silently photographing the dashboard.
+     *
+     * @param screen the screen to reach
+     * @return the rail button key
+     */
+    private static String railKeyFor(Screen screen) {
+        return switch (screen) {
+            case TRAINER_PROFILE, TRAINER_LIST -> "navTrainers";
+            default -> throw new IllegalArgumentException(
+                    "--shell-screen has no rail destination for " + screen.key());
+        };
+    }
+
+    /**
+     * The handoff a shell capture runs once its page controller exists: the same one the roster's
+     * Open button performs, so the dossier is opened by production code, not by a test hook.
+     *
+     * @param target the screen being opened
+     * @return the setup consumer, or null when the page needs none
+     */
+    private java.util.function.Consumer<Object> shellSetup(Screen target) {
+        if (target == Screen.TRAINER_PROFILE && trainerId > 0) {
+            return controller -> {
+                if (controller instanceof com.gym.controller.TrainerProfileController profile) {
+                    profile.showTrainer(new com.gym.controller.TrainerProfileController.TrainerSnapshot(
+                            trainerId, "", "", 0, 0, 0, 0, ""));
+                }
+            };
+        }
+        return null;
+    }
+
+    /**
+     * The id an act step names, without the leading "#" the scripts write it with. The lookup adds
+     * its own "#", so an unstripped selector searched for "##navCustomers" and never matched.
+     *
+     * @param raw the selector as the script wrote it
+     * @return the bare id
+     */
+    private static String selector(String raw) {
+        return raw.trim().replaceFirst("^#", "");
+    }
+
+    /**
+     * Runs {@code next} once the act script's thread has finished. The late still is written from
+     * the FX thread, and the script needs that thread to deliver its clicks, so this polls instead
+     * of joining. If the script is still running after {@link #ACTION_JOIN_MS}, the run fails
+     * loudly rather than writing a frame taken before the script ended.
+     *
+     * @param waitedMs how long this wait has lasted so far
+     * @param next what to run when the script is done or the wait has timed out
+     */
+    private void whenActionScriptDone(long waitedMs, Runnable next) {
+        Thread worker = actionWorker;
+        if (worker == null) {
+            next.run();
+            return;
+        }
+        if (worker.isAlive()) {
+            if (waitedMs >= ACTION_JOIN_MS) {
+                failures.add("the action script did not finish within " + (ACTION_JOIN_MS / 1000)
+                        + "s, so the late still was written before it ended");
+                System.out.println("[ScreenShooter] act script still running after "
+                        + (ACTION_JOIN_MS / 1000) + "s");
+                actionWorker = null;
+                next.run();
+                return;
+            }
+            PauseTransition again = new PauseTransition(Duration.millis(200));
+            again.setOnFinished(e -> whenActionScriptDone(waitedMs + 200, next));
+            again.play();
+            return;
+        }
+        // Finished: give the last click or key one more beat to redraw before the frame.
+        System.out.println("[ScreenShooter] act script finished after "
+                + waitedMs + "ms of extra wait");
+        actionWorker = null;
+        PauseTransition redraw = new PauseTransition(Duration.millis(400));
+        redraw.setOnFinished(e -> next.run());
+        redraw.play();
+    }
+
+    /**
+     * Runs the --act script on its own thread. The FX thread stays free to deliver the clicks and
+     * keystrokes, which is what makes the second still show a real interaction: a robot click goes
+     * through X11 hit testing, so a control that is covered, disabled or missing its handler still
+     * photographs as unchanged.
+     *
+     * @param stage the capture stage
+     */
+    private void runActionScript(Stage stage) {
+        Thread worker = new Thread(() -> {
+          try {
+            javafx.scene.robot.Robot robot;
+            try {
+                robot = robotOnFx();
+            } catch (Exception ex) {
+                failures.add("act script — no robot on this display: " + ex);
+                return;
+            }
+            javafx.application.Platform.runLater(() -> {
+                stage.toFront();
+                stage.requestFocus();
+            });
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            for (String selector : expectBefore) {
+                String wanted = selector.trim();
+                if (!wanted.isEmpty() && !showsNow(stage, wanted)) {
+                    failures.add("the page does not show " + wanted
+                            + " before the run, so the interaction had no target");
+                }
+            }
+            probeNodes(stage, "before");
+            for (String raw : actionScript) {
+                String step = raw.trim();
+                if (step.isEmpty()) {
+                    continue;
+                }
+                try {
+                    if (step.startsWith("wait:")) {
+                        Thread.sleep(Long.parseLong(step.substring("wait:".length()).trim()));
+                    } else if (step.startsWith("click:")) {
+                        clickForRobot(stage, robot, selector(step.substring("click:".length())), false);
+                        Thread.sleep(400);
+                    } else if (step.startsWith("press:")) {
+                        // The same click, delivered to the control inside the process. A display
+                        // that swallows synthetic pointer input leaves the first path unproven,
+                        // and this one still shows the page's own answer to the gesture.
+                        clickForRobot(stage, robot, selector(step.substring("press:".length())), true);
+                        Thread.sleep(400);
+                    } else if (step.startsWith("type:")) {
+                        typeForRobot(stage, robot, selector(step.substring("type:".length())));
+                        Thread.sleep(400);
+                    } else if (step.startsWith("key:")) {
+                        pressKey(robot, step.substring("key:".length()).trim());
+                        Thread.sleep(400);
+                    } else {
+                        failures.add("act script — unknown step: " + step);
+                    }
+                } catch (Exception ex) {
+                    failures.add("act script — " + step + ": " + ex);
+                }
+            }
+            probeNodes(stage, "after");
+            checkProps(stage);
+          } catch (Throwable t) {
+            failures.add("act script — the worker thread died: " + t);
+            System.out.println("[ScreenShooter] act script worker died: " + t);
+            t.printStackTrace(System.out);
+          }
+        }, "screenshooter-actions");
+        worker.setDaemon(true);
+        actionWorker = worker;
+        worker.start();
+    }
+
+    /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
+    private javafx.scene.robot.Robot robotOnFx() throws Exception {
+        java.util.concurrent.FutureTask<javafx.scene.robot.Robot> task =
+                new java.util.concurrent.FutureTask<>(javafx.scene.robot.Robot::new);
+        javafx.application.Platform.runLater(task);
+        return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /**
+     * Clicks a node's centre with the real mouse, through X11 hit testing. The robot calls are
+     * posted to the FX thread and this method's thread sleeps afterwards, so the FX thread is free
+     * to deliver the click it just sent.
+     */
+    private void clickForRobot(Stage stage, javafx.scene.robot.Robot robot, String fxId,
+                               boolean inProcess) throws Exception {
+        javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
+        if (control == null) {
+            throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
+                    + (ACT_NODE_WAIT_MS / 1000) + "s");
+        }
+        java.util.concurrent.FutureTask<String> gesture = new java.util.concurrent.FutureTask<>(() -> {
+            javafx.scene.Node target = clickTarget(control);
+            javafx.geometry.Bounds box = target.localToScreen(target.getLayoutBounds());
+            if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
+                return "the control has no on-screen box to click";
+            }
+            double x = box.getMinX() + box.getWidth() / 2;
+            double y = box.getMinY() + box.getHeight() / 2;
+            if (inProcess) {
+                dispatchClick(target, x, y);
+            } else {
+                robot.mouseMove(x, y);
+                robot.mousePress(javafx.scene.input.MouseButton.PRIMARY);
+                robot.mouseRelease(javafx.scene.input.MouseButton.PRIMARY);
+            }
+            // The pointer readback is the difference between "the click missed" and "the click
+            // landed and the page ignored it": both photograph as an unchanged still.
+            javafx.scene.Node focusOwner = target.getScene() == null ? null
+                    : target.getScene().getFocusOwner();
+            System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #"
+                    + fxId + " at " + Math.round(x) + "," + Math.round(y) + " pointer "
+                    + robot.getMouseX() + "," + robot.getMouseY() + " on "
+                    + target.getClass().getSimpleName()
+                    + " windowFocused=" + stage.isFocused()
+                    + " focusOwner=" + (focusOwner == null ? "none"
+                            : focusOwner.getClass().getSimpleName()
+                                    + "#" + focusOwner.getId()));
+            return null;
+        });
+        javafx.application.Platform.runLater(gesture);
+        String problem = gesture.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        if (problem != null) {
+            throw new IllegalStateException(fxId + ": " + problem);
+        }
+        Thread.sleep(350);
+        java.util.concurrent.FutureTask<String> verdict = new java.util.concurrent.FutureTask<>(
+                () -> clickVerdict(control));
+        javafx.application.Platform.runLater(verdict);
+        String why = verdict.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #" + fxId
+                + (why.isEmpty() ? " reached the control" : " -> " + why));
+        if (!why.isEmpty()) {
+            failures.add("act " + (inProcess ? "press" : "click") + " #" + fxId + " — " + why);
+        }
+    }
+
+    /**
+     * What a click left behind, as the live scene sees it. Empty when the gesture reached the
+     * control; otherwise the reason the still cannot be trusted, because a click that missed
+     * photographs exactly like a fix that does nothing.
+     *
+     * @param control the control the script named
+     * @return the reason, or "" when the click reached it
+     */
+    private static String clickVerdict(javafx.scene.Node control) {
+        // No state check here: whether the page answered is what a step's own --expect-prop
+        // asserts, and a momentary button has no toggle flag to change.
+        if (control.getScene() == null || !control.isVisible()) {
+            // The control left the page when the gesture landed (a back button that navigates
+            // away is the plainest case). It cannot be hovered any more, and what it did is what
+            // the step's own expectation asserts.
+            return "";
+        }
+        if (control.isHover() || holdsFocus(control)) {
+            return "";
+        }
+        return "the pointer is not over it and nothing took focus, so the click did not land";
+    }
+
+    /**
+     * Prints what each --probe node is and what it holds, labelled before or after the act script.
+     *
+     * <p>The point is to separate three outcomes a still cannot: the gesture never landed, it
+     * landed on a control that cannot take it (a label, a disabled field), or it landed and the
+     * page answered with no visible change.
+     *
+     * @param stage the capture stage
+     * @param phase "before" or "after"
+     */
+    private void probeNodes(Stage stage, String phase) {
+        for (String raw : probeIds) {
+            String id = raw.trim().replaceFirst("^#", "");
+            if (id.isEmpty()) {
+                continue;
+            }
+            java.util.concurrent.FutureTask<String> task =
+                    new java.util.concurrent.FutureTask<>(() -> describeNode(stage, id));
+            javafx.application.Platform.runLater(task);
+            try {
+                System.out.println("[ScreenShooter] probe " + phase + " " + task.get(
+                        5, java.util.concurrent.TimeUnit.SECONDS));
+            } catch (Exception ex) {
+                System.out.println("[ScreenShooter] probe " + phase + " #" + id
+                        + " could not be read: " + ex);
+            }
+        }
+    }
+
+    /**
+     * Checks the property assertions the step declared for itself, after the act script has run.
+     * Each entry is {@code #id.prop=value}; a mismatch is a failure, because that is the step
+     * saying what the page should look like once the gesture has been delivered.
+     *
+     * @param stage the capture stage
+     */
+    private void checkProps(Stage stage) {
+        for (String raw : expectProps) {
+            String spec = raw.trim();
+            int eq = spec.lastIndexOf('=');
+            if (spec.isEmpty() || eq <= 0) {
+                continue;
+            }
+            String path = spec.substring(0, eq).trim();
+            String want = spec.substring(eq + 1).trim();
+            int dot = path.lastIndexOf('.');
+            if (dot <= 0) {
+                failures.add("expect-prop — no property in " + spec);
+                continue;
+            }
+            String id = selector(path.substring(0, dot));
+            String prop = path.substring(dot + 1).trim();
+            String got = readProp(stage, id, prop);
+            System.out.println("[ScreenShooter] check #" + id + "." + prop + " reads \"" + got
+                    + "\", expected \"" + want + "\"");
+            if (!want.equals(got)) {
+                failures.add("#" + id + "." + prop + " reads \"" + got + "\" but should read \""
+                        + want + "\"");
+            }
+        }
+    }
+
+    /** One property of a node, read on the FX thread. */
+    private static String readProp(Stage stage, String id, String prop) {
+        java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(() -> {
+            javafx.scene.Node node = nodeById(stage, id);
+            if (node == null) {
+                return "MISSING";
+            }
+            return switch (prop) {
+                case "visible" -> String.valueOf(node.isVisible());
+                case "disabled" -> String.valueOf(node.isDisabled());
+                case "selected" -> node instanceof javafx.scene.control.Toggle toggle
+                        ? String.valueOf(toggle.isSelected()) : "not-a-toggle";
+                case "text" -> node instanceof javafx.scene.control.TextInputControl input
+                        ? input.getText() : "no-text";
+                case "activeIndex", "canNext", "canPrev", "items" -> carouselProp(node, prop);
+                case "rows" -> node instanceof javafx.scene.control.TableView<?> table
+                        ? String.valueOf(table.getItems().size()) : "no-rows";
+                default -> "unknown-property";
+            };
+        });
+        javafx.application.Platform.runLater(task);
+        try {
+            return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            return "unreadable: " + ex;
+        }
+    }
+
+    /** One of the carousel's own numbers, or why this node cannot give it. */
+    private static String carouselProp(javafx.scene.Node node, String prop) {
+        if (!(node instanceof io.m3fx.controls.carousel.M3Carousel carousel)) {
+            return "not-a-carousel";
+        }
+        return switch (prop) {
+            case "activeIndex" -> String.valueOf(carousel.getActiveIndex());
+            case "items" -> String.valueOf(carousel.getItems().size());
+            case "canNext" -> String.valueOf(carousel.canScrollNextProperty().get());
+            case "canPrev" -> String.valueOf(carousel.canScrollPrevProperty().get());
+            default -> "unknown-property";
+        };
+    }
+
+    /** One node's facts as a single line, read on the FX thread. */
+    private static String describeNode(Stage stage, String id) {
+        javafx.scene.Node node = nodeById(stage, id);
+        if (node == null) {
+            return "#" + id + " MISSING from the scene";
+        }
+        StringBuilder sb = new StringBuilder("#" + id).append(' ').append(node.getClass().getName());
+        sb.append(" visible=").append(node.isVisible())
+                .append(" disabled=").append(node.isDisabled())
+                .append(" focused=").append(node.isFocusWithin());
+        if (node instanceof javafx.scene.control.TextInputControl input) {
+            sb.append(" text=\"").append(input.getText()).append('"')
+                    .append(" editable=").append(input.isEditable());
+        }
+        if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
+            sb.append(" inner=").append(field.getInput().getClass().getSimpleName())
+                    .append(" innerText=\"").append(field.getInput().getText()).append('"')
+                    .append(" innerEditable=").append(field.getInput().isEditable())
+                    .append(" innerFocused=").append(field.getInput().isFocusWithin());
+        }
+        if (node instanceof javafx.scene.control.ToggleButton toggle) {
+            sb.append(" selected=").append(toggle.isSelected())
+                    .append(" onAction=").append(toggle.getOnAction() != null)
+                    .append(" userData=").append(toggle.getUserData());
+        }
+        if (node instanceof io.m3fx.controls.carousel.M3Carousel carousel) {
+            sb.append(" activeIndex=").append(carousel.getActiveIndex())
+                    .append(" items=").append(carousel.getItems().size())
+                    .append(" canNext=").append(carousel.canScrollNextProperty().get())
+                    .append(" canPrev=").append(carousel.canScrollPrevProperty().get());
+        }
+        if (node instanceof javafx.scene.control.TableView<?> table) {
+            sb.append(" rows=").append(table.getItems().size());
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Waits for a selector's node to appear, polling with the same lookup the assertions use.
+     *
+     * <p>The act script starts a fixed 300 ms after the capture begins, but the screen it is meant
+     * to drive is attached later: the launch gate has to sign in, and the page then loads its data
+     * on a background task. Looking the node up once, that early, is why every act step reported
+     * "no node with fx:id" for ids that were plainly on screen in the still taken seconds later.
+     *
+     * @param stage the capture stage
+     * @param fxId the id to wait for
+     * @param timeoutMs how long to keep looking
+     * @return the node, or null if it never appeared
+     */
+    private static javafx.scene.Node awaitNode(Stage stage, String rawId, long timeoutMs) {
+        // The act scripts name their target the way the assertions do, with a leading "#"
+        // (--act=click:#navCustomers). The lookup below adds its own "#", so an unstripped
+        // selector searched for "##navCustomers" and never matched: every act step waited out the
+        // full timeout for a node the probe had printed a line earlier, and no click ever landed.
+        String fxId = rawId.trim().replaceFirst("^#", "");
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            java.util.concurrent.FutureTask<javafx.scene.Node> task =
+                    new java.util.concurrent.FutureTask<>(() -> nodeById(stage, fxId));
+            javafx.application.Platform.runLater(task);
+            try {
+                javafx.scene.Node found = task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+                if (found != null) {
+                    return found;
+                }
+            } catch (Exception ex) {
+                // A pending layout or a half-built page; keep looking until the deadline.
+            }
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** The node a selector names: a scene lookup, with a walk of the tree behind it. */
+    private static javafx.scene.Node nodeById(Stage stage, String fxId) {
+        if (stage.getScene() == null) {
+            return null;
+        }
+        javafx.scene.Node found = stage.getScene().lookup("#" + fxId);
+        return found != null ? found : findById(stage.getScene().getRoot(), fxId);
+    }
+
+    /** Finds a node by id anywhere under the given root. */
+    private static javafx.scene.Node findById(javafx.scene.Node node, String fxId) {
+        if (fxId.equals(node.getId())) {
+            return node;
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                javafx.scene.Node found = findById(child, fxId);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The node a click should land on. A text field's clickable input is the inner field, not the
+     * wrapper that also carries the label and the supporting row, so the gesture aims at the input
+     * the way a user aiming at the box does.
+     */
+    private static javafx.scene.Node clickTarget(javafx.scene.Node node) {
+        if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
+            return field.getInput();
+        }
+        return node;
+    }
+
+    /** Whether the scene's focus owner is the node or sits inside it. */
+    private static boolean holdsFocus(javafx.scene.Node node) {
+        if (node == null || node.getScene() == null) {
+            return false;
+        }
+        javafx.scene.Node owner = node.getScene().getFocusOwner();
+        while (owner != null) {
+            if (owner == node) {
+                return true;
+            }
+            owner = owner.getParent();
+        }
+        return false;
+    }
+
+    /**
+     * Delivers a mouse gesture to a node inside the process, through the control's own handlers.
+     * Used by {@code press:} when the display swallows synthetic pointer input: it still exercises
+     * the page's real click handling, it just does not prove the control is reachable on screen.
+     *
+     * @param node the node to click
+     * @param screenX the point to click, in screen coordinates
+     * @param screenY the point to click, in screen coordinates
+     */
+    private static void dispatchClick(javafx.scene.Node node, double screenX, double screenY) {
+        javafx.geometry.Point2D local = node.screenToLocal(screenX, screenY);
+        javafx.geometry.Point2D scenePoint = node.localToScene(local);
+        javafx.scene.input.PickResult pick =
+                new javafx.scene.input.PickResult(node, scenePoint.getX(), scenePoint.getY());
+        javafx.event.Event.fireEvent(node, mouse(javafx.scene.input.MouseEvent.MOUSE_MOVED,
+                local, screenX, screenY, javafx.scene.input.MouseButton.NONE, false, pick));
+        javafx.event.Event.fireEvent(node, mouse(javafx.scene.input.MouseEvent.MOUSE_PRESSED,
+                local, screenX, screenY, javafx.scene.input.MouseButton.PRIMARY, true, pick));
+        javafx.event.Event.fireEvent(node, mouse(javafx.scene.input.MouseEvent.MOUSE_RELEASED,
+                local, screenX, screenY, javafx.scene.input.MouseButton.PRIMARY, false, pick));
+        javafx.event.Event.fireEvent(node, mouse(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                local, screenX, screenY, javafx.scene.input.MouseButton.PRIMARY, false, pick));
+    }
+
+    /** One synthetic mouse event for {@link #dispatchClick}. */
+    private static javafx.scene.input.MouseEvent mouse(
+            javafx.event.EventType<javafx.scene.input.MouseEvent> type,
+            javafx.geometry.Point2D local, double screenX, double screenY,
+            javafx.scene.input.MouseButton button, boolean primaryDown,
+            javafx.scene.input.PickResult pick) {
+        return new javafx.scene.input.MouseEvent(type, local.getX(), local.getY(), screenX, screenY,
+                button, 1, false, false, false, false, primaryDown, false, false, false, false,
+                true, pick);
+    }
+
+    /**
+     * Checks what the page must show and read once its interaction is done (--expect-after,
+     * --expect-text). Runs on the FX thread, where the scene graph may be read.
+     *
+     * @param stage the capture stage
+     */
+    private void verifyExpectations(Stage stage) {
+        for (String selector : expectAfter) {
+            String wanted = selector.trim();
+            if (!wanted.isEmpty() && !showsNow(stage, wanted)) {
+                failures.add("the page does not show " + wanted
+                        + " after the run, so it ended somewhere else");
+            }
+        }
+        for (String spec : expectText) {
+            int eq = spec.indexOf('=');
+            if (eq < 0) {
+                continue;
+            }
+            String id = spec.substring(0, eq).trim().replaceFirst("^#", "");
+            String want = spec.substring(eq + 1);
+            javafx.scene.Node node = nodeById(stage, id);
+            String actual = node == null ? "(no such field)" : fieldText(node);
+            System.out.println("[ScreenShooter] check #" + id + " reads \"" + actual
+                    + "\", expected \"" + want + "\"");
+            if (!want.equals(actual)) {
+                failures.add("#" + id + " reads \"" + actual + "\" but should read \""
+                        + want + "\"");
+            }
+        }
+    }
+
+    /** Whether the scene shows a selector, on the FX thread. */
+    private static boolean showsNow(Stage stage, String selector) {
+        return stage.getScene() != null && stage.getScene().lookup(selector) != null;
+    }
+
+    /** The text a control holds, or null when the node has no text of its own. */
+    private static String fieldText(javafx.scene.Node node) {
+        if (node instanceof javafx.scene.control.TextInputControl input) {
+            return input.getText();
+        }
+        if (node instanceof io.m3fx.controls.textfield.M3TextField field) {
+            return field.getInput().getText();
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                String text = fieldText(child);
+                if (text != null) {
+                    return text;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Clicks a field, selects what is there and types the given text as real keystrokes. */
+    private void typeForRobot(Stage stage, javafx.scene.robot.Robot robot, String step)
+            throws Exception {
+        int eq = step.indexOf('=');
+        if (eq < 0) {
+            throw new IllegalArgumentException("type needs #fxId=text");
+        }
+        String fxId = step.substring(0, eq).trim();
+        String text = step.substring(eq + 1);
+        clickForRobot(stage, robot, fxId, false);
+        Thread.sleep(250);
+        javafx.scene.Node control = awaitNode(stage, fxId, ACT_NODE_WAIT_MS);
+        if (control == null) {
+            throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
+                    + (ACT_NODE_WAIT_MS / 1000) + "s");
+        }
+        java.util.concurrent.FutureTask<Boolean> focused =
+                new java.util.concurrent.FutureTask<>(() -> holdsFocus(control));
+        javafx.application.Platform.runLater(focused);
+        if (!focused.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
+            // Keystrokes without focus land nowhere, and the still then reads as a refusal.
+            failures.add("act type #" + fxId + " — the field never took focus, so \"" + text
+                    + "\" never reached it");
+            return;
+        }
+        javafx.application.Platform.runLater(() -> {
+            robot.keyPress(javafx.scene.input.KeyCode.CONTROL);
+            robot.keyPress(javafx.scene.input.KeyCode.A);
+            robot.keyRelease(javafx.scene.input.KeyCode.A);
+            robot.keyRelease(javafx.scene.input.KeyCode.CONTROL);
+        });
+        Thread.sleep(200);
+        for (char c : text.toCharArray()) {
+            javafx.scene.input.KeyCode code = keyFor(c);
+            javafx.application.Platform.runLater(() -> {
+                robot.keyPress(code);
+                robot.keyRelease(code);
+            });
+            Thread.sleep(60);
+        }
+        Thread.sleep(200);
+        java.util.concurrent.FutureTask<String> read =
+                new java.util.concurrent.FutureTask<>(() -> fieldText(control));
+        javafx.application.Platform.runLater(read);
+        String actual = read.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        System.out.println("[ScreenShooter] act type #" + fxId + " \"" + text + "\" -> \""
+                + actual + "\"");
+        if (!text.equals(actual)) {
+            failures.add("act type #" + fxId + " left the field as \"" + actual
+                    + "\" instead of \"" + text + "\"");
+        }
+    }
+
+    /** Presses one named key (--act=key:ENTER). */
+    private void pressKey(javafx.scene.robot.Robot robot, String name) throws InterruptedException {
+        javafx.scene.input.KeyCode code = javafx.scene.input.KeyCode.valueOf(
+                name.toUpperCase(java.util.Locale.ROOT));
+        javafx.application.Platform.runLater(() -> {
+            robot.keyPress(code);
+            robot.keyRelease(code);
+        });
+    }
+
+    /** The key code that types one character of a scripted text. */
+    private static javafx.scene.input.KeyCode keyFor(char c) {
+        if (c >= '0' && c <= '9') {
+            return javafx.scene.input.KeyCode.valueOf("DIGIT" + c);
+        }
+        if (c >= 'a' && c <= 'z') {
+            return javafx.scene.input.KeyCode.valueOf(String.valueOf(Character.toUpperCase(c)));
+        }
+        if (c >= 'A' && c <= 'Z') {
+            return javafx.scene.input.KeyCode.valueOf(String.valueOf(c));
+        }
+        return switch (c) {
+            case '.' -> javafx.scene.input.KeyCode.PERIOD;
+            case '-' -> javafx.scene.input.KeyCode.MINUS;
+            case ' ' -> javafx.scene.input.KeyCode.SPACE;
+            default -> throw new IllegalArgumentException("no key for '" + c + "'");
+        };
+    }
+
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
     /**
      * The partial query a --payment-lookup or --attendance-lookup shot types: a name prefix for
@@ -1301,9 +2077,60 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
+        // A scripted interaction that changed nothing on screen is the failure the byte sizes
+        // caught last round: the still has to say so itself, or it reads as a fix that does nothing.
+        if (nameSuffix.isEmpty()) {
+            beforePixels = pixels;
+        } else if (nameSuffix.equals(lateSuffix) && !actionScript.isEmpty() && beforePixels != null
+                && java.util.Arrays.equals(beforePixels, pixels)) {
+            failures.add(capture.shot() + lateSuffix
+                    + " — the interaction changed nothing on screen, so the still proves nothing");
+        }
+        if (!failures.isEmpty()) {
+            banner(buffered);
+        }
         Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
         written.add(file);
+    }
+
+    /** The pixels of the before still, so the after still can be compared against it. */
+    private int[] beforePixels;
+
+    /**
+     * Draws the run's failures onto the still itself. A click that never landed produces a picture
+     * that looks exactly like a page refusing the interaction, and the band is what tells the two
+     * apart for anyone reading the artifact instead of the log.
+     *
+     * @param image the still to stamp
+     */
+    private void banner(BufferedImage image) {
+        java.awt.Graphics2D g = image.createGraphics();
+        try {
+            g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                    java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, 20));
+            java.awt.FontMetrics metrics = g.getFontMetrics();
+            int lineHeight = metrics.getHeight() + 4;
+            int shown = Math.min(5, failures.size());
+            int band = Math.min(image.getHeight(), 16 + lineHeight * (shown + 1));
+            g.setColor(new java.awt.Color(0xB3, 0x1B, 0x1B));
+            g.fillRect(0, 0, image.getWidth(), band);
+            g.setColor(java.awt.Color.WHITE);
+            g.drawString("CAPTURE FAILED — " + failures.size() + " problem(s)",
+                    16, 12 + metrics.getAscent());
+            int y = 12 + metrics.getAscent() + lineHeight;
+            for (String failure : failures.subList(0, shown)) {
+                String line = failure;
+                while (metrics.stringWidth(line) > image.getWidth() - 32 && line.length() > 8) {
+                    line = line.substring(0, line.length() - 8);
+                }
+                g.drawString(line, 16, y);
+                y += lineHeight;
+            }
+        } finally {
+            g.dispose();
+        }
     }
 
     private void finish(Stage stage) {
@@ -1316,6 +2143,9 @@ public final class ScreenShooter extends Application {
         if (!failures.isEmpty()) {
             System.err.println("[ScreenShooter] " + failures.size() + " capture(s) failed — "
                     + "review the list above before trusting the matrix.");
+            // A red run is the point. A still taken after a click that never landed looks exactly
+            // like a page that ignored the click, and only the exit code refuses that confusion.
+            System.exit(1);
         }
         Platform.exit();
     }
