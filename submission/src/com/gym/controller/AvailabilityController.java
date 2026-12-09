@@ -33,6 +33,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -89,6 +90,9 @@ public class AvailabilityController implements ScreenController {
     @FXML private VBox hoursList;
     @FXML private VBox emptyWeekState;
     @FXML private M3Button emptyWeekAction;
+    @FXML private M3TextField txtHoursSearch;
+    @FXML private M3IconButton btnClearHoursSearch;
+    @FXML private VBox emptySearchState;
     @FXML private M3ActivityCalendar calendarGrid;
     @FXML private ScrollPane pageScroll;
     @FXML private StackPane contentHost;
@@ -112,6 +116,9 @@ public class AvailabilityController implements ScreenController {
     @FXML private M3Button btnSheetCancel;
     @FXML private M3Button btnSheetSave;
     @FXML private M3IconButton btnSheetClose;
+    @FXML private M3TextField txtHourSearch;
+    @FXML private Label lblHourPickTarget;
+    @FXML private FlowPane hourPickHost;
 
     private M3Overlay feedback;
     private M3ButtonGroup dayChips;
@@ -123,6 +130,8 @@ public class AvailabilityController implements ScreenController {
     private final List<TrainerAvailability> weekSlots = new ArrayList<>();
     private final Map<Integer, Integer> confirmedBySlot = new HashMap<>();
     private TrainerAvailability editing;
+    private String hoursQuery = "";
+    private boolean pickingEnd;
 
     public AvailabilityController() {
         viewRoot = FxmlSupport.load(this, "availability");
@@ -155,6 +164,12 @@ public class AvailabilityController implements ScreenController {
         lblHoursCount.setId("lblHoursCount");
         emptyWeekState.setId("emptyWeekState");
         emptyWeekAction.setId("emptyWeekAction");
+        txtHoursSearch.setId("txtHoursSearch");
+        btnClearHoursSearch.setId("btnClearHoursSearch");
+        emptySearchState.setId("emptySearchState");
+        txtHourSearch.setId("txtHourSearch");
+        lblHourPickTarget.setId("lblHourPickTarget");
+        hourPickHost.setId("hourPickHost");
         calendarGrid.setId("calendarGrid");
         sheet.setId("bottomSheetBatchPublish");
         lblSheetTitle.setId("lblSheetTitle");
@@ -183,8 +198,23 @@ public class AvailabilityController implements ScreenController {
                 btnSheetSave, btnSheetDelete, switchSlotOpen}) {
             com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.AVAILABILITY_WRITE);
         }
+        txtHoursSearch.textProperty().addListener((obs, was, now) -> {
+            hoursQuery = now == null ? "" : now.trim();
+            refreshSearchChrome();
+            rebuildHoursList();
+        });
+        txtHoursSearch.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                clearHoursSearch();
+                e.consume();
+            }
+        });
+        btnClearHoursSearch.setOnAction(e -> clearHoursSearch());
+        txtHourSearch.textProperty().addListener((obs, was, now) -> filterHourChips(now));
         buildDayChips();
         buildCapChips();
+        buildHourChips();
+        javafx.application.Platform.runLater(txtHoursSearch::requestFocus);
     }
 
     private void wireCoachSelector() {
@@ -446,20 +476,123 @@ public class AvailabilityController implements ScreenController {
 
     private void rebuildHoursList() {
         hoursList.getChildren().clear();
-        List<TrainerAvailability> sorted = sortedWeekSlots();
-        lblHoursCount.setText(I18n.countCopy("availability.hours.count.one",
-                "availability.hours.count.few", "availability.hours.count", sorted.size()));
-        boolean empty = sorted.isEmpty();
-        emptyWeekState.setVisible(empty);
-        emptyWeekState.setManaged(empty);
-        hoursList.setVisible(!empty);
-        hoursList.setManaged(!empty);
-        if (empty) {
-            return;
+        List<TrainerAvailability> all = sortedWeekSlots();
+        List<TrainerAvailability> shown = new ArrayList<>();
+        for (TrainerAvailability slot : all) {
+            if (matchesHoursQuery(slot)) {
+                shown.add(slot);
+            }
         }
-        for (TrainerAvailability slot : sorted) {
+        boolean searching = !hoursQuery.isEmpty();
+        lblHoursCount.setText(searching
+                ? I18n.tr("availability.hours.countFiltered",
+                        String.valueOf(shown.size()), String.valueOf(all.size()))
+                : I18n.countCopy("availability.hours.count.one",
+                        "availability.hours.count.few", "availability.hours.count", all.size()));
+        boolean noSlots = all.isEmpty();
+        boolean noMatch = !noSlots && shown.isEmpty();
+        emptyWeekState.setVisible(noSlots);
+        emptyWeekState.setManaged(noSlots);
+        emptySearchState.setVisible(noMatch);
+        emptySearchState.setManaged(noMatch);
+        hoursList.setVisible(!noSlots && !noMatch);
+        hoursList.setManaged(!noSlots && !noMatch);
+        for (TrainerAvailability slot : shown) {
             hoursList.getChildren().add(hourRow(slot));
         }
+    }
+
+    /** A row matches on its day, its date, its hours, its capacity, its bookings or its status. */
+    private boolean matchesHoursQuery(TrainerAvailability slot) {
+        if (hoursQuery.isEmpty()) {
+            return true;
+        }
+        LocalDate date = LocalDate.parse(slot.getDate());
+        String haystack = dayLabels().get(date.getDayOfWeek().getValue() - 1) + " "
+                + date + " "
+                + slot.getStartTime() + " " + slot.getEndTime() + " "
+                + slot.getMaxCustomers() + " "
+                + confirmedInSlot(slot.getId()) + " "
+                + statusWord(derivedStatus(slot));
+        return haystack.toLowerCase(java.util.Locale.ROOT)
+                .contains(hoursQuery.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private String statusWord(AvailabilityStatus status) {
+        String key = switch (status) {
+            case FULL -> "availability.status.full";
+            case CLOSED -> "availability.status.closed";
+            default -> "availability.status.open";
+        };
+        return I18n.tr(key);
+    }
+
+    private void clearHoursSearch() {
+        hoursQuery = "";
+        if (!txtHoursSearch.getText().isEmpty()) {
+            txtHoursSearch.setText("");
+        }
+        refreshSearchChrome();
+        rebuildHoursList();
+        txtHoursSearch.requestFocus();
+    }
+
+    private void refreshSearchChrome() {
+        boolean hasQuery = !hoursQuery.isEmpty();
+        btnClearHoursSearch.setVisible(hasQuery);
+        btnClearHoursSearch.setManaged(hasQuery);
+    }
+
+    // -------------------------------------------------- picking an hour in the sheet
+
+    private void buildHourChips() {
+        hourPickHost.getChildren().clear();
+        for (int hour = DENSITY_FIRST_HOUR; hour < DENSITY_FIRST_HOUR + DENSITY_HOURS; hour++) {
+            String label = String.format("%02d:00", hour);
+            M3Button chip = M3Button.outlined(label);
+            chip.setOnAction(e -> pickHour(label));
+            hourPickHost.getChildren().add(chip);
+        }
+        refreshPickTarget();
+    }
+
+    private void pickHour(String hour) {
+        if (pickingEnd) {
+            txtEndTime.setText(hour);
+            pickingEnd = false;
+        } else {
+            txtStartTime.setText(hour);
+            pickingEnd = true;
+        }
+        refreshPickTarget();
+        filterHourChips(txtHourSearch.getText());
+    }
+
+    private void refreshPickTarget() {
+        lblHourPickTarget.setText(I18n.tr(pickingEnd
+                ? "availability.sheet.pickEnd" : "availability.sheet.pickStart"));
+    }
+
+    private void filterHourChips(String query) {
+        String needle = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        String earliest = pickingEnd && txtStartTime.getText() != null
+                ? txtStartTime.getText().trim() : "";
+        for (Node node : hourPickHost.getChildren()) {
+            if (node instanceof M3Button chip) {
+                boolean typed = needle.isEmpty() || chip.getText().contains(needle);
+                boolean afterStart = earliest.isEmpty() || chip.getText().compareTo(earliest) > 0;
+                boolean match = typed && afterStart;
+                chip.setVisible(match);
+                chip.setManaged(match);
+            }
+        }
+    }
+
+    private void resetHourPicker() {
+        pickingEnd = false;
+        txtHourSearch.setText("");
+        filterHourChips("");
+        refreshPickTarget();
     }
 
     private Node hourRow(TrainerAvailability slot) {
@@ -575,6 +708,7 @@ public class AvailabilityController implements ScreenController {
         txtStartTime.setDisable(false);
         txtEndTime.setDisable(false);
         selectCapacity(4);
+        resetHourPicker();
         statusSection.setVisible(false);
         statusSection.setManaged(false);
         btnSheetDelete.setVisible(false);
@@ -593,9 +727,10 @@ public class AvailabilityController implements ScreenController {
         dayChips.setSelectedIndex(date.getDayOfWeek().getValue() - 1);
         txtStartTime.setText(slot.getStartTime());
         txtEndTime.setText(slot.getEndTime());
-        txtStartTime.setDisable(true);
-        txtEndTime.setDisable(true);
+        txtStartTime.setDisable(false);
+        txtEndTime.setDisable(false);
         selectCapacity(slot.getMaxCustomers());
+        resetHourPicker();
         statusSection.setVisible(true);
         statusSection.setManaged(true);
         switchSlotOpen.setSelected(slot.getStatus() != AvailabilityStatus.CLOSED);
@@ -693,6 +828,28 @@ public class AvailabilityController implements ScreenController {
     }
 
     private void saveEditedSlot() {
+        LocalTime start = parseTime(txtStartTime);
+        LocalTime end = parseTime(txtEndTime);
+        if (start == null || end == null) {
+            lblSheetValidation.setText(I18n.tr("availability.validation.format"));
+            return;
+        }
+        if (!end.isAfter(start)) {
+            lblSheetValidation.setText(I18n.tr("availability.validation.timeOrder"));
+            return;
+        }
+        String window = start + "-" + end;
+        for (TrainerAvailability other : weekSlots) {
+            if (other.getId() == editing.getId() || !other.getDate().equals(editing.getDate())) {
+                continue;
+            }
+            if (start.toString().compareTo(other.getEndTime()) < 0
+                    && end.toString().compareTo(other.getStartTime()) > 0) {
+                lblSheetValidation.setText(I18n.tr("availability.validation.overlap",
+                        window, other.getStartTime() + "-" + other.getEndTime()));
+                return;
+            }
+        }
         int cap = chosenCapacity();
         boolean open = switchSlotOpen.isSelected();
         int slotId = editing.getId();
@@ -704,6 +861,8 @@ public class AvailabilityController implements ScreenController {
                                 I18n.tr("availability.error.slotGone"));
                     }
                     current.setMaxCustomers(cap);
+                    current.setStartTime(start.toString());
+                    current.setEndTime(end.toString());
                     current.setStatus(open ? AvailabilityStatus.OPEN : AvailabilityStatus.CLOSED);
                     new TrainerAvailabilityDao().update(current);
                     return current;
@@ -711,7 +870,8 @@ public class AvailabilityController implements ScreenController {
                 saved -> {
                     closeSheet();
                     feedback.showStatus(I18n.tr("availability.status.slotSaved",
-                            slotCapCopy(cap), saved.getDate(), saved.getStartTime()));
+                            saved.getStartTime() + "-" + saved.getEndTime(),
+                            saved.getDate(), slotCapCopy(cap)));
                     loadSchedule();
                 },
                 error -> {
