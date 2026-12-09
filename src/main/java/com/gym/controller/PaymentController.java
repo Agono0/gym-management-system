@@ -319,6 +319,13 @@ public class PaymentController implements ScreenController {
             customerTypeahead.hide();
             onCheckBalanceClick();
         });
+        // A second attempt replaces the first instead of typing into it: the field kept its text
+        // between attempts, so the member id and the phone number concatenated into one query.
+        txtCustomerLookup.getInput().focusedProperty().addListener((obs, was, focused) -> {
+            if (focused) {
+                txtCustomerLookup.getInput().selectAll();
+            }
+        });
         showAthlete(null, null);
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
@@ -744,29 +751,8 @@ public class PaymentController implements ScreenController {
                 () -> {
                     Data.ensureReady();
                     List<Customer> customers = new CustomerDao().findAll();
-                    Customer hit = null;
-                    if (normalized.matches("(?i)M-?\\d{1,6}")) {
-                        int id = Integer.parseInt(normalized.replaceAll("(?i)M-?", ""));
-                        for (Customer customer : customers) {
-                            if (customer.getId() == id) {
-                                hit = customer;
-                            }
-                        }
-                    } else if (PhoneUtil.isValid(normalized)) {
-                        for (Customer customer : customers) {
-                            if (normalized.equals(customer.getPhone())) {
-                                hit = customer;
-                            }
-                        }
-                    } else {
-                        for (Customer customer : customers) {
-                            if (customer.getFullName() != null && customer.getFullName()
-                                    .toLowerCase(Locale.ROOT)
-                                    .contains(normalized.toLowerCase(Locale.ROOT))) {
-                                hit = customer;
-                            }
-                        }
-                    }
+                    Customer hit = com.gym.ui.MemberLookup.resolve(normalized, customers)
+                            .orElse(null);
                     if (hit == null) {
                         return new LookupResult(null, BigDecimal.ZERO, Map.of());
                     }
