@@ -47,7 +47,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Controller for Fast-Lane Attendance &amp; Turnstile Gateway screen, running on
@@ -97,7 +96,6 @@ public class AttendanceController implements ScreenController {
     @FXML private M3Scanline turnstileScanline;
     @FXML private M3Button btnManualCheckIn;
     @FXML private M3Button btnManualCheckOut;
-    @FXML private TextField txtTableSearch;
     /** Content host around the bento grid for the Data.loadAsync loading/error states. */
     @FXML private StackPane contentHost;
 
@@ -164,7 +162,6 @@ public class AttendanceController implements ScreenController {
         installFeedbackLayer(viewRoot);
         loadSnapshot();
 
-        txtTableSearch.textProperty().addListener((obs, ov, nv) -> refreshStream());
     }
 
     /**
@@ -195,7 +192,6 @@ public class AttendanceController implements ScreenController {
         turnstileScanline.setId("turnstileScanline");
         btnManualCheckIn.setId("btnManualCheckIn");
         btnManualCheckOut.setId("btnManualCheckOut");
-        txtTableSearch.setId("txtTableSearch");
 
         // Runtime values the markup cannot carry.
         cardInsideCount.setDeltaText(I18n.tr("attendance.kpi.inside.delta", SAFETY_CAP));
@@ -852,22 +848,12 @@ public class AttendanceController implements ScreenController {
     }
 
     /**
-     * Re-applies the stream filter box to the rows of the last snapshot. Filtering reads
-     * {@link #loadedRows}, not the table: the previous version filtered the table in place, so
-     * clearing the box could not bring the rest of the day back until the next reload.
+     * Puts the rows of the last snapshot on the table. Narrowing the stream is the table's own
+     * search, which filters what it holds and brings the rest back when it is cleared; the page
+     * keeps no filter box of its own, so there is one place to type in.
      */
     private void refreshStream() {
-        String query = txtTableSearch.getText() == null ? "" : txtTableSearch.getText()
-                .trim().toLowerCase(Locale.ROOT);
-        List<AttendanceRow> filtered = new ArrayList<>();
-        for (AttendanceRow row : loadedRows) {
-            if (query.isEmpty()
-                    || (row.member() + " " + row.plan() + " " + row.status())
-                            .toLowerCase(Locale.ROOT).contains(query)) {
-                filtered.add(row);
-            }
-        }
-        attendanceDataTable.getItems().setAll(filtered);
+        attendanceDataTable.getItems().setAll(loadedRows);
         showStreamEmptyState(loadedRows.isEmpty());
     }
 
