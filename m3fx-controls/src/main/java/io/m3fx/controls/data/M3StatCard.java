@@ -37,6 +37,10 @@ public class M3StatCard extends M3Card {
     /** Header-row gap between title and badge in px. */
     static final double HEADER_GAP = 8;
 
+    static final double DELTA_MIN_WIDTH = 44;
+
+    static final double DELTA_MAX_SHARE = 0.55;
+
     private final StringProperty title = new SimpleStringProperty(this, "title", "");
     private final StringProperty value = new SimpleStringProperty(this, "value", "");
     private final StringProperty deltaText = new SimpleStringProperty(this, "deltaText", "");
@@ -92,7 +96,8 @@ public class M3StatCard extends M3Card {
         // The title keeps its full text: HBox must never shrink it below its preferred width
         // to make room for the delta badge ("EQUIPMENT HEALTH" ellipsized to "EQUIPMEN...").
         // When both cannot fit, the badge hides (see its visibleProperty below).
-        titleLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        titleLabel.setMinWidth(0);
+        titleLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
         titleLabel.textProperty().bind(titleProperty());
 
         valueLabel.getStyleClass().add("m3-stat-value");
@@ -123,26 +128,19 @@ public class M3StatCard extends M3Card {
         // B10: the badge never shrinks below its full text (no mid-word cuts). When it cannot
         // fit beside the title minimum it hides entirely - its text stays reachable through
         // the title tooltip, which always carries "title — delta".
-        deltaBadge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaTextLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+        deltaTextLabel.setMinWidth(0);
+        deltaTextLabel.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaBadge.setMinWidth(DELTA_MIN_WIDTH);
         deltaBadge.visibleProperty().bind(Bindings.createBooleanBinding(
                 () -> {
-                    // Null-safe: callers may pass a null delta (CustomerProfileController's
-                    // placeholder cards) — a null or empty delta hides the badge entirely; a
-                    // lone trend arrow with no value is meaningless.
                     String deltaText = deltaTextProperty().get();
-                    return deltaText != null && !deltaText.isEmpty() && deltaBadge.prefWidth(-1)
-                            <= Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS
-                                - titleLabel.prefWidth(-1) - HEADER_GAP);
+                    return deltaText != null && !deltaText.isEmpty();
                 },
-                deltaTextProperty(), deltaArrow.textProperty(), deltaTextLabel.textProperty(),
-                widthProperty(),
-                titleLabel.textProperty(), titleLabel.fontProperty(),
-                // The CSS font/padding and the labels' own skins all change the badge's pref
-                // width after the first pulse; without these the fit decision goes stale on
-                // pre-CSS zero values (B10).
-                deltaBadge.paddingProperty(), deltaTextLabel.fontProperty(),
-                deltaTextLabel.skinProperty(), deltaArrow.fontProperty(),
-                deltaArrow.skinProperty()));
+                deltaTextProperty()));
+        deltaBadge.maxWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.max(DELTA_MIN_WIDTH, getWidth() * DELTA_MAX_SHARE),
+                widthProperty()));
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
         io.m3fx.controls.common.M3Tooltip.install(deltaBadge, getDeltaText());
