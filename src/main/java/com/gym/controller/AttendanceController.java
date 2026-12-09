@@ -510,11 +510,33 @@ public class AttendanceController implements ScreenController {
         showDailyReport(LocalDate.now().toString());
     }
 
-    /** Opens the daily report dialog computed from the real today rows. */
+    /** Opens the daily report dialog for the given ISO date, counted from that day's own rows. */
     public void showDailyReport(String date) {
-        int inside = parseInside();
-        DailyReportCounts counts = dailyReportCounts(loadedRows);
-        Label intro = new Label(I18n.tr("attendance.report.intro", date));
+        String day = reportDate(date);
+        Data.submit(
+                () -> {
+                    Data.ensureReady();
+                    return new AttendanceDao().findAll();
+                },
+                rows -> showDailyReportDialog(day,
+                        dailyReportCounts(rows, LocalDate.parse(day))),
+                error -> feedback.showStatus(error.getMessage() == null
+                        ? error.toString() : error.getMessage()));
+    }
+
+    private static String reportDate(String date) {
+        if (date != null) {
+            try {
+                return LocalDate.parse(date.trim()).toString();
+            } catch (RuntimeException notADate) {
+                return LocalDate.now().toString();
+            }
+        }
+        return LocalDate.now().toString();
+    }
+
+    private void showDailyReportDialog(String day, DailyReportCounts counts) {
+        Label intro = new Label(I18n.tr("attendance.report.intro", day));
         intro.setWrapText(true);
         VBox content = new VBox(8, intro,
                 reportLine(I18n.tr("attendance.report.uniqueMembers"),
@@ -524,7 +546,7 @@ public class AttendanceController implements ScreenController {
                 reportLine(I18n.tr("attendance.report.checkOuts"),
                         String.valueOf(counts.checkOuts())),
                 reportLine(I18n.tr("attendance.report.currentlyInside"),
-                        I18n.tr("attendance.report.capValue", inside, SAFETY_CAP)));
+                        I18n.tr("attendance.report.capValue", counts.inside(), SAFETY_CAP)));
         content.setPrefWidth(380);
         M3Button close = M3Button.text(I18n.tr("attendance.dialog.close"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("attendance.report.title"), content, close);
@@ -533,28 +555,32 @@ public class AttendanceController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers) {
+    record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers, int inside) {
     }
 
-    static DailyReportCounts dailyReportCounts(List<AttendanceRow> rows) {
-        if (rows == null) {
-            return new DailyReportCounts(0, 0, 0);
+    static DailyReportCounts dailyReportCounts(List<Attendance> rows, LocalDate day) {
+        if (rows == null || day == null) {
+            return new DailyReportCounts(0, 0, 0, 0);
         }
-        String checkedIn = I18n.tr("attendance.status.checkedIn");
+        String wanted = day.toString();
         int checkIns = 0;
         int checkOuts = 0;
+        int inside = 0;
         java.util.Set<Integer> members = new java.util.HashSet<>();
-        for (AttendanceRow row : rows) {
-            if (row == null) {
+        for (Attendance row : rows) {
+            if (row == null || row.getDate() == null || !wanted.equals(row.getDate().trim())) {
                 continue;
             }
             checkIns++;
-            if (!checkedIn.equals(row.status())) {
+            members.add(row.getCustomerId());
+            String out = row.getCheckOut() == null ? "" : row.getCheckOut().trim();
+            if (out.isEmpty()) {
+                inside++;
+            } else {
                 checkOuts++;
             }
-            members.add(row.customerId());
         }
-        return new DailyReportCounts(checkIns, checkOuts, members.size());
+        return new DailyReportCounts(checkIns, checkOuts, members.size(), inside);
     }
 
     /** Opens the correction dialog for the stream row the member activated (rule 19). */
@@ -872,14 +898,6 @@ public class AttendanceController implements ScreenController {
     private void refreshStream() {
         attendanceDataTable.getItems().setAll(loadedRows);
         showStreamEmptyState(loadedRows.isEmpty());
-    }
-
-    private int parseInside() {
-        try {
-            return Integer.parseInt(cardInsideCount.getValue().trim());
-        } catch (RuntimeException e) {
-            return 0;
-        }
     }
 
     private static String clockText() {
