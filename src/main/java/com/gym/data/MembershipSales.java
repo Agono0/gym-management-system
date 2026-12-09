@@ -44,7 +44,15 @@ public final class MembershipSales {
      * @throws DatabaseException when the insert fails
      * @throws ValidationException when the plan has no price on record, or the DAO refuses a row
      */
+    public record Sale(Membership membership, String receiptNo) {
+    }
+
     public static Membership sell(int customerId, PlanType plan)
+            throws DatabaseException, ValidationException {
+        return sellForReceipt(customerId, plan).membership();
+    }
+
+    public static Sale sellForReceipt(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
         BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
         if (price == null) {
@@ -57,8 +65,9 @@ public final class MembershipSales {
         Membership sold = new MembershipDao().insert(new Membership(0, customerId, plan, price,
                 base.toString(), base.plusDays(planDays(plan)).toString(),
                 MembershipStatus.ACTIVE, 0));
+        String receiptNo;
         try {
-            recordSalePayment(sold, price);
+            receiptNo = recordSalePayment(sold, price);
         } catch (DatabaseException | ValidationException failed) {
             // The agreement and its money are one act: if the payment cannot be written, the
             // agreement goes with it rather than leaving a sale nobody paid for.
@@ -69,7 +78,7 @@ public final class MembershipSales {
             }
             throw failed;
         }
-        return sold;
+        return new Sale(sold, receiptNo);
     }
 
     /**
@@ -102,10 +111,11 @@ public final class MembershipSales {
      *
      * @param sold the agreement just inserted
      * @param price the amount the desk took
+     * @return the receipt number the payment was written under
      * @throws DatabaseException when no payment row can be inserted
      * @throws ValidationException when the DAO refuses the row
      */
-    private static void recordSalePayment(Membership sold, BigDecimal price)
+    private static String recordSalePayment(Membership sold, BigDecimal price)
             throws DatabaseException, ValidationException {
         String today = LocalDate.now().toString();
         PaymentDao dao = new PaymentDao();
@@ -117,7 +127,7 @@ public final class MembershipSales {
                     PaymentMethod.CASH, today, receipt);
             try {
                 dao.insert(payment);
-                return;
+                return receipt;
             } catch (ValidationException refusal) {
                 if (!PaymentDao.isDuplicateReceipt(refusal)) {
                     throw refusal;

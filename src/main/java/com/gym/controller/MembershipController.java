@@ -537,6 +537,7 @@ public class MembershipController implements ScreenController {
         M3Button sell = new M3Button(I18n.tr("membership.action.sellPlan", planLabel(plan)), ButtonVariant.OUTLINED);
         sell.getStyleClass().add("m3-button-outlined");
         sell.setMaxWidth(Double.MAX_VALUE);
+        sell.setId("btnSellPlan" + plan.name());
         sell.setOnAction(e -> onSell(plan));
         return new VBox(10,
                 styledLabel(title, "title-medium"),
@@ -916,14 +917,50 @@ public class MembershipController implements ScreenController {
      */
     private void sellAgreement(int customerId, PlanType plan) {
         Data.submit(
-                () -> com.gym.data.MembershipSales.sell(customerId, plan),
-                sold -> {
+                () -> com.gym.data.MembershipSales.sellForReceipt(customerId, plan),
+                sale -> {
+                    com.gym.model.Membership sold = sale.membership();
                     feedback.showStatus(I18n.tr("membership.status.sold", planLabel(sold.getPlan()),
                             sold.getCustomerId(), sold.getEndDate()));
+                    showSaleReceipt(sold, sale.receiptNo());
                     loadAgreements();
                 },
                 error -> feedback.showStatus(I18n.tr("membership.status.sellFailed",
                         error.getMessage())));
+    }
+
+    /**
+     * The receipt a sale ends with: the moment the money is taken, the operator gets the number
+     * the payment was written under, the member, the plan, the amount and the term, so the
+     * customer can be handed proof without hunting for it.
+     */
+    private void showSaleReceipt(com.gym.model.Membership sold, String receiptNo) {
+        VBox lines = new VBox(6,
+                new Label(I18n.tr("membership.receipt.number", receiptNo)),
+                new Label(I18n.tr("membership.inspector.customer",
+                        customerName(sold.getCustomerId()))),
+                new Label(I18n.tr("membership.inspector.status", planLabel(sold.getPlan()),
+                        I18n.tr("membership.receipt.sold"))),
+                new Label(I18n.tr("membership.inspector.dates", orEmpty(sold.getStartDate()),
+                        orEmpty(sold.getEndDate()))),
+                new Label(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice()))));
+        lines.getStyleClass().add("receipt-paper-surface");
+        M3Button done = M3Button.text(I18n.tr("membership.receipt.close"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), lines, done);
+        dialog.setDefaultAction(done::activate);
+        done.setOnAction(e -> dialog.hide());
+        feedback.showDialog(dialog);
+    }
+
+    private String customerName(int customerId) {
+        try {
+            com.gym.model.Customer customer = new com.gym.dao.CustomerDao().findById(customerId);
+            return customer == null
+                    ? I18n.tr("membership.customerFallback", customerId)
+                    : customer.getFullName();
+        } catch (Exception ex) {
+            return I18n.tr("membership.customerFallback", customerId);
+        }
     }
 
     private Double parseDays(M3TextField field) {
