@@ -166,7 +166,10 @@ public class StaffController implements ScreenController {
         if (name == null || name.isBlank()) {
             roleBadge.setText(I18n.tr("staff.badge.notSignedIn"));
         } else {
-            roleBadge.setText(I18n.tr("staff.badge.role", role == null ? StaffRole.STAFF : role, name));
+            // The role word, not the enum constant: passing the StaffRole itself printed
+            // "ADMIN" in Latin inside an Arabic sentence.
+            roleBadge.setText(I18n.tr("staff.badge.role",
+                    roleLabel(role == null ? StaffRole.STAFF : role), name));
         }
     }
 
