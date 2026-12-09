@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The capture matrix is shot on demand: an unrelated pull request must not pay for eleven
+  # Xvfb renders. Ask for it from the Actions tab, or label a pull request "ui-capture".
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,6 +45,48 @@ jobs:
             sleep 2
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
+
+      - name: Capture the trainer list and dossier fixes
+        id: probe
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture')))
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            set -o pipefail
+            fail=0
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g || fail=1
+            # One seeded database for every run below: the reopen run is a fresh JVM reading the
+            # file the rate run wrote, which is what makes the save a persistence proof and not a
+            # property that was set and photographed in the same process.
+            shot() { name="$1"; shift; ./gradlew screenshots --no-daemon -PshooterArgs="$* build/screens/$name" -Dorg.gradle.jvmargs=-Xmx1g | tee "build/probe/$name.log" || fail=1; }
+            # The control pair: the rail is the plainest clickable surface in the app, so if these
+            # two cannot change the page, the harness cannot deliver input and every other result
+            # in this round is void.
+            shot control-members --screens=app-shell --signin-admin --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3000 --act=click:#navCustomers --expect-before=#navCustomers --expect-after=#chipFilterAll --probe=#navCustomers
+            shot control-trainers --screens=app-shell --signin-admin --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3000 --act=click:#navTrainers --expect-before=#navTrainers --expect-after=#chipFilterStrength --probe=#navTrainers
+            shot chips --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400 --late-shot=trainer-list --late-delay=3000 --act=click:#chipFilterStrength --probe=#chipFilterStrength,#tableTrainers --expect-prop=#chipFilterStrength.selected=true
+            shot arrows --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=800 --late-shot=trainer-list --late-delay=3000 --act=click:#btnCarouselNext --probe=#btnCarouselNext,#carouselCoaches --expect-prop=#carouselCoaches.activeIndex=1,#carouselCoaches.canPrev=true
+            shot rate --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act="type:#txtHourlyRate=75;key:ENTER" --probe=#txtHourlyRate --expect-text=#txtHourlyRate=75.00
+            shot reopen --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --expect-text=#txtHourlyRate=75.00
+            shot reopen-list --screens=trainer-list --signin-admin --widths=1280 --themes=light --height=1400
+            shot invalid --screens=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=trainer-profile --late-delay=4500 --act="type:#txtHourlyRate=abc;key:ENTER" --expect-text=#txtHourlyRate=abc
+            shot back --screens=app-shell --signin-admin --shell-screen=trainer-profile --trainer=1 --widths=1280 --themes=light --height=800 --late-shot=app-shell --late-delay=3500 --act=click:#btnBack --expect-before=#btnBack --expect-after=#tableTrainers --probe=#btnBack,#tableTrainers
+            exit $fail
+          '
+
+      - name: Upload the trainer captures
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture')))
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-trainer-fixes
+          path: |
+            build/screens/**/*.png
+            build/probe/*.log
+          if-no-files-found: ignore
 
       - name: Upload test reports
         if: always()

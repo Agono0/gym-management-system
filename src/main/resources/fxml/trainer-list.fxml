@@ -49,21 +49,25 @@
                                     <children>
                                         <M3StatCard
                                             fx:id="statTotalCoaches"
+                                            prefWidth="224"
                                             deltaText="%trainers.stat.coachesHint"
                                             title="%trainers.stat.coaches"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statCapacitySaturation"
+                                            prefWidth="224"
                                             deltaText="%trainers.stat.utilizationHint"
                                             title="%trainers.stat.utilization"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statTodaySlots"
+                                            prefWidth="224"
                                             deltaText="%trainers.stat.slotsHint"
                                             title="%trainers.stat.slots"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statAverageRate"
+                                            prefWidth="224"
                                             deltaText="%trainers.stat.rateHint"
                                             title="%trainers.stat.rate"
                                             value="-"/>
@@ -122,7 +126,7 @@
                                                         <M3Button fx:id="btnAddTrainer" text="%trainers.action.onboard"/>
                                                     </children>
                                                 </HBox>
-                                                <FlowPane alignment="CENTER_LEFT" hgap="8" vgap="8">
+                                                <FlowPane fx:id="chipFlow" alignment="CENTER_LEFT" hgap="8" vgap="8">
                                                     <children>
                                                         <Label text="%trainers.chips.label">
                                                             <styleClass>
@@ -133,11 +137,12 @@
                                                             fx:id="chipFilterAll"
                                                             accessibleText="%trainers.chip.all"
                                                             selected="true"
-                                                            text="%trainers.chip.all"/>
-                                                        <M3Chip fx:id="chipFilterStrength" accessibleText="%trainers.chip.strength" text="%trainers.chip.strength"/>
-                                                        <M3Chip fx:id="chipFilterHypertrophy" accessibleText="%trainers.chip.hypertrophy" text="%trainers.chip.hypertrophy"/>
-                                                        <M3Chip fx:id="chipFilterRehab" accessibleText="%trainers.chip.rehab" text="%trainers.chip.rehab"/>
-                                                        <M3Chip fx:id="chipFilterCardio" accessibleText="%trainers.chip.cardio" text="%trainers.chip.cardio"/>
+                                                            text="%trainers.chip.all"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
                                                     </children>
                                                 </FlowPane>
                                             </children>

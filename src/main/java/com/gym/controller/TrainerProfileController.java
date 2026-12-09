@@ -100,7 +100,9 @@ public class TrainerProfileController implements ScreenController {
     @FXML private Label lblEmail;
     @FXML private Label lblPhone;
     @FXML private Label lblExperience;
+    /** Rate field and the footer's Save button (and Enter in the field) both land here. */
     @FXML private M3TextField txtHourlyRate;
+    @FXML private M3IconButton btnBack;
     @FXML private M3GaugeChart gaugeCapacity;
     @FXML private Label lblCapacityText;
     @FXML private M3Tabs profileTabs;
@@ -282,6 +284,13 @@ public class TrainerProfileController implements ScreenController {
     private void wireView() {
         btnCancel.setOnAction(e -> onCancel());
         btnSave.setOnAction(e -> onSave());
+        // The back arrow returns to the roster this dossier was opened from, the same navigation
+        // the page's "open roster" affordance performs; before this it was a bare icon with no
+        // handler at all, so a click did nothing.
+        btnBack.setOnAction(e -> onOpenRoster());
+        // Enter in the rate field commits it, so a rate typed at the top of the page can be saved
+        // without scrolling to the footer.
+        txtHourlyRate.getInput().setOnAction(e -> onSave());
         btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
         btnPrintMedical.setOnAction(e -> onPrintMedical());
         btnOpenRoster.setOnAction(e -> onOpenRoster());

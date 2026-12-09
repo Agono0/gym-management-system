@@ -413,13 +413,18 @@ public class AppShellController implements ScreenController {
      * because the chip is re-rendered on a language switch as well as on sign-in and sign-out.
      */
     private void renderSignedInUser() {
-        if (signedInRole == null) {
+        // Read the app-wide session, not this controller's own copy of it. The copy was set only
+        // on the shell's own sign-in path, so a page opened with the session already established
+        // greeted the administrator by name while the chip beside it said "Not signed in".
+        String name = com.gym.ui.SessionContext.name();
+        StaffRole role = com.gym.ui.SessionContext.role();
+        if (role == null) {
             userRoleChip.setText(I18n.tr("shell.user.signedOut"));
             return;
         }
         userRoleChip.setText(I18n.tr("shell.user.chip",
-                signedInName == null ? I18n.tr("shell.user.fallback") : signedInName,
-                signedInRole));
+                name == null ? I18n.tr("shell.user.fallback") : name,
+                role));
     }
 
     /**
