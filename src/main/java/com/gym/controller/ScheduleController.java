@@ -1487,7 +1487,7 @@ public class ScheduleController implements ScreenController {
                                 : I18n.tr("schedule.rule.lateCancel");
                     },
                     verdict -> {
-                        feedback.showStatus(I18n.tr("schedule.status.cancelled", verdict));
+                        feedback.showStatus(I18n.tr("schedule.status.cancelledNotice", verdict));
                         loadSchedule();
                     },
                     error -> feedback.showStatus(
