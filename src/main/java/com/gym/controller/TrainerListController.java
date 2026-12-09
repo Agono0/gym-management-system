@@ -692,22 +692,31 @@ public class TrainerListController implements ScreenController {
     }
 
     /**
-     * The stored English spelling of each domain in the gym vocabulary. These are the names the
-     * roster, the chips and the radar all key on; the localized label comes from
-     * {@link #DOMAIN_KEYS} on top of them.
+     * The stored English spelling of each domain in the gym vocabulary, derived from the two sources
+     * the rest of the app already uses: the vocabulary itself ({@link #DOMAIN_KEYS}) and that key's
+     * own English label in the bundle. These are the names the roster, the chips and the radar all
+     * key on; the localized label comes from {@link #DOMAIN_KEYS} on top of them. Listing the words
+     * a third time would drift the day a domain is added to the bundle and not to the list, and the
+     * axis would quietly go back to a spelling nothing else uses.
+     *
+     * <p>Read in English on purpose: an Arabic session must still key on "Strength", never on
+     * "القوة", because the roster stores the English word. A word whose bundle entry is missing is
+     * left out of the map, and {@link #domainName} then falls back to the word's own spelling, so a
+     * gap can never put a null or an empty axis name on the chart.
      */
-    private static final Map<String, String> DOMAIN_NAMES = Map.ofEntries(
-            Map.entry("strength", "Strength"),
-            Map.entry("conditioning", "Conditioning"),
-            Map.entry("hiit", "HIIT"),
-            Map.entry("mobility", "Mobility"),
-            Map.entry("olympic", "Olympic"),
-            Map.entry("lifting", "Lifting"),
-            Map.entry("yoga", "Yoga"),
-            Map.entry("crossfit", "CrossFit"),
-            Map.entry("endurance", "Endurance"),
-            Map.entry("rehab", "Rehab"),
-            Map.entry("pre/postnatal", "Pre/Postnatal"));
+    private static final Map<String, String> DOMAIN_NAMES = englishDomainNames();
+
+    /** Builds {@link #DOMAIN_NAMES} from the vocabulary and the English bundle. */
+    private static Map<String, String> englishDomainNames() {
+        Map<String, String> names = new HashMap<>();
+        for (Map.Entry<String, String> entry : DOMAIN_KEYS.entrySet()) {
+            String label = I18n.trEnglish(entry.getValue());
+            if (label != null && !label.isBlank() && !label.equals(entry.getValue())) {
+                names.put(entry.getKey(), label);
+            }
+        }
+        return Map.copyOf(names);
+    }
 
     /**
      * The name the rest of the app uses for one specialization word. A word in the gym vocabulary

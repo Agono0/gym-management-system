@@ -5,8 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gym.ui.I18n;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import javafx.application.Platform;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,6 +21,18 @@ import org.junit.jupiter.api.Test;
  * a roster of four.
  */
 class TrainerCoverageRadarTest {
+
+    @BeforeAll
+    static void startToolkit() throws Exception {
+        CompletableFuture<Void> started = new CompletableFuture<>();
+        try {
+            Platform.setImplicitExit(false);
+            Platform.startup(() -> started.complete(null));
+        } catch (IllegalStateException alreadyRunning) {
+            started.complete(null);
+        }
+        started.get(30, TimeUnit.SECONDS);
+    }
 
     @Test
     void countsCoachesPerDomain() {
@@ -61,6 +79,21 @@ class TrainerCoverageRadarTest {
                 "strength", "Strength", "STRENGTH"));
         assertEquals(3, counts.get("Strength"));
         assertEquals(1, counts.size());
+    }
+
+    @Test
+    void domainNamesStayEnglishWhenTheSessionIsArabic() {
+        Locale before = I18n.locale();
+        try {
+            I18n.setLocale(Locale.forLanguageTag("ar"));
+            // The roster stores the English word, so the key the radar groups on must not follow
+            // the UI language: an Arabic session still plots "Strength", never "القوة".
+            assertEquals("Strength", TrainerListController.domainName("strength"));
+            assertEquals("Pre/Postnatal", TrainerListController.domainName("pre/postnatal"));
+            assertEquals(1, TrainerListController.domainCounts(List.of("Strength")).get("Strength"));
+        } finally {
+            I18n.setLocale(before);
+        }
     }
 
     @Test
