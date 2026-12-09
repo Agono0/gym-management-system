@@ -1042,6 +1042,11 @@ public class CustomerProfileController implements ScreenController {
                 : I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
+        // The card sizes to the text it was measured at. A wrapped second line used to be drawn
+        // past the card's bottom edge, which showed as a clipped ghost line under the pass, so
+        // the label is measured at the width it will actually get.
+        meta.prefWidthProperty().bind(javafx.beans.binding.Bindings.max(120.0,
+                identityPassHost.widthProperty().subtract(48)));
         VBox passBody = new VBox(6, nameLabel, meta);
         // Hug the text: the card's default 280x180 preferred size left a band of empty space
         // above the name, so the height follows the content instead.
