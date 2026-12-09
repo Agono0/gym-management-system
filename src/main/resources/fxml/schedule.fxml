@@ -53,6 +53,9 @@
                                     </styleClass>
                                 </Label>
                                 <ListView fx:id="trainerListView" VBox.vgrow="ALWAYS">
+                                    <styleClass>
+                                        <String fx:value="coach-rail-list"/>
+                                    </styleClass>
                                     <placeholder>
                                         <Label text="%schedule.rail.empty"/>
                                     </placeholder>

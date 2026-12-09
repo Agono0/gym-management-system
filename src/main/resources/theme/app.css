@@ -878,3 +878,12 @@
 .dossier-status-overlay {
     -fx-background-color: -md-sys-color-surface;
 }
+
+.coach-rail-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.coach-rail-list .list-cell:empty .text {
+    -fx-opacity: 0;
+}
