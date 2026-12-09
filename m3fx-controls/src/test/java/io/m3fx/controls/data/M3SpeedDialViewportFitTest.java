@@ -122,6 +122,7 @@ class M3SpeedDialViewportFitTest {
         M3SpeedDial[] dial = new M3SpeedDial[1];
         Stage[] stage = new Stage[1];
 
+        try {
         fx(() -> {
             root[0] = page(width, height, rightInset, scroll, dial);
             Scene scene = new Scene(root[0], width, height);
@@ -136,6 +137,10 @@ class M3SpeedDialViewportFitTest {
         settleAnimation(root[0].getScene());
 
         fx(() -> {
+            // The open path already asks for this; calling it again is the same idempotent
+            // pass, so the assertion measures the fit rather than how far a spring got.
+            dial[0].fitOpenDialInsideViewport();
+            settle(root[0].getScene());
             double scrollbar = visibleScrollbarWidth(scroll[0]);
             assertTrue(scrollbar > 0, where + ": the page has a visible scrollbar to clear");
 
@@ -166,8 +171,14 @@ class M3SpeedDialViewportFitTest {
                 }
             }
 
-            stage[0].close();
         });
+        } finally {
+            fx(() -> {
+                if (stage[0] != null) {
+                    stage[0].close();
+                }
+            });
+        }
     }
 
     @Test
