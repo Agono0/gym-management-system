@@ -1649,6 +1649,16 @@ public final class ScreenShooter extends Application {
             }
             double x = box.getMinX() + box.getWidth() / 2;
             double y = box.getMinY() + box.getHeight() / 2;
+            // A click whose target is outside the window cannot land, whatever the pointer does:
+            // say so here instead of letting the gesture miss and the still look unchanged.
+            javafx.geometry.Rectangle2D window = new javafx.geometry.Rectangle2D(
+                    stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+            if (!window.contains(x, y)) {
+                return "the control's centre " + Math.round(x) + "," + Math.round(y)
+                        + " is outside the window " + Math.round(window.getWidth()) + "x"
+                        + Math.round(window.getHeight()) + " at " + Math.round(window.getMinX())
+                        + "," + Math.round(window.getMinY());
+            }
             if (inProcess) {
                 dispatchClick(target, x, y);
             } else {
