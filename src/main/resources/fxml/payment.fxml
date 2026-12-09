@@ -346,31 +346,33 @@
                     visible="false"
                     StackPane.alignment="BOTTOM_CENTER">
                     <content>
-                        <VBox spacing="12">
-                            <padding>
-                                <Insets top="20" right="24" bottom="20" left="24"/>
-                            </padding>
-                            <styleClass>
-                                <String fx:value="receipt-paper-surface"/>
-                            </styleClass>
-                            <children>
-                                <Label text="%payment.receipt.header">
-                                    <styleClass>
-                                        <String fx:value="banner-title"/>
-                                    </styleClass>
-                                </Label>
-                                <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder" wrapText="true">
-                                    <styleClass>
-                                        <String fx:value="body-medium"/>
-                                    </styleClass>
-                                </Label>
-                                <HBox alignment="CENTER_RIGHT" spacing="12">
-                                    <children>
-                                        <M3Button fx:id="closeBtn" text="%payment.dialog.close" variant="OUTLINED"/>
-                                    </children>
-                                </HBox>
-                            </children>
-                        </VBox>
+                        <StackPane>
+                            <VBox spacing="12" prefWidth="420" maxWidth="-Infinity">
+                                <padding>
+                                    <Insets top="20" right="24" bottom="20" left="24"/>
+                                </padding>
+                                <styleClass>
+                                    <String fx:value="receipt-paper-surface"/>
+                                </styleClass>
+                                <children>
+                                    <Label text="%payment.receipt.header">
+                                        <styleClass>
+                                            <String fx:value="banner-title"/>
+                                        </styleClass>
+                                    </Label>
+                                    <Label fx:id="lblReceiptDetails" text="%payment.receipt.placeholder" wrapText="true">
+                                        <styleClass>
+                                            <String fx:value="body-medium"/>
+                                        </styleClass>
+                                    </Label>
+                                    <HBox alignment="CENTER_RIGHT" spacing="12">
+                                        <children>
+                                            <M3Button fx:id="closeBtn" text="%payment.dialog.close" variant="OUTLINED"/>
+                                        </children>
+                                    </HBox>
+                                </children>
+                            </VBox>
+                        </StackPane>
                     </content>
                 </M3BottomSheet>
             </content>
