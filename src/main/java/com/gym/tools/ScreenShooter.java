@@ -2264,8 +2264,22 @@ public final class ScreenShooter extends Application {
         return byNumber ? "010" : "a";
     }
 
-    /** The last list mutation the watch saw, printed when the FX thread throws. */
-    private static volatile String lastMutation = "(no scene-graph list mutation recorded)";
+    /**
+     * The last few list mutations the watch saw, printed when the FX thread throws. One mutation is
+     * not enough: the change that breaks the pass can be the one before the last, because a skin
+     * building its own children is a consequence of the node that appeared a moment earlier.
+     */
+    private static final java.util.ArrayDeque<String> RECENT_MUTATIONS = new java.util.ArrayDeque<>();
+
+    /** Keeps the last few mutations, so the throw is printed beside its own history. */
+    private static void recordMutation(String text) {
+        synchronized (RECENT_MUTATIONS) {
+            RECENT_MUTATIONS.addLast(text);
+            while (RECENT_MUTATIONS.size() > 6) {
+                RECENT_MUTATIONS.removeFirst();
+            }
+        }
+    }
 
     /** Marks a node the watch has already covered, so a re-walk does not stack listeners. */
     private static final String WATCHED = "capture.mutation.watched";
@@ -2280,7 +2294,16 @@ public final class ScreenShooter extends Application {
     private void installMutationWatch(javafx.scene.Scene scene) {
         Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
             System.out.println("[ScreenShooter] FX thread threw: " + error);
-            System.out.println("[ScreenShooter] last scene-graph mutation: " + lastMutation);
+            synchronized (RECENT_MUTATIONS) {
+                int at = RECENT_MUTATIONS.size();
+                for (String mutation : RECENT_MUTATIONS) {
+                    System.out.println("[ScreenShooter] mutation " + at-- + " before the throw: "
+                            + mutation);
+                }
+                if (RECENT_MUTATIONS.isEmpty()) {
+                    System.out.println("[ScreenShooter] no scene-graph list mutation recorded");
+                }
+            }
             error.printStackTrace(System.out);
         });
         if (scene != null && scene.getRoot() != null) {
@@ -2296,12 +2319,12 @@ public final class ScreenShooter extends Application {
         }
         node.getProperties().put(WATCHED, Boolean.TRUE);
         node.getStyleClass().addListener(
-                (javafx.collections.ListChangeListener<String>) change -> lastMutation =
-                        "style classes of " + describeNode(node) + " " + change);
+                (javafx.collections.ListChangeListener<String>) change ->
+                        recordMutation("style classes of " + describeNode(node) + " " + change));
         if (node instanceof javafx.scene.Parent parent) {
             parent.getChildrenUnmodifiable().addListener(
                     (javafx.collections.ListChangeListener<javafx.scene.Node>) change -> {
-                        lastMutation = "children of " + describeNode(parent) + " " + change;
+                        recordMutation("children of " + describeNode(parent) + " " + change);
                         // A node added during the run has to be covered too, or the next mutation
                         // on it is the one nobody records.
                         while (change.next()) {
@@ -2318,9 +2341,19 @@ public final class ScreenShooter extends Application {
 
     /** A node as a person can find it: class, id and style classes. */
     private static String describeNode(javafx.scene.Node node) {
-        return node.getClass().getSimpleName()
-                + (node.getId() == null ? "" : "#" + node.getId())
-                + node.getStyleClass();
+        StringBuilder text = new StringBuilder(node.getClass().getSimpleName())
+                .append(node.getId() == null ? "" : "#" + node.getId())
+                .append(node.getStyleClass());
+        // The node's own id is often empty (a skin's scroll bar has none), so the chain above it
+        // is what tells the reader which part of the page they are looking at.
+        javafx.scene.Node above = node.getParent();
+        for (int depth = 0; above != null && depth < 5; depth++) {
+            text.append(" < ").append(above.getClass().getSimpleName())
+                    .append(above.getId() == null ? "" : "#" + above.getId())
+                    .append(above.getStyleClass());
+            above = above.getParent();
+        }
+        return text.toString();
     }
 
     private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
