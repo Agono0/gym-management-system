@@ -73,7 +73,7 @@ public class EquipmentController implements ScreenController {
     @FXML private StackPane ledgerStateHost;
     @FXML private StackPane stateOverlay;
     @FXML private M3DataTable<Equipment> equipmentTableView;
-    @FXML private Label assetCountLabel;
+    @FXML private Label viewerEmptyHint;
     @FXML private Label selectedModelTitleLabel;
     @FXML private M3ModelViewer3D modelViewer3D;
     @FXML private M3Switch wireframeToggleSwitch;
@@ -363,7 +363,6 @@ public class EquipmentController implements ScreenController {
             }
         }
         equipmentTableView.getItems().setAll(filtered);
-        assetCountLabel.setText(I18n.tr("equipment.footer.count", filtered.size(), loaded.size()));
         // Clear the current selection when it leaves the filtered view.
         if (selected.get() != null
                 && filtered.stream().noneMatch(e -> e.getId() == selected.get().getId())) {
@@ -406,10 +405,14 @@ public class EquipmentController implements ScreenController {
         if (item == null) {
             selectedModelTitleLabel.setText(I18n.tr("equipment.inspector.none"));
             modelViewer3D.setCurrentModel(ModelType.WORKOUT_BENCH);
+            viewerEmptyHint.setVisible(true);
+            viewerEmptyHint.setManaged(true);
             return;
         }
         selectedModelTitleLabel.setText(item.getName());
         modelViewer3D.setCurrentModel(modelForCategory(item.getCategory()));
+        viewerEmptyHint.setVisible(false);
+        viewerEmptyHint.setManaged(false);
     }
 
     /**
