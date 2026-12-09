@@ -118,7 +118,8 @@ class MedicalAccessRule15Test {
     void anotherTrainerIsRefused() {
         ValidationException refused = assertThrows(ValidationException.class, () ->
                 new MedicalProfileDao().findByCustomerIdForTrainer(memberWithProfile, otherTrainerId));
-        assertTrue(refused.getMessage().startsWith("Rule 15: Access denied"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("is not the assigned trainer for customer #"),
+                refused.getMessage());
     }
 
     @Test
@@ -182,7 +183,7 @@ class MedicalAccessRule15Test {
 
         PermissionDeniedException refusedInsert = assertThrows(PermissionDeniedException.class,
                 () -> new MedicalProfileDao().insert(profile, StaffRole.STAFF));
-        assertTrue(refusedInsert.getMessage().startsWith("Rule 15: Access denied"),
+        assertTrue(refusedInsert.getMessage().contains("may not write the medical profile"),
                 refusedInsert.getMessage());
         assertEquals(Permission.MEDICAL_WRITE, refusedInsert.permission(),
                 "the refusal names the action, so a screen can say it in its own language");
@@ -197,7 +198,7 @@ class MedicalAccessRule15Test {
         saved.setBloodType("AB-");
         PermissionDeniedException refusedUpdate = assertThrows(PermissionDeniedException.class,
                 () -> new MedicalProfileDao().update(saved, StaffRole.STAFF));
-        assertTrue(refusedUpdate.getMessage().startsWith("Rule 15: Access denied"),
+        assertTrue(refusedUpdate.getMessage().contains("may not write the medical profile"),
                 refusedUpdate.getMessage());
         assertEquals(Permission.MEDICAL_WRITE, refusedUpdate.permission());
 
@@ -215,7 +216,7 @@ class MedicalAccessRule15Test {
 
         PermissionDeniedException managerRefused = assertThrows(PermissionDeniedException.class,
                 () -> new MedicalProfileDao().delete(saved.getId(), StaffRole.MANAGER));
-        assertTrue(managerRefused.getMessage().startsWith("Rule 16: Access denied"),
+        assertTrue(managerRefused.getMessage().contains("may not delete medical profile #"),
                 managerRefused.getMessage());
         assertEquals(Permission.MEDICAL_DELETE, managerRefused.permission());
         assertEquals(StaffRole.ADMIN, managerRefused.requiredRole());

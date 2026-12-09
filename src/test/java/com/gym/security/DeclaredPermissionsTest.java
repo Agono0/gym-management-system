@@ -144,7 +144,7 @@ class DeclaredPermissionsTest {
         SessionContext.signedIn("desk", StaffRole.STAFF);
         ValidationException full = assertThrows(ValidationException.class,
                 () -> new SessionDao().insert(inSlot(slotId, customers.get(1).getId(), 300)));
-        assertTrue(full.getMessage().contains("Rule 17"), full.getMessage());
+        assertTrue(full.getMessage().contains("Slot #" + slotId + " is full"), full.getMessage());
 
         PermissionDeniedException refused = assertThrows(PermissionDeniedException.class,
                 () -> new SessionDao().insert(inSlot(slotId, customers.get(1).getId(), 300),
@@ -187,7 +187,8 @@ class DeclaredPermissionsTest {
 
         ValidationException clash = assertThrows(ValidationException.class,
                 () -> new SessionDao().insert(adHoc(customers.get(1).getId(), 500)));
-        assertTrue(clash.getMessage().contains("Rule 20"), clash.getMessage());
+        assertTrue(clash.getMessage().contains("Trainer #1 is already booked at that time"),
+                clash.getMessage());
     }
 
     /** Runs a write and reports whether it was allowed, without failing on a refusal. */

@@ -350,17 +350,17 @@ public class SessionDao {
             }
         }
         if (s.getDate() == null || !isValidDate(s.getDate())) {
-            throw new ValidationException("Session date must be in yyyy-MM-dd format (Rule 9)");
+            throw new ValidationException("Session date must be in yyyy-MM-dd format (got: " + s.getDate() + ")");
         }
         if (s.getStartTime() == null || !isValidTime(s.getStartTime())) {
-            throw new ValidationException("Session start time must be in HH:mm format (Rule 9)");
+            throw new ValidationException("Session start time must be in HH:mm format (got: " + s.getStartTime() + ")");
         }
         if (!isUpdate && LocalDate.parse(s.getDate().trim()).isBefore(LocalDate.now())
                 && s.getStatus() != SessionStatus.COMPLETED
                 && s.getStatus() != SessionStatus.NO_SHOW
                 && s.getStatus() != SessionStatus.CANCELLED) {
-            throw new ValidationException("Rule 9: a session cannot be booked for "
-                    + s.getDate().trim() + "; only a completed, no-show or cancelled record may carry a past date");
+            throw new ValidationException("A session cannot be booked for "
+                    + s.getDate().trim() + "; only a completed, no-show or cancelled session may carry a past date");
         }
         if (s.getDurationMin() <= 0) {
             throw new ValidationException("Session durationMin must be greater than zero");
@@ -372,7 +372,8 @@ public class SessionDao {
         if (s.getSubscriptionId() != null) {
             verifySubscriptionMatch(s.getSubscriptionId().intValue(), s.getCustomerId(), s.getTrainerId());
             if (s.getPrice() != null && s.getPrice().compareTo(BigDecimal.ZERO) != 0) {
-                throw new ValidationException("Rule 11: Session covered by a subscription must have price == 0");
+                throw new ValidationException("Session #" + s.getId() + " is covered by subscription #" + s.getSubscriptionId()
+                        + ", so its price must be 0 (got: " + s.getPrice().toPlainString() + ")");
             }
         }
         if (s.getAvailabilityId() != null) {
@@ -409,22 +410,22 @@ public class SessionDao {
      */
     private void validateTransition(SessionStatus oldStatus, SessionStatus newStatus) throws ValidationException {
         if (oldStatus == null) {
-            throw new ValidationException("Rule 18: Cannot change the status of a session whose "
+            throw new ValidationException("Cannot change the status of a session whose "
                     + "stored status is missing");
         }
         if (oldStatus.canTransitionTo(newStatus)) {
             return;
         }
         if (newStatus == SessionStatus.CONFIRMED) {
-            throw new ValidationException("Rule 18: Only REQUESTED sessions may become CONFIRMED");
+            throw new ValidationException("Only a REQUESTED session can be confirmed");
         }
         if (newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW) {
-            throw new ValidationException("Rule 18: Only CONFIRMED sessions may become " + newStatus);
+            throw new ValidationException("Only a CONFIRMED session can become " + newStatus);
         }
         if (newStatus == SessionStatus.CANCELLED) {
             throw new ValidationException("Only CONFIRMED or REQUESTED sessions may become CANCELLED");
         }
-        throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
+        throw new ValidationException("A session cannot go back to REQUESTED");
     }
 
     /**
@@ -459,8 +460,8 @@ public class SessionDao {
         }
         int booked = countConfirmedInSlot(availabilityId, selfId);
         if (booked >= maxCustomers) {
-            throw new ValidationException("Rule 17: Slot #" + availabilityId + " is FULL ("
-                    + booked + "/" + maxCustomers + ")");
+            throw new ValidationException("Slot #" + availabilityId + " is full ("
+                    + booked + " of " + maxCustomers + " places booked)");
         }
     }
 
@@ -503,7 +504,7 @@ public class SessionDao {
         }
         List<String> blockers = sessionsHoldingTrainer(s);
         if (!blockers.isEmpty()) {
-            throw new ValidationException("Rule 20: Trainer #" + s.getTrainerId()
+            throw new ValidationException("Trainer #" + s.getTrainerId()
                     + " is already booked at that time: " + String.join(", ", blockers)
                     + ". Move or cancel that session before saving another one at the same time.");
         }
@@ -670,7 +671,8 @@ public class SessionDao {
                     throw new ValidationException("Trainer subscription does not exist with id: " + subId);
                 }
                 if (rs.getInt("customer_id") != customerId || rs.getInt("trainer_id") != trainerId) {
-                    throw new ValidationException("Rule 11: Session customer/trainer must match the linked subscription");
+                    throw new ValidationException("Session's customer #" + customerId + " and trainer #" + trainerId
+                            + " do not match subscription #" + subId);
                 }
             }
         } catch (SQLException e) {

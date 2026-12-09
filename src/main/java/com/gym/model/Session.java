@@ -210,7 +210,7 @@ public class Session implements Billable, Serializable {
                     + "set (got: " + subscriptionId + ")");
         }
         if (subscriptionId != null && price != null && price.compareTo(BigDecimal.ZERO) != 0) {
-            throw new InvalidFieldException("Rule 11: Session #" + id + " is priced "
+            throw new InvalidFieldException("Session #" + id + " is priced "
                     + price.toPlainString() + " and cannot be covered by subscription #"
                     + subscriptionId + "; a covered session is priced 0");
         }
@@ -233,7 +233,7 @@ public class Session implements Billable, Serializable {
             FieldRules.requireNonNegative(price, "Session.price");
             FieldRules.requireAtMostTwoDecimals(price, "Session.price");
             if (subscriptionId != null && price.compareTo(BigDecimal.ZERO) != 0) {
-                throw new InvalidFieldException("Rule 11: Session #" + id + " is covered by "
+                throw new InvalidFieldException("Session #" + id + " is covered by "
                         + "subscription #" + subscriptionId + ", so its price must be 0 (got: "
                         + price.toPlainString() + ")");
             }

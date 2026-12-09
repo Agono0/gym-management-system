@@ -175,7 +175,7 @@ public class MedicalProfileDao {
             throw new ValidationException("Customer not found with id: " + customerId);
         }
         if (assignment.trainerId() == null || assignment.trainerId().intValue() != trainerId) {
-            throw new ValidationException("Rule 15: Access denied - trainer #" + trainerId
+            throw new ValidationException("Access denied: trainer #" + trainerId
                     + " is not the assigned trainer for customer #" + customerId);
         }
         return findByCustomerId(customerId);
@@ -211,7 +211,7 @@ public class MedicalProfileDao {
         if (operatorMayRead(role)) {
             return;
         }
-        throw new ValidationException("Rule 15: Access denied - " + describe(role)
+        throw new ValidationException("Access denied: " + describe(role)
                 + " may not read the medical profile" + (subject.isEmpty() ? "s" : subject));
     }
 
@@ -225,7 +225,7 @@ public class MedicalProfileDao {
         if (operatorMayWrite(role)) {
             return;
         }
-        throw new PermissionDeniedException("Rule 15: Access denied - " + describe(role)
+        throw new PermissionDeniedException("Access denied: " + describe(role)
                 + " may not write the medical profile of customer #" + customerId,
                 Permission.MEDICAL_WRITE, Permission.MEDICAL_WRITE.minimumRole(), role);
     }
@@ -236,7 +236,7 @@ public class MedicalProfileDao {
         if (operatorMayDelete(role)) {
             return;
         }
-        throw new PermissionDeniedException("Rule 16: Access denied - " + describe(role)
+        throw new PermissionDeniedException("Access denied: " + describe(role)
                 + " may not delete medical profile #" + id,
                 Permission.MEDICAL_DELETE, Permission.MEDICAL_DELETE.minimumRole(), role);
     }
@@ -358,7 +358,7 @@ public class MedicalProfileDao {
         }
         MedicalProfile existing = findByCustomerId(mp.getCustomerId());
         if (existing != null && (!isUpdate || existing.getId() != mp.getId())) {
-            throw new ValidationException("Rule 3: Customer " + mp.getCustomerId() + " already has a medical profile");
+            throw new ValidationException("Customer " + mp.getCustomerId() + " already has a medical profile");
         }
     }
 

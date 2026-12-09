@@ -190,7 +190,7 @@ public class TrainerAvailabilityDao {
         LocalTime start = LocalTime.parse(s.getStartTime().trim());
         LocalTime end = LocalTime.parse(s.getEndTime().trim());
         if (!start.isBefore(end)) {
-            throw new ValidationException("Rule 8: Slot start time must precede end time");
+            throw new ValidationException("A slot's start time (" + start + ") must be before its end time (" + end + ")");
         }
         // A coach cannot publish two slots that overlap on the same day
         List<TrainerAvailability> sameCoach = findByTrainerId(s.getTrainerId());
@@ -209,7 +209,7 @@ public class TrainerAvailabilityDao {
             }
         }
         if (s.getMaxCustomers() <= 0) {
-            throw new ValidationException("Rule 8: Slot maxCustomers must be greater than zero");
+            throw new ValidationException("A slot's capacity must be greater than zero (got: " + s.getMaxCustomers() + ")");
         }
         // When editing a slot, capacity cannot drop below the sessions already CONFIRMED in it
         if (s.getId() > 0) {

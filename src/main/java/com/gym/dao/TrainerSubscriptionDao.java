@@ -168,7 +168,9 @@ public class TrainerSubscriptionDao {
         }
         // Trainer match applies at creation only; later reassignment keeps old subscriptions valid
         if (!isUpdate && (assignedTrainerId == null || assignedTrainerId.intValue() != s.getTrainerId())) {
-            throw new ValidationException("Rule 11: Subscription trainerId must match customer's assigned trainerId");
+            throw new ValidationException("Subscription #" + s.getId() + " is for trainer #" + s.getTrainerId()
+                    + ", but the member's assigned trainer is "
+                    + (assignedTrainerId == null ? "none" : "#" + assignedTrainerId));
         }
         if (s.getStartDate() == null || !isValidDate(s.getStartDate()) || s.getEndDate() == null || !isValidDate(s.getEndDate())) {
             throw new ValidationException("Subscription start and end dates must be in yyyy-MM-dd format");
