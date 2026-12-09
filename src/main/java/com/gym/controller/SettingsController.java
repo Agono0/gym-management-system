@@ -1,7 +1,9 @@
 package com.gym.controller;
 
 import com.gym.exception.ValidationException;
+import com.gym.model.Permission;
 import com.gym.model.StaffRole;
+import com.gym.security.Permissions;
 import com.gym.settings.SettingDefinition;
 import com.gym.settings.SettingGroup;
 import com.gym.settings.SettingTag;
@@ -325,7 +327,7 @@ public class SettingsController implements ScreenController {
         save.setMaxHeight(Region.USE_PREF_SIZE);
         // A manager reads these rows: the value stays visible, the editor and the save do not
         // pretend to work.
-        boolean editable = SessionContext.role() == StaffRole.ADMIN;
+        boolean editable = Permissions.allows(Permission.SETTINGS_WRITE);
         if (!editable) {
             field.setDisable(true);
             save.setVisible(false);
