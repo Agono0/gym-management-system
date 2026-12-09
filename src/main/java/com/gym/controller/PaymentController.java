@@ -115,7 +115,7 @@ public class PaymentController implements ScreenController {
     @FXML private Label lblReceiptDetails;
 
     /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
     /** Most recent ledger row activated by a click — the Void button's only target. */
     private LedgerRow selectedPaymentRow;
 
@@ -224,6 +224,9 @@ public class PaymentController implements ScreenController {
      */
     public PaymentController() {
         viewRoot = FxmlSupport.load(this, "payment");
+        // The feedback layer goes in before the behavior is wired: wireView() already answers on it
+        // (the settle dock tells the layer how much room to keep under a message).
+        feedback = UiKit.installFeedback(viewRoot);
         wireView();
 
         keepPaymentMethodsExclusive();
@@ -231,7 +234,6 @@ public class PaymentController implements ScreenController {
         lblGymName.setText(SettingsService.get().gymName());
 
         wireLedgerColumns();
-        installFeedbackLayer(viewRoot);
         loadPayments();
 
         paymentDataTable.setOnRowAction(this::selectPaymentRow);
@@ -1330,22 +1332,4 @@ public class PaymentController implements ScreenController {
         }
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
-    }
 }

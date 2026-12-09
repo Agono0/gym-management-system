@@ -2,6 +2,7 @@ package com.gym.controller;
 
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
@@ -96,7 +97,7 @@ public class LoginController implements ScreenController {
     @FXML private Label lockoutLabel;
 
     /** Hosts this screen's dialog (and the standalone-preview status message) on the scene root. */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
     /** Whether the plain input is currently on screen (masked PasswordField by default). */
     private boolean passwordRevealed;
@@ -135,7 +136,7 @@ public class LoginController implements ScreenController {
         loginButton.setOnAction(e -> onLogin());
         forgotPasswordButton.setOnAction(e -> onForgotPassword());
 
-        installFeedbackLayer(rootPane);
+        feedback = UiKit.installFeedback(rootPane);
         installCapsLockWatch();
         applyTextDirection();
         restoreRememberedIdentifier();
@@ -642,22 +643,4 @@ public class LoginController implements ScreenController {
         feedbackContainer.setManaged(false);
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
-    }
 }
