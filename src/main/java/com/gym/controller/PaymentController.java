@@ -309,7 +309,7 @@ public class PaymentController implements ScreenController {
         com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
         emptyLookupBtn.setOnAction(e -> {
             txtCustomerLookup.requestFocus();
-            customerTypeahead.openList();
+            customerTypeahead.openDirectory();
         });
         // The same typeahead the attendance gateway uses: typing filters the directory by name,
         // member id or phone and the matches open under the field. Picking one fills the field with
