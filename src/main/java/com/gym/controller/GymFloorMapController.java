@@ -22,12 +22,10 @@ import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.core.theme.ColorRole;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
@@ -102,8 +100,8 @@ public class GymFloorMapController implements ScreenController {
 
     private boolean pinsShown = true;
     private List<M3GymFloorMap.EquipmentNode> savedPins = List.of();
-    /** The honest state over the blueprint: no machine pin can stand for a stored row. */
-    private VBox mapNotice;
+    /** The honest caption under the blueprint: no machine pin can stand for a stored row. */
+    @FXML private Label mapNotice;
     /** The pin currently shown in the inspection card (presentational; map-local state). */
     private M3GymFloorMap.EquipmentNode inspectedNode;
 
@@ -152,16 +150,9 @@ public class GymFloorMapController implements ScreenController {
         }
         gymFloorMap.setZoneNames(zoneNames);
         gymFloorMap.setZonesVisible(true);
-        mapNotice = UiKit.emptyState(I18n.tr("floor.map.noPins"), null, null);
-        mapNotice.setMouseTransparent(true);
-        mapNotice.setMaxWidth(420);
-        mapNotice.setMaxHeight(Region.USE_PREF_SIZE);
-        StackPane.setAlignment(mapNotice, Pos.BOTTOM_CENTER);
-        // The status strip floats over the page's bottom band (the fallback bar a screen gets when
-        // its scene has no inline one). At a 20px margin the strip's top edge cut the notice's
-        // last line, so the notice keeps clear of that band instead of sharing it.
-        StackPane.setMargin(mapNotice, new Insets(0, 24, 100, 24));
-        canvasStackPane.getChildren().add(1, mapNotice);
+        // The "no machine pin" note is the map card's caption above the canvas (in the FXML's top
+        // block), not a card floating over the drawing: the canvas draws the four zones now, and a
+        // note over them read as a label for whichever zone it happened to cover.
 
         wireView();
         // One-click 3D inspection: open the floating card for the tapped machine pin.
@@ -459,7 +450,7 @@ public class GymFloorMapController implements ScreenController {
 
     /** Forces a map redraw through the public API (re-attaching fires the scene listener). */
     private void refreshMapCanvas() {
-        canvasStackPane.getChildren().setAll(gymFloorMap, mapNotice, inspectionGlassCard);
+        canvasStackPane.getChildren().setAll(gymFloorMap, inspectionGlassCard);
     }
 
     public void onToggleHeatmapLayer() {

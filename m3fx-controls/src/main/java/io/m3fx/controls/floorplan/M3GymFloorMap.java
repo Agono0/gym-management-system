@@ -405,7 +405,11 @@ public class M3GymFloorMap extends StackPane {
             // Zone Title: follows the control's reading direction and is trimmed to the zone box.
             // Left-aligned in an RTL scene, an Arabic zone name started at the zone's left edge and
             // ran out of the box, where the canvas cut it mid-word.
-            gc.setFill(z.color);
+            // The name is text, not an accent: painted in the zone's own colour, the fourth zone
+            // (SURFACE_CONTAINER_HIGH, near-white in light mode) drew its title at a tenth of the
+            // contrast of the other three and read as a smudge. The fill and border keep the
+            // accent; the title uses the same on-surface ink as the pin labels.
+            gc.setFill(pinLabelColor);
             gc.setFont(zoneTitleFont);
             gc.setTextBaseline(VPos.TOP);
             boolean rtlTitle = M3Fonts.isRtl(this);

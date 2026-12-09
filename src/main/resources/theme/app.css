@@ -146,6 +146,12 @@
     -fx-border-width: 1px 0 0 0;
 }
 
+/* The map card's caption: what the canvas cannot draw, said above it rather than over it. */
+.map-caption {
+    -fx-font-size: 12px;
+    -fx-text-fill: -md-sys-color-on-surface-variant;
+}
+
 /* The equipment ledger's footer closes the table with a hairline instead of a panel edge. */
 .table-footer-box {
     -fx-border-color: -md-sys-color-outline-variant transparent transparent transparent;
