@@ -80,6 +80,7 @@ public class TrainerListController implements ScreenController {
     private final ToggleGroup domainGroup = new ToggleGroup();
     @FXML private M3SplitButton btnSortOptions;
     @FXML private M3Button btnAddTrainer;
+    @FXML private M3Button btnWorkingHours;
     @FXML private M3DataTable<String> tableTrainers;
     private TableColumn<String, ?> colId;
     private TableColumn<String, ?> colName;
@@ -176,6 +177,7 @@ public class TrainerListController implements ScreenController {
         btnCarouselPrev.disableProperty().bind(carouselCoaches.canScrollPrevProperty().not());
         btnCarouselNext.disableProperty().bind(carouselCoaches.canScrollNextProperty().not());
         btnAddTrainer.setOnAction(e -> onAdd());
+        btnWorkingHours.setOnAction(e -> onWorkingHours());
         com.gym.ui.PermissionGate.apply(btnAddTrainer, com.gym.model.Permission.TRAINER_CREATE);
     }
 
@@ -671,6 +673,17 @@ public class TrainerListController implements ScreenController {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    public void onWorkingHours() {
+        int trainerId = lastCoaches.isEmpty() ? -1 : (int) lastCoaches.get(0).trainerId();
+        AppShellController shell = shellFromScene();
+        if (shell != null) {
+            shell.openAvailabilityFor(trainerId);
+            return;
+        }
+        feedback.showStatus(I18n.tr("trainers.status.openStandalone",
+                lastCoaches.isEmpty() ? "" : lastCoaches.get(0).name()));
     }
 
     private void openProfileRow(String row) {

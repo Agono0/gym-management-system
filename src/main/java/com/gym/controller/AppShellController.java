@@ -449,6 +449,13 @@ public class AppShellController implements ScreenController {
         }
     }
 
+    public void openAvailabilityFor(int trainerId) {
+        loadScreen(Screen.AVAILABILITY);
+        if (lastLoadedController instanceof AvailabilityController availability) {
+            availability.focusCoach(trainerId);
+        }
+    }
+
     public void openScreenViaRail(String railButtonKey, Screen screen, Consumer<Object> setup) {
         fireRailButton(railButtonKey);
         loadScreen(screen);
