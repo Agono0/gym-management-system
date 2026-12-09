@@ -263,6 +263,24 @@ public class Payment implements Serializable {
         this.date = date.trim();
     }
 
+    /**
+     * Stores the date column exactly as the database holds it, without the check {@link #setDate}
+     * makes.
+     *
+     * <p>This is the DAO's read path, not a write path: a payment row is a record of money that
+     * was taken, and a column an import or an older build left unreadable must not stop the
+     * ledger from loading. {@code PaymentDao.mapRow} falls back to this when {@link #setDate}
+     * refuses the stored text, so the row stays visible with its unreadable date and every
+     * figure reads it through {@link com.gym.dao.PaymentDao#dayOf(Payment)}, which answers
+     * {@code null} for a date it cannot parse. Writes still go through {@link #setDate}, and
+     * {@code PaymentDao.validate} still refuses a malformed date on its way to the table.
+     *
+     * @param storedDate the column as stored; null reads as no date
+     */
+    public void setStoredDate(String storedDate) {
+        this.date = storedDate;
+    }
+
     public String getReceiptNo() {
         return receiptNo;
     }
