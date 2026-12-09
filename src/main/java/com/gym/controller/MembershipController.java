@@ -1112,9 +1112,7 @@ public class MembershipController implements ScreenController {
         back.setId("btnMemberPickerClose");
         back.setOnAction(e -> closeCustomerPicker());
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, back);
-        panel.getChildren().setAll(
-                pickerTitle(I18n.tr("membership.picker.planTitle", member.getFullName())), rows,
-                buttons);
+        panel.getChildren().setAll(pickerHeading(member.getFullName()), rows, buttons);
     }
 
     /** One plan as the operator reads it: what it is, what it costs, how long it lasts. */
@@ -1143,6 +1141,20 @@ public class MembershipController implements ScreenController {
         String term = I18n.tr("membership.picker.planTerm", MembershipSales.planDays(plan));
         return I18n.tr("membership.picker.planRow", I18n.isolate(Money.format(price)),
                 I18n.isolate(term));
+    }
+
+    /**
+     * The plan step's heading: whose plan it is on one line, the question it asks on the next. The
+     * member's name is isolated so a Latin run inside the Arabic sentence keeps its own direction
+     * instead of running into the word before it.
+     */
+    private javafx.scene.layout.VBox pickerHeading(String memberName) {
+        javafx.scene.control.Label title = pickerTitle(
+                I18n.tr("membership.picker.planTitle", I18n.isolate(memberName)));
+        javafx.scene.control.Label subtitle = new javafx.scene.control.Label(
+                I18n.tr("membership.picker.planSubtitle"));
+        subtitle.getStyleClass().add("body-small");
+        return new javafx.scene.layout.VBox(2, title, subtitle);
     }
 
     private javafx.scene.control.Label pickerTitle(String text) {
