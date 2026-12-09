@@ -79,8 +79,6 @@ public class SettingsController implements ScreenController {
     @FXML private Label lblPaletteState;
     /** The one search box: it filters every row on the page, appearance included. */
     @FXML private M3TextField txtSettingsSearch;
-    /** What the last save did, in the language in force. */
-    @FXML private Label lblSettingsStatus;
     /** The two appearance cards, so the search can hide them like any other row. */
     @FXML private VBox appearanceCard;
     @FXML private VBox paletteCard;
@@ -153,6 +151,11 @@ public class SettingsController implements ScreenController {
             }
         });
         txtSettingsSearch.textProperty().addListener((obs, oldQuery, query) -> applySearch(query));
+    }
+
+    /** A setting's key as a node id: the dots a key is written with are not legal in a CSS id. */
+    private static String nodeIdOf(SettingDefinition definition) {
+        return definition.key().replace('.', '-');
     }
 
     /** A click on a base-mode row. */
@@ -232,8 +235,8 @@ public class SettingsController implements ScreenController {
                 error -> {
                     // SettingsService answers with the defaults when the table cannot be read, so
                     // getting here means the read failed in a way it does not absorb. The rows are
-                    // still drawn, from those same defaults, and the status line says so.
-                    lblSettingsStatus.setText(I18n.tr("settings.error.load"));
+                    // still drawn, from those same defaults, and the toast says so.
+                    feedback.showError(I18n.tr("settings.error.load"));
                     renderBusinessRows(defaultValues());
                 });
     }
@@ -312,10 +315,16 @@ public class SettingsController implements ScreenController {
         HBox.setHgrow(words, Priority.ALWAYS);
 
         M3TextField field = new M3TextField();
+        // Built here rather than in markup, so the row's field carries the setting's key as its
+        // id: a capture types into the field the operator types into.
+        field.setId("field-" + nodeIdOf(definition));
         field.setLabelText(I18n.tr(definition.labelKey()));
         field.setText(value);
         field.setPrefWidth(220);
         M3Button save = M3Button.filled(I18n.tr("settings.action.save"));
+        // Built here rather than in markup, so the row's own Save carries the setting's key as its
+        // id: a capture presses the button the operator presses instead of calling the save path.
+        save.setId("save-" + nodeIdOf(definition));
         save.setOnAction(e -> saveSetting(definition, field));
 
         HBox row = new HBox(16, words, tag, field, save);
@@ -391,8 +400,8 @@ public class SettingsController implements ScreenController {
      * a background thread, so the window keeps drawing while the write waits, and both outcomes
      * come back on the FX thread where the row can answer for itself.
      *
-     * <p>While the write is in flight the row's button is disabled and the status line says it is
-     * saving, so a second press cannot queue a duplicate write and the screen never looks stuck.
+     * <p>While the write is in flight the row's button is disabled, so a second press cannot queue
+     * a duplicate write and the screen never looks stuck.
      */
     private void store(SettingDefinition definition, M3TextField field) {
         String typed = field.getText();
@@ -401,8 +410,6 @@ public class SettingsController implements ScreenController {
         if (save != null) {
             save.setDisable(true);
         }
-        lblSettingsStatus.setText(I18n.tr("settings.status.saving",
-                I18n.tr(definition.labelKey())));
         Data.submit(
                 () -> {
                     SettingsService.get().set(definition.key(), typed, actor);
@@ -416,7 +423,11 @@ public class SettingsController implements ScreenController {
                     }
                     field.setError(false);
                     field.setText(stored);
-                    lblSettingsStatus.setText(I18n.tr("settings.status.saved",
+                    // The confirmation goes to the screen's feedback surface, which the shell puts
+                    // at the window's bottom edge: a line at the top of this page is above the
+                    // viewport once the operator has scrolled down to a row, so a Save looked like
+                    // a press that did nothing.
+                    feedback.showSuccess(I18n.tr("settings.status.saved",
                             I18n.tr(definition.labelKey()), stored));
                 },
                 error -> {
@@ -424,7 +435,7 @@ public class SettingsController implements ScreenController {
                         save.setDisable(false);
                     }
                     field.setError(true);
-                    lblSettingsStatus.setText(saveFailureMessage(error));
+                    feedback.showError(saveFailureMessage(error));
                 });
     }
 

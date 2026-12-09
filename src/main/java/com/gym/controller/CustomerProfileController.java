@@ -937,9 +937,11 @@ public class CustomerProfileController implements ScreenController {
         }
         M3TextField daysField = new M3TextField(I18n.tr("profile.dialog.freeze.prompt"),
                 TextFieldVariant.OUTLINED);
+        daysField.setId("freezeDaysField");
         daysField.setSupportingText(I18n.tr("profile.dialog.freeze.helper"));
         M3Button cancel = M3Button.text(I18n.tr("profile.dialog.freeze.cancel"));
         M3Button freeze = M3Button.text(I18n.tr("profile.dialog.freeze.confirm"));
+        freeze.setId("freezeConfirm");
         M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.freeze.title"),
                 new VBox(10,
                         new Label(I18n.tr("profile.dialog.freeze.body")),
@@ -949,6 +951,10 @@ public class CustomerProfileController implements ScreenController {
         freeze.setOnAction(e -> {
             Double daysValue = parseInRange(daysField, 1, 365);
             if (daysValue == null) {
+                // The red outline alone says "wrong" without saying what would be right: the
+                // operator is left guessing the window. The refusal names it under the field, the
+                // same way every other field refusal on this screen speaks.
+                daysField.setSupportingText(I18n.tr("membership.status.freezeRange"));
                 return;
             }
             int days = daysValue.intValue();

@@ -143,11 +143,6 @@
                         <VBox maxWidth="880" spacing="8">
                             <children>
                                 <M3TextField fx:id="txtSettingsSearch" labelText="%settings.search.prompt"/>
-                                <Label fx:id="lblSettingsStatus" wrapText="true">
-                                    <styleClass>
-                                        <String fx:value="card-subtitle"/>
-                                    </styleClass>
-                                </Label>
                             </children>
                         </VBox>
                         <VBox fx:id="businessCard" maxWidth="880" spacing="12">
