@@ -128,6 +128,8 @@ public final class ScreenShooter extends Application {
     private boolean membershipSheet;
     private boolean palette;
     private boolean memberDialog;
+    /** Records the seeded admin as the signed-in operator (--signin-admin). */
+    private boolean signInAsAdmin;
     /** A page state to apply once the scene exists (a dialog cannot open before then). */
     private Runnable pendingPageState;
 
@@ -187,6 +189,8 @@ public final class ScreenShooter extends Application {
                 palette = true;
             } else if (arg.equals("--member-dialog")) {
                 memberDialog = true;
+            } else if (arg.equals("--signin-admin")) {
+                signInAsAdmin = true;
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -197,6 +201,15 @@ public final class ScreenShooter extends Application {
             } else if (!arg.startsWith("--")) {
                 outDir = Path.of(arg);
             }
+        }
+        // Rule 15 gates the medical console on the signed-in operator, and the shell records that
+        // operator on sign-in (AppShellController.setSignedInUser). A capture run has no gate, so
+        // the harness records the seeded admin the same way: without it the medical record can
+        // only ever be photographed as the restricted state.
+        if (signInAsAdmin) {
+            com.gym.ui.SessionContext.signedIn("Nour El-Sayed", com.gym.model.StaffRole.ADMIN);
+        } else {
+            com.gym.ui.SessionContext.signedOut();
         }
     }
 
@@ -259,7 +272,19 @@ public final class ScreenShooter extends Application {
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
         }
-        return "";
+        // Loaded-record states land under their own names so they never overwrite the default
+        // shot of the same screen.
+        StringBuilder suffix = new StringBuilder();
+        if (medicalId > 0 && "medical-profile".equals(key)) {
+            suffix.append("_record");
+        }
+        if (trainerId > 0 && "trainer-profile".equals(key)) {
+            suffix.append("_coach");
+        }
+        if (signInAsAdmin && ("medical-profile".equals(key) || "staff".equals(key))) {
+            suffix.append("_signedin");
+        }
+        return suffix.toString();
     }
 
     /** Writes the stylesheet that scales every m3fx type class (same table glassAb uses). */
