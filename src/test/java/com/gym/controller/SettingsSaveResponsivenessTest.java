@@ -156,7 +156,6 @@ class SettingsSaveResponsivenessTest {
         SettingsController screen = onFx(SettingsController::new);
         M3TextField field = awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         M3Button save = onFx(() -> screen.saveButtonFor(SettingsRegistry.RECEIPT_PREFIX));
-        Label status = (Label) onFx(() -> readField(screen, "lblSettingsStatus"));
 
         // A write that cannot succeed: the table the setting lives in is gone.
         try (Connection conn = DatabaseConnection.getConnection();
@@ -174,9 +173,20 @@ class SettingsSaveResponsivenessTest {
         assertTrue(clickMs < FX_BLOCK_LIMIT_MS,
                 "a failing save held the FX thread for " + clickMs + " ms");
 
-        awaitTrue(() -> status.getText() != null
-                        && status.getText().equals(I18n.tr("settings.error.database")),
-                10, "the failed save said nothing: status reads " + status.getText());
+        // The refusal is answered on the screen's feedback surface. With no shell in this test
+        // that is the overlay's own bounded toast inside the page, so the strip is looked up after
+        // the press: the bar does not exist until it has something to say.
+        awaitTrue(() -> {
+            try {
+                io.m3fx.controls.status.M3StatusStrip strip = onFx(
+                        () -> (io.m3fx.controls.status.M3StatusStrip)
+                                screen.getRoot().lookup(".m3-status-strip"));
+                return strip != null
+                        && I18n.tr("settings.error.database").equals(strip.getMessage());
+            } catch (Exception notYet) {
+                return false;
+            }
+        }, 10, "the failed save said nothing on the screen's feedback surface");
         assertTrue(onFx(field::isError), "the refused field must be marked");
         assertFalse(onFx(save::isDisabled), "the save button must come back so it can be tried again");
     }

@@ -1043,7 +1043,7 @@ public class PaymentController implements ScreenController {
     public void onReceiptLookupClick() {
         String query = txtSearchReceipt.getText() == null ? "" : txtSearchReceipt.getText().trim();
         if (query.isEmpty()) {
-            feedback.showStatus(I18n.tr("payment.status.enterReceipt"));
+            refuseReceipt(I18n.tr("payment.status.enterReceipt"));
             return;
         }
         Data.submit(
@@ -1053,14 +1053,32 @@ public class PaymentController implements ScreenController {
                 },
                 payment -> {
                     if (payment == null) {
-                        feedback.showStatus(I18n.tr("payment.status.noReceipt", query));
+                        refuseReceipt(I18n.tr("payment.status.noReceipt", query));
                         return;
                     }
+                    txtSearchReceipt.setError(false);
+                    txtSearchReceipt.setSupportingText("");
                     showReceipt(payment);
                     feedback.showStatus(I18n.tr("payment.status.receiptOpened", payment.getReceiptNo()));
                 },
-                error -> feedback.showStatus(I18n.tr("payment.status.receiptFailed",
+                error -> refuseReceipt(I18n.tr("payment.status.receiptFailed",
                         com.gym.ui.PermissionGate.message(error))));
+    }
+
+    /**
+     * Refuses a receipt lookup where the operator typed: the field carries the sentence and keeps
+     * it until the next lookup or a corrected number.
+     *
+     * <p>A status message alone was the whole answer before, and it fades after a few seconds. A
+     * mistyped number then left the screen exactly as it was, so the press read as a dead button
+     * and nothing on screen said what had been tried. The field is what the operator just typed
+     * into, so that is where the refusal belongs.
+     *
+     * @param message the sentence to keep under the receipt field
+     */
+    private void refuseReceipt(String message) {
+        txtSearchReceipt.setError(true);
+        txtSearchReceipt.setSupportingText(message);
     }
 
     public void onShowReceiptClick() {
