@@ -1019,10 +1019,14 @@ public class ScheduleController implements ScreenController {
         slotDonutChart.getRings().clear();
         slotDonutChart.setCenterHeadline("—");
         sessionTimeline.getItems().clear();
-        btnConfirmAction.setDisable(true);
-        btnCompleteAction.setDisable(true);
-        btnNoShowAction.setDisable(true);
-        btnCancelAction.setDisable(true);
+        com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnCompleteAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnNoShowAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnCancelAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
     }
 
     /** Sets a label's copy and takes an empty line out of the layout instead of leaving a gap. */
@@ -1083,10 +1087,14 @@ public class ScheduleController implements ScreenController {
                         ? M3Timeline.Status.COMPLETED : M3Timeline.Status.ACTIVE);
         // Rule 18 drives the lifecycle pair: only REQUESTED confirms; only CONFIRMED
         // completes, no-shows or cancels.
-        btnConfirmAction.setDisable(session.status() != SessionStatus.REQUESTED);
-        btnCompleteAction.setDisable(session.status() != SessionStatus.CONFIRMED);
-        btnNoShowAction.setDisable(session.status() != SessionStatus.CONFIRMED);
-        btnCancelAction.setDisable(session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.REQUESTED);
+        com.gym.ui.PermissionGate.setDisabled(btnCompleteAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnNoShowAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnCancelAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
         expandInspector();
     }
 

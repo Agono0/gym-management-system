@@ -52,6 +52,23 @@ public final class PermissionGate {
     }
 
     /**
+     * Sets a control's disabled state from two reasons instead of one: the screen's own condition,
+     * which may narrow what is offered, and the matrix, which is the floor. The matrix can only
+     * take an action away and never give one back, so a line of screen code that runs later cannot
+     * hand an operator something the matrix forbids.
+     *
+     * @param control the control that performs the action
+     * @param permission the action it performs
+     * @param narrowed the screen's own reason to disable it, if it has one
+     */
+    public static void setDisabled(Node control, Permission permission, boolean narrowed) {
+        if (control == null) {
+            return;
+        }
+        control.setDisable(narrowed || !Permissions.allows(permission));
+    }
+
+    /**
      * Applies the gate to one control.
      *
      * @param control the control that performs the action

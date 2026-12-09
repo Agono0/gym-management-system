@@ -124,6 +124,34 @@ class PermissionGateTest {
         }
     }
 
+    /**
+     * The invariant the composition exists for: a screen's own condition may narrow what is
+     * offered, and the matrix is the floor, so a line of screen code that runs later and passes
+     * false cannot hand back an action the matrix forbids.
+     */
+    @Test
+    void aScreenCannotWidenWhatTheMatrixForbids() throws Exception {
+        SessionContext.signedIn("agreement", StaffRole.STAFF);
+        Button button = fx(Button::new);
+        fx(() -> {
+            PermissionGate.setDisabled(button, Permission.TRAINER_EDIT, false);
+            return null;
+        });
+        assertTrue(button.isDisabled(), "the screen's own reason was none, but the matrix forbids it");
+
+        fx(() -> {
+            PermissionGate.setDisabled(button, Permission.CUSTOMER_WRITE, false);
+            return null;
+        });
+        assertFalse(button.isDisabled(), "a staff member may change a member");
+        fx(() -> {
+            PermissionGate.setDisabled(button, Permission.CUSTOMER_WRITE, true);
+            return null;
+        });
+        assertTrue(button.isDisabled(), "the screen's own reason still narrows what is offered");
+        SessionContext.signedIn("test operator", StaffRole.ADMIN);
+    }
+
     /** The tooltip speaks the UI's language, not the DAO's. */
     @Test
     void theTooltipIsTranslated() throws Exception {
