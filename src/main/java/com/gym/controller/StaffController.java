@@ -342,12 +342,16 @@ public class StaffController implements ScreenController {
     private void updateSelectionHint() {
         if (selectedAdmin == null) {
             lblSelectedStaff.setText(I18n.tr("staff.hint.none"));
-        } else {
-            lblSelectedStaff.setText(I18n.tr("staff.hint.selected", selectedAdmin.getId(),
-                    selectedAdmin.getFullName(), roleName(selectedAdmin),
-                    selectedAdmin.isActive() ? I18n.tr("staff.status.active")
-                            : I18n.tr("staff.status.inactive")));
+            return;
         }
+        String hint = I18n.tr("staff.hint.selected", selectedAdmin.getId(),
+                selectedAdmin.getFullName(), roleName(selectedAdmin),
+                selectedAdmin.isActive() ? I18n.tr("staff.status.active")
+                        : I18n.tr("staff.status.inactive"));
+        if (!mayActOnSelectedAccount()) {
+            hint = hint + " " + refusalForSelection();
+        }
+        lblSelectedStaff.setText(hint);
     }
 
     /** The disable/enable button follows the selected administrator's active flag. */
@@ -362,13 +366,44 @@ public class StaffController implements ScreenController {
 
     /** The roster toolbar only acts on a selected row: disabled when none is selected. */
     private void refreshToolbarEnabled() {
+        boolean mayAct = mayActOnSelectedAccount();
+        com.gym.ui.PermissionGate.setDisabled(btnEditStaffAction,
+                com.gym.model.Permission.STAFF_ACCOUNT_WRITE, !mayAct);
+        com.gym.ui.PermissionGate.setDisabled(btnResetPasswordAction,
+                com.gym.model.Permission.STAFF_ACCOUNT_WRITE, !mayAct);
+        com.gym.ui.PermissionGate.setDisabled(btnToggleActiveAction,
+                com.gym.model.Permission.STAFF_ACCOUNT_WRITE, !mayAct);
+        com.gym.ui.PermissionGate.setDisabled(btnDeleteStaffAction,
+                com.gym.model.Permission.STAFF_ACCOUNT_WRITE, !mayAct);
         boolean hasSelection = selectedAdmin != null;
-        btnEditStaffAction.setDisable(!hasSelection);
-        btnResetPasswordAction.setDisable(!hasSelection);
-        btnToggleActiveAction.setDisable(!hasSelection);
-        btnDeleteStaffAction.setDisable(!hasSelection);
-        btnReassignAction.setDisable(!hasSelection);
+        btnReassignAction.setDisable(!hasSelection || SessionContext.role() != StaffRole.ADMIN);
         btnAdjustPaymentAction.setDisable(!hasSelection);
+    }
+
+    private boolean mayActOnSelectedAccount() {
+        return selectedAdmin != null && com.gym.security.Permissions.mayActOnAccount(
+                selectedAdmin.getId(), selectedAdmin.getRole());
+    }
+
+    private String refusalForSelection() {
+        if (selectedAdmin == null) {
+            return I18n.tr("staff.status.selectFirst");
+        }
+        if (!com.gym.security.Permissions.allows(com.gym.model.Permission.STAFF_ACCOUNT_WRITE)) {
+            return com.gym.ui.PermissionGate.line(com.gym.model.Permission.STAFF_ACCOUNT_WRITE,
+                    com.gym.model.Permission.STAFF_ACCOUNT_WRITE.minimumRole(), SessionContext.role());
+        }
+        Integer selfId = SessionContext.administratorId();
+        if (selfId != null && selfId.equals(selectedAdmin.getId())) {
+            return I18n.tr("staff.refusal.ownAccount");
+        }
+        if (selectedAdmin.getRole() == StaffRole.ADMIN) {
+            return I18n.tr("staff.refusal.adminAccount");
+        }
+        return I18n.tr("staff.refusal.outranked",
+                I18n.tr("permission.role." + selectedAdmin.getRole().name()),
+                SessionContext.role() == null ? I18n.tr("permission.nobody")
+                        : I18n.tr("permission.role." + SessionContext.role().name()));
     }
 
     private static String roleName(Administrator admin) {
@@ -409,7 +444,7 @@ public class StaffController implements ScreenController {
 
     /** Opens the Add Staff dialog (full name, username, password, phone, role). */
     public void onAddStaff() {
-        if (staffActionRefused()) {
+        if (accountWriteRefused()) {
             return;
         }
         Label title = new Label(I18n.tr("staff.add.intro"));
@@ -651,6 +686,23 @@ public class StaffController implements ScreenController {
      * @return true when the action was refused and the caller must stop
      */
     private boolean staffActionRefused() {
+        if (mayActOnSelectedAccount()) {
+            return false;
+        }
+        feedback.showStatus(refusalForSelection());
+        return true;
+    }
+
+    private boolean accountWriteRefused() {
+        if (com.gym.security.Permissions.allows(com.gym.model.Permission.STAFF_ACCOUNT_WRITE)) {
+            return false;
+        }
+        feedback.showStatus(com.gym.ui.PermissionGate.line(com.gym.model.Permission.STAFF_ACCOUNT_WRITE,
+                com.gym.model.Permission.STAFF_ACCOUNT_WRITE.minimumRole(), SessionContext.role()));
+        return true;
+    }
+
+    private boolean overrideRefused() {
         if (SessionContext.role() == StaffRole.ADMIN) {
             return false;
         }
@@ -668,7 +720,7 @@ public class StaffController implements ScreenController {
     }
 
     public void onReassign() {
-        if (staffActionRefused()) {
+        if (overrideRefused()) {
             return;
         }
         showOverrideForm(I18n.tr("staff.override.reassignTitle"), I18n.tr("staff.field.athleteId"),
@@ -796,7 +848,8 @@ public class StaffController implements ScreenController {
      * happen, and the refusal reads as the app changing its mind after it had agreed.
      */
     public void onExecuteOverride() {
-        if (staffActionRefused()) {
+        boolean reassign = "reassign".equals(pendingOverride);
+        if (reassign ? overrideRefused() : staffActionRefused()) {
             return;
         }
         if (overrideFieldA != null && (overrideFieldA.getText() == null

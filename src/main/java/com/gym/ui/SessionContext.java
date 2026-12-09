@@ -17,18 +17,25 @@ public final class SessionContext {
 
     private static volatile String name;
     private static volatile StaffRole role;
+    private static volatile Integer administratorId;
 
     private SessionContext() {
     }
 
     /** Records the operator the login gate authenticated; called by the shell on sign-in. */
     public static void signedIn(String fullName, StaffRole signedInRole) {
+        signedIn(null, fullName, signedInRole);
+    }
+
+    public static void signedIn(Integer id, String fullName, StaffRole signedInRole) {
+        administratorId = id;
         name = fullName;
         role = signedInRole;
     }
 
     /** Forgets the operator; called by the shell when the session ends. */
     public static void signedOut() {
+        administratorId = null;
         name = null;
         role = null;
     }
@@ -41,5 +48,9 @@ public final class SessionContext {
     /** The signed-in operator's role, or null before any sign-in. */
     public static StaffRole role() {
         return role;
+    }
+
+    public static Integer administratorId() {
+        return administratorId;
     }
 }

@@ -459,7 +459,8 @@ public class LaunchGateController implements ScreenController {
                     // itself back into its editable state instead.
                     try {
                         if (result.kind() == Data.AuthResult.Status.OK) {
-                            shell.setSignedInUser(result.fullName(), result.role());
+                            shell.setSignedInUser(result.administratorId(), result.fullName(),
+                                    result.role());
                             completeSignIn();
                             return;
                         }

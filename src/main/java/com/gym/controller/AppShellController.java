@@ -1103,10 +1103,14 @@ public class AppShellController implements ScreenController {
      * badge) without re-deriving it from the database.
      */
     public void setSignedInUser(String fullName, StaffRole role) {
+        setSignedInUser(null, fullName, role);
+    }
+
+    public void setSignedInUser(Integer administratorId, String fullName, StaffRole role) {
         String name = fullName == null || fullName.isBlank() ? I18n.tr("shell.user.fallback") : fullName;
         signedInName = name;
         signedInRole = role == null ? StaffRole.STAFF : role;
-        com.gym.ui.SessionContext.signedIn(name, signedInRole);
+        com.gym.ui.SessionContext.signedIn(administratorId, name, signedInRole);
         renderSignedInUser();
     }
 

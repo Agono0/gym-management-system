@@ -24,6 +24,10 @@ public class AdministratorDao {
 
     public Administrator insert(Administrator admin) throws DatabaseException, ValidationException {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
+        if (!Permissions.mayCreateAccount(admin == null ? null : admin.getRole())) {
+            throw new ValidationException(Permissions.refusalForNewAccount(
+                    admin == null ? null : admin.getRole()));
+        }
         validate(admin, false);
         if (admin.getId() != 0) {
             throw new ValidationException("Administrator #" + admin.getId()
@@ -63,6 +67,13 @@ public class AdministratorDao {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         validate(admin, true);
         Administrator stored = findById(admin.getId());
+        if (stored != null && !Permissions.mayActOnAccount(stored.getId(), stored.getRole())) {
+            throw new ValidationException(
+                    Permissions.refusalForAccount(stored.getId(), stored.getRole()));
+        }
+        if (!Permissions.mayCreateAccount(admin.getRole())) {
+            throw new ValidationException(Permissions.refusalForNewAccount(admin.getRole()));
+        }
         if (stored != null && isActiveAdmin(stored) && !isActiveAdmin(admin)) {
             requireAnotherActiveAdmin(admin.getId(), admin.getRole() != StaffRole.ADMIN
                     ? "demote the last active admin" : "deactivate the last active admin");
@@ -116,6 +127,10 @@ public class AdministratorDao {
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         Administrator stored = findById(id);
+        if (stored != null && !Permissions.mayActOnAccount(stored.getId(), stored.getRole())) {
+            throw new ValidationException(
+                    Permissions.refusalForAccount(stored.getId(), stored.getRole()));
+        }
         if (stored != null && isActiveAdmin(stored)) {
             requireAnotherActiveAdmin(id, "delete the last active admin");
         }
