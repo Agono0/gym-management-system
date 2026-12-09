@@ -296,6 +296,13 @@ public final class ScreenShooter extends Application {
      * button by a toggle flag it never had made a working click look like a failure.
      */
     private List<String> expectProps = List.of();
+
+    /**
+     * How long a --expect-prop may take to come true before the step fails. A single read 400ms
+     * after the act cannot tell a slow refresh from a screen that never changed; --prop-wait=
+     * overrides the window.
+     */
+    private static long propWaitMs = 8000L;
     /** Nodes that must be inside the visible viewport when the still is written. */
     private List<String> expectOnScreen = List.of();
     /** Node counts the page must hold when the still is written: scope:styleClass[:visible]=N. */
@@ -479,6 +486,8 @@ public final class ScreenShooter extends Application {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
                 themeShot = arg.substring("--theme-shot=".length());
+            } else if (arg.startsWith("--prop-wait=")) {
+                propWaitMs = Long.parseLong(arg.substring("--prop-wait=".length()));
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -831,6 +840,10 @@ public final class ScreenShooter extends Application {
             // already on screen, so the expectations are settled here.
             if (actionScript.isEmpty()) {
                 verifyExpectations(stage);
+                if (!expectProps.isEmpty()) {
+                    // No interaction to wait for, so each property is read once, right here.
+                    checkProps(stage);
+                }
             }
             writeSnapshot(stage, tagShot(
                     renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
@@ -1898,19 +1911,53 @@ public final class ScreenShooter extends Application {
             }
             String id = selector(path.substring(0, dot));
             String prop = path.substring(dot + 1).trim();
+            long started = System.currentTimeMillis();
             String got = readProp(stage, id, prop);
+            // On the act worker the page may still be redrawing, so poll until the expected value
+            // arrives or the window runs out, and say which of the two happened. On the capture
+            // thread there is no interaction to wait for: one read is the whole truth.
+            if (!javafx.application.Platform.isFxApplicationThread()) {
+                long deadline = started + propWaitMs;
+                while (!want.equals(got) && System.currentTimeMillis() < deadline) {
+                    try {
+                        Thread.sleep(300);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                    got = readProp(stage, id, prop);
+                }
+            }
+            long took = System.currentTimeMillis() - started;
+            String verdict = want.equals(got)
+                    ? "matched after " + took + "ms"
+                    : "still unmatched after " + took + "ms of polling";
             System.out.println("[ScreenShooter] check #" + id + "." + prop + " reads \"" + got
-                    + "\", expected \"" + want + "\"");
+                    + "\", expected \"" + want + "\" — " + verdict);
             if (!want.equals(got)) {
                 failures.add("#" + id + "." + prop + " reads \"" + got + "\" but should read \""
-                        + want + "\"");
+                        + want + "\" (" + verdict + ")");
             }
         }
     }
 
     /** One property of a node, read on the FX thread. */
     private static String readProp(Stage stage, String id, String prop) {
-        java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(() -> {
+        if (javafx.application.Platform.isFxApplicationThread()) {
+            return propOf(stage, id, prop);
+        }
+        java.util.concurrent.FutureTask<String> task =
+                new java.util.concurrent.FutureTask<>(() -> propOf(stage, id, prop));
+        javafx.application.Platform.runLater(task);
+        try {
+            return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            return "unreadable: " + ex;
+        }
+    }
+
+    /** The property itself, read on the FX thread by {@link #readProp}. */
+    private static String propOf(Stage stage, String id, String prop) {
             javafx.scene.Node node = nodeById(stage, id);
             if (node == null) {
                 return "MISSING";
@@ -1927,13 +1974,6 @@ public final class ScreenShooter extends Application {
                         ? String.valueOf(table.getItems().size()) : "no-rows";
                 default -> "unknown-property";
             };
-        });
-        javafx.application.Platform.runLater(task);
-        try {
-            return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception ex) {
-            return "unreadable: " + ex;
-        }
     }
 
     /** One of the carousel's own numbers, or why this node cannot give it. */
