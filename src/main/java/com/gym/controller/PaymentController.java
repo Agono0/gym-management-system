@@ -19,6 +19,7 @@ import com.gym.model.SubscriptionStatus;
 import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.settings.SettingsService;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.UiKit;
@@ -763,7 +764,7 @@ public class PaymentController implements ScreenController {
                     },
                     error -> feedback.showStatus(I18n.tr("payment.status.voidFailed", com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private void offerReplacementPayment(Payment voided) {
@@ -794,7 +795,7 @@ public class PaymentController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("payment.status.replaceFailed",
                             com.gym.ui.PermissionGate.message(error))));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     public void onReceiptLookupClick() {

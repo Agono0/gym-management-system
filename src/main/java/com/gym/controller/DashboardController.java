@@ -21,6 +21,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.UiKit;
@@ -249,7 +250,7 @@ public class DashboardController implements ScreenController {
             overlay.showStatus(I18n.tr("dashboard.status.shiftEnded", clockText()));
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     private boolean signOutViaShell() {

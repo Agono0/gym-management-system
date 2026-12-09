@@ -14,6 +14,7 @@ import com.gym.model.MembershipStatus;
 import com.gym.model.Trainer;
 import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
@@ -437,7 +438,7 @@ public class AttendanceController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(I18n.tr("attendance.report.title"), content, close);
         dialog.setDefaultAction(close::activate);
         close.setOnAction(e -> dialog.hide());
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers, int inside) {
@@ -728,7 +729,7 @@ public class AttendanceController implements ScreenController {
                         feedback.showStatus(I18n.tr("attendance.status.correctFailed", error.getMessage()));
                     });
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
 

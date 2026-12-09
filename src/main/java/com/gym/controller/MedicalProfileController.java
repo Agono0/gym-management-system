@@ -23,6 +23,7 @@ import com.gym.model.MedicalProfile;
 import com.gym.model.StaffRole;
 import com.gym.ui.BidiText;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
@@ -383,7 +384,7 @@ public class MedicalProfileController implements ScreenController {
                             I18n.tr("medical.status.deleteError", com.gym.ui.PermissionGate.message(error))));
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     public void onSave() {

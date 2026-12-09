@@ -13,6 +13,7 @@ import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
@@ -350,7 +351,7 @@ public class ScheduleController implements ScreenController {
             dialog.hide();
             setRange(start, end);
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     public void applyRangeForCapture(LocalDate start, LocalDate end) {
@@ -1115,7 +1116,7 @@ public class ScheduleController implements ScreenController {
                             I18n.tr("schedule.status.bookError", error.getMessage())));
         });
         cancel.setOnAction(e -> dialog.hide());
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     private String trainerName(int trainerId) {
@@ -1211,7 +1212,7 @@ public class ScheduleController implements ScreenController {
                     error -> feedback.showStatus(
                             I18n.tr("schedule.status.cancelError", error.getMessage())));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     public void showAvailableTrainers() {

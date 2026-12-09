@@ -16,6 +16,7 @@ import com.gym.model.SessionStatus;
 import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
@@ -617,7 +618,7 @@ public class AvailabilityController implements ScreenController {
 
     private void showBatchSheet() {
         bottomSheetBatchPublish.setVisible(true);
-        feedback.showSheet(bottomSheetBatchPublish);
+        Dialogs.showSheet(feedback, bottomSheetBatchPublish);
     }
 
     public void onSaveSlotCap() {
@@ -758,7 +759,7 @@ public class AvailabilityController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("availability.status.slotDeleteFailed",
                             error.getMessage())));
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private void onToggleSlotOpen(boolean isOpen) {

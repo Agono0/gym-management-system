@@ -13,6 +13,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.Trainer;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
@@ -292,7 +293,7 @@ public class CustomerListController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(I18n.tr("roster.help.title"), helpContent(), gotIt);
         gotIt.setOnAction(e -> dialog.hide());
         dialog.setDefaultAction(gotIt::activate);
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void onSearch() {
@@ -336,6 +337,7 @@ public class CustomerListController implements ScreenController {
                 return;
             }
             CustomerDao customerDao = new CustomerDao();
+            Dialogs.setBusy(dialog, true);
             Data.submit(
                     () -> customerDao.insert(new Customer(0, name, phone, "", "", "", "",
                             emergencyName, emergencyPhone, CustomerStatus.ACTIVE,
@@ -347,11 +349,14 @@ public class CustomerListController implements ScreenController {
                         overlay.showStatus(I18n.tr("roster.status.added",
                                 inserted.getFullName(), memberNumber(inserted.getId())));
                     },
-                    error -> overlay.showStatus(
-                            I18n.tr("roster.status.addFailed", error.getMessage())));
+                    error -> {
+                        Dialogs.setBusy(dialog, false);
+                        overlay.showStatus(
+                                I18n.tr("roster.status.addFailed", error.getMessage()));
+                    });
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog);
     }
 
     public void onFilterChanged() {

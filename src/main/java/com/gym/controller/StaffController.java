@@ -8,6 +8,7 @@ import com.gym.model.Customer;
 import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
@@ -395,6 +396,7 @@ public class StaffController implements ScreenController {
                     role,
                     phoneField.getText() == null ? "" : phoneField.getText().trim(),
                     "", true, LocalDate.now().toString());
+            Dialogs.setBusy(dialog, true);
             Data.submit(
                     () -> new AdministratorDao().insert(admin),
                     inserted -> {
@@ -405,6 +407,7 @@ public class StaffController implements ScreenController {
                                 inserted.getFullName(), roleName(inserted)));
                     },
                     error -> {
+                        Dialogs.setBusy(dialog, false);
                         String message = com.gym.ui.PermissionGate.message(error) == null
                                 ? error.toString() : com.gym.ui.PermissionGate.message(error);
                         markFieldError(nameField, usernameField, passwordField, phoneField,
@@ -412,7 +415,7 @@ public class StaffController implements ScreenController {
                         feedback.showStatus(message);
                     });
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     static StaffRole parseRole(String text) {
@@ -727,7 +730,7 @@ public class StaffController implements ScreenController {
             dialog.hide();
             commitOverride(kind);
         });
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     private boolean overrideInputsAreValid(String kind) {
