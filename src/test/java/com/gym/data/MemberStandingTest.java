@@ -81,7 +81,10 @@ class MemberStandingTest {
     @Test
     void aCancelledAgreementFollowedByANewSaleReadsActive() {
         assertEquals(MemberStanding.ACTIVE, MemberStanding.of(CustomerStatus.ACTIVE,
-                List.of(agreement(1, MembershipStatus.CANCELLED, TODAY.minusDays(400)),
+                // The cancelled agreement ended 20 days ago; the fixture's start is 30 days ago, so
+                // an end date further back than that is a membership that ends before it begins,
+                // which the Membership constructor refuses (InvalidFieldException, correctly).
+                List.of(agreement(1, MembershipStatus.CANCELLED, TODAY.minusDays(20)),
                         agreement(2, MembershipStatus.ACTIVE, TODAY.plusDays(40))), TODAY));
     }
 
