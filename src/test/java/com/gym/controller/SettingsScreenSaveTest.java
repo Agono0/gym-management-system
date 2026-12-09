@@ -27,15 +27,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The settings screen's save path, driven the way an admin drives it.
- *
- * <p>A screen whose Save has never been pressed is a screen, not a feature. This test types into
- * the same field an admin types into and activates the same button, then reads the result two ways:
- * the row in {@code app_setting} with the operator recorded on it, and the app's own reader - the
- * receipt number the register would issue next - changing to match. The value is put back before
- * the test ends, so nothing downstream can inherit it.
- */
 class SettingsScreenSaveTest {
 
     private Path databaseFile;
@@ -88,7 +79,6 @@ class SettingsScreenSaveTest {
         assertEquals("INV-1001", PaymentDao.nextReceiptNumber(List.of()),
                 "the register must number with the new prefix, not the old one");
 
-        // Put it back the way the app shipped, so a later reader cannot inherit a test value.
         SettingsService.get().set(SettingsRegistry.RECEIPT_PREFIX,
                 SettingsRegistry.DEFAULT_RECEIPT_PREFIX, StaffRole.ADMIN);
         assertEquals("REC-1001", PaymentDao.nextReceiptNumber(List.of()));

@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
-// Saves and loads serializable objects using binary files
 public class SerializationUtil {
 
     private SerializationUtil() {

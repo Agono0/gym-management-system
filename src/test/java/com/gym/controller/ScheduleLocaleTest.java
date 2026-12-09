@@ -11,7 +11,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The Schedule week range and day headers follow the UI locale instead of the JVM default. */
 class ScheduleLocaleTest {
 
     @BeforeAll

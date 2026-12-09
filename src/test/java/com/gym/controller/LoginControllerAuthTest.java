@@ -15,13 +15,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The sign-out screen signs in through the real credential check (rule 16). A password that is
- * merely four characters long, and a wrong password for a real account, are both refused: the
- * screen no longer signs anyone in on "any non-empty identifier plus four characters", which is
- * what the demo console did. Runs against an isolated temp SQLite file through the same
- * {@link Data#ensureReady()} bootstrap the screen itself uses.
- */
 class LoginControllerAuthTest {
 
     private static Path tempDir;
@@ -39,7 +32,7 @@ class LoginControllerAuthTest {
         tempDir = Files.createTempDirectory("gym-login-screen-auth-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
-        Data.ensureReady(); // initializeDatabase + DemoSeeder (the seeded admin account)
+        Data.ensureReady();
     }
 
     @AfterAll
@@ -60,7 +53,6 @@ class LoginControllerAuthTest {
         assertRefused("admin", "not-the-real-password");
     }
 
-    /** Types the credentials into the screen, presses sign-in and waits for the check to end. */
     private void assertRefused(String identifier, String password) throws Exception {
         LoginController controller = signIn(identifier, password);
         assertFalse(signingIn(controller), "the credential check must finish");

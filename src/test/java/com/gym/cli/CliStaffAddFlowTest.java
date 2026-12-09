@@ -21,11 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Drives the real interactive CLI staff-add flow (FacilityAdminCliMenu > Staff &amp; Admin
- * Controls > option 1) with a scripted Scanner, and proves the account it persists is stored
- * hashed and signs in through the CLI authentication path.
- */
 class CliStaffAddFlowTest {
 
     private static Path tempDir;
@@ -50,8 +45,6 @@ class CliStaffAddFlowTest {
     void cliStaffAddStoresHashedPasswordAndSignsIn() throws Exception {
         CliSession session = new CliSession();
         session.setCurrentUser(new AdministratorDao().findByUsername("admin"));
-        // Menu script: 1=Add, name, username, password, role 3=STAFF, Enter keeps default
-        // email, Enter dismisses the pause, 0 backs out of the menu loop.
         String script = String.join("\n",
                 "1", "New Staffer", "newbie", "secret99", "3", "", "", "0") + "\n";
         CliInput input = new CliInput(

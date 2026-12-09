@@ -15,15 +15,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
-/**
- * What the model itself now guarantees: a value is checked when it is assigned, identity is
- * assigned once, a charge knows how to link itself into a payment, the two enums answer for the
- * rules that used to live in the DAO and the helper, and a snapshot written before a status field
- * existed still comes back with a usable state.
- *
- * The DAOs keep their own guards; these cases pin the earlier, model-side refusal that the DAO can
- * no longer be the only one to make.
- */
 class CoreModelRulesTest {
 
     private static final String TODAY = LocalDate.now().toString();
@@ -50,14 +41,12 @@ class CoreModelRulesTest {
                 SessionStatus.REQUESTED, null, null, new BigDecimal("120.00"), null, null);
     }
 
-    // ---------- identity ----------
-
     @Test
     void anIdIsAssignedOnceAndNeverReplaced() {
         Customer customer = member();
         customer.setId(9);
         assertEquals(9, customer.getId());
-        customer.setId(9); // the same value is not a change
+        customer.setId(9);
         assertEquals(9, customer.getId());
         IllegalStateException refused = assertThrows(IllegalStateException.class,
                 () -> customer.setId(10));
@@ -71,8 +60,6 @@ class CoreModelRulesTest {
         loaded.setId(41);
         assertThrows(IllegalStateException.class, () -> loaded.setId(42));
     }
-
-    // ---------- person fields ----------
 
     @Test
     void aPersonNeedsARealNameAndAnEgyptianMobileNumber() {
@@ -108,8 +95,6 @@ class CoreModelRulesTest {
         assertThrows(InvalidFieldException.class, () -> customer.setStatus(null));
     }
 
-    // ---------- charges link themselves ----------
-
     @Test
     void eachChargeLinksItselfIntoThePayment() {
         Membership membership = membership();
@@ -139,8 +124,6 @@ class CoreModelRulesTest {
         assertEquals(Integer.valueOf(41), payment.getMembershipId());
     }
 
-    // ---------- rule 18 on the enum ----------
-
     @Test
     void theSessionTransitionTableLivesOnTheEnum() {
         assertTrue(SessionStatus.REQUESTED.canTransitionTo(SessionStatus.CONFIRMED));
@@ -156,12 +139,9 @@ class CoreModelRulesTest {
         assertFalse(SessionStatus.CANCELLED.canTransitionTo(SessionStatus.CONFIRMED));
         assertFalse(SessionStatus.CONFIRMED.canTransitionTo(SessionStatus.REQUESTED));
 
-        // Staying in the same status is not a transition.
         assertTrue(SessionStatus.REQUESTED.canTransitionTo(SessionStatus.REQUESTED));
         assertFalse(SessionStatus.REQUESTED.canTransitionTo(null));
     }
-
-    // ---------- rule 13 and 17 on the slot ----------
 
     @Test
     void onlyFullIsDerivedAndTheSlotRefusesIt() {
@@ -178,8 +158,6 @@ class CoreModelRulesTest {
         assertTrue(slot.isFull(3));
     }
 
-    // ---------- rule 11 from both sides ----------
-
     @Test
     void aCoveredSessionCannotAlsoCarryAPrice() {
         Session covered = new Session(0, 7, 3, LocalDate.now().plusDays(2).toString(), "10:00",
@@ -191,8 +169,6 @@ class CoreModelRulesTest {
         assertThrows(InvalidFieldException.class, () -> priced.setSubscriptionId(5));
         assertEquals(null, priced.getSubscriptionId());
     }
-
-    // ---------- the other validated fields ----------
 
     @Test
     void equipmentRefusesAFuturePurchaseAndMaintenanceBeforeIt() {
@@ -236,8 +212,6 @@ class CoreModelRulesTest {
         admin.setUsername("mona");
         assertEquals("mona", admin.getUsername());
     }
-
-    // ---------- snapshots written before a field existed ----------
 
     private static <T> T restoredWithNullFields(T entity, String... fieldNames) throws Exception {
         for (String name : fieldNames) {

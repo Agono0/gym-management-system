@@ -60,30 +60,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Controller for Cashless POS Register &amp; Split Billing screen (ACT-17-BILLING).
- *
- * <p>Data contract (DECISIONS.md 77/78, task C6): the ledger, the KPIs and the balance lookup
- * run on real {@code PaymentDao} rows through one {@link Data#loadAsync} snapshot, with the
- * rule-6 outstanding balance computed in one place here ({@link #outstandingTotal}), from the same
- * per-item split the record flow needs, in {@code BigDecimal}. It is not taken from the CLI's
- * {@code GymRulesHelper.computeOutstandingBalance} because DECISIONS.md 100 keeps
- * {@code com.gym.cli} out of the GUI; the two agree because both are price minus non-voided
- * payments per item, and moving rule 6 into the DAO layer (the shape DECISIONS.md 96 uses) would
- * leave one copy for both entry points.
- * Record inserts through {@code PaymentDao} with rule 12 (exactly one
- * linked item; the DAO surfaces any customer-match refusal); the target item is the
- * customer's oldest unpaid item of the selected type, resolved by the balance lookup. Void
- * follows rule 19 — void fields on the row (previous amount, reason, date), no hard delete —
- * and offers a same-item replacement payment so receipts reconcile. The receipt lookup uses
- * {@code PaymentDao.findByReceiptNo} and the receipt sheet renders the real, itemized row.
- *
- * <p>The node tree is declared in {@code payment.fxml} and loaded by {@link FxmlSupport}: register pane (lookup, charge item, tender pads), financial ledger,
- * digital receipt drawer on liquid glass.
- */
 public class PaymentController implements ScreenController {
 
-    // ---- View fields (injected from payment.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TextField txtSearchReceipt;
     @FXML private M3TextField txtCustomerLookup;
@@ -109,119 +87,73 @@ public class PaymentController implements ScreenController {
     @FXML private M3Button tender100;
     @FXML private M3Button tenderExact;
     @FXML private M3Button closeBtn;
-    /** The liquid glass chrome around the receipt drawer, placed by the FXML. */
     @FXML private M3GlassPane receiptGlass;
     @FXML private M3BottomSheet receiptBottomSheet;
     @FXML private Label lblReceiptDetails;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
-    /** Most recent ledger row activated by a click — the Void button's only target. */
     private LedgerRow selectedPaymentRow;
 
-    /** Exclusive single-selection group behind the three tender-method chips. */
     private ToggleGroup methodGroup;
-    /** Exclusive single-selection group behind the three charge-item chips. */
     private ToggleGroup chargeGroup;
 
-    /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The page's scroll area: its viewport height is the budget the form card may use. */
     @FXML private ScrollPane workspaceScroll;
-    /** The form card's scrolling body; the money row and Record action sit below it. */
     @FXML private ScrollPane registerBodyScroll;
-    /** The pinned money row (amount, quick tender) and Record action: always on screen. */
     @FXML private VBox actionDock;
 
-    // ---- Responsive layout (width-class reflow, shared nodes — see applyBillingLayout) ----
-    /** Desktop top row: title, spacer, receipt search and the lookup action share one line. */
     @FXML private HBox topRow;
-    /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
     @FXML private VBox topStack;
-    /** The receipt search/lookup controls row of the compact top stack. */
     @FXML private HBox topControlsRow;
-    /** The wrapping screen title, shared by both top-bar layouts. */
     @FXML private Label topTitle;
-    /** The gym's own name above the title, from the admin's settings. */
     @FXML private Label lblGymName;
-    /** The desktop top row's grow spacer (moved back in on the expanded swap). */
     @FXML private Region topSpacer;
-    /** The header band whose first child is the desktop row or the compact stack. */
     @FXML private VBox headerBand;
-    /** The receipt lookup action, shared by both top-bar layouts. */
     @FXML private M3Button lookupReceiptBtn;
-    /** The settle form's card: left of the ledger at desktop widths, first when stacked. */
     @FXML private M3Card registerCard;
-    /** The settle sections (item, method, amount): shown only with an athlete resolved. */
     @FXML private VBox formSections;
-    /** The athlete card: the name above the balance, on screen in both states. */
     @FXML private VBox balanceCard;
     @FXML private VBox settleEmptyState;
     @FXML private M3Button emptyLookupBtn;
-    /** The ledger card: KPIs, table and the receipt/void actions, right of the register. */
     @FXML private M3Card ledgerCard;
-    /** The two cards side by side at desktop widths. */
     @FXML private HBox workspaceRow;
-    /** The scrolling column that holds the row, or the stacked cards at compact widths. */
     @FXML private VBox workspaceColumn;
-    /** Compact counterpart of the workspace: the SAME cards stacked full-width. Starts EMPTY. */
     @FXML private VBox compactWorkspace;
-    /** Current window width class driving the top-bar and telemetry swaps. */
     private WindowSizeClass billingWidthClass = WindowSizeClass.EXPANDED;
-    /** Whether the page is currently too narrow for the two cards to sit side by side. */
     private boolean twoCardRowTooNarrow;
 
-    /** The customer resolved by the last balance lookup, or null. */
     private Customer resolvedCustomer;
-    /** The resolved customer's unpaid items by type (rule 6), refreshed with every lookup. */
     private final Map<String, List<UnpaidItem>> unpaidByType = new HashMap<>();
 
-    /** The lookup field's typeahead: name, member id or phone, shared with the other pages. */
     private CustomerTypeahead customerTypeahead;
 
-    /** One unpaid rule-6 item (the record-payment target). */
     private record UnpaidItem(String type, int itemId, BigDecimal outstanding) {
     }
 
-    /**
-     * One ledger row, typed. The payment id is a field of the row, never a cell of a joined
-     * string: a member name containing a pipe used to shift every value after it.
-     */
     private record LedgerRow(String date, Integer customerId, String customerName,
                              PaymentMethod method, BigDecimal amount, boolean voided,
                              int paymentId) {
     }
 
-    /** One customer resolved by the balance lookup: the row, their rule-6 balance, their items. */
     private record LookupResult(Customer customer, BigDecimal outstanding,
                                 Map<String, List<UnpaidItem>> unpaid) {
     }
 
-    /** How many times a record retries when another insert takes the receipt number first. */
     private static final int RECEIPT_ATTEMPTS = 3;
 
-    /** The settle form's card width at desktop widths; the ledger card takes the rest. */
     private static final double REGISTER_CARD_WIDTH = 500;
-    /** Never squeeze the form card below its pinned action plus one field row. */
     private static final double REGISTER_CARD_MIN_HEIGHT = 260;
 
-    /** Below this page width the two cards stack instead of squeezing the ledger's columns. */
     private static final double TWO_CARD_MIN_WIDTH = 1230;
 
-    /** Builds one payment once its receipt number is known (the retry loop re-invokes it). */
     private interface ReceiptedPayment {
         Payment withReceipt(String receiptNo);
     }
 
-    /** The immutable result of one background snapshot. */
     private record PaymentSnapshot(List<LedgerRow> ledgerRows, BigDecimal revenueToday,
                                    BigDecimal totalOutstanding) {
     }
 
-    /**
-     * Builds the complete Cashless POS &amp; Billing view and initializes all behavior. Loads
-     * the FXML (which injects every {@code @FXML} field) before the behavior is wired.
-     */
     public PaymentController() {
         viewRoot = FxmlSupport.load(this, "payment");
         wireView();
@@ -237,19 +169,11 @@ public class PaymentController implements ScreenController {
         paymentDataTable.setOnRowAction(this::selectPaymentRow);
     }
 
-    /**
-     * The settle form only means something with an athlete resolved: with none, the screen
-     * shows one empty state that says so and offers the lookup, instead of a full form whose
-     * only possible outcome is a refusal. The rule itself lives below the UI in
-     * PaymentDao.validate(); this is the early refusal for the user's benefit.
-     */
     private void applyAthletePresence(boolean present) {
         formSections.setVisible(present);
         formSections.setManaged(present);
         actionDock.setVisible(present);
         actionDock.setManaged(present);
-        // With no athlete there is no form to scroll: the empty state stands on its own, so the
-        // body is out of the layout entirely instead of leaving a scroll edge to cut its button.
         registerBodyScroll.setVisible(present);
         registerBodyScroll.setManaged(present);
         settleEmptyState.setVisible(!present);
@@ -258,18 +182,8 @@ public class PaymentController implements ScreenController {
                 || !com.gym.security.Permissions.allows(com.gym.model.Permission.PAYMENT_WRITE));
     }
 
-    /**
-     * Shows the resolved athlete in the athlete card: their name and member id on one wrapping
-     * line, their rule-6 balance under it. With nobody resolved the card says so and the balance
-     * is a dash, so the two lines never abut or truncate into each other.
-     *
-     * @param customer    the resolved athlete, or null
-     * @param outstanding their rule-6 balance, or null
-     */
     private void showAthlete(Customer customer, BigDecimal outstanding) {
         if (customer == null) {
-            // The empty state below already says nobody is selected: the card only keeps its
-            // balance caption instead of repeating the same sentence twice on one screen.
             lblCustomerMeta.setText("");
             lblCustomerName.setText("");
             lblCustomerName.setVisible(false);
@@ -279,24 +193,14 @@ public class PaymentController implements ScreenController {
         }
         lblCustomerName.setVisible(true);
         lblCustomerName.setManaged(true);
-        // The member id is its own caption: inside one line with an Arabic name, the Latin id and
-        // its parentheses land on the wrong side of the sentence.
         lblCustomerMeta.setText(I18n.tr("register.athlete.meta", String.format("%04d", customer.getId())));
         lblCustomerName.setText(customer.getFullName());
         lblCustomerBalance.setText(money(outstanding));
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code payment.fxml}: action handlers, the
-     * glass drawer's visibility, the compact-layout containers (never part of the markup:
-     * they start empty and are filled by {@link #applyBillingLayout()}) and the width-class
-     * listener that swaps between the desktop and compact arrangements.
-     */
     private void wireView() {
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
-        // The tender pad's labels carry the currency, which lives in Money: the bundle holds the
-        // amount and the marker comes from the one place it is decided.
         tender20.setText(I18n.tr("payment.tender.20", Money.currency()));
         tender50.setText(I18n.tr("payment.tender.50", Money.currency()));
         tender100.setText(I18n.tr("payment.tender.100", Money.currency()));
@@ -305,16 +209,11 @@ public class PaymentController implements ScreenController {
         tender100.setOnAction(e -> onTender100());
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
-        // Recording a payment is a staff write; the DAO refuses it anyway, this is the courtesy.
         com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
         emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
-        // The same typeahead the attendance gateway uses: typing filters the directory by name,
-        // member id or phone and the matches open under the field. Picking one fills the field with
-        // the member id and runs the balance lookup the button runs, so nothing downstream changes.
         customerTypeahead = CustomerTypeahead.install(txtCustomerLookup,
                 customer -> String.format("M-%04d", customer.getId()),
                 picked -> onCheckBalanceClick());
-        // Enter in the field means what the button means, with the list out of the way.
         txtCustomerLookup.getInput().setOnAction(e -> {
             customerTypeahead.hide();
             onCheckBalanceClick();
@@ -323,15 +222,9 @@ public class PaymentController implements ScreenController {
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
-        // Rule 19 keeps a voided payment as history; voiding one is a manager's call.
         com.gym.ui.PermissionGate.apply(btnVoidPayment, com.gym.model.Permission.PAYMENT_VOID);
         closeBtn.setOnAction(e -> onCloseReceiptClick());
 
-        // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
-        // toggle keeps working, and keeps the sheet's size cap.
-        // A message must never sit on the pinned dock: the fallback strip keeps the dock's own
-        // height plus its gap under it, so RECORD PAYMENT and its dropdown stay reachable while a
-        // status is up. With no athlete the dock is gone and the strip goes back to the edge.
         Runnable keepStatusClearOfDock = () -> feedback.setStatusBottomMargin(
                 actionDock.isVisible() && actionDock.getHeight() > 0
                         ? actionDock.getHeight() + 32
@@ -343,10 +236,6 @@ public class PaymentController implements ScreenController {
         receiptGlass.visibleProperty().bind(receiptBottomSheet.visibleProperty());
         receiptGlass.setMaxSize(receiptBottomSheet.getMaxWidth(), receiptBottomSheet.getMaxHeight());
 
-        // Width-class listener (library breakpoints, same pattern as the dashboard's
-        // applyDashboardLayout): swaps the top bar, the balance pair and the register/ledger
-        // split between the desktop and compact layouts. Deferred with Platform.runLater so
-        // the children lists are never mutated re-entrantly mid-layout.
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -363,9 +252,6 @@ public class PaymentController implements ScreenController {
             javafx.application.Platform.runLater(this::applyBillingLayout);
         });
 
-        // The form card is capped by the viewport, so its pinned Record Payment row is on screen
-        // at every window height: on a short window the fields scroll inside the card instead of
-        // pushing the one control the page exists for below the fold.
         workspaceScroll.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
             double viewportHeight = bounds.getHeight();
             registerCard.setMaxHeight(viewportHeight > 0
@@ -374,20 +260,7 @@ public class PaymentController implements ScreenController {
         });
     }
 
-    /**
-     * Applies the current width class to the top bar, the balance pair and the register/
-     * ledger workspace by swapping between two layouts that SHARE the same nodes: desktop
-     * widths keep the one-line bar, the side-by-side balance pair and the 44/56 split;
-     * compact widths stack the title above its controls, the balance lines above each other
-     * and the register above the ledger, because none of the desktop arrangements fit a
-     * 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
-     */
     private void applyBillingLayout() {
-        // Compact treatment covers COMPACT and MEDIUM: two cards side by side below 840dp leaves
-        // the settle form narrower than its own chip rows, so both widths stack the cards.
-        // Two cards side by side need ~1040dp before the ledger's amount column starts wrapping
-        // and the settle form loses its chip rows, so this page stacks earlier than the library's
-        // 840dp EXPANDED breakpoint. The class still decides the top bar and the telemetry pair.
         boolean compact = billingWidthClass != WindowSizeClass.EXPANDED
                 || viewRoot.getWidth() < TWO_CARD_MIN_WIDTH;
         if (compact) {
@@ -409,25 +282,13 @@ public class PaymentController implements ScreenController {
         showFirst(workspaceColumn, workspaceRow);
     }
 
-
-    /**
-     * Puts {@code target} at the head of {@code host}, unless it is already there. The width
-     * listener fires on every class or card-row change, and re-setting a child that already sits
-     * at that index throws "duplicate children added".
-     */
     private static void showFirst(javafx.scene.layout.Pane host, Node target) {
         if (host.getChildren().size() == 1 && host.getChildren().get(0) == target) {
             return;
         }
-        // setAll, not set(0, ...): the FXML declares both arrangements, so the target can already
-        // be a child at another index, and set(0, ...) refuses a node the list already holds.
         host.getChildren().setAll(target);
     }
 
-    /**
-     * Puts a top-bar arrangement under the gym's name. The header band carries the name plus
-     * whichever row is in force, so a width change swaps the row and leaves the caption alone.
-     */
     private void showHeader(Node arrangement) {
         java.util.List<Node> wanted = java.util.List.of(lblGymName, arrangement);
         if (headerBand.getChildren().equals(wanted)) {
@@ -441,12 +302,6 @@ public class PaymentController implements ScreenController {
         return viewRoot;
     }
 
-
-    /**
-     * Wires the ledger columns once. Every cell reads a field of the typed {@link LedgerRow}, so a
-     * value can never slide into its neighbour's column, and the tender type and the money go
-     * through the same helpers the receipt uses.
-     */
     private void wireLedgerColumns() {
         paymentDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.date"),
@@ -461,14 +316,12 @@ public class PaymentController implements ScreenController {
                         r -> statusLabel(r.voided()), 84)));
     }
 
-    /** The member's name, or the id-based fallback when their row is gone. */
     private String memberLabel(LedgerRow row) {
         return row.customerName() != null
                 ? row.customerName()
                 : I18n.tr("payment.customer.fallback", row.customerId());
     }
 
-    /** The tender type in the reader's language; "-" only when the row carries none. */
     private static String methodLabel(PaymentMethod method) {
         if (method == null) {
             return "-";
@@ -480,48 +333,30 @@ public class PaymentController implements ScreenController {
         };
     }
 
-    /** PAID / VOIDED in the reader's language. */
     private static String statusLabel(boolean voided) {
         return I18n.tr(voided ? "payment.status.voided" : "payment.status.paid");
     }
 
-    /** Money as the screen shows it, through the app's one money format. */
     private static String money(BigDecimal value) {
         return Money.format(value);
     }
 
-    /** Money without a currency marker, for the amount fields the user types into. */
     private static String amountText(BigDecimal value) {
         return String.format(Locale.ROOT, "%.2f", value == null ? BigDecimal.ZERO : value);
     }
 
-    /**
-     * Loads the real payments on a background task: the bootstrap, the DAO queries and the
-     * snapshot computation run off the FX thread; the ledger and KPIs land on the FX thread.
-     * Shows {@link UiKit#loadingState()} while running and {@link UiKit#errorState()} with
-     * retry on failure.
-     */
     private void loadPayments() {
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
                 return buildSnapshot();
             },
-            // Data.loadAsync restores the content host itself, so the workspace keeps whichever
-            // arrangement applyBillingLayout last applied: a refresh can no longer resurrect a
-            // stale layout.
             snapshot -> applySnapshot(snapshot),
             error -> contentHost.getChildren().setAll(UiKit.errorState(
                     com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error),
                     this::loadPayments)));
     }
 
-    /**
-     * Queries the payments, customers, memberships, subscriptions and sessions; computes the
-     * ledger rows, today's revenue (voided excluded) and the total rule-6 outstanding across
-     * every customer (mirroring the CLI's {@code GymRulesHelper.computeOutstandingBalance}).
-     * Runs on the background thread — no JavaFX types touched here.
-     */
     private PaymentSnapshot buildSnapshot() throws Exception {
         Data.ensureReady();
         LocalDate today = LocalDate.now();
@@ -536,7 +371,6 @@ public class PaymentController implements ScreenController {
             customerNames.put(customer.getId(), customer.getFullName());
         }
 
-        // Ledger rows, newest first, typed: the payment id is a field of the row, not a cell.
         List<LedgerRow> rows = new ArrayList<>();
         BigDecimal revenueToday = BigDecimal.ZERO;
         for (int i = payments.size() - 1; i >= 0; i--) {
@@ -550,8 +384,6 @@ public class PaymentController implements ScreenController {
                     payment.getAmount(), payment.isVoided(), payment.getId()));
         }
 
-        // Rule 6's total is the sum of the same per-item split the record flow uses, so the KPI
-        // and the balance on the register cannot disagree about what a member owes.
         BigDecimal totalOutstanding = BigDecimal.ZERO;
         for (Customer customer : customers) {
             totalOutstanding = totalOutstanding.add(outstandingTotal(customer.getId(), payments,
@@ -561,7 +393,6 @@ public class PaymentController implements ScreenController {
         return new PaymentSnapshot(rows, revenueToday, totalOutstanding);
     }
 
-    /** Sums the non-voided payments linked to one item (rule 12 target types), in BigDecimal. */
     private static BigDecimal sumNonVoidedForItem(List<Payment> payments, String type, int itemId) {
         BigDecimal sum = BigDecimal.ZERO;
         for (Payment payment : payments) {
@@ -580,7 +411,6 @@ public class PaymentController implements ScreenController {
         return sum;
     }
 
-    /** The unpaid rule-6 items of one customer, keyed by the charge-item radio type. */
     private Map<String, List<UnpaidItem>> unpaidItemsFor(int customerId, List<Payment> payments,
                                                          List<Membership> memberships,
                                                          List<TrainerSubscription> subscriptions,
@@ -619,9 +449,6 @@ public class PaymentController implements ScreenController {
             if (session.getCustomerId() != customerId
                     || (session.getSubscriptionId() != null && session.getSubscriptionId() != 0)
                     || session.getStatus() == SessionStatus.CANCELLED
-                    // A REQUESTED session is not sold yet: PaymentDao refuses a payment for one
-                    // ("confirm it before taking payment"), so counting it as owed showed a
-                    // balance the register could never clear.
                     || session.getStatus() == SessionStatus.REQUESTED
                     || session.getPrice() == null
                     || session.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
@@ -637,12 +464,6 @@ public class PaymentController implements ScreenController {
         return unpaid;
     }
 
-    /**
-     * Rule 6's total for one customer: the sum of the unpaid items {@link #unpaidItemsFor} returns.
-     * It is the same arithmetic the CLI's {@code GymRulesHelper.computeOutstandingBalance} does
-     * (price minus non-voided payments, per item, voided money never counting), kept in one place
-     * here instead of a second copy, and the screen may not call the CLI class (DECISIONS.md 100).
-     */
     private BigDecimal outstandingTotal(int customerId, List<Payment> payments,
                                         List<Membership> memberships,
                                         List<TrainerSubscription> subscriptions,
@@ -657,30 +478,20 @@ public class PaymentController implements ScreenController {
         return total;
     }
 
-    /** Applies a finished snapshot: ledger rows and KPI values, formatted here at the label. */
     private void applySnapshot(PaymentSnapshot snapshot) {
         paymentDataTable.getItems().setAll(snapshot.ledgerRows());
-        // A reload replaces every row object, so the previous selection is no longer a row of
-        // this table: drop it instead of letting Void act on a target nobody can see.
         selectedPaymentRow = null;
         statRevenueCard.setValue(money(snapshot.revenueToday()));
         statUnpaidCard.setValue(money(snapshot.totalOutstanding()));
     }
 
-    /** Puts the three payment-method chips in one ToggleGroup so exactly one tender type is active. */
     private void keepPaymentMethodsExclusive() {
         methodGroup = new ToggleGroup();
         methodGroup.getToggles().addAll(chipMethodCard, chipMethodCash, chipMethodTransfer);
         selectDefault(chipMethodCard);
-        // A click on the already-selected chip must not leave the register with no tender type:
-        // selectedMethod() would fall back to CARD and record a cash payment as a card payment.
         keepOneSelected(methodGroup);
     }
 
-    /**
-     * Puts the three charge-item chips in one ToggleGroup: a settlement is exactly one item
-     * (rule 12), so the group may never end up empty either.
-     */
     private void keepChargeItemsExclusive() {
         chargeGroup = new ToggleGroup();
         chargeGroup.getToggles().addAll(chgMembership, chgSubscription, chgSession);
@@ -688,15 +499,6 @@ public class PaymentController implements ScreenController {
         keepOneSelected(chargeGroup);
     }
 
-    /**
-     * Selects a chip once its skin exists. A FILTER chip that is already selected when its skin is
-     * built keeps a stray close icon: the chip's skin shows the checkmark and returns before it
-     * hides the close slot, so the slot stays at its default (visible). Running the unselected
-     * pass first (which the skin does at build time) clears it, and the chip then takes the
-     * selection. Reported upstream; nothing in the shared component is changed here.
-     *
-     * @param chip the chip that carries a default selection
-     */
     private static void selectDefault(M3Chip chip) {
         chip.skinProperty().addListener((obs, oldSkin, skin) -> {
             if (skin != null && !chip.isSelected()) {
@@ -705,17 +507,10 @@ public class PaymentController implements ScreenController {
         });
     }
 
-    /** Re-selects the previous toggle when a click would clear an exclusive single-choice group. */
     static void keepOneSelected(ToggleGroup group) {
         keepOneSelected(group.selectedToggleProperty(), previous -> previous.setSelected(true));
     }
 
-    /**
-     * The guard itself, on the selection rather than on the group, so the rule can be tested without
-     * a live chip: when an exclusive group's selection falls to nothing, the toggle that was
-     * selected is chosen again. Without it a second tap on Cash empties the group and
-     * {@link #resolveMethod} falls through to CARD, which records a cash payment as a card payment.
-     */
     static void keepOneSelected(ObservableValue<Toggle> selection, java.util.function.Consumer<Toggle> reselect) {
         selection.addListener((obs, previous, current) -> {
             if (current == null && previous != null) {
@@ -724,11 +519,6 @@ public class PaymentController implements ScreenController {
         });
     }
 
-    /**
-     * Rule-5-style customer resolution: the query matches a customer id ("6" or "M-0006"), an
-     * Egyptian phone (rule: 11 digits starting 010/011/012/015) or a name fragment. On a hit,
-     * the customer's real rule-6 outstanding and unpaid items load on a background task.
-     */
     public void onCheckBalanceClick() {
         String query = txtCustomerLookup.getText() == null ? "" : txtCustomerLookup.getText().trim();
         if (query.isEmpty()) {
@@ -805,49 +595,24 @@ public class PaymentController implements ScreenController {
                         com.gym.ui.PermissionGate.message(error))));
     }
 
-    /**
-     * Capture seam: fills the lookup field from the first suggestion and then runs the balance
-     * lookup the button runs, so a still shows the field filled and the balance live.
-     *
-     * @param query the partial text to type before picking
-     */
     public void pickSuggestionForCapture(String query) {
         if (customerTypeahead.pickFirstSuggestionForCapture(query)) {
             onCheckBalanceClick();
         }
     }
 
-    /** Capture seam: true once a balance lookup has resolved a customer. */
     public boolean lookupReadyForCapture() {
         return resolvedCustomer != null;
     }
 
-    /**
-     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
-     * still can show the typeahead. Not part of the page's behaviour.
-     *
-     * @param query the partial text to put in the field
-     */
     public void showLookupSuggestionsForCapture(String query) {
         customerTypeahead.showSuggestionsForCapture(query);
     }
 
-    /**
-     * Capture seam: moves the suggestion highlight the way the arrow keys do, so a still can show
-     * the keyboard path on the list. Not part of the page's behaviour.
-     *
-     * @param steps how many rows down to move the highlight
-     */
     public void moveLookupHighlightForCapture(int steps) {
         customerTypeahead.moveHighlightForCapture(steps);
     }
 
-    /**
-     * Rule-12 record: the resolved customer's oldest unpaid item of the selected type is the
-     * payment's single link (exactly one of membershipId/subscriptionId/sessionId), the amount
-     * defaults to that item's outstanding, and the DAO surfaces any rule-12 customer-match
-     * refusal verbatim.
-     */
     public void onRecord() {
         if (resolvedCustomer == null) {
             feedback.showStatus(I18n.tr("payment.status.needLookup"));
@@ -870,7 +635,7 @@ public class PaymentController implements ScreenController {
                     resolvedCustomer.getFullName()));
             return;
         }
-        UnpaidItem item = candidates.get(0); // oldest unpaid item of the selected type
+        UnpaidItem item = candidates.get(0);
         PaymentMethod method = selectedMethod();
 
         Data.submit(
@@ -896,13 +661,6 @@ public class PaymentController implements ScreenController {
                 error -> feedback.showStatus(I18n.tr("payment.status.recordFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
-    /**
-     * Inserts a payment whose receipt number this screen allocates. {@code payments.receipt_no} is
-     * {@code TEXT UNIQUE NOT NULL}, so the schema is what actually forbids a duplicate: when a
-     * concurrent insert takes the number this loop picked, the DAO reports a duplicate receipt and
-     * the loop allocates again instead of failing the cashier's record. Bounded at
-     * {@link #RECEIPT_ATTEMPTS} tries, after which the last refusal is the answer.
-     */
     private Payment recordWithFreshReceipt(ReceiptedPayment draft)
             throws DatabaseException, ValidationException {
         ValidationException lastDuplicate = null;
@@ -922,21 +680,14 @@ public class PaymentController implements ScreenController {
                 : lastDuplicate;
     }
 
-    /** True when the DAO refused the row because its receipt number was already taken. */
     private static boolean isDuplicateReceipt(ValidationException refusal) {
         return com.gym.dao.PaymentDao.isDuplicateReceipt(refusal);
     }
 
-    /** Issues the next unique receipt number from the existing rows (REC-####). */
     private static String nextReceiptNumber(List<Payment> payments) {
         return com.gym.dao.PaymentDao.nextReceiptNumber(payments);
     }
 
-    /**
-     * Rule-19 void: two-step confirm with a reason field, then the void fields are written on
-     * the row (previous amount, reason, date — no hard delete) and a same-item replacement
-     * payment is offered so receipts reconcile.
-     */
     public void onVoidClick() {
         LedgerRow row = voidTargetRow();
         if (row == null) {
@@ -984,9 +735,6 @@ public class PaymentController implements ScreenController {
                     voided -> {
                         feedback.showStatus(I18n.tr("payment.status.voidedNotice",
                                 voided.getReceiptNo(), money(voided.getPreviousAmount())));
-                        // A void re-opens whatever the payment covered, so the unpaid items the
-                        // register holds for the resolved athlete are stale now. Drop them rather
-                        // than letting Record charge against a list that no longer matches the DB.
                         resolvedCustomer = null;
                         unpaidByType.clear();
                         showAthlete(null, null);
@@ -999,10 +747,6 @@ public class PaymentController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /**
-     * Rule 19: after a void, offers the same-item replacement payment so receipts reconcile;
-     * the replacement links to the very same membership/subscription/session id.
-     */
     private void offerReplacementPayment(Payment voided) {
         if (voided.getPreviousAmount() == null
                 || voided.getPreviousAmount().signum() <= 0) {
@@ -1034,10 +778,6 @@ public class PaymentController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /**
-     * Receipt lookup through {@code PaymentDao.findByReceiptNo}: opens the receipt sheet with
-     * the real, itemized row; unknown numbers say so instead of failing silently.
-     */
     public void onReceiptLookupClick() {
         String query = txtSearchReceipt.getText() == null ? "" : txtSearchReceipt.getText().trim();
         if (query.isEmpty()) {
@@ -1079,7 +819,6 @@ public class PaymentController implements ScreenController {
                 error -> notice(I18n.tr("payment.status.receiptLoadFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
-    /** Renders the real, itemized payment row into the receipt sheet. */
     private void showReceipt(Payment payment) {
         lblReceiptDetails.setText(receiptText(payment));
         receiptBottomSheet.setVisible(true);
@@ -1101,7 +840,6 @@ public class PaymentController implements ScreenController {
         txtPaymentAmount.setText("100.00");
     }
 
-    /** Loads the exact outstanding amount of the currently selected charge item type. */
     public void onTenderExact() {
         if (resolvedCustomer == null) {
             feedback.showStatus(I18n.tr("payment.status.needLookupExact"));
@@ -1110,8 +848,6 @@ public class PaymentController implements ScreenController {
         String type = selectedChargeItem();
         List<UnpaidItem> candidates = unpaidByType.getOrDefault(type, List.of());
         if (candidates.isEmpty()) {
-            // Nothing owed of this type: filling 0.00 and reporting success invited a record
-            // the DAO then refused.
             txtPaymentAmount.setError(true);
             feedback.showStatus(I18n.tr("payment.status.noUnpaid", chargeTypeLabel(type),
                     resolvedCustomer.getFullName()));
@@ -1122,7 +858,6 @@ public class PaymentController implements ScreenController {
         feedback.showStatus(I18n.tr("payment.status.exactLoaded", chargeTypeLabel(type)));
     }
 
-    /** Voids the payment with this id (ledger lookup), when it is on the table and still voidable. */
     public void onVoid(int paymentId) {
         for (LedgerRow row : paymentDataTable.getItems()) {
             if (row.paymentId() == paymentId && !row.voided()) {
@@ -1134,10 +869,6 @@ public class PaymentController implements ScreenController {
         feedback.showStatus(I18n.tr("payment.status.noVoidable", paymentId));
     }
 
-    /**
-     * Renders the real, itemized payment into the receipt sheet text (a thermal-copy preview:
-     * receipt number, date, member, method, linked item, amount, status and void fields).
-     */
     private String receiptText(Payment payment) {
         String method = methodLabel(payment.getMethod());
         String status = payment.isVoided()
@@ -1167,16 +898,10 @@ public class PaymentController implements ScreenController {
         return receipt.append(I18n.tr("payment.receipt.linked", linked)).toString();
     }
 
-    /** A headless-safe status message answer (the feedback layer attaches once a scene exists). */
     private void notice(String message) {
         feedback.showStatus(message);
     }
 
-    /**
-     * The Void target is the row the cashier activated, and nothing else. The old fallback
-     * picked the newest voidable row, so pressing Void without a selection reversed a payment
-     * nobody had pointed at.
-     */
     private LedgerRow voidTargetRow() {
         if (selectedPaymentRow == null || selectedPaymentRow.voided()) {
             return null;
@@ -1188,17 +913,11 @@ public class PaymentController implements ScreenController {
         selectedPaymentRow = row;
     }
 
-    /** Tender chip selection mapped to the PaymentMethod vocabulary; Card is the default. */
     private PaymentMethod selectedMethod() {
         return resolveMethod(methodGroup == null ? null : methodGroup.getSelectedToggle(),
                 chipMethodCash, chipMethodTransfer);
     }
 
-    /**
-     * The tender the selected chip stands for. Card is the default, which is exactly why an empty
-     * group is a money bug rather than a cosmetic one: a cleared selection used to record a cash
-     * payment as a card payment. {@link #keepOneSelected} is what keeps the group from going empty.
-     */
     static PaymentMethod resolveMethod(Toggle selected, Toggle cash, Toggle transfer) {
         if (selected == cash) {
             return PaymentMethod.CASH;
@@ -1209,7 +928,6 @@ public class PaymentController implements ScreenController {
         return PaymentMethod.CARD;
     }
 
-    /** Charge-item chip selection mapped to the rule-12 item type key. */
     private String selectedChargeItem() {
         Toggle selected = chargeGroup == null ? null : chargeGroup.getSelectedToggle();
         if (selected == chgSubscription) {
@@ -1221,7 +939,6 @@ public class PaymentController implements ScreenController {
         return "membership";
     }
 
-    /** User-facing label of a rule-12 charge item type (feedback copy). */
     private static String chargeTypeLabel(String type) {
         return switch (type) {
             case "subscription" -> I18n.tr("payment.type.subscription");
@@ -1230,12 +947,10 @@ public class PaymentController implements ScreenController {
         };
     }
 
-    /** A null-safe display string. */
     private static String orEmpty(String value) {
         return value == null ? "" : value;
     }
 
-    /** Tolerant amount parsing ("45.00" -> 45.00; anything else -> -1, which no check accepts). */
     private static BigDecimal parseAmount(String raw) {
         try {
             return new BigDecimal(raw == null ? "" : raw.trim());
@@ -1244,19 +959,6 @@ public class PaymentController implements ScreenController {
         }
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
     private void installFeedbackLayer(javafx.scene.layout.Pane root) {
         if (!root.getChildren().contains(feedback)) {
             root.getChildren().add(feedback);

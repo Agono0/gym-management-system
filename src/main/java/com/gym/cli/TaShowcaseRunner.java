@@ -47,7 +47,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-// Automated and interactive Teaching Assistant suite verifying all entities, rules 1-19, and exceptions
 public class TaShowcaseRunner {
 
     private static final String SANDBOX_DB_FILE = "gym_ta_showcase.db";
@@ -340,7 +339,6 @@ public class TaShowcaseRunner {
 
     private boolean test08SlotCapAndFullStatus() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
-        // Slot #2 has maxCustomers=1 and 0 booked initially
         helper.bookOpenSlot(2, 2, 60, null, new BigDecimal("45.00"), "Take last spot");
         AvailabilityStatus eff = helper.effectiveSlotStatus(new TrainerAvailabilityDao().findById(2));
         if (eff != AvailabilityStatus.FULL) {
@@ -356,7 +354,6 @@ public class TaShowcaseRunner {
 
     private boolean test09SubscriptionTrainerMismatch() throws DatabaseException {
         try {
-            // Customer #1 is assigned to Trainer #1; attempting Trainer #2 breaks Rule 11
             TrainerSubscription badSub = new TrainerSubscription(0, 1, 2,
                     LocalDate.now().toString(), LocalDate.now().plusDays(30).toString(),
                     new BigDecimal("100.00"), SubscriptionStatus.ACTIVE);
@@ -380,7 +377,6 @@ public class TaShowcaseRunner {
 
     private boolean test11SessionTransitionsAndNoShow() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
-        // Session #2 is REQUESTED
         try {
             helper.completeSession(2);
             return fail("#11", "REQUESTED -> COMPLETED without CONFIRMED should fail (Rule 18)");
@@ -397,7 +393,6 @@ public class TaShowcaseRunner {
 
     private boolean test12SessionCancel2hRule() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
-        // Session #1 is tomorrow -> >= 2h notice -> free cancellation
         String notice = helper.cancelSession(1, "Work travel conflict");
         Session cancelled = new SessionDao().findById(1);
         if (cancelled.getStatus() != SessionStatus.CANCELLED || notice.indexOf("Free cancellation") < 0) {
@@ -409,7 +404,6 @@ public class TaShowcaseRunner {
     private boolean test13AdminOverrideBypass() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
         Administrator admin = helper.authenticate("admin", "admin123");
-        // Slot #2 is FULL; adminReserve succeeds anyway per Rule 1 & 16
         Session vip = helper.adminReserve(admin, 1, 1, LocalDate.now().plusDays(1).toString(),
                 "12:00", 60, 2, new BigDecimal("80.00"), "VIP Admin Override");
         if (vip.getStatus() != SessionStatus.CONFIRMED) {
@@ -422,7 +416,6 @@ public class TaShowcaseRunner {
         GymRulesHelper helper = new GymRulesHelper();
         String today = LocalDate.now().toString();
         try {
-            // Customer #3 has EXPIRED membership
             helper.checkIn(3, today, "10:00");
             return fail("#14", "Expired membership check-in should fail (Rule 5)");
         } catch (ValidationException expected) {
@@ -445,7 +438,7 @@ public class TaShowcaseRunner {
 
     private boolean test16MembershipFreezeUnfreezeRenew() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
-        Membership before = new MembershipDao().findById(4); // c4 FROZEN 10 days
+        Membership before = new MembershipDao().findById(4);
         String oldEnd = before.getEndDate();
         Membership unfrozen = helper.unfreezeMembership(4);
         String expectedEnd = LocalDate.parse(oldEnd).plusDays(10).toString();
@@ -453,7 +446,7 @@ public class TaShowcaseRunner {
             return fail("#16", "Unfreeze failed to shift endDate by 10 days");
         }
         try {
-            helper.renewMembership(5); // CANCELLED plan
+            helper.renewMembership(5);
             return fail("#16", "Renewing CANCELLED membership should fail (Rule 7)");
         } catch (ValidationException expected) {
             return pass("#16", "Unfreeze shifted endDate (+10d -> " + unfrozen.getEndDate() + ") & CANCELLED renew blocked");
@@ -462,7 +455,7 @@ public class TaShowcaseRunner {
 
     private boolean test17SuspendCascadesFreeze() throws DatabaseException, ValidationException {
         GymRulesHelper helper = new GymRulesHelper();
-        int frozenCount = helper.suspendCustomer(2); // Customer #2 has 1 ACTIVE plan
+        int frozenCount = helper.suspendCustomer(2);
         Membership m2 = new MembershipDao().findById(2);
         if (frozenCount != 1 || m2.getStatus() != MembershipStatus.FROZEN) {
             return fail("#17", "Expected Customer #2 suspension to freeze active Membership #2 (Rule 14)");
@@ -474,13 +467,11 @@ public class TaShowcaseRunner {
         GymRulesHelper helper = new GymRulesHelper();
         MedicalProfileDao medDao = new MedicalProfileDao();
         try {
-            // Customer #1 already has MedicalProfile #1
             medDao.insert(new MedicalProfile(0, 1, "A+", "None", "None", "None", "None",
                     "Dr", "01000000000", "Dup", LocalDate.now().toString()), StaffRole.ADMIN);
             return fail("#18", "Second medical profile for same customer should fail (Rule 3)");
         } catch (ValidationException expected) {
             try {
-                // Trainer #2 is NOT assigned to Customer #1
                 helper.getMedicalProfileForTrainer(2, 1);
                 return fail("#18", "Unassigned trainer read medical profile should fail (Rule 15)");
             } catch (ValidationException denied) {
@@ -495,7 +486,6 @@ public class TaShowcaseRunner {
         WorkoutProgramDao wpDao = new WorkoutProgramDao();
         ProgressRecordDao prDao = new ProgressRecordDao();
         try {
-            // Customer #1 already has version 1
             wpDao.insert(new WorkoutProgram(0, 1, 1, "Dup Ver", "Squat", 1, LocalDate.now().toString()));
             return fail("#19", "Duplicate workout version per customer should fail");
         } catch (ValidationException wpEx) {
@@ -512,18 +502,15 @@ public class TaShowcaseRunner {
         PaymentDao payDao = new PaymentDao();
         GymRulesHelper helper = new GymRulesHelper();
         try {
-            // 0 target links breaks Rule 12 XOR
             payDao.insert(new Payment(0, 1, null, null, null, new BigDecimal("50.00"),
                     PaymentMethod.CASH, LocalDate.now().toString(), "REC-BAD-0", false));
             return fail("#20", "0-link payment should fail Rule 12 XOR");
         } catch (ValidationException expected) {
             try {
-                // Mismatched customerId breaks Rule 12 (Membership #2 belongs to Customer #2, not #1)
                 payDao.insert(Payment.forMembership(1, 2, new BigDecimal("60.00"),
                         PaymentMethod.CASH, LocalDate.now().toString(), "REC-BAD-OWNER"));
                 return fail("#20", "Mismatched owner payment should fail Rule 12");
             } catch (ValidationException ownerEx) {
-                // Void existing Payment #4 and check Rule 6 balance increases
                 BigDecimal beforeVoidOwed = helper.computeOutstandingBalance(2);
                 helper.voidAndReplacePayment(4, "Card chargeback", LocalDate.now().toString(),
                         null, null, null);

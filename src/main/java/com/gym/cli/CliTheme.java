@@ -2,7 +2,6 @@ package com.gym.cli;
 
 import java.util.List;
 
-// Pure ASCII formatting helpers for Windows CMD terminal screens
 public class CliTheme {
 
     public static final int LINE_WIDTH = 80;

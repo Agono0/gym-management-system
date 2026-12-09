@@ -20,11 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * The CLI sign-in path ({@link GymRulesHelper#authenticate}) against an isolated temp SQLite
- * file: demo credentials, wrong-password refusal, legacy-row upgrade, rule-16 inactive block
- * and reset-password persistence through the DAO write the staff screen performs.
- */
 class GymRulesHelperAuthTest {
 
     private static Path tempDir;
@@ -82,7 +77,6 @@ class GymRulesHelperAuthTest {
 
     @Test
     void resetPasswordPersistsThroughDaoWrite() throws Exception {
-        // The exact write the staff screen's reset flow performs: hash, then DAO update.
         AdministratorDao dao = new AdministratorDao();
         Administrator staff = dao.findByUsername("staff");
         staff.setPasswordHash(Passwords.hash("newpass1".toCharArray()));
@@ -92,7 +86,6 @@ class GymRulesHelperAuthTest {
         assertThrows(ValidationException.class,
                 () -> new GymRulesHelper().authenticate("staff", "staff123"));
         assertEquals(Data.AuthResult.Status.OK, Data.authenticate("staff", "newpass1").kind());
-        // Restore the documented demo credential for the other tests.
         staff.setPasswordHash(Passwords.hash("staff123".toCharArray()));
         dao.update(staff);
     }

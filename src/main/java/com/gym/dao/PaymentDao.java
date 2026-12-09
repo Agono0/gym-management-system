@@ -20,15 +20,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for payments
 public class PaymentDao {
 
-    /**
-     * Issues the next unique receipt number from the existing rows (REC-####).
-     *
-     * @param payments the rows already stored
-     * @return the next number in the sequence
-     */
     public static String nextReceiptNumber(List<Payment> payments) {
         String prefix = com.gym.settings.SettingsService.get().receiptPrefix();
         String shape = java.util.regex.Pattern.quote(prefix) + "-\\d+";
@@ -42,12 +35,6 @@ public class PaymentDao {
         return prefix + "-" + (max + 1);
     }
 
-    /**
-     * True when the DAO refused a row because its receipt number was already taken.
-     *
-     * @param refusal the validation refusal
-     * @return whether the refusal is a duplicate receipt
-     */
     public static boolean isDuplicateReceipt(ValidationException refusal) {
         String message = refusal == null ? null : refusal.getMessage();
         return message != null && message.startsWith("Duplicate receipt number");
@@ -104,7 +91,6 @@ public class PaymentDao {
             }
             return payment;
         } catch (SQLException e) {
-            // UNIQUE receipt race: same message as the app-level check
             if (e.getMessage() != null && e.getMessage().contains("UNIQUE")) {
                 throw new ValidationException("Duplicate receipt number: " + payment.getReceiptNo().trim());
             }
@@ -114,8 +100,6 @@ public class PaymentDao {
 
     public void update(Payment payment) throws DatabaseException, ValidationException {
         Permissions.require(Permission.PAYMENT_WRITE);
-        // Rule 19 keeps a voided payment as history; who may void one, and who may change what a
-        // recorded payment says, are both manager decisions.
         Payment stored = findById(payment.getId());
         if (stored != null) {
             if (!stored.isVoided() && payment.isVoided()) {
@@ -322,9 +306,6 @@ public class PaymentDao {
             verifyLinkedOwner("sessions", p.getSessionId().intValue(), p.getCustomerId());
         }
 
-        // Rule 19: a voided payment is history. It cannot be un-voided and its amount cannot be
-        // edited, because the correction is the void fields plus a replacement payment, and a
-        // second route to the same end leaves two audit trails that disagree.
         if (isUpdate) {
             Payment existing = findById(p.getId());
             if (existing != null && existing.isVoided()) {
@@ -341,20 +322,11 @@ public class PaymentDao {
             }
         }
 
-        // A voided payment is history only, so the remaining-balance rule applies to live payments
         if (!p.isVoided()) {
             requireWithinRemaining(p, p.getId());
         }
     }
 
-    /**
-     * Rule 6 for one membership, as a read: its price minus every live payment linked to it,
-     * floored at zero, in {@link BigDecimal}. A cancelled membership owes nothing, and a
-     * membership with no price owes nothing - the same reading {@link #requireWithinRemaining}
-     * enforces when a payment is recorded. The membership inspector asks this instead of adding
-     * the payments up itself in {@code double}, so the balance a screen shows and the balance the
-     * write guard enforces cannot disagree.
-     */
     public BigDecimal outstandingForMembership(int membershipId) throws DatabaseException {
         String sql = "SELECT m.price, m.status, "
                 + "COALESCE((SELECT SUM(p.amount) FROM payments p "
@@ -381,9 +353,6 @@ public class PaymentDao {
         }
     }
 
-    // Rule 6, ported from the submission snapshot: refuses a live payment for a
-    // cancelled/unconfirmed item, or one larger than what is still owed. ignorePaymentId is
-    // left out of the "already paid" total (the payment itself, or one about to be voided).
     public void requireWithinRemaining(Payment p, int ignorePaymentId) throws ValidationException, DatabaseException {
         if (p.getAmount() != null && p.getAmount().stripTrailingZeros().scale() > 2) {
             throw new ValidationException("Payment amount can have at most 2 decimal places: "
@@ -443,7 +412,6 @@ public class PaymentDao {
             throw new ValidationException("There is nothing to pay for " + label + " #" + targetId + " (price EGP 0)");
         }
 
-        // Sum in Java with BigDecimal, so the total stays exact
         BigDecimal paid = BigDecimal.ZERO;
         String paidSql = "SELECT amount FROM payments WHERE " + linkColumn + " = ? AND voided = 0 AND id <> ? AND id <> ?";
         try (Connection conn = DatabaseConnection.getConnection();

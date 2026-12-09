@@ -13,7 +13,6 @@ import javafx.scene.control.TabPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The three trainer-profile tabs are declared in trainer-profile.fxml, not built in code. */
 class TrainerProfileTabsFxmlTest {
 
     @BeforeAll
@@ -65,7 +64,6 @@ class TrainerProfileTabsFxmlTest {
                     ids.append(t.getId()).append(',');
                 }
                 assertEquals("tabOverview,tabAthletes,tabCertifications,", ids.toString());
-                // fx:id doubles as the node id (CSS #id selectors and lookups keep working).
                 for (String id : new String[] {"cardRadar", "chartCompetency", "cardScheduleDensity",
                         "heatmapWeeklySchedule", "tableAssignedAthletes", "cardTimeline",
                         "timelineCertifications"}) {

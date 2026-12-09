@@ -17,7 +17,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for workout programs
 public class WorkoutProgramDao {
 
     public WorkoutProgram insert(WorkoutProgram program) throws DatabaseException, ValidationException {

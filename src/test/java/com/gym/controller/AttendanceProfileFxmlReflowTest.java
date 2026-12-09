@@ -12,7 +12,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The FXML-loaded attendance and customer-profile screens keep their width-class reflow (wide grid, compact stack). */
 class AttendanceProfileFxmlReflowTest {
 
     @BeforeAll
@@ -56,7 +55,6 @@ class AttendanceProfileFxmlReflowTest {
         return f.get(owner);
     }
 
-    /** The screen is sized by a host pane, so the width class never depends on the window manager. */
     private static final class Sized extends javafx.scene.layout.Pane {
         private final javafx.scene.Node content;
         private double width;

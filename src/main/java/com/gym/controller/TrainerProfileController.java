@@ -53,33 +53,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Controller for the Trainer Profile screen.
- *
- * <p>Data contract (DECISIONS.md 77/78, task C8): the dossier follows the SELECTED coach —
- * {@code showTrainer} (the roster handoff) loads the coach's real data on a background task:
- * rule-15 assigned athletes (CustomerDao trainerId), the rule-11 subscriptions, the latest
- * programs (WorkoutProgramDao), the weekly CONFIRMED sessions (rule 17), the rule-8 capacity
- * (athletes vs the sum of the coach's slot caps) and the per-athlete medical profiles
- * (rule 15 access) for the clinical sheet. Save persists the hourly rate through
- * {@code TrainerDao.update}. The capacity gauge is COMPUTED — never a hardcoded percent.
- * Opened directly (no handoff) the screen shows the honest empty state.
- *
- * <p>The node tree is declared in {@code trainer-profile.fxml} and loaded by {@link FxmlSupport}: glass hero banner, three navigation tabs, command footer,
- * clinical side sheet.
- */
 public class TrainerProfileController implements ScreenController {
 
-    /**
-     * Immutable per-coach payload handed over from the trainer roster (static-free passing, no
-     * backend): exactly the fields the roster row carries — id, name, specialization, years of
-     * experience, hourly rate, assigned athletes, saturation percent and email.
-     */
     public record TrainerSnapshot(int trainerId, String name, String specialization, int yearsExperience,
                                   double hourlyRate, int assignedAthletes, int saturationPercent, String email) {
     }
 
-    // ---- View fields (injected from trainer-profile.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
     @FXML private javafx.scene.layout.StackPane heroCard;
@@ -100,7 +79,6 @@ public class TrainerProfileController implements ScreenController {
     @FXML private Label lblEmail;
     @FXML private Label lblPhone;
     @FXML private Label lblExperience;
-    /** Rate field and the footer's Save button (and Enter in the field) both land here. */
     @FXML private M3TextField txtHourlyRate;
     @FXML private M3IconButton btnBack;
     @FXML private M3GaugeChart gaugeCapacity;
@@ -109,7 +87,6 @@ public class TrainerProfileController implements ScreenController {
     @FXML private Tab tabOverview;
     @FXML private M3Card cardRadar;
     @FXML private M3RadarChart chartCompetency;
-    /** Says the competency reading is missing instead of drawing an empty six-axis web. */
     @FXML private Label lblRadarEmpty;
     @FXML private M3Card cardScheduleDensity;
     @FXML private M3Heatmap heatmapWeeklySchedule;
@@ -137,28 +114,15 @@ public class TrainerProfileController implements ScreenController {
     @FXML private TextArea txtAllergies;
     @FXML private M3Button btnPrintMedical;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private final M3Overlay feedback = new M3Overlay();
 
-    /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The workspace node, restored after loading/error states. */
     @FXML private Node workspaceView;
-    /** The coach currently loaded from the database, or null before the first handoff. */
     private Trainer loadedTrainer;
-    /** Trainer id of the currently rendered coach (-1 before the first handoff). */
     private int currentTrainerId = -1;
-    /** The cohort tab's header label, updated with the real rule-15 count. */
     @FXML private Label cohortHeaderLabel;
 
-    /**
-     * Builds the complete Trainer Dossier view and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
-     */
     public TrainerProfileController() {
-        // Column declarations wired onto tableAssignedAthletes in wireCohortColumns()
-        // (M3DataTable.Column is not declarable in markup).
         colAthleteId = column(I18n.tr("coach.col.id"), 70, true);
         colAthleteName = column(I18n.tr("coach.col.name"), 200, true);
         colAthleteStatus = column(I18n.tr("coach.col.status"), 110, true);
@@ -174,11 +138,6 @@ public class TrainerProfileController implements ScreenController {
         wireCohortColumns();
         populateOverviewChartAxes();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
-        // Tabs, cards, charts and the cohort table now come from trainer-profile.fxml and carry
-        // their fx:id as node id. Only the table columns (not declarable in markup) get theirs here.
         colAthleteId.setId("colAthleteId");
         colAthleteName.setId("colAthleteName");
         colAthleteStatus.setId("colAthleteStatus");
@@ -187,11 +146,9 @@ public class TrainerProfileController implements ScreenController {
         colAthleteMedicalAction.setId("colAthleteMedicalAction");
     }
 
-    /** Below this hero width the rate and capacity column drops under the name block. */
     private static final double HERO_STACK_BREAKPOINT = 760;
     private static final double OVERVIEW_STACK_BREAKPOINT = 760;
 
-    /** Moves the rate and capacity column under the name block when the hero is too narrow. */
     private void wireResponsiveHero() {
         lblCoachName.textProperty().addListener((o, a, t) -> updateNameWrap());
         lblSpecialization.textProperty().addListener((o, a, t) -> wrapForNarrowHero(lblSpecialization));
@@ -224,17 +181,9 @@ public class TrainerProfileController implements ScreenController {
         });
     }
 
-    /**
-     * A wrapping label inside an HBox computes its height unwrapped, so while the hero is narrow
-     * the name gets an explicit wrap width and the height that width needs.
-     */
     private String heroNameFull = "";
     private String heroNameShort = "";
 
-    /**
-     * Narrow heroes show the name alone: the certifications suffix is already on the Experience
-     * line, and JavaFX mis-wraps the mixed Latin/Arabic-comma line in RTL (it overflows the pane).
-     */
     private void applyHeroName() {
         boolean narrow = heroStack.getWidth() > 0 && heroStack.getWidth() < HERO_STACK_BREAKPOINT;
         String text = narrow && heroNameShort != null && !heroNameShort.isBlank() ? heroNameShort : heroNameFull;
@@ -269,7 +218,6 @@ public class TrainerProfileController implements ScreenController {
         r.setPrefHeight(r.prefHeight(width));
     }
 
-    /** One cohort table column definition (header text + preferred width). */
     private static TableColumn<String, ?> column(String text, double prefWidth, boolean sortable) {
         TableColumn<String, ?> col = new TableColumn<>(text);
         col.setPrefWidth(prefWidth);
@@ -277,19 +225,10 @@ public class TrainerProfileController implements ScreenController {
         return col;
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code trainer-profile.fxml}: handlers and
-     * runtime placeholder text.
-     */
     private void wireView() {
         btnCancel.setOnAction(e -> onCancel());
         btnSave.setOnAction(e -> onSave());
-        // The back arrow returns to the roster this dossier was opened from, the same navigation
-        // the page's "open roster" affordance performs; before this it was a bare icon with no
-        // handler at all, so a click did nothing.
         btnBack.setOnAction(e -> onOpenRoster());
-        // Enter in the rate field commits it, so a rate typed at the top of the page can be saved
-        // without scrolling to the footer.
         txtHourlyRate.getInput().setOnAction(e -> onSave());
         btnCloseMedicalFlyout.setOnAction(e -> onCloseMedical());
         btnPrintMedical.setOnAction(e -> onPrintMedical());
@@ -303,31 +242,16 @@ public class TrainerProfileController implements ScreenController {
         lblMedBloodType.setText(I18n.tr("coach.clinical.bloodType", I18n.bloodTypeForDisplay("O+")));
         lblMedDoctor.setText(I18n.tr("coach.clinical.physician", "Dr. Robert Chen", "555-0199"));
 
-        // The supporting text rides the field's width and used to truncate at compact widths
-        // ("USD per session h…"): wrap it under the field instead.
-        // The unit label carries the currency, which lives in Money rather than in the bundle.
         txtHourlyRate.setLabelText(I18n.tr("coach.rateLabel", Money.currency()));
 
-        // The rate lands on receipts, so editing coach data is a manager's call.
         com.gym.ui.PermissionGate.apply(txtHourlyRate, com.gym.model.Permission.TRAINER_EDIT);
         if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
             rateSupport.setWrapText(true);
         }
         showGaugeEmptyState(true);
-        // Opening the screen directly (no roster handoff) starts in the empty state, so the
-        // dossier is never drawn once with a placeholder in every field before the data arrives.
         showDossierEmptyState(true);
     }
 
-    /**
-     * Shows the dossier as one empty state, or as the populated dossier.
-     *
-     * <p>With no coach handed over there is nothing to fill, and a populated card drawn with a
-     * dash in every field reads as disabled rather than empty: the avatar, the contact rows, the
-     * rate field, the capacity gauge and the cohort tabs are all scaffolding for data that does
-     * not exist. The empty state replaces the whole dossier with one statement and one way
-     * forward, and none of that scaffolding is drawn.
-     */
     private void showDossierEmptyState(boolean empty) {
         heroEmpty.setVisible(empty);
         heroEmpty.setManaged(empty);
@@ -335,12 +259,10 @@ public class TrainerProfileController implements ScreenController {
         heroCard.setManaged(!empty);
         profileTabs.setVisible(!empty);
         profileTabs.setManaged(!empty);
-        // The save/cancel bar is scaffolding for a profile that does not exist yet.
         footerBar.setVisible(!empty);
         footerBar.setManaged(!empty);
     }
 
-    /** Opens the roster this dossier is reached from; standalone previews answer in a status message. */
     public void onOpenRoster() {
         AppShellController shell = shellFromScene();
         if (shell == null) {
@@ -350,7 +272,6 @@ public class TrainerProfileController implements ScreenController {
         shell.openScreenViaRail("navTrainers", Screen.TRAINER_LIST, null);
     }
 
-    /** The owning shell, published in the scene-root properties by {@link AppShellController}. */
     private AppShellController shellFromScene() {
         if (topAppBar.getScene() == null
                 || !(topAppBar.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
@@ -360,7 +281,6 @@ public class TrainerProfileController implements ScreenController {
         return shell instanceof AppShellController controller ? controller : null;
     }
 
-    /** Swaps the capacity gauge for the honest no-coach placeholder (and back). */
     private void showGaugeEmptyState(boolean empty) {
         gaugeCapacity.setVisible(!empty);
         gaugeCapacity.setManaged(!empty);
@@ -368,10 +288,6 @@ public class TrainerProfileController implements ScreenController {
         gaugeEmptyHint.setManaged(empty);
     }
 
-    /**
-     * The caption under the empty gauge's dash. The markup carries "No coach loaded" for the
-     * standalone screen; a loaded coach with no published week says the reading is missing.
-     */
     private void setGaugeEmptyCaption(String text) {
         if (gaugeEmptyHint.getChildren().size() > 1
                 && gaugeEmptyHint.getChildren().get(1) instanceof Label caption) {
@@ -379,7 +295,6 @@ public class TrainerProfileController implements ScreenController {
         }
     }
 
-    /** Shows or hides the hero avatar; initials are derived from the loaded coach's name. */
     private void showAvatar(String fullName) {
         String initials = initialsOf(fullName);
         lblAvatarInitials.setText(initials);
@@ -388,7 +303,6 @@ public class TrainerProfileController implements ScreenController {
         avatarPane.setManaged(show);
     }
 
-    /** Up to two leading initials of a person name ("Rami Nassar" → "RN"). */
     private static String initialsOf(String fullName) {
         String trimmed = fullName == null ? "" : fullName.trim();
         StringBuilder initials = new StringBuilder();
@@ -408,14 +322,6 @@ public class TrainerProfileController implements ScreenController {
         return viewRoot;
     }
 
-    /**
-     * Maps the column definitions (header text + preferred width) onto the M3DataTable:
-     * its own {@code Column} model is code-only, so without this wiring the athlete cohort
-     * table renders with no header row. Extractors are pipe-index based so each column shows
-     * its own field and header sorting works; the Clinical Records column carries a blank
-     * extractor (the table requires one once rows exist) and renders an Open button per row
-     * via its cell factory instead.
-     */
     private void wireCohortColumns() {
         javafx.collections.ObservableList<M3DataTable.Column<String>> columns = tableAssignedAthletes.getColumns();
         columns.add(new M3DataTable.Column<>(I18n.tr("coach.col.id"), r -> field(r, 0), colAthleteId.getPrefWidth()));
@@ -432,7 +338,6 @@ public class TrainerProfileController implements ScreenController {
         tableAssignedAthletes.setOnRowAction(this::openMedicalForRow);
     }
 
-    /** Wires the competency radar axes and the weekly heatmap grid (values per coach load). */
     private void populateOverviewChartAxes() {
         chartCompetency.getAxes().addAll(I18n.tr("coach.axis.strength"), I18n.tr("coach.axis.endurance"),
                 I18n.tr("coach.axis.agility"), I18n.tr("coach.axis.flexibility"),
@@ -443,26 +348,14 @@ public class TrainerProfileController implements ScreenController {
                 I18n.tr("coach.day.sat"), I18n.tr("coach.day.sun")));
     }
 
-    /**
-     * The immutable result of one background profile load for the selected coach: the coach
-     * row, the rule-15 assigned customers with their subscription/program/medical context, the
-     * weekly CONFIRMED sessions (rule 17) and the rule-8 capacity sum.
-     */
     private record ProfileSnapshot(Trainer trainer, List<AssignedAthlete> athletes,
                                    int[][] confirmedByDayHour, int weeklyCap) {
     }
 
-    /** One rule-15 assigned athlete with the resolved dossier context. */
     private record AssignedAthlete(Customer customer, TrainerSubscription subscription,
                                    WorkoutProgram program, MedicalProfile medical) {
     }
 
-    /**
-     * Loads the selected coach's real dossier on a background task: rule-15 assigned athletes,
-     * their subscriptions/programs/medical profiles (rule 15 access: the medical context loads
-     * only for an operator the rule lets read it), the weekly CONFIRMED sessions and the rule-8
-     * capacity sum. Shows loading/error states around the dossier.
-     */
     private void loadProfile(int trainerId) {
         Data.loadAsync(contentHost,
             () -> {
@@ -525,7 +418,6 @@ public class TrainerProfileController implements ScreenController {
                     () -> loadProfile(trainerId))));
     }
 
-    /** Applies a finished profile snapshot to the hero, gauge, cohort table and heatmap. */
     private void applyProfile(ProfileSnapshot snapshot) {
         Trainer trainer = snapshot.trainer();
         if (trainer == null) {
@@ -561,16 +453,11 @@ public class TrainerProfileController implements ScreenController {
                 orEmpty(trainer.getCertifications())));
         lblValidationStatus.setText(I18n.tr("coach.status.verifiedFor", trainer.getFullName()));
 
-        // Rule-8 capacity: COMPUTED from the assigned athletes vs the slot-cap sum (rule 15
-        // vs rule 8) - never a hardcoded percent. With nothing published for the rest of this
-        // week the gauge has no denominator: it shows its empty state instead of claiming 0%
-        // saturation.
         int athletes = snapshot.athletes().size();
         int cap = snapshot.weeklyCap();
         if (cap == 0) {
             showGaugeEmptyState(true);
             setGaugeEmptyCaption(I18n.tr("chart.a11y.noData"));
-            // No denominator, so no percentage line either: the empty gauge says why.
             lblCapacityText.setVisible(false);
             lblCapacityText.setManaged(false);
         } else {
@@ -583,7 +470,6 @@ public class TrainerProfileController implements ScreenController {
                     percent));
         }
 
-        // Rule-15 cohort table with real subscription/program/medical context.
         List<String> rows = new ArrayList<>();
         for (AssignedAthlete athlete : snapshot.athletes()) {
             Customer customer = athlete.customer();
@@ -602,7 +488,6 @@ public class TrainerProfileController implements ScreenController {
         tableAssignedAthletes.getItems().setAll(rows);
         cohortHeaderLabel.setText(I18n.tr("coach.cohort.count", snapshot.athletes().size()));
 
-        // Weekly heatmap from real CONFIRMED sessions (rule 17).
         int[][] confirmed = snapshot.confirmedByDayHour();
         int peak = 1;
         for (int day = 0; day < 7; day++) {
@@ -616,14 +501,7 @@ public class TrainerProfileController implements ScreenController {
             }
         }
 
-        // The competency radar keeps its axes and carries no series: nothing in this app measures
-        // a coach's strength, endurance, agility, flexibility, speed or recovery, and the six
-        // fixed scores this used to plot (82/70/78/66/80/74) were invented and identical for
-        // every coach, shown under the coach's own name. Same treatment as the athlete capacity
-        // polygon: the instrument is drawn, the reading is absent.
         chartCompetency.getSeriesList().clear();
-        // An empty web with six axes reads as a real, all-zero score. The card says the reading
-        // is missing instead, the same way the VBT card does on the member progress screen.
         boolean hasCompetencyData = !chartCompetency.getSeriesList().isEmpty();
         chartCompetency.setVisible(hasCompetencyData);
         chartCompetency.setManaged(hasCompetencyData);
@@ -631,17 +509,6 @@ public class TrainerProfileController implements ScreenController {
         lblRadarEmpty.setManaged(!hasCompetencyData);
     }
 
-    /**
-     * Rule-8 capacity for the capacity gauge: the places the coach still has published from today
-     * to the end of this week, closed slots excluded. It used to sum every slot the coach had ever
-     * published, so the denominator grew with each published week and a coach with a full book
-     * drifted towards 0% saturation. This is the window the roster screen's own saturation uses,
-     * so the two screens agree about one coach.
-     *
-     * @param slots every slot the coach has on file
-     * @param today the first day measured
-     * @return the remaining week's published capacity in customer places
-     */
     static int weeklyCapacity(List<TrainerAvailability> slots, LocalDate today) {
         if (slots == null) {
             return 0;
@@ -668,7 +535,6 @@ public class TrainerProfileController implements ScreenController {
         return capacity;
     }
 
-    /** The honest standalone state: no coach handoff has happened yet. */
     private void resetToEmptyState() {
         loadedTrainer = null;
         showDossierEmptyState(true);
@@ -697,11 +563,6 @@ public class TrainerProfileController implements ScreenController {
         return value == null ? "" : value;
     }
 
-    /**
-     * Fills the certification timeline from the loaded coach's real certification list (the
-     * comma-separated {@code certifications} column). The earlier hard-coded demo rows were
-     * never shown (the method had no caller); an empty list shows one honest placeholder.
-     */
     private void showCertifications(Trainer trainer) {
         timelineCertifications.getItems().clear();
         String raw = trainer == null ? "" : orEmpty(trainer.getCertifications());
@@ -720,7 +581,6 @@ public class TrainerProfileController implements ScreenController {
         }
     }
 
-    /** UI-only label for a stored status code; unknown values pass through unchanged. */
     static String localizedStatus(String raw) {
         if (raw == null) {
             return "";
@@ -738,42 +598,21 @@ public class TrainerProfileController implements ScreenController {
         return key == null ? raw : I18n.tr(key);
     }
 
-    /** Returns the requested pipe field of a demo row, or an empty string when missing. */
     private static String field(String row, int index) {
         String[] parts = row.split("\\|");
         return index < parts.length ? parts[index] : "";
     }
 
-    /** Row-activation entry point shared by the row click and the per-row Open button. */
     private void openMedicalForRow(String row) {
         showMedicalProfile(Integer.parseInt(field(row, 0)));
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
     private void installFeedbackLayer(javafx.scene.layout.Pane root) {
         if (!root.getChildren().contains(feedback)) {
             root.getChildren().add(feedback);
         }
     }
 
-    /**
-     * Validates the hourly rate and SAVES it through {@code TrainerDao.update}: the dossier's
-     * Save writes the row it is showing instead of announcing a change it never made. The write
-     * runs off the FX thread ({@link Data#submit}); the DAO owns the rule that the rate is
-     * positive and that the row still exists, and its refusal surfaces verbatim in the status message.
-     */
     private void saveProfile() {
         if (loadedTrainer == null) {
             feedback.showStatus(I18n.tr("coach.status.noCoach"));
@@ -819,7 +658,6 @@ public class TrainerProfileController implements ScreenController {
                         com.gym.ui.PermissionGate.message(error))));
     }
 
-    /** Restores the selected coach's stored rate and clears validation feedback. */
     private void discardChanges() {
         txtHourlyRate.setText(loadedTrainer != null && loadedTrainer.getHourlyRate() != null
                 ? String.format(java.util.Locale.ROOT, "%.2f",
@@ -842,21 +680,10 @@ public class TrainerProfileController implements ScreenController {
         sideSheetMedicalProfile.setVisible(false);
     }
 
-    /** Confirms the print action with a visible answer instead of a silent stub. */
     public void onPrintMedical() {
         feedback.showStatus(I18n.tr("coach.status.printed"));
     }
 
-    /**
-     * Fills the dossier with the chosen coach (handed over from the roster via
-     * {@code TrainerListController#onOpenProfile}): hero labels, demo hourly rate, capacity
-     * gauge, cohort-free capacity text and the competency radar series name. Fields the roster
-     * does not carry (phone) get honest placeholder text instead of the previous coach's data.
-     */
-    /**
-     * The roster handoff: parses the trainer id from the snapshot and loads the coach's
-     * real dossier on a background task (see {@link #loadProfile}).
-     */
     public void showTrainer(TrainerSnapshot trainer) {
         if (trainer == null) {
             return;
@@ -865,16 +692,6 @@ public class TrainerProfileController implements ScreenController {
         loadProfile(trainer.trainerId());
     }
 
-    /**
-     * Opens the clinical-dossier side sheet for an athlete (Rules 3 and 15): fills the demo
-     * medical fields and the anatomy viewer, then makes the sheet visible.
-     */
-    /**
-     * Opens the clinical-dossier side sheet for an assigned athlete (rule 15 access): the
-     * medical profile loads from {@code MedicalProfileDao} (rule 3: zero or one per customer),
-     * and only for an operator the rule lets read medical data — anyone else gets the rule-15
-     * refusal and the sheet never opens, so no clinical value reaches a denied viewer.
-     */
     public void showMedicalProfile(int customerId) {
         StaffRole operator = SessionContext.role();
         if (!MedicalProfileDao.operatorMayRead(operator)) {

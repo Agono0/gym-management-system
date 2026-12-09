@@ -15,35 +15,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Selling a plan: the agreement and the money it takes, in one place.
- *
- * <p>The desk sells a plan and takes the payment for it in the same moment, so both rows are
- * written here. Keeping the two writes together is what makes a sale show up in the day's
- * revenue: the dashboard sums {@code payments}, so an agreement without its payment is a sale
- * that never happened as far as the money figures are concerned.
- *
- * <p>There is no plan-catalogue table in the schema, so the price of a new agreement is the
- * price the plan was last sold at ({@link MembershipDao#latestPriceForPlan}). A plan the gym has
- * never sold has no price on record, and the sale is refused rather than inventing a number.
- */
 public final class MembershipSales {
 
-    /** How many times a sale retries when another insert takes its receipt number first. */
     private static final int RECEIPT_ATTEMPTS = 3;
 
     private MembershipSales() {
     }
 
-    /**
-     * Sells {@code plan} to {@code customerId} starting today, and records the money it takes.
-     *
-     * @param customerId the customer buying the plan
-     * @param plan the plan being sold
-     * @return the agreement that was inserted
-     * @throws DatabaseException when the insert fails
-     * @throws ValidationException when the plan has no price on record, or the DAO refuses a row
-     */
     public static Membership sell(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
         BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
@@ -51,8 +29,6 @@ public final class MembershipSales {
             throw new ValidationException(I18n.tr("membership.tier.noSalesCaption"));
         }
         LocalDate today = LocalDate.now();
-        // A member who is still in term buys the next term on top of what they have left; one
-        // whose agreement has lapsed starts again today.
         LocalDate base = MembershipDao.termBase(latestEnd(customerId), today);
         Membership sold = new MembershipDao().insert(new Membership(0, customerId, plan, price,
                 base.toString(), base.plusDays(planDays(plan)).toString(),
@@ -60,26 +36,15 @@ public final class MembershipSales {
         try {
             recordSalePayment(sold, price);
         } catch (DatabaseException | ValidationException failed) {
-            // The agreement and its money are one act: if the payment cannot be written, the
-            // agreement goes with it rather than leaving a sale nobody paid for.
             try {
                 new MembershipDao().delete(sold.getId());
             } catch (DatabaseException | ValidationException ignored) {
-                // The payment failure is the one worth reporting; the sale row is reported below.
             }
             throw failed;
         }
         return sold;
     }
 
-    /**
-     * The latest expiry among a customer's live agreements, so a new term stacks on the time the
-     * member actually has left.
-     *
-     * @param customerId the customer buying the plan
-     * @return the latest expiry, or null when the customer holds no live agreement
-     * @throws DatabaseException when the agreements cannot be read
-     */
     private static LocalDate latestEnd(int customerId) throws DatabaseException {
         LocalDate latest = null;
         for (Membership membership : new MembershipDao().findByCustomerId(customerId)) {
@@ -96,15 +61,6 @@ public final class MembershipSales {
         return latest;
     }
 
-    /**
-     * Writes the payment a sale takes: the full price, today, on the desk's cash method, linked
-     * to the agreement it pays for (rule 12 XOR, rule 6 outstanding).
-     *
-     * @param sold the agreement just inserted
-     * @param price the amount the desk took
-     * @throws DatabaseException when no payment row can be inserted
-     * @throws ValidationException when the DAO refuses the row
-     */
     private static void recordSalePayment(Membership sold, BigDecimal price)
             throws DatabaseException, ValidationException {
         String today = LocalDate.now().toString();
@@ -130,12 +86,6 @@ public final class MembershipSales {
                 : lastRefusal;
     }
 
-    /**
-     * The days a plan runs for: the same arithmetic every screen uses.
-     *
-     * @param plan the plan
-     * @return its length in days
-     */
     public static int planDays(PlanType plan) {
         return switch (plan) {
             case MONTHLY -> 30;

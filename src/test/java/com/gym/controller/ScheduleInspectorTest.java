@@ -20,10 +20,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The Schedule inspector lives in a SplitPane. Collapsed it must not leave a blank pane behind;
- * clicking a session opens it, closing collapses it, and it reopens cleanly with valid dividers.
- */
 class ScheduleInspectorTest {
 
     @BeforeAll
@@ -66,7 +62,6 @@ class ScheduleInspectorTest {
                 false, false, false, false, true, false, false, true, false, false, null));
     }
 
-    /** Optional visual evidence: set GYM_SHOT_DIR to write a PNG of the stage (dev use only). */
     private static void snapshotIfRequested(Stage stage, String name) throws Exception {
         String dir = System.getenv("GYM_SHOT_DIR");
         if (dir == null || dir.isBlank()) {
@@ -107,7 +102,6 @@ class ScheduleInspectorTest {
             host.getChildren().add(schedule[0].getRoot());
             Scene scene = new Scene(host, 1280, 800);
             if (System.getenv("GYM_SHOT_DIR") != null) {
-                // Evidence runs only: style the scene like the app so the PNG is representative.
                 io.m3fx.core.theme.M3Theme theme = io.m3fx.core.theme.M3Theme.fromSeed(
                         com.gym.GymApp.SEED_PURPLE, io.m3fx.core.theme.ThemeVariant.TONAL_SPOT, false);
                 io.m3fx.controls.M3Stylesheets.setLatestTheme(theme);
@@ -117,10 +111,6 @@ class ScheduleInspectorTest {
             stage[0].show();
             return null;
         });
-        // The screen builds its week asynchronously (Data.loadAsync), so a lookup taken once,
-        // immediately after show(), can return null on a loaded machine. Wait for the node to
-        // exist, then take it: waiting for a documented async state is not the same as retrying a
-        // failed assertion, and it is what the screen itself does before it renders.
         await(() -> schedule[0].getRoot().lookup("#inspectorSplit") != null,
                 "inspectorSplit is in the scene graph");
         await(() -> schedule[0].getRoot().lookup("#agendaGrid") != null,

@@ -20,17 +20,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 6 counts a session's price as owed only once the session is a sale.
- *
- * <p>{@code PaymentDao.requireWithinRemaining} refuses to take money for a {@code REQUESTED}
- * session ("confirm it before taking payment"), but the outstanding balance counted that price
- * anyway. So the register told the cashier the member owed an amount it would then refuse to
- * collect, and the payment screen offered that session as the oldest unpaid item of its type.
- *
- * <p>A confirmed ad-hoc session is the opposite case and must stay in the total: the price is owed
- * from the moment the session is booked, and the balance has to clear when it is paid.
- */
 class OutstandingBalanceRequestedSessionTest {
 
     private static Path tempDir;

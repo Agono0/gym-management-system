@@ -9,13 +9,6 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Represents a piece of gym equipment.
- *
- * <p>Equipment is a standalone aggregate: it takes no foreign key and no other entity joins to it
- * (see the scope notes in {@code docs/UML.md}). The setters check the values it owns: a name, ISO
- * dates in a sensible order, and a condition and status that are never null.
- */
 public class Equipment implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -24,24 +17,13 @@ public class Equipment implements Serializable {
     private String name;
     private String category;
     private String purchaseDate;
-    /**
-     * Never null: a new item starts as NEW, the default the DAO used to invent at insert time.
-     */
     private EquipmentCondition condition = EquipmentCondition.NEW;
-    /**
-     * Never null: a new item starts as AVAILABLE, the default the DAO used to invent at insert time.
-     */
     private EquipmentStatus status = EquipmentStatus.AVAILABLE;
     private String lastMaintenance;
 
     public Equipment() {
     }
 
-    /**
-     * Builds an equipment item from every field, through the setters.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public Equipment(int id, String name, String category, String purchaseDate,
                      EquipmentCondition condition, EquipmentStatus status, String lastMaintenance) {
         setId(id);
@@ -57,13 +39,6 @@ public class Equipment implements Serializable {
         return id;
     }
 
-    /**
-     * Assigns the row identity, once. An insert hands back the key the database generated and the
-     * object adopts it here; a different id afterwards would make this object describe a row other
-     * than the one that was saved, so the change is refused.
-     *
-     * @throws IllegalStateException when the entity already carries a different saved id
-     */
     public void setId(int id) {
         if (this.id == id) {
             return;
@@ -79,11 +54,6 @@ public class Equipment implements Serializable {
         return name;
     }
 
-    /**
-     * Sets the item's name.
-     *
-     * @throws InvalidFieldException when the value is missing or blank
-     */
     public void setName(String name) {
         FieldRules.requireNotBlank(name, "Equipment.name");
         this.name = name.trim();
@@ -101,12 +71,6 @@ public class Equipment implements Serializable {
         return purchaseDate;
     }
 
-    /**
-     * Sets the purchase date, which is optional.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date or lies in the
-     *     future
-     */
     public void setPurchaseDate(String purchaseDate) {
         FieldRules.requireOptionalIsoDate(purchaseDate, "Equipment.purchaseDate");
         if (purchaseDate != null && !purchaseDate.trim().isEmpty()
@@ -121,11 +85,6 @@ public class Equipment implements Serializable {
         return condition;
     }
 
-    /**
-     * Sets the condition of the item.
-     *
-     * @throws InvalidFieldException when the value is null
-     */
     public void setCondition(EquipmentCondition condition) {
         if (condition == null) {
             throw new InvalidFieldException("Equipment.condition cannot be null; a new item starts as "
@@ -138,11 +97,6 @@ public class Equipment implements Serializable {
         return status;
     }
 
-    /**
-     * Sets the inventory status of the item.
-     *
-     * @throws InvalidFieldException when the value is null
-     */
     public void setStatus(EquipmentStatus status) {
         if (status == null) {
             throw new InvalidFieldException("Equipment.status cannot be null; a new item starts as "
@@ -155,13 +109,6 @@ public class Equipment implements Serializable {
         return lastMaintenance;
     }
 
-    /**
-     * Sets the day of the last maintenance, which is optional and cannot precede the purchase date
-     * once both are known.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date or is earlier
-     *     than the purchase date
-     */
     public void setLastMaintenance(String lastMaintenance) {
         if (lastMaintenance == null || lastMaintenance.trim().isEmpty()) {
             this.lastMaintenance = lastMaintenance;
@@ -176,10 +123,6 @@ public class Equipment implements Serializable {
         this.lastMaintenance = lastMaintenance.trim();
     }
 
-    /**
-     * Restores the state defaults when an older snapshot deserializes with a null condition or
-     * status, so a restored item cannot reach a DAO without a state.
-     */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (condition == null) {
@@ -190,10 +133,6 @@ public class Equipment implements Serializable {
         }
     }
 
-    /**
-     * Identity equality: two entities are the same row only once both are saved, so an unsaved item
-     * never equals every other unsaved one.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

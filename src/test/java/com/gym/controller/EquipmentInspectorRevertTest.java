@@ -25,14 +25,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A refused inspector write does not stay on screen as if it had been saved.
- *
- * The inspector mutated the selected row first and only then asked the DAO to write it. When the
- * write was refused the error branch re-selected that same row, so the ledger table, the
- * condition chips and the 3D twin all showed a change the database never accepted. The row now
- * goes back to the value the database still holds.
- */
 class EquipmentInspectorRevertTest {
 
     private static Path tempDir;
@@ -91,7 +83,6 @@ class EquipmentInspectorRevertTest {
             controller.selectEquipmentById(row.getId());
             return null;
         });
-        // The row is removed behind the controller's back, so the inspector's write is refused.
         new EquipmentDao().delete(row.getId());
 
         fx(() -> {
@@ -104,7 +95,6 @@ class EquipmentInspectorRevertTest {
         assertEquals(stored, fx(row::getCondition));
     }
 
-    /** The first row the ledger table currently shows, or null while it is still loading. */
     @SuppressWarnings("unchecked")
     private static Equipment firstRow() {
         Node table = controller.getRoot().lookup("#equipmentTableView");

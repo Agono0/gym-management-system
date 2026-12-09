@@ -25,17 +25,6 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Exported from the Java-built MedicalProfileController (tools/FxmlExporter) and fixed up by
-     hand: the M3StatCard <content> subtrees were the controls' own bound internals and are
-     stripped (the controls rebuild them), runtime-computed accessible texts are dropped so the
-     controls re-derive them, handlers moved into wireView(), and variant style classes
-     deduplicated (the variant attribute re-adds them).
-
-     The biometric cards and the injury line carry the neutral "nothing recorded" copy, not a
-     patient: this file is what Scene Builder previews and what the screen shows for the frame
-     before the first load lands. MedicalProfileController.refreshEmergencyCards() writes the
-     loaded record over them, and resetEmergencyCards() puts them back for a member with no
-     record. -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -108,10 +97,6 @@
                                                                         </Label>
                                                                     </children>
                                                                 </HBox>
-                                                                <!-- No chips here on purpose: MedicalProfileController.applyProfileToFields
-                                                                     clears this pane and adds one chip per allergy on the loaded record, so
-                                                                     anything placed here would be thrown away and would show the preview a
-                                                                     patient history that does not exist. -->
                                                                 <FlowPane fx:id="paneAllergyChips" hgap="8" vgap="8"/>
                                                                 <M3Button fx:id="btnAddAllergy" text="%medical.action.addAllergy" variant="TONAL"/>
                                                             </children>

@@ -19,15 +19,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Serializable snapshot of all 13 database tables for binary .ser backup and restore.
- *
- * <p>The snapshot is immutable once built: every list is copied in and its fields are final, so
- * a caller that receives a snapshot (or loads one back from disk) can read it but cannot change
- * what the backup holds. It is assembled through {@link #builder()} because it carries thirteen
- * tables; the builder copies each list, so later changes to the DAO results cannot reach a
- * snapshot that has already been taken.
- */
 public class GymBackupSnapshot implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -66,12 +57,10 @@ public class GymBackupSnapshot implements Serializable {
         this.medicalProfiles = copy(builder.medicalProfiles);
     }
 
-    /** Defensive copy: the snapshot owns its rows, so a later DAO result cannot alter it. */
     private static <T> ArrayList<T> copy(List<T> rows) {
         return rows == null ? new ArrayList<>() : new ArrayList<>(rows);
     }
 
-    /** An unmodifiable copy, so a caller holding a snapshot cannot edit the backup's contents. */
     private static <T> List<T> readOnly(List<T> rows) {
         return Collections.unmodifiableList(copy(rows));
     }
@@ -151,7 +140,6 @@ public class GymBackupSnapshot implements Serializable {
         return rows == null ? 0 : rows.size();
     }
 
-    /** Collects the thirteen table reads and hands back one immutable snapshot. */
     public static final class Builder {
 
         private String createdAt;

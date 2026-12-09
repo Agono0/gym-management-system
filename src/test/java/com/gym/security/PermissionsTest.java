@@ -31,16 +31,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import com.gym.support.NoOperator;
 
-/**
- * The permission matrix the user set: a manager runs staff accounts exactly as an admin does; a
- * staff member takes bookings, sells plans and records payments, but may not void or re-price a
- * payment, change a plan or its price, edit coach data, delete a coach, or write a medical note;
- * writing one is a manager's call and deleting one is an admin's (rule 15 and rule 16); and a
- * process with no operator may do none of it.
- *
- * <p>The refusals are asserted from the DAO, not from a controller, because that is where the
- * matrix is enforced: a screen that forgets to disable a button still cannot write the row.
- */
 class PermissionsTest {
 
     private static Path tempDir;
@@ -61,7 +51,6 @@ class PermissionsTest {
         }
     }
 
-    /** The matrix itself, walked in both directions for every action and every role. */
     @Test
     void everyPermissionIsAllowedExactlyFromItsFloor() {
         for (Permission permission : Permission.values()) {
@@ -75,7 +64,6 @@ class PermissionsTest {
         }
     }
 
-    /** The user's answers, pinned one by one so a later edit has to argue with them. */
     @Test
     void theUsersAnswersAreTheOnesRecorded() {
         assertEquals(StaffRole.MANAGER, Permission.STAFF_ACCOUNT_WRITE.minimumRole());
@@ -92,11 +80,6 @@ class PermissionsTest {
         assertEquals(StaffRole.STAFF, Permission.BOOKING_WRITE.minimumRole());
     }
 
-    /**
-     * The loud one: a write with nobody signed in is refused, and says so. {@code @NoOperator} keeps
-     * the test extension from signing an admin in, so this is the real default and not a case the
-     * extension could have rescued.
-     */
     @Test
     @NoOperator
     void aWriteWithNoOperatorIsRefused() {
@@ -110,11 +93,6 @@ class PermissionsTest {
         assertTrue(refused.getMessage().contains("change a member"), refused.getMessage());
     }
 
-    /**
-     * The gate on a control and the refusal in the DAO must give the same answer for every role,
-     * or a screen would disable a button the DAO would have allowed, which is the same bug wearing
-     * a friendlier face. Both read the matrix, and this walks the writes the gate covers.
-     */
     @Test
     void theGateAndTheDaoAnswerTheSameForEveryRole() throws Exception {
         record Guarded(String name, Permission permission, java.util.function.Supplier<Object> write) {
@@ -129,8 +107,6 @@ class PermissionsTest {
                     existing.setHourlyRate(new BigDecimal("231.00"));
                     new TrainerDao().update(existing);
                 })),
-                // Voiding is checked below with a fresh payment per role: a void is a one-way
-                // door, so one row cannot be voided again for the next role.
                 new Guarded("sell a plan", Permission.MEMBERSHIP_SELL, () -> attempt(() ->
                         new com.gym.dao.MembershipDao().insert(sellableAgreement()))),
                 new Guarded("change a membership", Permission.MEMBERSHIP_WRITE, () -> attempt(() -> {
@@ -169,7 +145,6 @@ class PermissionsTest {
                         guarded.name() + " for " + role + ": the DAO and the matrix disagree");
             }
         }
-        // A void is a one-way door (rule 19), so each role gets its own payment to void.
         for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
                 StaffRole.ADMIN}) {
             SessionContext.signedIn("fixture", StaffRole.ADMIN);
@@ -189,10 +164,6 @@ class PermissionsTest {
             assertEquals(Permissions.allows(role, Permission.PAYMENT_VOID), allowed,
                     "void a payment for " + role + ": the DAO and the matrix disagree");
         }
-        // A medical note is the DAO that reads the caller's role as an argument rather than from
-        // the session, so it is walked on its own. Rule 3 gives a member one profile, so each role
-        // gets a member of its own: the allowed roles would otherwise trip the duplicate rule and
-        // read as a refusal.
         for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
                 StaffRole.ADMIN}) {
             SessionContext.signedIn("fixture", StaffRole.ADMIN);
@@ -204,8 +175,6 @@ class PermissionsTest {
             assertEquals(Permissions.allows(role, Permission.MEDICAL_WRITE), allowed,
                     "write a medical note for " + role + ": the DAO and the matrix disagree");
         }
-        // Deleting a coach needs a coach nothing points at, and one per role: a delete is a
-        // one-way door, so the row cannot be offered to the next role.
         java.util.Deque<Integer> doomed = new java.util.ArrayDeque<>();
         SessionContext.signedIn("fixture", StaffRole.ADMIN);
         for (int i = 0; i < 4; i++) {
@@ -226,7 +195,6 @@ class PermissionsTest {
         SessionContext.signedIn("test operator", StaffRole.ADMIN);
     }
 
-    /** A coach with a phone of its own, so four of them can be created in one test. */
     private static Trainer doomedCoach() {
         String phone = "011" + String.format("%08d", 70000000 + ROLE_SEQ.incrementAndGet());
         return new Trainer(0, "Coach Doomed", phone, "doomed@example.com",
@@ -234,7 +202,6 @@ class PermissionsTest {
                 new BigDecimal("200.00"));
     }
 
-    /** An agreement to sell, on a seeded member. */
     private static com.gym.model.Membership sellableAgreement() {
         com.gym.model.Membership agreement = new com.gym.model.Membership();
         agreement.setCustomerId(1);
@@ -247,10 +214,6 @@ class PermissionsTest {
         return agreement;
     }
 
-    /**
-     * A requested session on a day of its own. Rule 20 refuses a coach who is already taken at
-     * that time, so each role books a different day rather than the same hour four times.
-     */
     private static com.gym.model.Session bookableSession() {
         int n = ROLE_SEQ.incrementAndGet();
         return new com.gym.model.Session(0, 1, 1,
@@ -258,7 +221,6 @@ class PermissionsTest {
                 com.gym.model.SessionStatus.REQUESTED, null, null, BigDecimal.ZERO, null, null);
     }
 
-    /** An open slot on a day far enough out that no other test's fixture can collide with it. */
     private static com.gym.model.TrainerAvailability openSlot() {
         com.gym.model.TrainerAvailability slot = new com.gym.model.TrainerAvailability();
         slot.setTrainerId(1);
@@ -269,23 +231,18 @@ class PermissionsTest {
         return slot;
     }
 
-    /** A medical note on the member the test just created. */
     private static MedicalProfile medicalNote(int customerId) {
         return new MedicalProfile(0, customerId, "O+", "Asthma", "Pollen", "Inhaler",
                 "Left knee", "Dr. Nabil", "01000000003", "Cleared for light lifting",
                 LocalDate.now().toString());
     }
 
-    /** A counter so each role's fixture row carries a phone no other test has used. */
     private static final java.util.concurrent.atomic.AtomicInteger ROLE_SEQ =
             new java.util.concurrent.atomic.AtomicInteger();
 
-    /** A payment with the fields the DAO requires, against the agreement it settles. */
     private static Payment freshPayment(int membershipId) {
         Payment payment = new Payment();
         payment.setCustomerId(1);
-        // Rule 12: a payment links to exactly one target, and the caller owns the agreement, so
-        // this method never invents one behind the test's back.
         payment.setMembershipId(membershipId);
         payment.setAmount(new BigDecimal("120.00"));
         payment.setMethod(com.gym.model.PaymentMethod.CASH);
@@ -294,7 +251,6 @@ class PermissionsTest {
         return payment;
     }
 
-    /** Runs a write and reports whether it was allowed, without failing on a refusal. */
     private static Object attempt(org.junit.jupiter.api.function.Executable write) {
         try {
             write.execute();
@@ -302,8 +258,6 @@ class PermissionsTest {
         } catch (PermissionDeniedException refused) {
             return refused;
         } catch (Throwable other) {
-            // Not a permission answer: a broken fixture would otherwise read as a refusal and make
-            // the matrix look stricter than it is.
             throw new IllegalStateException("the write failed for a reason other than permission: "
                     + other, other);
         }
@@ -321,7 +275,6 @@ class PermissionsTest {
         return admin;
     }
 
-    /** A staff member keeps the desk running, and is stopped exactly at the admin's line. */
     @Test
     void staffCanAddAMemberButCannotAddACoach() throws Exception {
         SessionContext.signedIn("desk", StaffRole.STAFF);
@@ -335,11 +288,6 @@ class PermissionsTest {
         assertTrue(refused.getMessage().contains("STAFF"), refused.getMessage());
     }
 
-    /**
-     * A manager edits coach data, which is the user's answer for the rate that lands on receipts,
-     * and a staff member may not. Creating a coach stays an admin's, so the manager edits a coach
-     * that already exists.
-     */
     @Test
     void aManagerEditsCoachDataAndAStaffMemberCannot() throws Exception {
         assertFalse(Permissions.allows(StaffRole.STAFF, Permission.TRAINER_EDIT));
@@ -384,8 +332,6 @@ class PermissionsTest {
     }
 
     private static Trainer coach() {
-        // A fresh phone each time: the same one twice would be a duplicate, which reads as a
-        // refusal and would look like the matrix disagreeing with itself.
         String phone = "010" + String.format("%08d", (System.nanoTime() / 1000) % 100000000L);
         return new Trainer(0, "Coach Permission", phone, "permissions@example.com",
                 "Strength", 5, "CPT", LocalDate.now().minusDays(30).toString(),

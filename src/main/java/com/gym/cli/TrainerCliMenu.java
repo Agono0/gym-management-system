@@ -21,7 +21,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Terminal screens for Coaches, Coach Profile, Availability Slots, and Trainer Subscriptions
 public class TrainerCliMenu {
 
     private final CliInput input;

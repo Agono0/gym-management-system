@@ -25,17 +25,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Money is stored with at most two decimals everywhere, not only on payments.
- *
- * Before this test, PaymentDao refused an amount with three decimals while MembershipDao,
- * SessionDao and TrainerSubscriptionDao accepted a price or rate with three. A membership sold at
- * EGP 199.995 could then never be paid off: the last 0.005 is a payment PaymentDao always refuses,
- * so rule 6's outstanding balance never reaches zero and the membership never counts as paid.
- *
- * The price setters now refuse the third decimal at assignment, so the cases below assert the
- * model's refusal. Each DAO keeps its own guard for any value that arrives another way.
- */
 class MoneyScaleTest {
 
     private static Path tempDir;
@@ -75,7 +64,6 @@ class MoneyScaleTest {
                 () -> membership(customerId, "199.995"));
         assertTrue(refused.getMessage().contains("2 decimal places"), refused.getMessage());
 
-        // Two decimals, and a trailing zero beyond them, are both fine.
         new MembershipDao().insert(membership(customers().get(1).getId(), "199.99"));
         new MembershipDao().insert(membership(customers().get(2).getId(), "199.990"));
     }

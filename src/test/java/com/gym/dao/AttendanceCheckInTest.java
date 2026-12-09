@@ -20,14 +20,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 5's same-day re-check-in, in one place.
- *
- * The GUI and the CLI each wrote their own version and disagreed: both overwrote the first
- * check-in time of the day, and only the GUI cleared a recorded check-out. So the morning arrival
- * time was destroyed by the evening re-entry, and the two entry points stored different rows for
- * the same sequence of events.
- */
 class AttendanceCheckInTest {
 
     private static Path tempDir;
@@ -71,7 +63,6 @@ class AttendanceCheckInTest {
         String day = LocalDate.now().plusDays(41).toString();
 
         Attendance morning = dao.recordCheckIn(customerId, day, "07:30");
-        // They leave at noon, then come back in the evening.
         Attendance left = dao.findById(morning.getId());
         left.setCheckOut("12:00");
         dao.update(left);

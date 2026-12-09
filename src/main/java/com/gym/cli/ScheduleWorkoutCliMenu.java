@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Terminal screens for Training Schedule / Sessions (Module 4) and Workouts + Live HUD (Module 5)
 public class ScheduleWorkoutCliMenu {
 
     private final CliInput input;

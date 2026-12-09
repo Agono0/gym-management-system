@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/**
- * The Add Staff dialog opens with no role chosen (rule 16: the role is the account's permission
- * level), so {@link StaffController#parseRole(String)} must answer {@code null} for text that names
- * no role instead of falling back to a role the person never picked.
- */
 class StaffRoleParsingTest {
 
     @Test

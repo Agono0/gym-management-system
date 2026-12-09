@@ -62,36 +62,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Controller for the Customer List Roster & Athlete Directory.
- * Conforms to docs/ui/members/CUSTOMER_LIST_UI.md Section 7 contract.
- *
- * <p>Data contract (DECISIONS.md 77/78): the roster is loaded from the real SQLite database
- * through {@code CustomerDao} on a background task via {@link Data#loadAsync} — no service
- * layer, no business rules in the UI; DAO {@code ValidationException} messages surface
- * verbatim in status messages. The KPI strip is computed from the same loaded rows, so it always
- * agrees with the table. Freeze/renew/assign (rules 6/7/15) and the profile flows are
- * Milestone-3 (C3) scope.
- *
- * <p>UX contract: the search bar and filter chips filter the live roster (so the table's
- * empty states are reachable), Add Member opens a real entry dialog backed by
- * {@code CustomerDao}, delete implements rule 4 (status change to INACTIVE) with Undo,
- * export copies a CSV to the clipboard with its header in the UI language and a leading UTF-8
- * BOM, and every answer surfaces through an {@link M3Overlay} status message.
- *
- * <p>Locale contract: the member number is formatted with {@link Locale#ROOT} so it keeps Latin
- * digits on an ar-EG machine, the join date is shown as a locale date instead of the stored ISO
- * string, and the Latin runs that sit inside Arabic copy (the member id and that date) are
- * wrapped in {@link I18n#isolate(String)} so the bidi algorithm cannot reorder them against the
- * surrounding words.
- *
- * <p>The node tree is loaded from {@code customer-list.fxml} (Scene Builder compatible) and
- * wired in {@link #wireView()}: app bar, KPI cards, search + filter chips, master table,
- * quick-peek side sheet, floating speed dial.
- */
 public class CustomerListController implements ScreenController {
 
-    /** Row layout: id, name, phone, email, status, trainer, 8-wk activity %, joined, raw status, db id. */
     private static final int COL_ID = 0;
     private static final int COL_NAME = 1;
     private static final int COL_PHONE = 2;
@@ -103,20 +75,12 @@ public class CustomerListController implements ScreenController {
     private static final int COL_RAW_STATUS = 8;
     private static final int COL_CUSTOMER_ID = 9;
 
-    /** A customer whose latest ACTIVE membership ends within this horizon counts as expiring. */
     private static final int EXPIRING_DAYS = 7;
 
-    /** The activity column counts attendance weeks within this many past days. */
     private static final int ACTIVITY_WINDOW_DAYS = 56;
 
-    /**
-     * Byte order mark at the head of the exported CSV. Excel on Windows reads a BOM-less UTF-8
-     * file as the local code page and turns Arabic names into mojibake; with the mark present it
-     * detects UTF-8. Spreadsheet and text tools skip it, so the first cell stays readable.
-     */
     private static final String CSV_BOM = "\uFEFF";
 
-    // ---- View fields (injected from the screen FXML) ----
     @FXML private StackPane rootContainer;
     @FXML private BorderPane mainLayout;
     @FXML private M3TopAppBar topAppBar;
@@ -135,7 +99,6 @@ public class CustomerListController implements ScreenController {
     @FXML private M3Chip chipFilterSuspended;
     @FXML private M3Chip chipFilterInactive;
     @FXML private M3Chip chipFilterExpiring;
-    /** Host of the master table; swaps to loading/empty/error states around DAO loads. */
     @FXML private StackPane contentHost;
     @FXML private M3DataTable<Object[]> customerTable;
     private TableColumn<Object[], ?> colId;
@@ -154,23 +117,12 @@ public class CustomerListController implements ScreenController {
     @FXML private M3IconButton btnDeleteCustomer;
     @FXML private M3SpeedDial speedDial;
 
-    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     private M3Overlay overlay;
-    /** Exclusive single-selection group behind the five filter chips. */
     private ToggleGroup filterGroup;
-    /** The full roster loaded from CustomerDao; the table shows the chip/search-filtered subset. */
     private final List<Object[]> roster = new ArrayList<>();
-    /** Row currently shown in the quick-peek side sheet, or {@code null}. */
     private Object[] selectedRow;
 
-    /**
-     * Builds the complete Member Roster view and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
-     */
     public CustomerListController() {
-        // Column declarations wired onto the M3DataTable in wireRosterColumns()
-        // (M3DataTable.Column is not declarable in markup).
         colId = column(I18n.tr("roster.column.id"), 70);
         colFullName = column(I18n.tr("roster.column.name"), 220);
         colPhone = column(I18n.tr("roster.column.phone"), 140);
@@ -193,17 +145,12 @@ public class CustomerListController implements ScreenController {
         loadRoster();
     }
 
-    /** One roster table column definition (header text + preferred width). */
     private static TableColumn<Object[], ?> column(String text, double prefWidth) {
         TableColumn<Object[], ?> col = new TableColumn<>(text);
         col.setPrefWidth(prefWidth);
         return col;
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code customer-list.fxml}: node ids, handlers
-     * and the placeholder KPI values the first roster load replaces.
-     */
     private void wireView() {
         rootContainer.setId("rootContainer");
         mainLayout.setId("mainLayout");
@@ -266,11 +213,6 @@ public class CustomerListController implements ScreenController {
         return rootContainer;
     }
 
-    // ------------------------------------------------------------------
-    // Event handlers (answers for every visible action)
-    // ------------------------------------------------------------------
-
-    /** Opens a small in-screen menu: jump to the search box or clear search + filters. */
     public void onToggleNavRail() {
         M3Menu menu = new M3Menu();
         menu.item(I18n.tr("roster.menu.focusSearch"), searchBar::requestFocus);
@@ -278,7 +220,6 @@ public class CustomerListController implements ScreenController {
         showMenuBelow(btnNavMenu, menu, I18n.tr("roster.status.searchTip"));
     }
 
-    /** Exports the visible roster rows as CSV to the clipboard and confirms the count. */
     public void onExportData() {
         List<Object[]> visible = customerTable.getItems();
         if (visible.isEmpty()) {
@@ -305,18 +246,10 @@ public class CustomerListController implements ScreenController {
         }
     }
 
-    /** Quotes one CSV cell (RFC 4180): a name or email with a comma used to split columns. */
     private static String csvField(Object value) {
         return '"' + String.valueOf(value).replace("\"", "\"\"") + '"';
     }
 
-    /**
-     * The CSV header line, built from the same bundle keys as the table headers so the export
-     * follows the UI language instead of shipping English column names in an Arabic app. The
-     * join-date column reuses {@code roster.peek.sinceTitle}, the app's own label for that field,
-     * because the bundles are serial and held by another lane.
-     * Package-private for {@code CustomerListLocaleTest}.
-     */
     static String csvHeader() {
         return String.join(",",
                 csvField(I18n.tr("roster.column.id")),
@@ -330,22 +263,10 @@ public class CustomerListController implements ScreenController {
                 + '\n';
     }
 
-    /**
-     * The zero-padded member number behind the display id, pinned to Latin digits with
-     * {@link Locale#ROOT}: the default locale prints Arabic-Indic digits under ar-EG, which would
-     * give the same member a different id depending on the machine it runs on.
-     * Package-private for {@code CustomerListLocaleTest}.
-     */
     static String memberNumber(int customerId) {
         return String.format(Locale.ROOT, "%04d", customerId);
     }
 
-    /**
-     * A stored {@code yyyy-MM-dd} join date as the app shows dates elsewhere: a locale month name,
-     * never the raw ISO string. Text that is not a date is returned unchanged, so a legacy or
-     * empty value cannot blank the line.
-     * Package-private for {@code CustomerListLocaleTest}.
-     */
     static String joinedForDisplay(Object raw) {
         String text = raw == null ? "" : String.valueOf(raw).trim();
         if (text.isEmpty()) {
@@ -359,7 +280,6 @@ public class CustomerListController implements ScreenController {
         }
     }
 
-    /** Explains the roster screen in a dismissible dialog (real content, not a stub). */
     public void onShowHelp() {
         M3Button gotIt = M3Button.text(I18n.tr("roster.help.confirm"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("roster.help.title"), helpContent(), gotIt);
@@ -368,17 +288,10 @@ public class CustomerListController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
-    /** Live search: combines the query with the active filter chip and re-renders. */
     public void onSearch() {
         applyRosterView();
     }
 
-    /**
-     * Opens the Add Member dialog; confirming inserts a real customer through
-     * {@code CustomerDao} on a background task ({@link Data#submit}). The inline checks
-     * mirror the DAO's rules for instant field feedback; a DAO {@code ValidationException}
-     * surfaces verbatim in a status message and the dialog stays open so the values can be fixed.
-     */
     public void onAdd() {
         M3TextField nameField = new M3TextField(I18n.tr("roster.add.name"), TextFieldVariant.OUTLINED);
         M3TextField phoneField = new M3TextField(I18n.tr("roster.add.phone"), TextFieldVariant.OUTLINED);
@@ -434,23 +347,14 @@ public class CustomerListController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
-    /** Applies the selected filter chip (exactly one active) to the roster view. */
     public void onFilterChanged() {
         applyRosterView();
     }
 
-    /** Hides the quick-peek side sheet. */
     public void onCloseSideSheet() {
         hideSideSheet();
     }
 
-    /**
-     * Navigates the shell to the athlete's full dossier (customer-profile): fires the pinned
-     * {@code navCustomers} rail destination on the way, exactly like a rail click, and passes
-     * the selected member identity so {@link CustomerProfileController} prefills the name. The
-     * quick-peek side sheet stays the answer for the peek action (row click / row icon).
-     * Standalone previews and tests without the owning shell answer with a status message.
-     */
     public void onOpenSelectedProfile() {
         if (selectedRow == null) {
             overlay.showStatus(I18n.tr("roster.status.selectRow"));
@@ -471,11 +375,6 @@ public class CustomerListController implements ScreenController {
                 I18n.isolate(memberId)));
     }
 
-    /**
-     * The owning shell controller, published in the scene-root properties by
-     * {@link AppShellController} ({@code AppShellController.SHELL_CONTROLLER_KEY}); null in
-     * standalone previews and tests.
-     */
     private AppShellController shellFromScene() {
         if (rootContainer.getScene() == null
                 || !(rootContainer.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
@@ -485,22 +384,10 @@ public class CustomerListController implements ScreenController {
         return shell instanceof AppShellController controller ? controller : null;
     }
 
-    /** Two-step delete of the selected athlete with an Undo status message answer. */
     public void onDeleteSelectedCustomer() {
         deleteRow(selectedRow);
     }
 
-    // ------------------------------------------------------------------
-    // Roster loading (CustomerDao on a background task), columns, filtering
-    // ------------------------------------------------------------------
-
-    /**
-     * Loads the roster from the database on a background task: the bootstrap
-     * ({@link Data#ensureReady()}), the four queries and the row assembly run off the FX
-     * thread; the result lands in {@link #roster} and the KPI strip on the FX thread. Shows
-     * {@link UiKit#loadingState()} while running, {@link UiKit#emptyState()} when the database
-     * has no customers and {@link UiKit#errorState()} with retry on failure.
-     */
     private void loadRoster() {
         Data.loadAsync(contentHost,
             () -> {
@@ -524,13 +411,6 @@ public class CustomerListController implements ScreenController {
                     this::loadRoster)));
     }
 
-    /**
-     * Assembles the table rows off the FX thread (no JavaFX types touched here).
-     * Presentation-only derivations, owned by C3 to revisit: display status "Expiring" means
-     * an ACTIVE customer whose latest ACTIVE membership ends within {@link #EXPIRING_DAYS}
-     * days; "8-Wk Activity %" is the share of the past 8 weeks (of 8) with at least one
-     * attendance check-in. These are UI metrics, not business rules.
-     */
     private static List<Object[]> buildRows(List<Customer> customers, List<Trainer> trainers,
                                             List<Membership> memberships,
                                             List<Attendance> attendance) {
@@ -599,12 +479,10 @@ public class CustomerListController implements ScreenController {
         return rows;
     }
 
-    /** True when the membership end date falls within the expiring horizon from today. */
     private static boolean isExpiringSoon(LocalDate endDate, LocalDate today) {
         return !endDate.isBefore(today) && !endDate.isAfter(today.plusDays(EXPIRING_DAYS));
     }
 
-    /** Recomputes the KPI strip from the loaded roster so it always agrees with the table. */
     private void applyKpis() {
         int active = 0;
         int suspended = 0;
@@ -636,10 +514,6 @@ public class CustomerListController implements ScreenController {
                 today.getMonth().getDisplayName(TextStyle.SHORT, I18n.locale())));
     }
 
-    /**
-     * Maps the column definitions (header text + preferred width) onto the M3DataTable with
-     * real per-column extractors, a status badge cell and per-row actions.
-     */
     private void wireRosterColumns() {
         customerTable.getColumns().add(new M3DataTable.Column<>(colId.getText(), row -> (String) row[COL_ID], colId.getPrefWidth()));
         customerTable.getColumns().add(new M3DataTable.Column<>(colFullName.getText(), row -> (String) row[COL_NAME], colFullName.getPrefWidth()));
@@ -652,30 +526,24 @@ public class CustomerListController implements ScreenController {
         customerTable.getColumns().add(new M3DataTable.Column<>(colTrainer.getText(), row -> (String) row[COL_TRAINER], colTrainer.getPrefWidth()));
         customerTable.getColumns().add(new M3DataTable.Column<>(colAttendanceSpark.getText(),
                 row -> String.valueOf(row[COL_ACTIVITY]) + "%", colAttendanceSpark.getPrefWidth()));
-        // The actions column renders through its cell factory only; the extractor returns an
-        // empty string because M3DataTable calls the extractor for every populated row.
         M3DataTable.Column<Object[]> actionsColumn = new M3DataTable.Column<>(
                 colActions.getText(), row -> "", colActions.getPrefWidth());
         actionsColumn.withCellFactory((row, value) -> rowActions(row));
         customerTable.getColumns().add(actionsColumn);
 
-        // Row activation opens the quick-peek side sheet (click or Enter/Space).
         customerTable.setOnRowAction(this::openSideSheet);
     }
 
-    /** Puts the five filter chips in one ToggleGroup so exactly one filter is active at a time. */
     private void keepFilterChipsExclusive() {
         filterGroup = new ToggleGroup();
         filterGroup.getToggles().addAll(
                 chipFilterAll, chipFilterActive, chipFilterSuspended, chipFilterInactive, chipFilterExpiring);
     }
 
-    /** The table ships its own search field; this screen drives filtering from the app bar one. */
     private void hideTableBuiltInSearch() {
         customerTable.getChildren().removeIf(node -> node instanceof M3SearchBar);
     }
 
-    /** Search suggestions: athlete names from the loaded roster for quick jump-in. */
     private void fillSearchSuggestions() {
         searchBar.getSuggestions().clear();
         for (Object[] row : roster) {
@@ -683,7 +551,6 @@ public class CustomerListController implements ScreenController {
         }
     }
 
-    /** Applies the active chip filter + search query to the visible table rows. */
     private void applyRosterView() {
         String query = searchBar.getQuery() == null ? "" : searchBar.getQuery().toLowerCase(Locale.ROOT).trim();
         String statusFilter = selectedStatusFilter();
@@ -698,7 +565,6 @@ public class CustomerListController implements ScreenController {
         customerTable.getItems().setAll(view);
     }
 
-    /** Chip label -> roster status. Called from the FX thread only. */
     private String selectedStatusFilter() {
         if (filterGroup == null) {
             return "All";
@@ -736,18 +602,12 @@ public class CustomerListController implements ScreenController {
         overlay.showStatus(I18n.tr("roster.status.cleared", roster.size()));
     }
 
-    // ------------------------------------------------------------------
-    // Row cells, side sheet and destructive actions
-    // ------------------------------------------------------------------
-
-    /** Status cell: a themed label matching the table's cell typography. */
     private Label statusBadge(String status) {
         Label cell = new Label(status == null ? "" : status);
         cell.getStyleClass().add("m3-data-table-cell");
         return cell;
     }
 
-    /** Per-row actions: peek the athlete in the side sheet, or delete with confirmation. */
     private HBox rowActions(Object[] row) {
         M3IconButton peek = M3IconButton.standard(M3Icon.symbol("person"));
         peek.setAccessibleText(I18n.tr("roster.peek.accessible", row[COL_NAME]));
@@ -780,12 +640,6 @@ public class CustomerListController implements ScreenController {
         biometricHudBox.getChildren().setAll(sheetItems(row));
     }
 
-    /**
-     * The peek's identity card: the same name and meta on a liquid glass surface. It used to be a
-     * tilting holographic card; the card is now a still surface, so the content reads the same at
-     * any pointer position. {@code GlassStyles.defaultSurface} is the treatment the project ships
-     * for cards, tinted from the current theme's surface-container colour.
-     */
     private static M3GlassPane glassCard(javafx.scene.Node content) {
         return GlassStyles.defaultSurface(content,
                 M3Stylesheets.getLatestTheme().get(ColorRole.SURFACE_CONTAINER));
@@ -794,7 +648,6 @@ public class CustomerListController implements ScreenController {
     private VBox identityPass(Object[] row) {
         Label name = new Label((String) row[COL_NAME]);
         name.getStyleClass().add("m3-list-headline");
-        // The sheet is 380 px wide, so a long name wraps instead of running off the card.
         name.setWrapText(true);
         Label meta = new Label(I18n.tr("roster.peek.meta",
                 I18n.isolate(String.valueOf(row[COL_ID])), row[COL_STATUS],
@@ -804,7 +657,6 @@ public class CustomerListController implements ScreenController {
         return new VBox(6, name, meta);
     }
 
-    /** The peek sheet shows the three headline facts; the full dossier lives in the profile screen. */
     private List<M3ListItem> sheetItems(Object[] row) {
         List<M3ListItem> items = new ArrayList<>();
         items.add(listItem("person", I18n.tr("roster.peek.statusTitle"),
@@ -821,12 +673,6 @@ public class CustomerListController implements ScreenController {
         return item;
     }
 
-    /**
-     * Rule 4 delete for the selected athlete: confirms first (the destructive-action
-     * contract), then flips the customer's status to INACTIVE through {@code CustomerDao} on
-     * a background task — no record is hard-deleted — and offers Undo restoring the previous
-     * status. Any DAO {@code ValidationException} surfaces verbatim in a status message.
-     */
     private void deleteRow(Object[] row) {
         if (row == null) {
             overlay.showStatus(I18n.tr("roster.status.selectRow"));
@@ -863,7 +709,6 @@ public class CustomerListController implements ScreenController {
                                 I18n.tr("roster.status.deleteFailed", error.getMessage()))));
     }
 
-    /** Undo for a rule-4 delete: restores the member's previous status through the DAO. */
     private void restoreStatus(int customerId, String name, CustomerStatus previousStatus) {
         Data.submit(
                 () -> {
@@ -896,13 +741,11 @@ public class CustomerListController implements ScreenController {
         return box;
     }
 
-    /** The floating speed dial mirrors the two real roster answers. */
     private void wireSpeedDial() {
         speedDial.addAction(I18n.tr("roster.action.add"), M3Icon.symbol("add"), this::onAdd);
         speedDial.addAction(I18n.tr("roster.dial.export"), M3Icon.symbol("stats"), this::onExportData);
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
             overlay.showStatus(fallback);

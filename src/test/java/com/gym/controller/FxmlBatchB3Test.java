@@ -18,12 +18,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * Structural checks for the screens converted in this batch, on top of {@link FxmlScreensTest}:
- * every {@code @FXML} node field carries its {@code fx:id} as the node id
- * (the loader assigns it, so CSS id selectors and cross-screen navigation keep working), and no node carries a duplicated style class. Nothing here waits on database
- * content, so there are no timing assumptions.
- */
 class FxmlBatchB3Test {
 
     @BeforeAll

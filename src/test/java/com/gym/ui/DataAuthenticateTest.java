@@ -15,12 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Headless tests for the real login credential check (rule 16) behind
- * {@link Data#authenticate}. Runs against an isolated temp SQLite file — the app's live
- * {@code gym.db} is never touched — bootstrapped through the same {@link Data#ensureReady()}
- * path the login gate uses.
- */
 class DataAuthenticateTest {
 
     private static Path tempDir;
@@ -30,7 +24,7 @@ class DataAuthenticateTest {
         tempDir = Files.createTempDirectory("gym-c1-auth-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
-        Data.ensureReady(); // initializeDatabase + DemoSeeder (4 admins, roster, ...)
+        Data.ensureReady();
     }
 
     @AfterAll
@@ -52,8 +46,6 @@ class DataAuthenticateTest {
 
     @Test
     void legacyPlaintextRowUpgradesOnSignIn() throws Exception {
-        // A row written before password hashing: raw password stored. A successful sign-in
-        // must verify it once and transparently re-store it as a PBKDF2 record.
         com.gym.dao.AdministratorDao dao = new com.gym.dao.AdministratorDao();
         com.gym.model.Administrator legacy = dao.findByUsername("staff");
         legacy.setPasswordHash("staff123");
@@ -66,7 +58,6 @@ class DataAuthenticateTest {
 
         String upgraded = dao.findByUsername("staff").getPasswordHash();
         assertTrue(com.gym.util.Passwords.isHashed(upgraded));
-        // The upgraded row authenticates through the PBKDF2 path on the next sign-in.
         assertEquals(Data.AuthResult.Status.OK, Data.authenticate("staff", "staff123").kind());
         assertEquals(Data.AuthResult.Status.INVALID_CREDENTIALS,
                 Data.authenticate("staff", "wrongpass").kind());
@@ -74,8 +65,6 @@ class DataAuthenticateTest {
 
     @Test
     void seededDemoCredentialsUseHashedStorage() throws Exception {
-        // The seeder stores PBKDF2 records from the start; the documented demo logins
-        // (admin/admin123 etc.) keep working unchanged through the verify path.
         String stored = new com.gym.dao.AdministratorDao().findByUsername("manager").getPasswordHash();
         assertTrue(com.gym.util.Passwords.isHashed(stored));
         assertFalse(stored.contains("mgr123"));
@@ -122,6 +111,6 @@ class DataAuthenticateTest {
         Data.AuthResult result = Data.authenticate("oldstaff", "old123");
         assertEquals(Data.AuthResult.Status.INACTIVE, result.kind());
         assertTrue(result.error().contains("rule 16"));
-        assertNull(result.fullName()); // an inactive account must not hand out an identity
+        assertNull(result.fullName());
     }
 }

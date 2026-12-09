@@ -6,7 +6,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
-// Safe console input helpers using java.util.Scanner
 public class CliInput {
 
     private final Scanner scanner;
@@ -36,7 +35,6 @@ public class CliInput {
         }
     }
 
-    // Allows submitting an empty line directly when deliberately testing validation errors
     public String readRawString(String prompt) {
         return readLine(prompt);
     }

@@ -8,20 +8,8 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Toggle;
 import org.junit.jupiter.api.Test;
 
-/**
- * The tender chips are an exclusive single-choice group, and a chip clears itself when it is
- * clicked while already selected. A cashier who tapped Cash twice therefore used to empty the
- * group, and an empty group resolved to CARD - a cash payment recorded as a card payment. The
- * guard in {@link PaymentController#keepOneSelected} is what stops that, and these are the tests
- * that fail if it goes away.
- *
- * <p>They drive the guard through the selection itself rather than through live chips, so the rule
- * is tested without starting a JavaFX toolkit: a selection that falls to nothing puts the previous
- * toggle back.
- */
 class PaymentMethodSelectionTest {
 
-    /** A toggle that is nothing but an identity, which is all the mapping needs. */
     private static final class Marker implements Toggle {
         @Override
         public javafx.scene.control.ToggleGroup getToggleGroup() {
@@ -73,13 +61,11 @@ class PaymentMethodSelectionTest {
     @Test
     void aSecondTapOnTheSelectedTenderKeepsThatTender() {
         SimpleObjectProperty<Toggle> selection = new SimpleObjectProperty<>();
-        // The guard puts the toggle back the way the group would: by selecting it again.
         PaymentController.keepOneSelected(selection, previous -> selection.set(previous));
 
         selection.set(CASH);
         assertEquals(PaymentMethod.CASH, PaymentController.resolveMethod(selection.get(), CASH, TRANSFER));
 
-        // Exactly what a second click on the already-selected chip does: it clears the selection.
         selection.set(null);
 
         assertSame(CASH, selection.get(), "the chosen tender must survive a second tap");

@@ -15,11 +15,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The coaching-domain radar plots the number of coaches per specialization. It used to plot each
- * count scaled to the biggest one, so its tooltip read "Coaches per domain / Strength: 100.0" for
- * a roster of four.
- */
 class TrainerCoverageRadarTest {
 
     @BeforeAll
@@ -44,7 +39,6 @@ class TrainerCoverageRadarTest {
         assertEquals(2, counts.get("Strength"));
         assertEquals(2, counts.get("Conditioning"));
         assertEquals(1, counts.get("Rehab"));
-        // "Pre/Postnatal" is one domain, not two: the slash pair is not a separator.
         assertEquals(1, counts.get("Pre/Postnatal"));
         assertEquals(4, counts.size());
     }
@@ -61,12 +55,9 @@ class TrainerCoverageRadarTest {
 
     @Test
     void domainNamesKeepTheAppsOwnSpelling() {
-        // A word in the gym vocabulary takes the vocabulary's spelling, not a re-capitalized
-        // lowercase copy: the radar axis used to read "Pre/postnatal" and "Hiit".
         assertEquals("Pre/Postnatal", TrainerListController.domainName("pre/postnatal"));
         assertEquals("HIIT", TrainerListController.domainName("hiit"));
         assertEquals("CrossFit", TrainerListController.domainName("crossfit"));
-        // Free text keeps the capitals its author typed, and only gains a leading one.
         assertEquals("Pre/Postnatal", TrainerListController.domainName("Pre/Postnatal"));
         assertEquals("Hypertrophy", TrainerListController.domainName("hypertrophy"));
         assertEquals("Boxing", TrainerListController.domainName("Boxing"));
@@ -86,8 +77,6 @@ class TrainerCoverageRadarTest {
         Locale before = I18n.locale();
         try {
             I18n.setLocale(Locale.forLanguageTag("ar"));
-            // The roster stores the English word, so the key the radar groups on must not follow
-            // the UI language: an Arabic session still plots "Strength", never "القوة".
             assertEquals("Strength", TrainerListController.domainName("strength"));
             assertEquals("Pre/Postnatal", TrainerListController.domainName("pre/postnatal"));
             assertEquals(1, TrainerListController.domainCounts(List.of("Strength")).get("Strength"));

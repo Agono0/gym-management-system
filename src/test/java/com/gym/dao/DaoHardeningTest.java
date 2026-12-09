@@ -30,12 +30,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Regression tests for the DAO hardening ported from the frozen submission snapshot: rows==0
- * guards on update/delete, reference-protected deletes, case-insensitive username uniqueness,
- * NaN/Infinity guards, session status transition REQUESTED to CANCELLED, slot overlap rejection
- * and capacity-shrink protection. Runs against a temporary seeded SQLite database.
- */
 class DaoHardeningTest {
 
     private static Path tempDir;
@@ -90,7 +84,7 @@ class DaoHardeningTest {
     void customerDeleteRefusesReferencedAndMissing() throws Exception {
         CustomerDao dao = new CustomerDao();
         assertThrows(ValidationException.class, () -> dao.delete(999_999));
-        int customerId = firstCustomerId(); // seeded customers carry memberships/payments
+        int customerId = firstCustomerId();
         ValidationException ex = assertThrows(ValidationException.class, () -> dao.delete(customerId));
         assertTrue(ex.getMessage().contains("referenced"), ex.getMessage());
     }
@@ -170,7 +164,6 @@ class DaoHardeningTest {
         AttendanceDao dao = new AttendanceDao();
         String today = LocalDate.now().toString();
         String tomorrow = LocalDate.now().plusDays(1).toString();
-        // Pick a seeded customer with no attendance row yet on either date.
         int customerId = -1;
         for (Customer c : new CustomerDao().findAll()) {
             boolean clash = false;

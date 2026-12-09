@@ -6,13 +6,6 @@ import com.gym.util.FieldRules;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * Represents a gym trainer or coach.
- *
- * <p>The four fields every person carries ({@code id}, {@code fullName}, {@code phone},
- * {@code email}) live in {@link Person}. The coach-specific fields stay here unchanged, and their
- * setters check what a coach record can know about itself.
- */
 public class Trainer extends Person {
 
     private static final long serialVersionUID = 1L;
@@ -26,11 +19,6 @@ public class Trainer extends Person {
     public Trainer() {
     }
 
-    /**
-     * Builds a coach from every field, through the setters.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public Trainer(int id, String fullName, String phone, String email, String specialization,
                    int experienceYears, String certifications, String hireDate, BigDecimal hourlyRate) {
         super(id, fullName, phone, email);
@@ -53,11 +41,6 @@ public class Trainer extends Person {
         return experienceYears;
     }
 
-    /**
-     * Sets how many years the coach has been working.
-     *
-     * @throws InvalidFieldException when the value is negative
-     */
     public void setExperienceYears(int experienceYears) {
         FieldRules.requireNonNegative(experienceYears, "Trainer.experienceYears");
         this.experienceYears = experienceYears;
@@ -75,12 +58,6 @@ public class Trainer extends Person {
         return hireDate;
     }
 
-    /**
-     * Sets the hire date, which is optional.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date or lies in the
-     *     future
-     */
     public void setHireDate(String hireDate) {
         FieldRules.requireOptionalIsoDate(hireDate, "Trainer.hireDate");
         if (hireDate != null && !hireDate.trim().isEmpty()
@@ -95,12 +72,6 @@ public class Trainer extends Person {
         return hourlyRate;
     }
 
-    /**
-     * Sets the hourly rate the coach is paid.
-     *
-     * @throws InvalidFieldException when the value is missing, negative, or carries more than two
-     *     decimal places
-     */
     public void setHourlyRate(BigDecimal hourlyRate) {
         FieldRules.requireNonNegative(hourlyRate, "Trainer.hourlyRate");
         FieldRules.requireAtMostTwoDecimals(hourlyRate, "Trainer.hourlyRate");

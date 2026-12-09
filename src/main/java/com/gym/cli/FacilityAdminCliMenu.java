@@ -22,8 +22,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-// Terminal screens for Attendance (Module 6), Equipment & Floor Map (Module 8),
-// Staff/Admin Controls (Module 9), and Serialization/DB Tools (Module 10)
 public class FacilityAdminCliMenu {
 
     private static final String DEFAULT_BACKUP_PATH = "backups" + File.separator + "gym_backup.ser";
@@ -235,9 +233,6 @@ public class FacilityAdminCliMenu {
     }
 
     public void openStaffAdminMenu() {
-        // Rule 16: staff management is an administrator action. The menu used to print
-        // "[ADMIN Only]" next to create, edit and delete and enforce nothing, so a STAFF sign-in
-        // could add an administrator, promote itself, or delete another account.
         Administrator actor = session.getCurrentUser();
         if (actor == null || actor.getRole() != StaffRole.ADMIN) {
             CliTheme.printValidationError(
@@ -475,8 +470,6 @@ public class FacilityAdminCliMenu {
             CliTheme.printSuccess("Caught expected null-object DatabaseException -> " + e.getMessage());
         }
 
-        // A scoped probe: the bad path is tried on its own connection and the process-wide URL
-        // is never repointed, so this diagnostic cannot leave the app on the wrong database.
         try {
             DatabaseConnection.probeConnection("jdbc:sqlite:/nonexistent_dir_xyz/bad.db");
         } catch (DatabaseException e) {

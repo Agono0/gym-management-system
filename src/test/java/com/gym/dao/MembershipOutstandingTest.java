@@ -19,14 +19,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 6's balance is answered in one place, in {@code BigDecimal}.
- *
- * The membership inspector used to add the payments up itself, in {@code double}, over every
- * payment in the database. This pins the read it now asks for: the price minus the live payments,
- * floored at zero, with a voided payment counting for nothing and a cancelled agreement owing
- * nothing - the same reading {@code PaymentDao.requireWithinRemaining} enforces on the write side.
- */
 class MembershipOutstandingTest {
 
     private static Path tempDir;

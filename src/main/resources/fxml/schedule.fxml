@@ -257,10 +257,6 @@
             </top>
         </BorderPane>
 
-        <!-- Responsive counterpart of the desktop time navigation row: the subtitle moves onto a
-             row of its own below it. Declared here, empty, so the file carries the node;
-             applyHeaderLayout() puts the subtitle in it and mounts it below the time row when the
-             window is narrow, and it takes no space until then. -->
         <Label fx:id="headerSubtitle" text="%schedule.subtitle" wrapText="true" pickOnBounds="false"/>
         <HBox fx:id="subtitleRow" alignment="CENTER_LEFT" pickOnBounds="false">
             <padding>

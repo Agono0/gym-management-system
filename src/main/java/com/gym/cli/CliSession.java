@@ -2,7 +2,6 @@ package com.gym.cli;
 
 import com.gym.model.Administrator;
 
-// Holds the active signed-in staff user and simple terminal navigation flags
 public class CliSession {
 
     private Administrator currentUser;

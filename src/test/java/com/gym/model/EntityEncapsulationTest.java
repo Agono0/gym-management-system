@@ -11,11 +11,6 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/**
- * Regression tests for the entity invariants the core audit found broken: a row id is assigned
- * once, equality only compares saved rows, the status defaults belong to the model instead of the
- * DAO, and a backup snapshot cannot be edited through its getters.
- */
 class EntityEncapsulationTest {
 
     @Test
@@ -23,7 +18,7 @@ class EntityEncapsulationTest {
         Customer customer = new Customer();
         customer.setId(7);
         assertEquals(7, customer.getId());
-        customer.setId(7); // the same id again is a no-op, not a rewrite
+        customer.setId(7);
         assertThrows(IllegalStateException.class, () -> customer.setId(8));
         assertEquals(7, customer.getId(), "a refused change must not have been applied");
     }

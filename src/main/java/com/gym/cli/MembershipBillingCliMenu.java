@@ -17,7 +17,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Terminal screens for Memberships (Module 3) and Payments / Billing Ledger (Module 7)
 public class MembershipBillingCliMenu {
 
     private final CliInput input;
@@ -254,15 +253,11 @@ public class MembershipBillingCliMenu {
             plan = PlanType.YEARLY;
             defPrice = new BigDecimal("500.00");
         } else {
-            // The prompt offers 1-3; any other entry used to fall through to MONTHLY and sell a
-            // 30-day plan at $60 for a typo. Nothing is sold until the choice is one of the three.
             CliTheme.printValidationError("Plan type must be 1, 2 or 3 (got: '" + planChoice
                     + "'). Nothing was sold.");
             return;
         }
         BigDecimal price = input.readBigDecimal("Price", defPrice);
-        // A member still in term buys the next term on top of what they have left, so the term
-        // starts at their current expiry rather than today.
         LocalDate termStart = com.gym.dao.MembershipDao.termBase(
                 latestExpiry(cid), LocalDate.now());
         String start = input.readIsoDate("Start Date", termStart.toString());
@@ -279,7 +274,6 @@ public class MembershipBillingCliMenu {
         CliTheme.printSuccess("Sold Membership #" + m.getId() + " (" + plan + ") for Customer #" + cid);
     }
 
-    /** The latest expiry among a customer's live agreements, or null when there is none. */
     private LocalDate latestExpiry(int customerId) throws DatabaseException {
         LocalDate latest = null;
         for (Membership membership : membershipDao.findByCustomerId(customerId)) {

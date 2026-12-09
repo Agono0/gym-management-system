@@ -23,7 +23,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-// Terminal screens for Customer List, Member 360 Profile, Medical Profile, and Progress Records
 public class MemberCliMenu {
 
     private final CliInput input;
@@ -361,7 +360,6 @@ public class MemberCliMenu {
         }
     }
 
-    /** True when the id is one of the rows this member's profile listed. */
     private static boolean belongsTo(List<ProgressRecord> records, int id) {
         for (int i = 0; i < records.size(); i++) {
             if (records.get(i).getId() == id) {

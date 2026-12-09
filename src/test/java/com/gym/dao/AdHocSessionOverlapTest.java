@@ -21,15 +21,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 20: a coach takes one session at a time. An ad-hoc session (one with no published slot)
- * that overlaps another session holding the same coach is refused, and the refusal names the
- * session that blocks it; a non-overlapping ad-hoc session still saves. The check lives in
- * {@code SessionDao.validate}, so the screens and the console print the same verdict.
- *
- * <p>Before this rule only published slots were capacity-checked, so two ad-hoc sessions at the
- * same time for the same coach were accepted.</p>
- */
 class AdHocSessionOverlapTest {
 
     private static Path tempDir;

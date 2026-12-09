@@ -36,22 +36,8 @@ import javafx.scene.Parent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * FXML round trip for the m3fx controls the screens use, through a real {@link FXMLLoader}.
- *
- * <p>The existing controller tests prove the app's own screens load. This one proves the
- * controls themselves are FXML-usable: a public no-argument constructor, and for every
- * attribute the screens write, a setter the loader can reach whose type it can convert from
- * text. A reflection check only proves a method exists; only the loader proves it is callable
- * with a string and that the value arrives.
- *
- * <p>Lives in the app module on purpose. {@code m3fx-controls} has no {@code javafx.fxml} on its
- * module list, and adding it there is a build-file decision that is not ours to make, so the
- * round trip is asserted from the module that already ships FXMLLoader.
- */
 class ControlsFxmlRoundTripTest {
 
-    /** The controls and attributes the FXML screens actually use, in one document. */
     private static final String SCREEN_ATTRIBUTES = """
             <?xml version="1.0" encoding="UTF-8"?>
 
@@ -176,11 +162,6 @@ class ControlsFxmlRoundTripTest {
                 "variant");
     }
 
-    /**
-     * Proof the round trip above can fail. An attribute name the loader cannot resolve is a load
-     * error, not a silent no-op, so a control that loses a setter breaks this suite instead of
-     * quietly rendering its default in Scene Builder.
-     */
     @Test
     void anUnresolvableAttributeFailsTheLoad() throws Exception {
         String broken = """
@@ -199,7 +180,6 @@ class ControlsFxmlRoundTripTest {
                 "the failure names the attribute: " + deepestMessage(failure));
     }
 
-    /** Loads on the FX thread and hands back whatever the loader threw, or null when it succeeded. */
     private static Throwable loadFailure(String fxml) throws Exception {
         CompletableFuture<Throwable> outcome = new CompletableFuture<>();
         Platform.runLater(() -> {
