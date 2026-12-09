@@ -141,6 +141,8 @@ public final class ScreenShooter extends Application {
     private boolean memberDialog;
     /** Records the seeded admin as the signed-in operator (--signin-admin). */
     private boolean signInAsAdmin;
+    /** Records the seeded manager as the signed-in operator (--signin-manager). */
+    private boolean signInAsManager;
 
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
@@ -262,6 +264,10 @@ public final class ScreenShooter extends Application {
      * button by a toggle flag it never had made a working click look like a failure.
      */
     private List<String> expectProps = List.of();
+    /** Nodes that must be inside the visible viewport when the still is written. */
+    private List<String> expectOnScreen = List.of();
+    /** Node counts the page must hold when the still is written: scope:styleClass[:visible]=N. */
+    private List<String> expectCounts = List.of();
     /** How long an act step waits for its node to be attached before calling it missing. */
     private static final long ACT_NODE_WAIT_MS = 20_000L;
 
@@ -368,6 +374,8 @@ public final class ScreenShooter extends Application {
                 memberDialog = true;
             } else if (arg.equals("--signin-admin")) {
                 signInAsAdmin = true;
+            } else if (arg.equals("--signin-manager")) {
+                signInAsManager = true;
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
             } else if (arg.equals("--reveal-password")) {
@@ -388,6 +396,10 @@ public final class ScreenShooter extends Application {
                 expectProps = List.of(arg.substring("--expect-prop=".length()).split(","));
             } else if (arg.startsWith("--expect-text=")) {
                 expectText = List.of(arg.substring("--expect-text=".length()).split(","));
+            } else if (arg.startsWith("--expect-on-screen=")) {
+                expectOnScreen = List.of(arg.substring("--expect-on-screen=".length()).split(","));
+            } else if (arg.startsWith("--expect-count=")) {
+                expectCounts = List.of(arg.substring("--expect-count=".length()).split(","));
             } else if (arg.startsWith("--shell-screen=")) {
                 shellScreen = arg.substring("--shell-screen=".length()).trim();
             } else if (arg.startsWith("--payment-lookup=")) {
@@ -438,7 +450,7 @@ public final class ScreenShooter extends Application {
         // operator on sign-in (AppShellController.setSignedInUser). A capture run has no gate, so
         // the harness records the seeded admin the same way: without it the medical record can
         // only ever be photographed as the restricted state.
-        if (signInAsAdmin) {
+        if (signInAsAdmin || signInAsManager) {
             com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
             com.gym.ui.SessionContext.signedOut();
@@ -447,12 +459,12 @@ public final class ScreenShooter extends Application {
 
     /** The operator name the harness signs in with (--signin-admin). */
     private String signedInName() {
-        return "Nour El-Sayed";
+        return signInAsManager ? "Hala Fathy" : "Nour El-Sayed";
     }
 
     /** The role the harness signs in with: the seeded administrator. */
     private com.gym.model.StaffRole signedInRole() {
-        return com.gym.model.StaffRole.ADMIN;
+        return signInAsManager ? com.gym.model.StaffRole.MANAGER : com.gym.model.StaffRole.ADMIN;
     }
 
     private int[] parseIntList(String csv) {
@@ -881,6 +893,10 @@ public final class ScreenShooter extends Application {
                 failures.add(capture.key() + " — the capture sale failed: " + ex);
             }
         }
+        // The role the screen will read while it builds itself, printed so a still that depends on
+        // the signed-in operator can be trusted without re-deriving it from the image.
+        System.out.println("[ScreenShooter] session " + capture.key() + " role="
+                + com.gym.ui.SessionContext.role() + " name=" + com.gym.ui.SessionContext.name());
         var controller = screen.create();
         pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
@@ -1841,6 +1857,7 @@ public final class ScreenShooter extends Application {
      * @param stage the capture stage
      */
     private void verifyExpectations(Stage stage) {
+        checkSubjects(stage);
         for (String selector : expectAfter) {
             String wanted = selector.trim();
             if (!wanted.isEmpty() && !showsNow(stage, wanted)) {
@@ -1864,6 +1881,109 @@ public final class ScreenShooter extends Application {
                         + want + "\"");
             }
         }
+    }
+
+    /**
+     * Checks that the still shows the thing it exists to prove, before it is written: a node that
+     * must sit inside the visible viewport (--expect-on-screen), and a node count the page must
+     * hold (--expect-count=scope:styleClass[:visible]=N). A capture that misses its subject fails
+     * the run instead of passing quietly, which is the difference between a screenshot and a test.
+     *
+     * @param stage the capture stage
+     */
+    private void checkSubjects(Stage stage) {
+        javafx.scene.Scene scene = stage.getScene();
+        if (scene == null) {
+            return;
+        }
+        double width = scene.getWidth();
+        double height = scene.getHeight();
+        for (String raw : expectOnScreen) {
+            String id = selector(raw.trim());
+            if (id.isEmpty()) {
+                continue;
+            }
+            javafx.scene.Node node = nodeById(stage, id);
+            if (node == null) {
+                failures.add("expect-on-screen — #" + id + " is not on the page");
+                continue;
+            }
+            javafx.geometry.Bounds box = node.localToScene(node.getBoundsInLocal());
+            boolean inside = node.isVisible() && box.getWidth() > 0 && box.getHeight() > 0
+                    && box.getMinX() >= -1 && box.getMaxX() <= width + 1
+                    && box.getMinY() >= -1 && box.getMaxY() <= height + 1;
+            System.out.println("[ScreenShooter] on-screen #" + id
+                    + " y=" + Math.round(box.getMinY()) + ".." + Math.round(box.getMaxY())
+                    + " x=" + Math.round(box.getMinX()) + ".." + Math.round(box.getMaxX())
+                    + " inside " + Math.round(width) + "x" + Math.round(height)
+                    + " -> " + (inside ? "yes" : "no"));
+            if (!inside) {
+                failures.add("expect-on-screen — #" + id + " is not fully on screen: y="
+                        + Math.round(box.getMinY()) + ".." + Math.round(box.getMaxY())
+                        + " of " + Math.round(height));
+            }
+        }
+        for (String raw : expectCounts) {
+            String spec = raw.trim();
+            int eq = spec.lastIndexOf('=');
+            if (spec.isEmpty() || eq <= 0) {
+                continue;
+            }
+            String left = spec.substring(0, eq).trim();
+            String wantText = spec.substring(eq + 1).trim();
+            String[] parts = left.split(":");
+            String id = selector(parts[0]);
+            String styleClass = parts.length > 1 ? parts[1].trim() : "";
+            boolean visibleOnly = parts.length > 2 && "visible".equals(parts[2].trim());
+            javafx.scene.Node scope = id.isEmpty() ? scene.getRoot() : nodeById(stage, id);
+            int got = scope instanceof javafx.scene.Parent parent
+                    ? countWithClass(parent, styleClass, visibleOnly) : -1;
+            System.out.println("[ScreenShooter] count #" + id + " ." + styleClass
+                    + (visibleOnly ? " visible" : "") + " = " + got
+                    + ", expected " + wantText);
+            if (!countMatches(got, wantText)) {
+                failures.add("expect-count — #" + id + " holds " + got + " ." + styleClass
+                        + (visibleOnly ? " visible" : "") + ", expected " + wantText);
+            }
+        }
+    }
+
+    /** Whether a count satisfies the expected form: {@code N}, {@code >=N}, {@code >N}, {@code <=N} or {@code <N}. */
+    private static boolean countMatches(int got, String want) {
+        try {
+            if (want.endsWith("+")) {
+                return got >= Integer.parseInt(want.substring(0, want.length() - 1).trim());
+            }
+            if (want.startsWith(">=")) {
+                return got >= Integer.parseInt(want.substring(2).trim());
+            }
+            if (want.startsWith("<=")) {
+                return got <= Integer.parseInt(want.substring(2).trim());
+            }
+            if (want.startsWith(">")) {
+                return got > Integer.parseInt(want.substring(1).trim());
+            }
+            if (want.startsWith("<")) {
+                return got < Integer.parseInt(want.substring(1).trim());
+            }
+            return got == Integer.parseInt(want.trim());
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+    }
+
+    /** How many descendants carry a style class, optionally counting only the visible ones. */
+    private static int countWithClass(javafx.scene.Parent parent, String styleClass, boolean visibleOnly) {
+        int count = 0;
+        for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+            if (child.getStyleClass().contains(styleClass) && (!visibleOnly || child.isVisible())) {
+                count++;
+            }
+            if (child instanceof javafx.scene.Parent nested) {
+                count += countWithClass(nested, styleClass, visibleOnly);
+            }
+        }
+        return count;
     }
 
     /** Whether the scene shows a selector, on the FX thread. */

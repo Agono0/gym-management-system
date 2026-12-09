@@ -18,6 +18,7 @@ import com.gym.model.TrainerSubscription;
 import com.gym.model.SubscriptionStatus;
 import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
+import com.gym.settings.SettingsService;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.UiKit;
@@ -141,6 +142,8 @@ public class PaymentController implements ScreenController {
     @FXML private HBox topControlsRow;
     /** The wrapping screen title, shared by both top-bar layouts. */
     @FXML private Label topTitle;
+    /** The gym's own name above the title, from the admin's settings. */
+    @FXML private Label lblGymName;
     /** The desktop top row's grow spacer (moved back in on the expanded swap). */
     @FXML private Region topSpacer;
     /** The header band whose first child is the desktop row or the compact stack. */
@@ -225,6 +228,8 @@ public class PaymentController implements ScreenController {
 
         keepPaymentMethodsExclusive();
         keepChargeItemsExclusive();
+        lblGymName.setText(SettingsService.get().gymName());
+
         wireLedgerColumns();
         installFeedbackLayer(viewRoot);
         loadPayments();
@@ -384,7 +389,7 @@ public class PaymentController implements ScreenController {
             topControlsRow.getChildren().setAll(txtSearchReceipt, lookupReceiptBtn);
             HBox.setHgrow(txtSearchReceipt, Priority.ALWAYS);
             topStack.getChildren().setAll(topTitle, topControlsRow);
-            showFirst(headerBand, topStack);
+            showHeader(topStack);
             registerCard.setPrefWidth(Region.USE_COMPUTED_SIZE);
             compactWorkspace.getChildren().setAll(registerCard, ledgerCard);
             showFirst(workspaceColumn, compactWorkspace);
@@ -393,7 +398,7 @@ public class PaymentController implements ScreenController {
         topRow.getChildren().setAll(topTitle, topSpacer, txtSearchReceipt, lookupReceiptBtn);
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
         HBox.setHgrow(txtSearchReceipt, Priority.NEVER);
-        showFirst(headerBand, topRow);
+        showHeader(topRow);
         registerCard.setPrefWidth(REGISTER_CARD_WIDTH);
         workspaceRow.getChildren().setAll(registerCard, ledgerCard);
         showFirst(workspaceColumn, workspaceRow);
@@ -412,6 +417,18 @@ public class PaymentController implements ScreenController {
         // setAll, not set(0, ...): the FXML declares both arrangements, so the target can already
         // be a child at another index, and set(0, ...) refuses a node the list already holds.
         host.getChildren().setAll(target);
+    }
+
+    /**
+     * Puts a top-bar arrangement under the gym's name. The header band carries the name plus
+     * whichever row is in force, so a width change swaps the row and leaves the caption alone.
+     */
+    private void showHeader(Node arrangement) {
+        java.util.List<Node> wanted = java.util.List.of(lblGymName, arrangement);
+        if (headerBand.getChildren().equals(wanted)) {
+            return;
+        }
+        headerBand.getChildren().setAll(wanted);
     }
 
     @Override
@@ -1128,6 +1145,7 @@ public class PaymentController implements ScreenController {
                                 ? I18n.tr("payment.link.session", payment.getSessionId())
                                 : I18n.tr("payment.link.nothing");
         StringBuilder receipt = new StringBuilder()
+                .append(SettingsService.get().gymName()).append('\n')
                 .append(I18n.tr("payment.receipt.line1", orEmpty(payment.getReceiptNo()))).append('\n')
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
                 .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')

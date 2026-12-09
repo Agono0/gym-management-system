@@ -205,7 +205,16 @@ public class DatabaseConnection {
                 + "start_time TEXT,"
                 + "end_time TEXT,"
                 + "max_customers INTEGER NOT NULL,"
-                + "status TEXT NOT NULL);"
+                + "status TEXT NOT NULL);",
+
+            // Admin-editable values. No default rows: a key with no row answers with the value the
+            // app shipped with, so an empty table and a configured one behave the same until an
+            // admin changes something, and a new key never needs a migration row.
+            "CREATE TABLE IF NOT EXISTS app_setting ("
+                + "key TEXT PRIMARY KEY,"
+                + "value TEXT NOT NULL,"
+                + "updated_by TEXT,"
+                + "updated_at TEXT);"
         };
 
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
@@ -215,5 +224,7 @@ public class DatabaseConnection {
         } catch (SQLException e) {
             throw new DatabaseException("Failed to create database tables", e);
         }
+        // The settings table exists now, so a value read before this point can be refreshed.
+        com.gym.settings.SettingsService.get().reload();
     }
 }
