@@ -461,8 +461,22 @@ public class PaymentDao {
             }
         }
 
-        // A voided payment is history only, so the remaining-balance rule applies to live payments
-        if (!p.isVoided()) {
+        // A voided payment is the record of money that came back, so it has to say why and when:
+        // a void with no reason is a row nobody can explain a month later, and the register's
+        // dialog asks for both.
+        if (p.isVoided()) {
+            if (p.getVoidReason() == null || p.getVoidReason().trim().isEmpty()) {
+                throw new ValidationException("A voided payment must record why it was voided");
+            }
+            if (p.getVoidedDate() == null || p.getVoidedDate().trim().isEmpty()) {
+                throw new ValidationException("A voided payment must record the day it was voided");
+            }
+        }
+
+        // The price ceiling holds for every row on its way in, and for a saved row only while it is
+        // live: a row is never born voided over the price, and voiding money already taken must not
+        // be blocked by a balance the void can no longer change.
+        if (!isUpdate || !p.isVoided()) {
             requireWithinRemaining(p, p.getId());
         }
     }
