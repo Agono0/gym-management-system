@@ -267,7 +267,7 @@ public class PaymentController implements ScreenController {
         // The same typeahead the attendance gateway uses: typing filters the directory by name,
         // member id or phone and the matches open under the field. Picking one fills the field with
         // the member id and runs the balance lookup the button runs, so nothing downstream changes.
-        customerTypeahead = CustomerTypeahead.install(txtCustomerLookup, feedback,
+        customerTypeahead = CustomerTypeahead.install(txtCustomerLookup,
                 customer -> String.format("M-%04d", customer.getId()),
                 picked -> onCheckBalanceClick());
         // Enter in the field means what the button means, with the list out of the way.

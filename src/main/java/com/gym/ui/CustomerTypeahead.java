@@ -4,7 +4,6 @@ import com.gym.dao.CustomerDao;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
-import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.textfield.M3TextField;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,15 +13,17 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 /**
  * The typeahead the app puts on a customer lookup field.
@@ -38,10 +39,10 @@ import javafx.scene.layout.VBox;
  * Enter picks the highlighted row (the first one when nothing is highlighted) and Escape closes the
  * list without picking.
  *
- * <p>The list is the typeahead's own box of rows, added to the page overlay it is given and placed
- * under the field, so it is part of the scene and appears in a capture. Each row is the member's
- * name, their id and their phone on a line each, so a name and an id cannot reorder each other in
- * an Arabic name.
+ * <p>The list is the typeahead's own box of rows. It is a child of the pane the field itself is in,
+ * placed under the field by hand in that pane's coordinates, so it is on the same scene as the field
+ * and cannot end up somewhere nothing draws. Each row is the member's name, their id and their phone
+ * on a line each, so a name and an id cannot reorder each other in an Arabic name.
  *
  * <p>Must be installed and used on the JavaFX Application Thread.
  */
@@ -57,7 +58,6 @@ public final class CustomerTypeahead {
     private static final String HIGHLIGHTED = "typeahead-row-highlighted";
 
     private final M3TextField field;
-    private final M3Overlay overlay;
     private final Function<Customer, String> fillText;
     private final Consumer<Customer> onPick;
     private final List<Customer> directory = new ArrayList<>();
@@ -67,6 +67,10 @@ public final class CustomerTypeahead {
     private final List<Node> rows = new ArrayList<>();
     /** The list itself, built on first use and then reused. */
     private VBox panel;
+    /** The pane the list is a child of while it is open. */
+    private Pane host;
+    /** The window whose size the open list follows. */
+    private Window window;
     /** The row the arrow keys are on, or -1 for none. */
     private int highlighted = -1;
     /** True once the directory has been asked for, so it is loaded once per page. */
@@ -77,13 +81,12 @@ public final class CustomerTypeahead {
     private boolean watching;
     /** Guards the placement against re-entering itself through its own layout change. */
     private boolean placing;
-    /** Keeps the open list under the field while the page lays out or scrolls. */
+    /** Keeps the open list under the field while the page lays out, scrolls or resizes. */
     private final InvalidationListener placement = obs -> place();
 
-    private CustomerTypeahead(M3TextField field, M3Overlay overlay,
-                              Function<Customer, String> fillText, Consumer<Customer> onPick) {
+    private CustomerTypeahead(M3TextField field, Function<Customer, String> fillText,
+                              Consumer<Customer> onPick) {
         this.field = field;
-        this.overlay = overlay;
         this.fillText = fillText;
         this.onPick = onPick;
     }
@@ -92,15 +95,14 @@ public final class CustomerTypeahead {
      * Installs the typeahead on a lookup field.
      *
      * @param field the field to watch
-     * @param overlay the page's overlay, which carries the list over the page
      * @param fillText the text a picked row puts in the field (the page's own lookup format)
      * @param onPick what picking a row does after the field is filled, may be {@code null}
      * @return the installed typeahead, so the page can close the list from its own actions
      */
-    public static CustomerTypeahead install(M3TextField field, M3Overlay overlay,
+    public static CustomerTypeahead install(M3TextField field,
                                             Function<Customer, String> fillText,
                                             Consumer<Customer> onPick) {
-        CustomerTypeahead typeahead = new CustomerTypeahead(field, overlay, fillText, onPick);
+        CustomerTypeahead typeahead = new CustomerTypeahead(field, fillText, onPick);
         field.getInput().textProperty().addListener((obs, oldText, newText) -> {
             if (!typeahead.filling) {
                 typeahead.update(newText);
@@ -201,9 +203,8 @@ public final class CustomerTypeahead {
         VBox list = new VBox();
         list.getStyleClass().add("typeahead-list");
         list.setAlignment(Pos.TOP_LEFT);
-        // The list keeps its own size and place inside the overlay instead of filling it.
-        list.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        StackPane.setAlignment(list, Pos.TOP_LEFT);
+        // The list is placed by hand, so the pane it lives in must not lay it out or move it.
+        list.setManaged(false);
         return list;
     }
 
@@ -259,17 +260,28 @@ public final class CustomerTypeahead {
         }
     }
 
-    /** Puts the list on the page under the field. */
+    /** Puts the list in the pane the field is in, under the field, and keeps it there. */
     private void show() {
         if (panel == null) {
             return;
         }
-        if (field.getScene() == null || field.getScene().getWindow() == null) {
-            return; // nothing to anchor a list to (headless preview)
+        Scene scene = field.getScene();
+        if (scene == null || scene.getWindow() == null) {
+            return; // nothing to place a list against (headless preview)
         }
-        hostOverlayInScene();
-        if (panel.getParent() != overlay) {
-            overlay.getChildren().add(panel);
+        Pane container = hostPane();
+        if (container == null) {
+            return;
+        }
+        if (host != container || panel.getParent() != container) {
+            watchPlacement(false);
+            if (panel.getParent() instanceof Pane previous) {
+                previous.getChildren().remove(panel);
+            }
+            host = container;
+            if (!container.getChildren().contains(panel)) {
+                container.getChildren().add(panel);
+            }
         }
         panel.setVisible(true);
         watchPlacement(true);
@@ -279,31 +291,13 @@ public final class CustomerTypeahead {
     }
 
     /**
-     * Puts the page's overlay on the scene before the list goes into it.
-     *
-     * <p>A page hands its overlay over from a scene listener, and the overlay can end up off the
-     * scene: the list is then built, the matches are found, and the field on screen never shows a
-     * suggestion, because everything inside the overlay is invisible. Hosting the overlay on the
-     * scene root here means the list appears whether the page is the window's own root or a screen
-     * inside the shell.
+     * The pane the list lives in: the page's own root, which is the last thing the window draws, so
+     * the list is not buried under the rows that follow the field. Falls back to the field's nearest
+     * pane on the scene for a scene whose root is not a pane.
      */
-    private void hostOverlayInScene() {
-        if (overlay.getScene() != null) {
-            return;
-        }
-        Pane host = hostPane();
-        if (host == null) {
-            return;
-        }
-        if (overlay.getParent() instanceof Pane current) {
-            current.getChildren().remove(overlay);
-        }
-        host.getChildren().add(overlay);
-    }
-
-    /** The pane that should carry the overlay: the scene root, else the field's nearest pane. */
     private Pane hostPane() {
-        if (field.getScene() != null && field.getScene().getRoot() instanceof Pane root) {
+        Scene scene = field.getScene();
+        if (scene != null && scene.getRoot() instanceof Pane root) {
             return root;
         }
         for (Node node = field.getParent(); node != null; node = node.getParent()) {
@@ -314,42 +308,60 @@ public final class CustomerTypeahead {
         return null;
     }
 
-    /** Keeps the list's width and place on the field, in the overlay's own coordinates. */
+    /**
+     * Puts the list under the field: the field's bottom-left in scene coordinates, read back in the
+     * container's own coordinates, and the field's width.
+     */
     private void place() {
-        if (placing || panel == null || panel.getParent() == null) {
+        if (placing || panel == null || host == null || panel.getParent() != host) {
             return;
         }
-        if (field.getScene() == null || panel.getScene() == null) {
+        if (field.getScene() == null || host.getScene() == null) {
             return;
         }
-        Bounds inOverlay = overlay.sceneToLocal(field.localToScene(field.getBoundsInLocal()));
-        if (inOverlay == null) {
+        Point2D origin = host.sceneToLocal(field.localToScene(0, field.getBoundsInLocal().getHeight()));
+        if (origin == null) {
             return;
         }
         placing = true;
         try {
-            panel.setPrefWidth(inOverlay.getWidth());
-            panel.setTranslateX(inOverlay.getMinX());
-            panel.setTranslateY(inOverlay.getMaxY() + GAP);
+            panel.applyCss();
+            double width = field.getWidth() > 0 ? field.getWidth() : panel.prefWidth(-1);
+            panel.resizeRelocate(origin.getX(), origin.getY() + GAP, width, panel.prefHeight(width));
         } finally {
             placing = false;
         }
     }
 
-    /** Follows the field's position while the list is open, and stops when it closes. */
+    /** Follows the field while the list is open, and stops when it closes. */
     private void watchPlacement(boolean on) {
         if (on == watching) {
             return;
         }
         watching = on;
         if (on) {
-            field.localToSceneTransformProperty().addListener(placement);
             field.layoutBoundsProperty().addListener(placement);
-            overlay.layoutBoundsProperty().addListener(placement);
+            field.localToSceneTransformProperty().addListener(placement);
+            if (host != null) {
+                host.layoutBoundsProperty().addListener(placement);
+            }
+            Scene scene = field.getScene();
+            window = scene == null ? null : scene.getWindow();
+            if (window != null) {
+                window.widthProperty().addListener(placement);
+                window.heightProperty().addListener(placement);
+            }
         } else {
-            field.localToSceneTransformProperty().removeListener(placement);
             field.layoutBoundsProperty().removeListener(placement);
-            overlay.layoutBoundsProperty().removeListener(placement);
+            field.localToSceneTransformProperty().removeListener(placement);
+            if (host != null) {
+                host.layoutBoundsProperty().removeListener(placement);
+            }
+            if (window != null) {
+                window.widthProperty().removeListener(placement);
+                window.heightProperty().removeListener(placement);
+                window = null;
+            }
         }
     }
 
