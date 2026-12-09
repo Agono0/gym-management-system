@@ -472,22 +472,23 @@ public class DashboardController implements ScreenController {
         Data.ensureReady();
         LocalDate today = LocalDate.now();
 
-        List<Customer> customers = new CustomerDao().findAll();
+        CustomerDao customerDao = new CustomerDao();
+        int totalMembers = customerDao.countAll();
+        int activeMembers = customerDao.countActive();
+        List<Customer> customers = customerDao.findAll();
         List<Membership> memberships = new MembershipDao().findAll();
-        List<Payment> payments = new PaymentDao().findAll();
-        List<Session> sessions = new SessionDao().findAll();
+        List<Payment> payments = new PaymentDao().findSince(today.minusDays(14));
+        SessionDao sessionDao = new SessionDao();
+        List<Session> todaysSessions = sessionDao.findOn(today);
+        Map<Integer, Integer> confirmedBySlot = sessionDao.confirmedCountBySlot();
         List<Trainer> trainers = new TrainerDao().findAll();
-        List<Attendance> attendance = new AttendanceDao().findAll();
+        List<Attendance> attendance = new AttendanceDao().findSince(today.minusDays(14));
         List<com.gym.model.Equipment> equipment = new EquipmentDao().findAll();
         List<TrainerAvailability> slots = new TrainerAvailabilityDao().findAll();
 
-        int activeMembers = 0;
         Map<Integer, String> customerNames = new HashMap<>();
         for (Customer customer : customers) {
             customerNames.put(customer.getId(), customer.getFullName());
-            if (customer.getStatus() == CustomerStatus.ACTIVE) {
-                activeMembers++;
-            }
         }
 
         // Revenue today (voided payments never count, rules 6/19) and the 14-day revenue trend,
@@ -502,8 +503,9 @@ public class DashboardController implements ScreenController {
         double[] todayHourly = new double[CHART_HOURS];
         double[] baselineHourly = new double[CHART_HOURS];
         double[] memberTrend = activeMembersTrend(customers, memberships, today);
-        int checkedInToday = 0;
-        int insideNow = 0;
+        AttendanceDao attendanceDao = new AttendanceDao();
+        int checkedInToday = attendanceDao.countOn(today);
+        int insideNow = attendanceDao.countInsideOn(today);
         for (Attendance record : attendance) {
             if (record.getDate() == null || record.getCheckIn() == null) {
                 continue;
@@ -512,10 +514,6 @@ public class DashboardController implements ScreenController {
             long daysAgo = ChronoUnit.DAYS.between(date, today);
             int hourBucket = hourBucket(record.getCheckIn());
             if (daysAgo == 0) {
-                checkedInToday++;
-                if (record.getCheckOut() == null || record.getCheckOut().isBlank()) {
-                    insideNow++;
-                }
                 todayHourly[hourBucket] += 1;
             }
             if (daysAgo >= 1 && daysAgo < 15) {
@@ -535,18 +533,7 @@ public class DashboardController implements ScreenController {
         for (TrainerAvailability slot : slots) {
             slotCaps.put(slot.getId(), slot.getMaxCustomers());
         }
-        Map<Integer, Integer> confirmedBySlot = new HashMap<>();
-        List<Session> todaysSessions = new ArrayList<>();
-        for (Session session : sessions) {
-            if (today.toString().equals(session.getDate())) {
-                todaysSessions.add(session);
-            }
-            if (session.getStatus() == SessionStatus.CONFIRMED
-                    && session.getAvailabilityId() != null) {
-                confirmedBySlot.merge(session.getAvailabilityId(), 1, Integer::sum);
-            }
-        }
-        todaysSessions.sort((a, b) -> a.getStartTime().compareTo(b.getStartTime()));
+
         List<Object[]> agendaRows = new ArrayList<>();
         int pendingSessions = 0;
         for (Session session : todaysSessions) {
@@ -609,7 +596,7 @@ public class DashboardController implements ScreenController {
             }
         }
 
-        return new DashboardSnapshot(customers.size(), activeMembers, revenueToday,
+        return new DashboardSnapshot(totalMembers, activeMembers, revenueToday,
                 paymentsToday, agendaRows, pendingSessions, todayHourly, baselineHourly,
                 memberTrend, revenueTrend, equipmentAvailable, equipmentInMaintenance,
                 equipmentRetired, equipmentTotal, activePlans, insideNow, checkedInToday,

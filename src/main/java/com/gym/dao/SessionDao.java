@@ -240,6 +240,39 @@ public class SessionDao {
         }
     }
 
+    public List<Session> findOn(LocalDate day) throws DatabaseException {
+        List<Session> list = new ArrayList<>();
+        String sql = "SELECT * FROM sessions WHERE session_date = ? ORDER BY start_time ASC, id ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, day.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to load sessions on " + day, e);
+        }
+    }
+
+    public java.util.Map<Integer, Integer> confirmedCountBySlot() throws DatabaseException {
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        String sql = "SELECT availability_id, COUNT(*) FROM sessions WHERE status = 'CONFIRMED' "
+                + "AND availability_id IS NOT NULL GROUP BY availability_id";
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                counts.put(rs.getInt(1), rs.getInt(2));
+            }
+            return counts;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count confirmed sessions per slot", e);
+        }
+    }
+
     public List<Session> findAll() throws DatabaseException {
         List<Session> list = new ArrayList<>();
         String sql = "SELECT * FROM sessions ORDER BY id ASC";

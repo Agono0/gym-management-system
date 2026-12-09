@@ -145,6 +145,24 @@ public class CustomerDao {
         }
     }
 
+    public int countAll() throws DatabaseException {
+        return count("SELECT COUNT(*) FROM customers");
+    }
+
+    public int countActive() throws DatabaseException {
+        return count("SELECT COUNT(*) FROM customers WHERE status = 'ACTIVE'");
+    }
+
+    private int count(String sql) throws DatabaseException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count customers", e);
+        }
+    }
+
     public List<Customer> findAll() throws DatabaseException {
         List<Customer> list = new ArrayList<>();
         String sql = "SELECT * FROM customers ORDER BY id ASC";

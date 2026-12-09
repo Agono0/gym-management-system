@@ -305,6 +305,23 @@ public class PaymentDao {
         }
     }
 
+    public List<Payment> findSince(LocalDate from) throws DatabaseException {
+        List<Payment> list = new ArrayList<>();
+        String sql = "SELECT * FROM payments WHERE payment_date >= ? ORDER BY id ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, from.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to load payments since " + from, e);
+        }
+    }
+
     public List<Payment> findAll() throws DatabaseException {
         List<Payment> list = new ArrayList<>();
         String sql = "SELECT * FROM payments ORDER BY id ASC";

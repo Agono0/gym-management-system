@@ -126,6 +126,47 @@ public class AttendanceDao {
         }
     }
 
+    public List<Attendance> findSince(LocalDate from) throws DatabaseException {
+        List<Attendance> list = new ArrayList<>();
+        String sql = "SELECT * FROM attendance WHERE attendance_date >= ? ORDER BY id ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, from.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to load attendance records since " + from, e);
+        }
+    }
+
+    public int countOn(LocalDate day) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date = ? "
+                + "AND check_in IS NOT NULL AND TRIM(check_in) <> ''";
+        return countWhere(sql, day);
+    }
+
+    public int countInsideOn(LocalDate day) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date = ? "
+                + "AND (check_out IS NULL OR TRIM(check_out) = '')";
+        return countWhere(sql, day);
+    }
+
+    private int countWhere(String sql, LocalDate day) throws DatabaseException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, day.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count attendance for " + day, e);
+        }
+    }
+
     public List<Attendance> findAll() throws DatabaseException {
         List<Attendance> list = new ArrayList<>();
         String sql = "SELECT * FROM attendance ORDER BY id ASC";
