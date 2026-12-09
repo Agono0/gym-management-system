@@ -96,7 +96,7 @@ public class M3StatCard extends M3Card {
         // The title keeps its full text: HBox must never shrink it below its preferred width
         // to make room for the delta badge ("EQUIPMENT HEALTH" ellipsized to "EQUIPMEN...").
         // When both cannot fit, the badge hides (see its visibleProperty below).
-        titleLabel.setMinWidth(0);
+        titleLabel.setMinWidth(TITLE_MIN_WIDTH);
         titleLabel.setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
         titleLabel.textProperty().bind(titleProperty());
 
