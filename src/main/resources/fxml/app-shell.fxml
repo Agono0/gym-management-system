@@ -117,7 +117,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="event_available" symbolName="event_available"/>
+                                        <M3Icon accessibleText="event" symbolName="event"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>

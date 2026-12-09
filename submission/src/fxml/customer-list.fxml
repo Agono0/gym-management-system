@@ -146,6 +146,7 @@
                             fx:id="speedDial"
                             maxHeight="56"
                             maxWidth="56"
+                            pickOnBounds="false"
                             StackPane.alignment="BOTTOM_RIGHT">
                             <!-- Measured, not estimated: the open fan reaches a full dial
                                  radius (80) past the FAB centre, so the right-most item's outer
@@ -154,7 +155,7 @@
                                  the rotated trigger's own 12px corner. M3SpeedDial re-measures the
                                  whole open dial and nudges it in when a narrower window needs it. -->
                             <StackPane.margin>
-                                <Insets top="0" right="96" bottom="40" left="0"/>
+                                <Insets top="0" right="96" bottom="64" left="0"/>
                             </StackPane.margin>
                         </M3SpeedDial>
                     </children>

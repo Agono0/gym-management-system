@@ -321,7 +321,7 @@ public class AppShellController implements ScreenController {
 
     private void openCompactMoreMenu() {
         M3Menu menu = new M3Menu();
-        menu.item(I18n.tr("shell.rail.availability"), M3Icon.symbol("event_available"), () -> navigateFromCompact("navAvailability"));
+        menu.item(I18n.tr("shell.rail.availability"), M3Icon.symbol("event"), () -> navigateFromCompact("navAvailability"));
         menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("star"), () -> navigateFromCompact("navMemberships"));
         menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("fitness_center"), () -> navigateFromCompact("navEquipment"));
         menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("assignment_turned_in"), () -> navigateFromCompact("navAttendance"));

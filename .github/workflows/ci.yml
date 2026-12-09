@@ -230,6 +230,7 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
+          sudo apt-get update
           sudo apt-get install -y x11-utils
           cd submission
           xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
