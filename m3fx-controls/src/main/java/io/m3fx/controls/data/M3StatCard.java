@@ -2,6 +2,7 @@ package io.m3fx.controls.data;
 
 import io.m3fx.controls.card.CardVariant;
 import io.m3fx.controls.card.M3Card;
+import io.m3fx.controls.common.BidiDirection;
 import io.m3fx.controls.chart.M3Sparkline;
 import io.m3fx.controls.effect.M3GlowShadow;
 import io.m3fx.core.theme.ColorRole;
@@ -41,6 +42,13 @@ public class M3StatCard extends M3Card {
     private final StringProperty deltaText = new SimpleStringProperty(this, "deltaText", "");
     private final BooleanProperty deltaPositive = new SimpleBooleanProperty(this, "deltaPositive", true);
     private final BooleanProperty glowOnHover = new SimpleBooleanProperty(this, "glowOnHover", true);
+    /**
+     * When set, the value label takes the direction of the value it shows instead of the page's.
+     * Screens that put a person, a clinic or a city in a card turn this on; the rest keep the
+     * page direction and are unaffected because the flag defaults to false.
+     */
+    private final BooleanProperty autoValueDirection =
+            new SimpleBooleanProperty(this, "autoValueDirection", false);
 
     private final Label titleLabel = new Label();
     private final Label valueLabel = new Label();
@@ -158,6 +166,8 @@ public class M3StatCard extends M3Card {
         // MIN_VALUE_FONT it still clips, but the full value stays in a tooltip.
         valueLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         valueProperty().addListener((obs, o, v) -> fitValue());
+        valueProperty().addListener((obs, o, v) -> applyAutoValueDirection(v));
+        autoValueDirection.addListener((obs, o, on) -> applyAutoValueDirection(getValue()));
         widthProperty().addListener((obs, o, w) -> fitValue());
         valueLabel.fontProperty().addListener((obs, o, f) -> {
             if (f != null && lastFamily != null && !lastFamily.equals(f.getFamily())) {
@@ -294,6 +304,32 @@ public class M3StatCard extends M3Card {
 
     public String getValue() {
         return value.get();
+    }
+
+    /** Whether the value label follows the direction of the value it shows. Default: false. */
+    public boolean isAutoValueDirection() {
+        return autoValueDirection.get();
+    }
+
+    /** Turns the value's own direction on or off for this card. */
+    public void setAutoValueDirection(boolean auto) {
+        autoValueDirection.set(auto);
+    }
+
+    /** The auto-direction flag, so a builder can bind it. */
+    public BooleanProperty autoValueDirectionProperty() {
+        return autoValueDirection;
+    }
+
+    /** Points the value label at the value's own direction when the flag is on. */
+    private void applyAutoValueDirection(String value) {
+        if (!isAutoValueDirection()) {
+            return;
+        }
+        javafx.geometry.NodeOrientation wanted = BidiDirection.of(value);
+        if (wanted != null && valueLabel.getNodeOrientation() != wanted) {
+            valueLabel.setNodeOrientation(wanted);
+        }
     }
 
     public void setValue(String value) {

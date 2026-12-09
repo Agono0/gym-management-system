@@ -21,6 +21,7 @@ import com.gym.dao.MedicalProfileDao;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
 import com.gym.model.StaffRole;
+import com.gym.ui.BidiText;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
@@ -141,6 +142,7 @@ public class MedicalProfileController implements ScreenController {
         rootPane = FxmlSupport.load(this, "medical-profile");
         designedEmptyState.addAll(emptyStateContainer.getChildren());
         wireView();
+        wireDataDirection();
         columnsStack.widthProperty().addListener((obs, oldWidth, newWidth) -> {
             double w = newWidth.doubleValue();
             if (w <= 0) {
@@ -166,6 +168,26 @@ public class MedicalProfileController implements ScreenController {
             btnDeleteProfile.setManaged(false);
         }
         loadMedical();
+    }
+
+    /**
+     * Makes the console's free-text fields follow the script of the data they hold. A member's
+     * doctor may be recorded in Arabic and read in an English session, or the other way round;
+     * the field then takes the direction of its own value instead of the page's. Only the input
+     * node is re-pointed, so the field's own Arabic label keeps the page direction. The code
+     * fields (blood type, phone) are fixed-shape Latin and keep their direction.
+     */
+    private void wireDataDirection() {
+        for (M3TextField field : List.of(txtDoctorName, txtConditions, txtAllergies,
+                txtMedications, txtInjuries)) {
+            BidiText.apply(field.getInput(), field.getText());
+            field.getInput().textProperty().addListener(
+                    (obs, oldText, newText) -> BidiText.apply(field.getInput(), newText));
+        }
+        // The notes box is a plain TextArea: it takes the direction itself.
+        BidiText.apply(txtNotes, txtNotes.getText());
+        txtNotes.textProperty().addListener(
+                (obs, oldText, newText) -> BidiText.apply(txtNotes, newText));
     }
 
     /**
@@ -363,6 +385,7 @@ public class MedicalProfileController implements ScreenController {
                         : I18n.tr("medical.stat.notRecorded"));
         String doctor = nvl(profile.getDoctorName());
         statPhysician.setValue(doctor.isEmpty() ? "—" : doctor);
+        statPhysician.setAutoValueDirection(true);
         statPhysician.setDeltaText(nvl(profile.getDoctorPhone()));
 
         List<String> allergies = splitAllergies(profile.getAllergies());
