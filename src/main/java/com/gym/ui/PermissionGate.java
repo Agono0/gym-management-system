@@ -59,9 +59,11 @@ public final class PermissionGate {
     public static String line(Permission permission, StaffRole needed, StaffRole operator) {
         String action = I18n.tr("permission.action." + permission.name());
         String required = I18n.tr("permission.role." + needed.name());
-        String who = operator == null ? I18n.tr("permission.nobody")
-                : I18n.tr("permission.role." + operator.name());
-        return I18n.tr("permission.denied", required, action, who);
+        if (operator == null) {
+            return I18n.tr("permission.denied.nobody", required, action);
+        }
+        return I18n.tr("permission.denied", required, action,
+                I18n.tr("permission.role." + operator.name()));
     }
 
     /**

@@ -22,11 +22,63 @@ public final class Permissions {
 
     /** Rank of a role, compared against a permission's floor. */
     private static int rank(StaffRole role) {
+        if (role == null) {
+            return 0;
+        }
         return switch (role) {
             case STAFF -> 1;
             case MANAGER -> 2;
             case ADMIN -> 3;
         };
+    }
+
+    public static boolean outranks(StaffRole role, StaffRole other) {
+        return rank(role) > rank(other);
+    }
+
+    public static boolean mayActOnAccount(Integer accountId, StaffRole targetRole) {
+        StaffRole operator = SessionContext.role();
+        if (operator == null || targetRole == null) {
+            return false;
+        }
+        Integer selfId = SessionContext.administratorId();
+        if (selfId == null) {
+            return allows(operator, Permission.STAFF_ACCOUNT_WRITE);
+        }
+        if (accountId != null && accountId.equals(selfId)) {
+            return false;
+        }
+        return outranks(operator, targetRole);
+    }
+
+    public static boolean mayCreateAccount(StaffRole role) {
+        StaffRole operator = SessionContext.role();
+        if (operator == null || role == null) {
+            return false;
+        }
+        if (SessionContext.administratorId() == null) {
+            return allows(operator, Permission.STAFF_ACCOUNT_WRITE);
+        }
+        return rank(operator) >= rank(role);
+    }
+
+    public static String refusalForAccount(Integer accountId, StaffRole targetRole) {
+        StaffRole operator = SessionContext.role();
+        if (accountId != null && accountId.equals(SessionContext.administratorId())) {
+            return "Refused: this is the account you are signed in with; another operator has to change it.";
+        }
+        if (targetRole == StaffRole.ADMIN) {
+            return "Refused: an admin account is not changed from the staff roster; only an admin acting outside it can.";
+        }
+        String who = operator == null ? "no operator is signed in"
+                : "this operator is signed in as " + operator;
+        return "Refused: an account held at " + targetRole
+                + " may only be changed by someone above it; " + who + ".";
+    }
+
+    public static String refusalForNewAccount(StaffRole role) {
+        return "Refused: an account at " + role
+                + " outranks the operator signed in; only an admin may open an admin account.";
     }
 
     /** Whether the given role may perform the action; a null role never may. */
