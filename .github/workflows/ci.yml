@@ -95,6 +95,10 @@ jobs:
             shot register-1024 --screens=payment --signin-admin --widths=1024 --themes=light --height=800
             shot register-1600 --screens=payment --signin-admin --widths=1600 --themes=light --height=900
             shot register-1280-ar --screens=payment --signin-admin --lang=ar --widths=1280 --themes=light --height=800
+            # The state the panel exists for: an athlete loaded, a balance on screen, an amount
+            # to record. The empty state cannot answer whether the action is reachable at 800 tall.
+            shot register-1280-picked --screens=payment --signin-admin --payment-pick=name --widths=1280 --themes=light --height=800
+            shot register-1024-picked --screens=payment --signin-admin --payment-pick=name --widths=1024 --themes=light --height=800
             exit $fail
           '
 
