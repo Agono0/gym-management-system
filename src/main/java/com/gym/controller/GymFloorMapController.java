@@ -106,6 +106,12 @@ public class GymFloorMapController implements ScreenController {
     /** The pin currently shown in the inspection card (presentational; map-local state). */
     private M3GymFloorMap.EquipmentNode inspectedNode;
 
+    /**
+     * The screen's feedback layer. Without one a status message or a dialog has nowhere to draw, so
+     * the map's "open the Equipment screen" notice used to be created and thrown away unseen.
+     */
+    private final M3Overlay feedback = new M3Overlay();
+
     /** Scales the blueprint inside the clipped viewport; 1.0 = 100%. */
     private final Scale mapScale = new Scale(1.0, 1.0);
 
@@ -116,6 +122,9 @@ public class GymFloorMapController implements ScreenController {
     public GymFloorMapController() {
         // The node tree lives in /fxml/gym-floor-map.fxml; loading it injects every @FXML field.
         viewRoot = FxmlSupport.load(this, "gym-floor-map");
+        // The screen root carries the feedback layer, the way the pages that declare it in their
+        // FXML do, so it leaves the scene with the page.
+        viewRoot.getChildren().add(feedback);
 
         // Clip the zoomed blueprint to the canvas viewport so it scales instead of spilling
         // over the telemetry rail; keep zoom pivoted at the center of the map.
@@ -472,7 +481,6 @@ public class GymFloorMapController implements ScreenController {
     public void onOpenFullAssetDetails() {
         AppShellController shell = shellFromScene();
         if (shell == null) {
-            M3Overlay feedback = new M3Overlay();
             feedback.showStatus(I18n.tr("floor.status.openShell"));
             return;
         }
