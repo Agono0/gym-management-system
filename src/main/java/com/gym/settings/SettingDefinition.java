@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
  * @param pattern what a stored value must match
  * @param minLength the shortest acceptable value
  * @param maxLength the longest acceptable value
+ * @param formatErrorKey the bundle key of the sentence a value that misses {@code pattern} is
+ *     refused with; a setting whose shape has a name of its own says that name here
  */
 public record SettingDefinition(
         String key,
@@ -24,7 +26,15 @@ public record SettingDefinition(
         String defaultValue,
         Pattern pattern,
         int minLength,
-        int maxLength) {
+        int maxLength,
+        String formatErrorKey) {
+
+    /** A setting refused with the generic format sentence. */
+    public SettingDefinition(String key, SettingGroup group, SettingTag tag, String defaultValue,
+                             Pattern pattern, int minLength, int maxLength) {
+        this(key, group, tag, defaultValue, pattern, minLength, maxLength,
+                "settings.error.format");
+    }
 
     /** The bundle key of this setting's label. */
     public String labelKey() {
@@ -58,7 +68,7 @@ public record SettingDefinition(
             throw new IllegalArgumentException("settings.error.tooLong");
         }
         if (!pattern.matcher(trimmed).matches()) {
-            throw new IllegalArgumentException("settings.error.format");
+            throw new IllegalArgumentException(formatErrorKey);
         }
         return trimmed;
     }
