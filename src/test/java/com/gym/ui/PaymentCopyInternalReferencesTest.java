@@ -73,25 +73,6 @@ class PaymentCopyInternalReferencesTest {
     }
 
     @Test
-    void noPaymentBundleValueNamesARule() {
-        List<String> offenders = new ArrayList<>();
-        for (Locale language : List.of(Locale.ENGLISH, Locale.forLanguageTag("ar"))) {
-            ResourceBundle bundle = ResourceBundle.getBundle("com.gym.i18n.messages", language);
-            for (String key : bundle.keySet()) {
-                if (!key.startsWith("payment.")) {
-                    continue;
-                }
-                String value = bundle.getString(key);
-                if (RULE_NUMBER.matcher(value).find() || value.contains("\u0627\u0644\u0642\u0627\u0639\u062f\u0629")) {
-                    offenders.add(language + " " + key + " = " + value);
-                }
-            }
-        }
-        assertTrue(offenders.isEmpty(),
-                "operator copy must not name an internal rule number: " + offenders);
-    }
-
-    @Test
     void noPaymentMessageNamesARuleNumberOrACodeIdentifier() throws IOException {
         assertTrue(Files.isDirectory(SOURCES), "run from the module directory: " + SOURCES);
         List<String> offenders = new ArrayList<>();
