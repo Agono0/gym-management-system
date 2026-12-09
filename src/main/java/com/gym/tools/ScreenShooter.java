@@ -1817,7 +1817,10 @@ public final class ScreenShooter extends Application {
                 failures.add("expect-on-screen — #" + id + " is not on the page");
                 continue;
             }
-            javafx.geometry.Bounds box = node.localToScene(node.getBoundsInLocal());
+            // Layout bounds, not bounds-in-local: the latter includes the drop shadow, so a FAB
+            // sitting its normal 40px above the bottom edge measured 18px past it and failed a
+            // check about whether the control is on screen.
+            javafx.geometry.Bounds box = node.localToScene(node.getLayoutBounds());
             boolean inside = node.isVisible() && box.getWidth() > 0 && box.getHeight() > 0
                     && box.getMinX() >= -1 && box.getMaxX() <= width + 1
                     && box.getMinY() >= -1 && box.getMaxY() <= height + 1;
