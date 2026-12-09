@@ -143,6 +143,9 @@ public final class ScreenShooter extends Application {
     /** How long after the first photograph the second one is taken (--late-delay=, ms). */
     private long lateDelayMs = 1500;
 
+    /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
+    private String paymentLookup;
+
     /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
 
@@ -215,6 +218,8 @@ public final class ScreenShooter extends Application {
                 lateShotKey = arg.substring("--late-shot=".length());
             } else if (arg.startsWith("--late-delay=")) {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
+            } else if (arg.startsWith("--payment-lookup=")) {
+                paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -298,6 +303,9 @@ public final class ScreenShooter extends Application {
         }
         if (revealPassword && "login".equals(key)) {
             return "_revealed";
+        }
+        if (paymentLookup != null && "payment".equals(key)) {
+            return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -487,6 +495,11 @@ public final class ScreenShooter extends Application {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
         }
+        if (paymentLookup != null
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: the suggestion list is anchored to a field that must be in a window.
+            pendingPageState = () -> payment.showLookupSuggestionsForCapture(lookupQuery());
+        }
         if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
             // Deferred to the settle step, which runs after setScene: the field's input row only
             // exists once the page is in a scene.
@@ -554,6 +567,33 @@ public final class ScreenShooter extends Application {
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
+    /**
+     * The partial query a --payment-lookup shot types: a name prefix for "name", a phone prefix for
+     * "number", read from the seeded directory so the shot always has a match to show.
+     */
+    private String lookupQuery() {
+        boolean byNumber = "number".equals(paymentLookup);
+        try {
+            com.gym.ui.Data.ensureReady();
+            for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {
+                if (byNumber) {
+                    String phone = customer.getPhone() == null ? "" : customer.getPhone();
+                    if (phone.length() >= 4) {
+                        return phone.substring(0, 4);
+                    }
+                } else {
+                    String name = customer.getFullName() == null ? "" : customer.getFullName();
+                    if (name.matches(".*[A-Za-z].*")) {
+                        return name.length() > 3 ? name.substring(0, 3) : name;
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            failures.add("payment lookup query: " + ex);
+        }
+        return byNumber ? "010" : "a";
+    }
+
     private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
         Parent root = stage.getScene().getRoot();
         WritableImage image = root.snapshot(null, null);
