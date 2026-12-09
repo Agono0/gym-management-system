@@ -51,10 +51,12 @@
                     <center>
                         <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED">
                             <content>
-                                <HBox spacing="20">
+                                <VBox fx:id="columnsStack" spacing="20">
                                     <padding>
                                         <Insets top="20" right="24" bottom="64" left="24"/>
                                     </padding>
+                                    <children>
+                                    <HBox fx:id="topRow" spacing="20">
                                     <children>
                                         <VBox prefWidth="380" spacing="16">
                                             <children>
@@ -174,7 +176,7 @@
                                                 </M3Card>
                                             </children>
                                         </VBox>
-                                        <VBox minWidth="380" prefWidth="420" spacing="16">
+                                        <VBox fx:id="columnRight" minWidth="380" prefWidth="420" spacing="16">
                                             <children>
                                                 <M3Card variant="OUTLINED">
                                                     <content>
@@ -247,7 +249,10 @@
                                             </children>
                                         </VBox>
                                     </children>
-                                </HBox>
+                                    </HBox>
+                                    <VBox fx:id="bottomSlot" spacing="20"/>
+                                    </children>
+                                </VBox>
                             </content>
                         </ScrollPane>
                     </center>
