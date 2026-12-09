@@ -234,7 +234,8 @@ public class PaymentController implements ScreenController {
         }
         settleEmptyState.setVisible(!present);
         settleEmptyState.setManaged(!present);
-        actionSplitButton.setDisable(!present);
+        actionSplitButton.setDisable(!present
+                || !com.gym.security.Permissions.allows(com.gym.model.Permission.PAYMENT_WRITE));
         // The who/owes-what line belongs to a resolved athlete: with none it would either
         // claim a zero balance or truncate into "Athlete: No...", so the empty state below
         // says it instead.
@@ -263,6 +264,8 @@ public class PaymentController implements ScreenController {
         tender100.setOnAction(e -> onTender100());
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
+        // Recording a payment is a staff write; the DAO refuses it anyway, this is the courtesy.
+        com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
         emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
         // The same typeahead the attendance gateway uses: typing filters the directory by name,
         // member id or phone and the matches open under the field. Picking one fills the field with

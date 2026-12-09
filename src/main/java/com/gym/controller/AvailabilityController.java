@@ -224,6 +224,14 @@ public class AvailabilityController implements ScreenController {
         btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
         btnCancelBatch.setOnAction(e -> onCancelBatch());
         btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
+        // Everything on this screen writes the week's availability: the daily cap, the batch
+        // publish, the slot picker, the slot's open switch and cap, and deleting a slot.
+        for (javafx.scene.Node control : new javafx.scene.Node[] {btnApplyDailyCap,
+                btnBatchPublish, emptyWeekAction, slotPickerBtn, deleteSlotBtn, btnSaveSlotCap,
+                btnConfirmBatchPublish, switchSlotOpen, sliderSlotCap, dailyCapSlider,
+                batchCapSlider}) {
+            com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.AVAILABILITY_WRITE);
+        }
         // Repainting the switch from refreshSlotBar is not the user flipping it: without this
         // guard, selecting a slot fires onToggleSlotOpen and performs an UPDATE nobody asked for.
         switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) -> {
