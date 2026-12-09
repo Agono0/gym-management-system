@@ -89,7 +89,13 @@ public class M3SpeedDial extends StackPane {
     private final List<javafx.animation.PauseTransition> pendingStaggers = new ArrayList<>();
     private final Pane dialPane = new Pane();
     private final M3Fab triggerButton;
-    private final Rotate triggerRotate = new Rotate(0, FAB_SIZE / 2.0, FAB_SIZE / 2.0);
+    /**
+     * The glyph turns, the FAB does not. Rotating the button itself turns its rounded square into
+     * a diamond and carries its elevation round with it, which reads as a blob rather than as the
+     * close of a speed dial; the icon is the part that has to say "close".
+     */
+    private final Rotate triggerRotate =
+            new Rotate(0, M3Icon.DEFAULT_SIZE / 2.0, M3Icon.DEFAULT_SIZE / 2.0);
 
     /** Creates an empty speed dial. */
     public M3SpeedDial() {
@@ -107,7 +113,10 @@ public class M3SpeedDial extends StackPane {
         triggerButton = new M3Fab(M3Icon.symbol("add"), FabSize.MEDIUM);
         triggerButton.setAccessibleText(
                 M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
-        triggerButton.getTransforms().add(triggerRotate);
+        triggerButton.setId("speedDialTrigger");
+        if (triggerButton.getGraphic() != null) {
+            triggerButton.getGraphic().getTransforms().add(triggerRotate);
+        }
         triggerButton.setOnAction(e -> setExpanded(!isExpanded()));
 
         getChildren().addAll(dialPane, triggerButton);
