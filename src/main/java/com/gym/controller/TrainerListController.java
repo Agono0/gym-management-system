@@ -203,6 +203,16 @@ public class TrainerListController implements ScreenController {
     private void wireView() {
         btnCarouselPrev.setOnAction(e -> onCarouselPrev());
         btnCarouselNext.setOnAction(e -> onCarouselNext());
+        // The carousel's own floating arrows are drawn over the strip: the left one on top of the
+        // first coach card and the right one on top of the fifth, which also hid the peek that
+        // says the strip continues. This page drives the carousel from the arrows in the section
+        // header, so the library's overlay pair is hidden here instead of doubling up.
+        for (String navSelector : new String[] {".m3-carousel-nav-prev", ".m3-carousel-nav-next"}) {
+            for (Node navArrow : carouselCoaches.lookupAll(navSelector)) {
+                navArrow.setVisible(false);
+                navArrow.setManaged(false);
+            }
+        }
         btnAddTrainer.setOnAction(e -> onAdd());
         // The LARGE bar renders the title twice (row title + large headline) from one property,
         // which read as a duplicated H1 (trainer-list shots). The row title is retexted to a
