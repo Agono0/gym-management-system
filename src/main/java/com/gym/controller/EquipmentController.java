@@ -17,7 +17,6 @@ import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.controls.scene3d.M3ModelViewer3D.ModelType;
 import io.m3fx.controls.chip.M3Chip;
-import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
@@ -76,7 +75,6 @@ public class EquipmentController implements ScreenController {
     @FXML private Label viewerEmptyHint;
     @FXML private Label selectedModelTitleLabel;
     @FXML private M3ModelViewer3D modelViewer3D;
-    @FXML private M3Switch wireframeToggleSwitch;
     @FXML private M3Chip conditionNewChip;
     @FXML private M3Chip conditionGoodChip;
     @FXML private M3Chip conditionFairChip;
