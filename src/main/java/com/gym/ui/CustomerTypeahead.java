@@ -168,44 +168,6 @@ public final class CustomerTypeahead {
         return true;
     }
 
-    /** Capture probe: the list's chain to the scene root, its place, and what it holds. */
-    public String probeForCapture() {
-        StringBuilder chain = new StringBuilder();
-        int nodes = 0;
-        boolean all = true;
-        for (Node node = panel; node != null; node = node.getParent()) {
-            nodes++;
-            boolean onScene = node.getScene() != null;
-            all = all && onScene;
-            chain.append(node.getClass().getSimpleName())
-                    .append(onScene ? "[scene]" : "[off]").append(" > ");
-        }
-        boolean visible = panel != null && panel.isVisible();
-        boolean same = panel != null && field.getScene() != null
-                && panel.getScene() == field.getScene();
-        Bounds list = null;
-        if (panel != null && panel.getScene() != null) {
-            list = panel.localToScene(panel.getBoundsInLocal());
-        }
-        Bounds line = field.getScene() == null ? null : field.localToScene(field.getBoundsInLocal());
-        System.out.println("LIST-PROBE chain=" + chain + "rows=" + shown.size()
-                + " visible=" + visible + " highlighted=" + highlighted
-                + " sameScene=" + same + " field=" + boundsText(line) + " list=" + boundsText(list));
-        return "n" + nodes + "all" + (all ? 1 : 0) + "-rows" + shown.size()
-                + "-vis" + (visible ? 1 : 0) + "-hl" + highlighted
-                + "-b" + (list == null ? "-"
-                        : Math.round(list.getMinY()) + "x" + Math.round(list.getHeight()))
-                + "-same" + (same ? 1 : 0);
-    }
-
-    /** Capture probe: a bounds rectangle as x,y,width x height. */
-    private static String boundsText(Bounds bounds) {
-        return bounds == null ? "none"
-                : Math.round(bounds.getMinX()) + "," + Math.round(bounds.getMinY())
-                        + "," + Math.round(bounds.getWidth()) + "x"
-                        + Math.round(bounds.getHeight());
-    }
-
     /** Rebuilds the list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
