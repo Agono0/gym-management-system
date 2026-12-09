@@ -194,7 +194,7 @@ public class PaymentController implements ScreenController {
 
     /** One customer resolved by the balance lookup: the row, their rule-6 balance, their items. */
     private record LookupResult(Customer customer, BigDecimal outstanding,
-                                Map<String, List<UnpaidItem>> unpaid) {
+                                Map<String, List<UnpaidItem>> unpaid, boolean ambiguous) {
     }
 
     /** How many times a record retries when another insert takes the receipt number first. */
@@ -307,7 +307,10 @@ public class PaymentController implements ScreenController {
         actionSplitButton.setOnAction(e -> onRecord());
         // Recording a payment is a staff write; the DAO refuses it anyway, this is the courtesy.
         com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
-        emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
+        emptyLookupBtn.setOnAction(e -> {
+            txtCustomerLookup.requestFocus();
+            customerTypeahead.openList();
+        });
         // The same typeahead the attendance gateway uses: typing filters the directory by name,
         // member id or phone and the matches open under the field. Picking one fills the field with
         // the member id and runs the balance lookup the button runs, so nothing downstream changes.
@@ -751,10 +754,12 @@ public class PaymentController implements ScreenController {
                 () -> {
                     Data.ensureReady();
                     List<Customer> customers = new CustomerDao().findAll();
-                    Customer hit = com.gym.ui.MemberLookup.resolve(normalized, customers)
-                            .orElse(null);
+                    List<Customer> matches = com.gym.ui.MemberLookup.resolveAll(normalized,
+                            customers);
+                    Customer hit = matches.size() == 1 ? matches.get(0) : null;
+                    boolean ambiguous = matches.size() > 1;
                     if (hit == null) {
-                        return new LookupResult(null, BigDecimal.ZERO, Map.of());
+                        return new LookupResult(null, BigDecimal.ZERO, Map.of(), ambiguous);
                     }
                     List<Payment> payments = new PaymentDao().findAll();
                     List<Membership> memberships = new MembershipDao().findAll();
@@ -764,7 +769,7 @@ public class PaymentController implements ScreenController {
                             memberships, subscriptions, sessions);
                     Map<String, List<UnpaidItem>> unpaid =
                             unpaidItemsFor(hit.getId(), payments, memberships, subscriptions, sessions);
-                    return new LookupResult(hit, outstanding, unpaid);
+                    return new LookupResult(hit, outstanding, unpaid, false);
                 },
                 result -> {
                     Customer hit = result.customer();
@@ -773,10 +778,17 @@ public class PaymentController implements ScreenController {
                     if (hit == null) {
                         resolvedCustomer = null;
                         unpaidByType.clear();
-                        lblCustomerName.setText(I18n.tr("payment.customer.notFound", query));
+                        lblCustomerName.setText(result.ambiguous()
+                                ? I18n.tr("payment.customer.ambiguous", query)
+                                : I18n.tr("payment.customer.notFound", query));
                         lblCustomerBalance.setText("-");
                         applyAthletePresence(false);
-                        feedback.showStatus(I18n.tr("payment.status.noCustomer", query));
+                        if (result.ambiguous()) {
+                            customerTypeahead.openList();
+                        }
+                        feedback.showStatus(result.ambiguous()
+                                ? I18n.tr("payment.status.ambiguous", query)
+                                : I18n.tr("payment.status.noCustomer", query));
                         return;
                     }
                     resolvedCustomer = hit;

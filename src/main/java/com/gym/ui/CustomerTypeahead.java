@@ -37,7 +37,8 @@ import javafx.stage.Window;
  * <p>Picking a row fills the field with the text {@code fillText} produces and hands the customer to
  * {@code onPick}. The page keeps its own lookup and its own actions: this only saves the user from
  * typing a whole id, phone number or name. The arrow keys move a highlight down and up the list,
- * Enter picks the highlighted row (the first one when nothing is highlighted) and Escape closes the
+ * Enter picks the highlighted row, and runs the page's lookup when nothing is highlighted, so an
+ * ambiguous query is never resolved by accident. Escape closes the
  * list without picking.
  *
  * <p>The list is the typeahead's own box of rows. It is a child of the pane the field itself is in,
@@ -120,6 +121,14 @@ public final class CustomerTypeahead {
         }
         watchPlacement(false);
         highlight(-1);
+    }
+
+    /**
+     * Opens the list for whatever the field already holds, so a button elsewhere on the page can
+     * offer the search the field performs without owning a second copy of it.
+     */
+    public void openList() {
+        update(field.getText());
     }
 
     /**
@@ -460,13 +469,16 @@ public final class CustomerTypeahead {
         highlighted = index;
     }
 
-    /** Picks the highlighted row, or the first one when nothing is highlighted. */
+    /**
+     * Picks the highlighted row. Enter with nothing highlighted is not a pick: with two members
+     * sharing a name it would charge whichever row happened to be first, and the page's own
+     * lookup answers an ambiguous query by keeping the list open instead.
+     */
     private boolean pickHighlighted() {
-        int index = highlighted >= 0 ? highlighted : 0;
-        if (index >= shown.size()) {
+        if (highlighted < 0 || highlighted >= shown.size()) {
             return false;
         }
-        pick(shown.get(index));
+        pick(shown.get(highlighted));
         return true;
     }
 
