@@ -43,30 +43,6 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
-      - name: Capture the Arabic face candidates and the Arabic screens (temporary)
-        if: always()
-        env:
-          JAVA_TOOL_OPTIONS: -Dprism.order=sw
-        run: |
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            openbox &
-            sleep 2
-            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=launch-gate,login,app-shell,dashboard,membership,schedule,attendance,payment,settings,equipment,progress,workout,trainer-list --widths=1280 --themes=light --lang=ar" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard,attendance --widths=1280 --themes=dark --lang=ar" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=cairo --shot-tag=font_a" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=noto --shot-tag=font_b" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=plex --shot-tag=font_c" -Dorg.gradle.jvmargs=-Xmx1g
-          '
-
-      - name: Upload the face captures (temporary)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-round3
-          path: build/screens/*.png
-          if-no-files-found: ignore
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
