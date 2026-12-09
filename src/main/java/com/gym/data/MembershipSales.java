@@ -56,6 +56,11 @@ public final class MembershipSales {
 
     public static Sale sellForReceipt(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
+        return sellForReceipt(customerId, plan, PaymentMethod.CARD);
+    }
+
+    public static Sale sellForReceipt(int customerId, PlanType plan, PaymentMethod method)
+            throws DatabaseException, ValidationException {
         // The member row decides whether there is a member to sell to. A deleted or suspended
         // member has to be reinstated first: rule 4 keeps the record, and rule 14 put the person
         // out, so a new agreement for them would be a plan nobody is allowed to attend.
@@ -84,7 +89,7 @@ public final class MembershipSales {
                 MembershipStatus.ACTIVE, 0));
         String receiptNo;
         try {
-            receiptNo = recordSalePayment(sold, price);
+            receiptNo = recordSalePayment(sold, price, method);
         } catch (DatabaseException | ValidationException failed) {
             // The agreement and its money are one act: if the payment cannot be written, the
             // agreement goes with it rather than leaving a sale nobody paid for.
@@ -132,8 +137,8 @@ public final class MembershipSales {
      * @throws DatabaseException when no payment row can be inserted
      * @throws ValidationException when the DAO refuses the row
      */
-    private static String recordSalePayment(Membership sold, BigDecimal price)
-            throws DatabaseException, ValidationException {
+    private static String recordSalePayment(Membership sold, BigDecimal price,
+            PaymentMethod method) throws DatabaseException, ValidationException {
         String today = LocalDate.now().toString();
         PaymentDao dao = new PaymentDao();
         ValidationException lastRefusal = null;
@@ -141,7 +146,7 @@ public final class MembershipSales {
             List<Payment> existing = dao.findAll();
             String receipt = PaymentDao.nextReceiptNumber(existing);
             Payment payment = Payment.forMembership(sold.getCustomerId(), sold.getId(), price,
-                    PaymentMethod.CASH, today, receipt);
+                    method == null ? PaymentMethod.CARD : method, today, receipt);
             try {
                 dao.insert(payment);
                 return receipt;
