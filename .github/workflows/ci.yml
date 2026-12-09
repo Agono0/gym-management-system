@@ -74,7 +74,7 @@ jobs:
             build/probe/*.log
           if-no-files-found: ignore
 
-      - name: Upload test reports      - name: Upload test reports
+      - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
