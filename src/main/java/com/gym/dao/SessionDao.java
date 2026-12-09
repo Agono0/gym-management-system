@@ -482,26 +482,29 @@ public class SessionDao {
         LocalDate day = LocalDate.parse(s.getDate().trim());
         LocalDateTime start = LocalDateTime.of(day, LocalTime.parse(s.getStartTime().trim()));
         LocalDateTime end = start.plusMinutes(s.getDurationMin());
-        String sql = "SELECT id, start_time, duration_min, status FROM sessions "
-                + "WHERE trainer_id = ? AND session_date = ? AND id <> ? "
+        String sql = "SELECT id, session_date, start_time, duration_min, status FROM sessions "
+                + "WHERE trainer_id = ? AND session_date IN (?, ?, ?) AND id <> ? "
                 + "AND status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW') ORDER BY start_time ASC";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, s.getTrainerId());
-            ps.setString(2, day.toString());
-            ps.setInt(3, s.getId());
+            ps.setString(2, day.minusDays(1).toString());
+            ps.setString(3, day.toString());
+            ps.setString(4, day.plusDays(1).toString());
+            ps.setInt(5, s.getId());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String otherStartText = rs.getString("start_time");
-                    if (!isValidTime(otherStartText)) {
+                    String otherDayText = rs.getString("session_date");
+                    if (!isValidTime(otherStartText) || !isValidDate(otherDayText)) {
                         continue;
                     }
-                    LocalDateTime otherStart = LocalDateTime.of(day,
+                    LocalDateTime otherStart = LocalDateTime.of(LocalDate.parse(otherDayText.trim()),
                             LocalTime.parse(otherStartText.trim()));
                     LocalDateTime otherEnd = otherStart.plusMinutes(rs.getInt("duration_min"));
                     if (start.isBefore(otherEnd) && otherStart.isBefore(end)) {
                         blockers.add("Session #" + rs.getInt("id") + " (" + rs.getString("status")
-                                + ", " + day + " " + otherStart.toLocalTime() + "-"
+                                + ", " + otherStart.toLocalDate() + " " + otherStart.toLocalTime() + "-"
                                 + otherEnd.toLocalTime() + ")");
                     }
                 }
