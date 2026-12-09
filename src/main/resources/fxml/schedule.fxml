@@ -178,6 +178,11 @@
                                                     </styleClass>
                                                 </Label>
                                                 <M3DonutChart fx:id="slotDonutChart" prefHeight="120" prefWidth="120"/>
+                                                <Label fx:id="lblSlotCapacity" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
                                             </children>
                                         </VBox>
                                     </content>

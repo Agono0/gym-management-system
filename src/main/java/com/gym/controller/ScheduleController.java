@@ -104,6 +104,7 @@ public class ScheduleController implements ScreenController {
     @FXML private Label lblPriceOrSub;
     @FXML private Label lblNotes;
     @FXML private M3DonutChart slotDonutChart;
+    @FXML private Label lblSlotCapacity;
     @FXML private M3Timeline sessionTimeline;
     @FXML private M3Button btnConfirmAction;
     @FXML private M3Button btnCompleteAction;
@@ -784,6 +785,7 @@ public class ScheduleController implements ScreenController {
         setLine(lblNotes, null);
         slotDonutChart.getRings().clear();
         slotDonutChart.setCenterHeadline("—");
+        setLine(lblSlotCapacity, null);
         sessionTimeline.getItems().clear();
         com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
                 com.gym.model.Permission.BOOKING_WRITE, true);
@@ -832,8 +834,11 @@ public class ScheduleController implements ScreenController {
                             slotCap - session.confirmedInSlot(), slotCap,
                             UiKit.themeRole(ColorRole.SECONDARY)));
             slotDonutChart.setCenterHeadline(session.confirmedInSlot() + "/" + slotCap);
+            setLine(lblSlotCapacity, I18n.tr("schedule.inspector.slotCapacity",
+                    session.confirmedInSlot(), slotCap));
         } else {
             slotDonutChart.setCenterHeadline("—");
+            setLine(lblSlotCapacity, null);
         }
         sessionTimeline.getItems().clear();
         sessionTimeline.addItem(session.date().toString(), I18n.tr("schedule.timeline.booked"),
@@ -1412,6 +1417,7 @@ public class ScheduleController implements ScreenController {
     public Label getLblSessionTime() { return lblSessionTime; }
     public Label getLblPriceOrSub() { return lblPriceOrSub; }
     public M3DonutChart getSlotDonutChart() { return slotDonutChart; }
+    public Label getLblSlotCapacity() { return lblSlotCapacity; }
     public M3Timeline getSessionTimeline() { return sessionTimeline; }
     public M3Button getBtnConfirmAction() { return btnConfirmAction; }
     public M3Button getBtnCompleteAction() { return btnCompleteAction; }
