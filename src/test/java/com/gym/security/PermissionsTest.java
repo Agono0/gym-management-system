@@ -139,6 +139,8 @@ class PermissionsTest {
                 })),
                 new Guarded("change a member", Permission.CUSTOMER_WRITE, () -> attempt(() ->
                         new CustomerDao().insert(customer("0100000" + (9000 + ROLE_SEQ.incrementAndGet()))))),
+                new Guarded("set availability", Permission.AVAILABILITY_WRITE, () -> attempt(() ->
+                        new com.gym.dao.TrainerAvailabilityDao().insert(openSlot()))),
                 new Guarded("record a payment", Permission.PAYMENT_WRITE, () -> attempt(() -> {
                     com.gym.model.Membership agreement =
                             new com.gym.dao.MembershipDao().insert(sellableAgreement());
@@ -178,7 +180,34 @@ class PermissionsTest {
             assertEquals(Permissions.allows(role, Permission.PAYMENT_VOID), allowed,
                     "void a payment for " + role + ": the DAO and the matrix disagree");
         }
+        // Deleting a coach needs a coach nothing points at, and one per role: a delete is a
+        // one-way door, so the row cannot be offered to the next role.
+        java.util.Deque<Integer> doomed = new java.util.ArrayDeque<>();
+        SessionContext.signedIn("fixture", StaffRole.ADMIN);
+        for (int i = 0; i < 4; i++) {
+            doomed.add(new TrainerDao().insert(doomedCoach()).getId());
+        }
+        for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
+                StaffRole.ADMIN}) {
+            if (role == null) {
+                SessionContext.signedOut();
+            } else {
+                SessionContext.signedIn("agreement", role);
+            }
+            int trainerId = doomed.poll();
+            boolean allowed = attempt(() -> new TrainerDao().delete(trainerId)) == null;
+            assertEquals(Permissions.allows(role, Permission.TRAINER_DELETE), allowed,
+                    "delete a coach for " + role + ": the DAO and the matrix disagree");
+        }
         SessionContext.signedIn("test operator", StaffRole.ADMIN);
+    }
+
+    /** A coach with a phone of its own, so four of them can be created in one test. */
+    private static Trainer doomedCoach() {
+        String phone = "011" + String.format("%08d", 70000000 + ROLE_SEQ.incrementAndGet());
+        return new Trainer(0, "Coach Doomed", phone, "doomed@example.com",
+                "Strength", 3, "CPT", LocalDate.now().minusDays(10).toString(),
+                new BigDecimal("200.00"));
     }
 
     /** An agreement to sell, on a seeded member. */
@@ -192,6 +221,17 @@ class PermissionsTest {
         agreement.setStatus(com.gym.model.MembershipStatus.ACTIVE);
         agreement.setFrozenDays(0);
         return agreement;
+    }
+
+    /** An open slot on a day far enough out that no other test's fixture can collide with it. */
+    private static com.gym.model.TrainerAvailability openSlot() {
+        com.gym.model.TrainerAvailability slot = new com.gym.model.TrainerAvailability();
+        slot.setTrainerId(1);
+        slot.setDate(LocalDate.now().plusDays(120 + ROLE_SEQ.incrementAndGet()).toString());
+        slot.setStartTime("09:00");
+        slot.setEndTime("10:00");
+        slot.setMaxCustomers(4);
+        return slot;
     }
 
     /** A counter so each role's fixture row carries a phone no other test has used. */
