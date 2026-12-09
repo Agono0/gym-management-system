@@ -34,6 +34,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -114,7 +115,11 @@ public class MembershipController implements ScreenController {
     /** Desktop split: agreement funnel and roster side by side (38/62 percent columns). */
     @FXML private GridPane splitGrid;
     /** Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY. */
+    private static final double SPLIT_WITH_SHEET_MIN_WIDTH = 900.0;
+
     @FXML private VBox splitStack;
+    @FXML private VBox funnelCard;
+    @FXML private VBox rosterCard;
     /** Desktop top row: title, spacer, search and the sell action share one line. */
     @FXML private HBox topRow;
     /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
@@ -355,6 +360,23 @@ public class MembershipController implements ScreenController {
             paidRevenue += payment.getAmount().doubleValue();
         }
 
+        Map<Integer, Membership> heldByMember = new HashMap<>();
+        Map<Integer, String> stackedEndByMember = new HashMap<>();
+        for (Membership membership : memberships) {
+            if (membership.getStatus() == MembershipStatus.CANCELLED) {
+                continue;
+            }
+            String end = membership.getEndDate();
+            String stacked = stackedEndByMember.get(membership.getCustomerId());
+            if (end != null && (stacked == null || end.compareTo(stacked) > 0)) {
+                stackedEndByMember.put(membership.getCustomerId(), end);
+            }
+            Membership held = heldByMember.get(membership.getCustomerId());
+            if (held == null || laterEnd(end, held.getEndDate())) {
+                heldByMember.put(membership.getCustomerId(), membership);
+            }
+        }
+
         List<AgreementRow> rows = new ArrayList<>();
         Map<PlanType, Integer> soldPlans = new HashMap<>();
         Map<PlanType, Integer> activePlans = new HashMap<>();
@@ -371,9 +393,17 @@ public class MembershipController implements ScreenController {
             if (paid > 0) {
                 paidCount++;
             }
-            boolean active = membership.getStatus() == MembershipStatus.ACTIVE
-                    && membership.getEndDate() != null
-                    && !LocalDate.parse(membership.getEndDate()).isBefore(today);
+            boolean cancelled = membership.getStatus() == MembershipStatus.CANCELLED;
+            if (!cancelled && heldByMember.get(membership.getCustomerId()) != membership) {
+                continue;
+            }
+            String heldEnd = cancelled ? membership.getEndDate()
+                    : stackedEndByMember.getOrDefault(membership.getCustomerId(),
+                            membership.getEndDate());
+            boolean active = !cancelled
+                    && membership.getStatus() != MembershipStatus.FROZEN
+                    && heldEnd != null && !heldEnd.isBlank()
+                    && !LocalDate.parse(heldEnd).isBefore(today);
             if (active) {
                 activeCount++;
                 activePlans.merge(plan, 1, Integer::sum);
@@ -385,9 +415,8 @@ public class MembershipController implements ScreenController {
                     customerNames.getOrDefault(membership.getCustomerId(),
                             I18n.tr("membership.customerFallback", membership.getCustomerId())),
                     "M-" + String.format("%04d", membership.getCustomerId()),
-                    planLabel(plan), statusLabel(membership.getStatus(),
-                            membership.getEndDate(), today),
-                    membership.getEndDate() == null ? "-" : membership.getEndDate()));
+                    planLabel(plan), statusLabel(membership.getStatus(), heldEnd, today),
+                    heldEnd == null ? "-" : heldEnd));
         }
 
         Map<PlanType, Double> avgPriceByPlan = new HashMap<>();
@@ -402,6 +431,13 @@ public class MembershipController implements ScreenController {
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
                 memberships.size(), paidCount, paidRevenue, activeCount, paidRevenue,
                 yearlyActive, paidRevenue);
+    }
+
+    private static boolean laterEnd(String candidate, String current) {
+        if (candidate == null || candidate.isBlank()) {
+            return false;
+        }
+        return current == null || current.isBlank() || candidate.compareTo(current) > 0;
     }
 
     /** User-facing status copy: the enum plus the derived expiring/expired state. */
@@ -630,6 +666,7 @@ public class MembershipController implements ScreenController {
             selectedMembershipId = rowMembershipIds.get(row);
             applyDetailSheet();
             membershipDetailSheet.setVisible(true);
+            applyInspectorLayout();
         });
     }
 
@@ -1098,6 +1135,26 @@ public class MembershipController implements ScreenController {
 
     public void onCloseDetailSheet() {
         membershipDetailSheet.setVisible(false);
+        applyInspectorLayout();
+    }
+
+    private void applyInspectorLayout() {
+        boolean open = membershipDetailSheet.isVisible();
+        double inset = open ? membershipDetailSheet.getPrefWidth() + 16 : 0;
+        if (workspace != null) {
+            workspace.setPadding(I18n.isRtl()
+                    ? new Insets(0, 0, 0, inset) : new Insets(0, inset, 0, 0));
+        }
+        double room = viewRoot.getWidth() - inset;
+        boolean narrow = open && room < SPLIT_WITH_SHEET_MIN_WIDTH;
+        if (funnelCard != null) {
+            funnelCard.setVisible(!narrow);
+            funnelCard.setManaged(!narrow);
+        }
+        if (splitGrid != null && splitGrid.getColumnConstraints().size() == 2) {
+            splitGrid.getColumnConstraints().get(0).setPercentWidth(narrow ? 0 : 38);
+            splitGrid.getColumnConstraints().get(1).setPercentWidth(narrow ? 100 : 62);
+        }
     }
 
     /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
