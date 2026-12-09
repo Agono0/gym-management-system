@@ -69,7 +69,7 @@ public class GymApp extends Application {
         root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
         com.gym.ui.I18n.applyFontFamily(root);
 
-        stage.setTitle("GYM-OS // Enterprise Gym Management System (2026)");
+        stage.setTitle("GYM // Enterprise Gym Management System (2026)");
         stage.setScene(scene);
         // 600 = the M3 compact width boundary, so the responsive shell's bottom-bar mode is
         // actually reachable on a real window (docs/SPEC_NOTES/app-ui-foundation.md §6.1).

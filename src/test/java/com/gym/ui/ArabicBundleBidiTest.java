@@ -246,12 +246,12 @@ class ArabicBundleBidiTest {
             "shell.help.keys.product",     // product name
             "shell.status.language.ar",  // already Arabic in both bundles
             "shell.telemetry.db",          // "DB: WAL ONLINE"
-            "shell.title.long",            // "GYM-OS // ENTERPRISE 2026"
-            "shell.title.short",           // "GYM-OS"
+            "shell.title.long",            // "GYM // ENTERPRISE 2026"
+            "shell.title.short",           // "GYM"
             "floor.inspect.emptyStatus",   // "—"
             "floor.inspect.emptyMaintenance", // "—"
             "gate.field.usernamePrompt",   // "admin"
-            "gate.splash.title",           // "GYM-OS"
+            "gate.splash.title",           // "GYM"
             "login.telemetry.badge",       // "TLS 1.3 / WAL ACTIVE"
             "progress.field.entryDateHint", // "YYYY-MM-DD"
             "progress.value.percent",      // "{0} %"

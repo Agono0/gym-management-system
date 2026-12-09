@@ -285,7 +285,7 @@ public class MainApp extends Application {
         commandPalette.registerAction("Themes", "Toggle Dark / Light Mode", "Switch system color scheme", "dark", this::toggleTheme);
         commandPalette.registerAction("Effects", "Open Kinetic Particle Network", "Interactive node physics & shockwaves", "light", () -> navigateTo("Futuristic Visual Effects"));
         commandPalette.registerAction("Screens", "Open Gym App Screen Gallery", "Interactive viewer for all 18 FXML-backed screens", "star", () -> navigateTo("Gym App Screens (18 FXML)"));
-        commandPalette.registerAction("Screens", "Launch Full Application Shell Window", "Open the Gym-OS app shell in a full desktop window", "home", () -> {
+        commandPalette.registerAction("Screens", "Launch Full Application Shell Window", "Open the GYM app shell in a full desktop window", "home", () -> {
             try {
                 new GymApp().start(new Stage());
             } catch (Exception ex) {
@@ -1802,7 +1802,7 @@ public class MainApp extends Application {
     // 16. Gym App Screens (18 FXML Screen Viewer)
     // ==========================================
     private VBox gymAppScreensPage() {
-        Label desc = new Label("Live interactive viewer for all 18 production-grade Material Design 3 Gym-OS screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
+        Label desc = new Label("Live interactive viewer for all 18 production-grade Material Design 3 GYM screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
@@ -1836,7 +1836,7 @@ public class MainApp extends Application {
                 Scene sc = new Scene(root, 960, 640);
                 M3Stylesheets.applyTo(sc, theme);
                 Stage st = new Stage();
-                st.setTitle("GYM-OS // Member & Staff Authentication");
+                st.setTitle("GYM // Member & Staff Authentication");
                 st.setScene(sc);
                 st.show();
             } catch (Exception ex) {

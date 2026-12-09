@@ -68,12 +68,12 @@ public class GymCliApp {
             runMainDashboardLoop();
         }
 
-        System.out.println("\nGoodbye! Closed Gym-OS Terminal Workflow Console cleanly.");
+        System.out.println("\nGoodbye! Closed GYM Terminal Workflow Console cleanly.");
     }
 
     private Administrator showLoginGate() {
         while (!session.isExitRequested()) {
-            CliTheme.printHeader("GYM-OS TERMINAL WORKFLOW CONSOLE",
+            CliTheme.printHeader("GYM TERMINAL WORKFLOW CONSOLE",
                     "Not signed in", DatabaseConnection.getDbUrl(),
                     "Login Gate");
 
@@ -133,7 +133,7 @@ public class GymCliApp {
 
         while (!session.isLogoutRequested() && !session.isExitRequested()) {
             session.setReturnHome(false);
-            CliTheme.printHeader("GYM-OS MAIN DASHBOARD",
+            CliTheme.printHeader("GYM MAIN DASHBOARD",
                     session.userLabel(), DatabaseConnection.getDbUrl(),
                     "Main Menu");
 

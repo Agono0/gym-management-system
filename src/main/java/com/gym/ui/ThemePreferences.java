@@ -127,7 +127,7 @@ public final class ThemePreferences {
                 Files.createDirectories(parent);
             }
             try (OutputStream out = Files.newOutputStream(file)) {
-                values.store(out, "GYM-OS preferences — written by Settings, safe to edit");
+                values.store(out, "GYM preferences — written by Settings, safe to edit");
             }
             return true;
         } catch (IOException failure) {
