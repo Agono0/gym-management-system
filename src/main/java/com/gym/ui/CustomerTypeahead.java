@@ -124,18 +124,6 @@ public final class CustomerTypeahead {
         return true;
     }
 
-    /** Capture probe: what the typeahead holds, for a still that has to prove the list opens. */
-    public String probeForCapture() {
-        String query = field.getText() == null ? "" : field.getText().trim();
-        String panelState = panel == null ? "none" : (panel.getScene() == null ? "detached" : "shown");
-        String bounds = "-";
-        if (panel != null && panel.getScene() != null) {
-            javafx.geometry.Bounds b = panel.localToScene(panel.getBoundsInLocal());
-            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
-        }
-        return "m" + matches(query).size() + "-p" + panelState + "-b" + bounds;
-    }
-
     /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
