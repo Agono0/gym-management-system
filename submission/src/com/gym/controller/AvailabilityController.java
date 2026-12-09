@@ -604,8 +604,9 @@ public class AvailabilityController implements ScreenController {
         when.getStyleClass().add("title-small");
         Label capacity = new Label(slotCapCopy(slot.getMaxCustomers()));
         capacity.getStyleClass().add("body-small");
-        Label booked = new Label(I18n.tr("availability.hours.booked",
-                String.valueOf(confirmedInSlot(slot.getId()))));
+        Label booked = new Label(I18n.countCopy("availability.hours.booked.one",
+                "availability.hours.booked.few", "availability.hours.booked",
+                confirmedInSlot(slot.getId())));
         booked.getStyleClass().add("body-small");
         Label status = new Label(statusLabel(derivedStatus(slot)));
         status.getStyleClass().add("body-small");
