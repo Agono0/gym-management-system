@@ -142,7 +142,7 @@ public class M3RadarChart extends Region {
 
             double cx = w / 2.0;
             double cy = h / 2.0;
-            double radius = plotRadius(w, h);
+            double radius = Math.min(cx, cy) - (isShowLabels() ? 44.0 : 20.0);
             if (radius <= 10) return;
 
             double mx = e.getX();
@@ -215,7 +215,8 @@ public class M3RadarChart extends Region {
 
         double cx = w / 2.0;
         double cy = h / 2.0;
-        double radius = plotRadius(w, h);
+        double labelPadding = isShowLabels() ? 44.0 : 18.0;
+        double radius = Math.min(cx, cy) - labelPadding;
         if (radius <= 10) return;
 
         Color webColor = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
@@ -253,8 +254,63 @@ public class M3RadarChart extends Region {
 
         }
 
+        // 2b. Axis labels: alternating rings, then pushed apart until no two labels overlap,
+        // so long axis names stay readable inside a small card.
         if (isShowLabels() && !axes.isEmpty()) {
-            drawAxisLabels(gc, w, h, cx, cy, radius, nAxes, angleStep, onSurfaceVariant);
+            int count = Math.min(nAxes, axes.size());
+            Font labelFont = M3Fonts.face(this, FontWeight.BOLD, 11.5);
+            double labelH = 11.5 * 1.4;
+            double[] lx = new double[count];
+            double[] ly = new double[count];
+            double[] lw = new double[count];
+            for (int i = 0; i < count; i++) {
+                double angle = angleStep * i - Math.PI / 2.0;
+                double cos = Math.cos(angle);
+                double sin = Math.sin(angle);
+                lw[i] = measureWidth(axes.get(i), labelFont);
+                // Clear the vertex dot: offset by half the label's own extent along the axis.
+                double extent = (Math.abs(cos) * lw[i] + Math.abs(sin) * labelH) / 2.0;
+                double stagger = (i % 2 == 1) ? labelH : 0.0;
+                double dist = radius + 8.0 + extent + stagger;
+                lx[i] = cx + dist * cos;
+                ly[i] = cy + dist * sin;
+            }
+            for (int pass = 0; pass < 6; pass++) {
+                boolean moved = false;
+                for (int i = 0; i < count; i++) {
+                    for (int j = i + 1; j < count; j++) {
+                        boolean overlapX = Math.abs(lx[i] - lx[j]) < (lw[i] + lw[j]) / 2.0 + 4.0;
+                        boolean overlapY = Math.abs(ly[i] - ly[j]) < labelH + 2.0;
+                        if (!overlapX || !overlapY) {
+                            continue;
+                        }
+                        for (int k : new int[] {i, j}) {
+                            double angle = angleStep * k - Math.PI / 2.0;
+                            double dx = Math.cos(angle);
+                            double dy = Math.sin(angle);
+                            if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+                                dy = -1.0;
+                            }
+                            lx[k] += dx * 6.0;
+                            ly[k] += dy * 6.0;
+                        }
+                        moved = true;
+                    }
+                }
+                if (!moved) {
+                    break;
+                }
+            }
+            gc.setFill(onSurfaceVariant);
+            gc.setFont(labelFont);
+            gc.setTextAlign(TextAlignment.CENTER);
+            gc.setTextBaseline(VPos.CENTER);
+            for (int i = 0; i < count; i++) {
+                double halfW = lw[i] / 2.0;
+                double px = Math.max(halfW + 2, Math.min(w - halfW - 2, lx[i]));
+                double py = Math.max(labelH / 2.0 + 2, Math.min(h - labelH / 2.0 - 2, ly[i]));
+                gc.fillText(axes.get(i), px, py);
+            }
         }
 
         // 3. Draw Series Polygons
@@ -398,114 +454,6 @@ public class M3RadarChart extends Region {
     /** Sets whether axis labels are drawn outside the web. */
     public void setShowLabels(boolean showLabels) {
         this.showLabels.set(showLabels);
-    }
-
-    private static final double LABEL_SIZE = 11.5;
-
-    private Font labelFont() {
-        return M3Fonts.face(this, FontWeight.BOLD, LABEL_SIZE);
-    }
-
-    private static double labelHeight() {
-        return LABEL_SIZE * 1.4;
-    }
-
-    private double plotRadius(double w, double h) {
-        if (!isShowLabels() || axes.size() < 3) {
-            return Math.min(w, h) / 2.0 - 18.0;
-        }
-        Font font = labelFont();
-        double gap = 12.0;
-        double top = 0;
-        double bottom = 0;
-        double left = 0;
-        double right = 0;
-        for (int i = 0; i < axes.size(); i++) {
-            double angle = (2 * Math.PI / axes.size()) * i - Math.PI / 2.0;
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            if (Math.abs(cos) < 0.10 && sin < 0) {
-                top = Math.max(top, labelHeight() + gap);
-            } else if (Math.abs(cos) < 0.10 && sin > 0) {
-                bottom = Math.max(bottom, labelHeight() + gap);
-            } else if (cos > 0) {
-                right = Math.max(right, measureWidth(axes.get(i), font) + gap);
-            } else {
-                left = Math.max(left, measureWidth(axes.get(i), font) + gap);
-            }
-        }
-        double horizontal = (w - left - right) / 2.0;
-        double vertical = (h - top - bottom) / 2.0;
-        return Math.max(16.0, Math.min(horizontal, vertical));
-    }
-
-    private void drawAxisLabels(GraphicsContext gc, double w, double h, double cx, double cy,
-                                double radius, int nAxes, double angleStep, Color color) {
-        int count = Math.min(nAxes, axes.size());
-        Font font = labelFont();
-        double labelH = labelHeight();
-        double gap = labelH + 4.0;
-        gc.setFill(color);
-        gc.setFont(font);
-        gc.setTextBaseline(VPos.CENTER);
-
-        java.util.List<Integer> rightSide = new java.util.ArrayList<>();
-        java.util.List<Integer> leftSide = new java.util.ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            double angle = angleStep * i - Math.PI / 2.0;
-            double cos = Math.cos(angle);
-            double sin = Math.sin(angle);
-            if (Math.abs(cos) < 0.10 && sin < 0) {
-                gc.setTextAlign(TextAlignment.CENTER);
-                gc.fillText(axes.get(i), cx, Math.max(labelH / 2.0 + 2, cy - radius - labelH * 0.8));
-            } else if (Math.abs(cos) < 0.10 && sin > 0) {
-                gc.setTextAlign(TextAlignment.CENTER);
-                gc.fillText(axes.get(i), cx,
-                        Math.min(h - labelH / 2.0 - 2, cy + radius + labelH * 0.8));
-            } else if (cos > 0) {
-                rightSide.add(i);
-            } else {
-                leftSide.add(i);
-            }
-        }
-        drawLabelColumn(gc, h, cx + radius + 10.0, rightSide, cy, radius, angleStep, labelH, gap,
-                TextAlignment.LEFT);
-        drawLabelColumn(gc, h, cx - radius - 10.0, leftSide, cy, radius, angleStep, labelH, gap,
-                TextAlignment.RIGHT);
-    }
-
-    private void drawLabelColumn(GraphicsContext gc, double h, double x,
-                                 java.util.List<Integer> indexes, double cy, double radius,
-                                 double angleStep, double labelH, double gap, TextAlignment align) {
-        if (indexes.isEmpty()) {
-            return;
-        }
-        java.util.List<Integer> order = new java.util.ArrayList<>(indexes);
-        order.sort(java.util.Comparator.comparingDouble(
-                i -> Math.sin(angleStep * i - Math.PI / 2.0)));
-        double[] ys = new double[order.size()];
-        for (int k = 0; k < order.size(); k++) {
-            ys[k] = cy + radius * Math.sin(angleStep * order.get(k) - Math.PI / 2.0);
-        }
-        for (int k = 1; k < ys.length; k++) {
-            ys[k] = Math.max(ys[k], ys[k - 1] + gap);
-        }
-        double overflow = ys[ys.length - 1] - (h - labelH / 2.0 - 2);
-        if (overflow > 0) {
-            for (int k = 0; k < ys.length; k++) {
-                ys[k] -= overflow;
-            }
-        }
-        double underflow = (labelH / 2.0 + 2) - ys[0];
-        if (underflow > 0) {
-            for (int k = 0; k < ys.length; k++) {
-                ys[k] += underflow;
-            }
-        }
-        gc.setTextAlign(align);
-        for (int k = 0; k < ys.length; k++) {
-            gc.fillText(axes.get(order.get(k)), x, ys[k]);
-        }
     }
 
     /** Measures a label's width for canvas layout (canvas text has no layout bounds). */
