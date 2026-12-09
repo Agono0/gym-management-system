@@ -43,51 +43,6 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
-      - name: Capture the screens this round touched (temporary)
-        if: always()
-        env:
-          JAVA_TOOL_OPTIONS: -Dprism.order=sw
-        run: |
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            openbox &
-            sleep 2
-            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=login,launch-gate,app-shell,dashboard,trainer-list,trainer-profile,membership,progress,equipment,schedule,attendance,availability,workout,customer-profile --widths=1280 --themes=light,dark --late-shot=attendance" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=customer-profile,trainer-profile --widths=1280 --themes=light,dark --customer=1 --trainer=1" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=medical-profile,staff --widths=1280 --themes=light,dark --medical=1 --signin-admin" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=login --widths=1280 --themes=light,dark --reveal-password" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light,dark --payment-lookup=name" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light,dark --payment-lookup=number" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --widths=1280 --themes=light --quickcommand=POS" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=equipment --widths=1280 --themes=light --equipment-status=1" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=settings --widths=1280 --themes=light --scroll-bottom" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --palette=teal --theme-shot=a" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --palette=amber --theme-shot=b" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --palette=pink --theme-shot=c" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=dark --palette=teal --theme-shot=d" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=schedule --widths=1280 --themes=light --schedule-filter=cancelled" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=schedule --widths=1280 --themes=light --schedule-range=-3:+10" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell --widths=600 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --sell-plan=MONTHLY" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=payment --widths=1280 --themes=light --sale-before=MONTHLY" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=membership --widths=1280 --themes=light --renew-membership" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=icon-sheet --widths=1280 --themes=light --shot-tag=icon_sheet" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=icon-sheet --widths=1280 --themes=light --lang=ar --shot-tag=icon_sheet_ar" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=app-shell,dashboard,membership,schedule,attendance,payment,login --widths=1280 --themes=light --lang=ar --shot-tag=ar" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard,attendance --widths=1280 --themes=dark --lang=ar --shot-tag=ar_dark" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=cairo --shot-tag=font_a" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=noto --shot-tag=font_b" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --lang=ar --arabic-face=plex --shot-tag=font_c" -Dorg.gradle.jvmargs=-Xmx1g
-          '
-
-      - name: Upload the round captures (temporary)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-round4
-          path: build/screens/*.png
-          if-no-files-found: ignore
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
