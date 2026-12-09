@@ -4,6 +4,7 @@ import com.gym.dao.AttendanceDao;
 import com.gym.dao.CustomerDao;
 import com.gym.dao.MembershipDao;
 import com.gym.dao.TrainerDao;
+import com.gym.data.AttendanceLedger;
 import com.gym.exception.ValidationException;
 import com.gym.model.Attendance;
 import com.gym.model.Customer;
@@ -314,8 +315,8 @@ public class AttendanceController implements ScreenController {
         CustomerDao customerDao = new CustomerDao();
         MembershipDao membershipDao = new MembershipDao();
         List<AttendanceRow> rows = new ArrayList<>();
-        int inside = 0;
         List<Attendance> allAttendance = attendanceDao.findAll();
+        int inside = AttendanceLedger.insideNow(allAttendance);
         for (Attendance attendance : allAttendance) {
             if (!today.equals(attendance.getDate())) {
                 continue;
@@ -332,9 +333,6 @@ public class AttendanceController implements ScreenController {
                     time, name, plan,
                     out.isEmpty() ? I18n.tr("attendance.status.checkedIn")
                             : I18n.tr("attendance.status.checkedOut")));
-            if (out.isEmpty()) {
-                inside++;
-            }
         }
         rows.sort(AttendanceController::newestFirst);
         return new AttendanceSnapshot(rows, inside,
@@ -514,11 +512,33 @@ public class AttendanceController implements ScreenController {
         showDailyReport(LocalDate.now().toString());
     }
 
-    /** Opens the daily report dialog computed from the real today rows. */
+    /** Opens the daily report dialog for the given ISO date, counted from that day's own rows. */
     public void showDailyReport(String date) {
-        int inside = parseInside();
-        DailyReportCounts counts = dailyReportCounts(loadedRows);
-        Label intro = new Label(I18n.tr("attendance.report.intro", date));
+        String day = reportDate(date);
+        Data.submit(
+                () -> {
+                    Data.ensureReady();
+                    return new AttendanceDao().findAll();
+                },
+                rows -> showDailyReportDialog(day,
+                        dailyReportCounts(rows, LocalDate.parse(day), LocalDate.now())),
+                error -> feedback.showStatus(error.getMessage() == null
+                        ? error.toString() : error.getMessage()));
+    }
+
+    private static String reportDate(String date) {
+        if (date != null) {
+            try {
+                return LocalDate.parse(date.trim()).toString();
+            } catch (RuntimeException notADate) {
+                return LocalDate.now().toString();
+            }
+        }
+        return LocalDate.now().toString();
+    }
+
+    private void showDailyReportDialog(String day, DailyReportCounts counts) {
+        Label intro = new Label(I18n.tr("attendance.report.intro", day));
         intro.setWrapText(true);
         VBox content = new VBox(8, intro,
                 reportLine(I18n.tr("attendance.report.uniqueMembers"),
@@ -528,7 +548,7 @@ public class AttendanceController implements ScreenController {
                 reportLine(I18n.tr("attendance.report.checkOuts"),
                         String.valueOf(counts.checkOuts())),
                 reportLine(I18n.tr("attendance.report.currentlyInside"),
-                        I18n.tr("attendance.report.capValue", inside, SAFETY_CAP)));
+                        I18n.tr("attendance.report.capValue", counts.inside(), SAFETY_CAP)));
         content.setPrefWidth(380);
         M3Button close = M3Button.text(I18n.tr("attendance.dialog.close"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("attendance.report.title"), content, close);
@@ -537,28 +557,44 @@ public class AttendanceController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers) {
+    record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers, int inside) {
     }
 
-    static DailyReportCounts dailyReportCounts(List<AttendanceRow> rows) {
-        if (rows == null) {
-            return new DailyReportCounts(0, 0, 0);
+    static DailyReportCounts dailyReportCounts(List<Attendance> rows, LocalDate day,
+                                               LocalDate today) {
+        if (rows == null || day == null) {
+            return new DailyReportCounts(0, 0, 0, 0);
         }
-        String checkedIn = I18n.tr("attendance.status.checkedIn");
+        String wanted = day.toString();
+        String previous = day.minusDays(1).toString();
+        boolean reportIsToday = today != null && day.equals(today);
         int checkIns = 0;
         int checkOuts = 0;
+        int inside = 0;
         java.util.Set<Integer> members = new java.util.HashSet<>();
-        for (AttendanceRow row : rows) {
-            if (row == null) {
+        for (Attendance row : rows) {
+            if (row == null || row.getDate() == null) {
                 continue;
             }
-            checkIns++;
-            if (!checkedIn.equals(row.status())) {
+            String date = row.getDate().trim();
+            String checkIn = row.getCheckIn() == null ? "" : row.getCheckIn().trim();
+            String checkOut = row.getCheckOut() == null ? "" : row.getCheckOut().trim();
+            boolean open = checkOut.isEmpty();
+            if (wanted.equals(date)) {
+                checkIns++;
+                members.add(row.getCustomerId());
+                if (!open && (checkIn.isEmpty() || checkOut.compareTo(checkIn) >= 0)) {
+                    checkOuts++;
+                }
+            } else if (previous.equals(date) && !open && !checkIn.isEmpty()
+                    && checkOut.compareTo(checkIn) < 0) {
                 checkOuts++;
             }
-            members.add(row.customerId());
+            if (open && (reportIsToday || wanted.equals(date))) {
+                inside++;
+            }
         }
-        return new DailyReportCounts(checkIns, checkOuts, members.size());
+        return new DailyReportCounts(checkIns, checkOuts, members.size(), inside);
     }
 
     /** Opens the correction dialog for the stream row the member activated (rule 19). */
@@ -632,6 +668,7 @@ public class AttendanceController implements ScreenController {
                                 I18n.tr("attendance.gate.notFound", query));
                     }
                     String now = clockText();
+                    String today = LocalDate.now().toString();
                     AttendanceDao dao = new AttendanceDao();
                     Attendance open = null;
                     for (Attendance existing : dao.findByCustomerId(customer.getId())) {
@@ -642,10 +679,15 @@ public class AttendanceController implements ScreenController {
                         }
                     }
                     if (open != null) {
+                        String visitDate = open.getDate() == null ? "" : open.getDate().trim();
+                        String visitIn = open.getCheckIn() == null ? "" : open.getCheckIn().trim();
                         open.setCheckOut(now);
                         dao.update(open);
                         String[] dossier = dossierLines(customer);
-                        return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, now,
+                        String stamp = visitDate.isEmpty() || visitDate.equals(today)
+                                ? now
+                                : visitDate + " " + visitIn + " \u2192 " + now;
+                        return new GateOutcome(GateOutcome.Kind.CHECKED_OUT, customer, stamp,
                                 dossier[0], dossier[1]);
                     }
                     return new GateOutcome(GateOutcome.Kind.NO_OPEN_VISIT, customer,
@@ -876,14 +918,6 @@ public class AttendanceController implements ScreenController {
     private void refreshStream() {
         attendanceDataTable.getItems().setAll(loadedRows);
         showStreamEmptyState(loadedRows.isEmpty());
-    }
-
-    private int parseInside() {
-        try {
-            return Integer.parseInt(cardInsideCount.getValue().trim());
-        } catch (RuntimeException e) {
-            return 0;
-        }
     }
 
     private static String clockText() {

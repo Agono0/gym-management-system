@@ -8,6 +8,7 @@ import com.gym.dao.PaymentDao;
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
+import com.gym.data.AttendanceLedger;
 import com.gym.model.Attendance;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
@@ -482,7 +483,7 @@ public class DashboardController implements ScreenController {
         List<Session> todaysSessions = sessionDao.findOn(today);
         Map<Integer, Integer> confirmedBySlot = sessionDao.confirmedCountBySlot();
         List<Trainer> trainers = new TrainerDao().findAll();
-        List<Attendance> attendance = new AttendanceDao().findSince(today.minusDays(14));
+        List<Attendance> attendance = new AttendanceDao().findAll();
         List<com.gym.model.Equipment> equipment = new EquipmentDao().findAll();
         List<TrainerAvailability> slots = new TrainerAvailabilityDao().findAll();
 
@@ -505,7 +506,7 @@ public class DashboardController implements ScreenController {
         double[] memberTrend = activeMembersTrend(customers, memberships, today);
         AttendanceDao attendanceDao = new AttendanceDao();
         int checkedInToday = attendanceDao.countOn(today);
-        int insideNow = attendanceDao.countInsideOn(today);
+        int insideNow = AttendanceLedger.insideNow(attendanceDao.findOpenVisits());
         for (Attendance record : attendance) {
             if (record.getDate() == null || record.getCheckIn() == null) {
                 continue;
