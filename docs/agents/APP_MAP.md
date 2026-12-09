@@ -34,7 +34,6 @@ target architecture is **controller → DAO directly, background `Task`s off the
 | WORKOUT | Program builder | WorkoutProgramDao (11) | **pure skeleton — all handlers empty**, unwired search/chips |
 | SCHEDULE | Week agenda + booking | SessionDao, TrainerAvailabilityDao (1,10,17,18) | only Mon–Wed demo columns, week nav is a label swap, hex cyan, stub lifecycle |
 | EQUIPMENT | Inventory + 3D twin | EquipmentDao (4,13) | **skeleton, empty table with fake "84" label**, stock TableView, emoji buttons, no-op handlers |
-| GYM_FLOOR_MAP | Occupancy blueprint | derived: Attendance + Equipment (5) | hardcoded zone %, hex legend, all toggles/pins no-ops |
 | ATTENDANCE | Check-in/out turnstile | AttendanceDao (5,19) | pipe-string stream, magic cap 200, static dossier |
 | MEMBERSHIP | Tier + lifecycle + ledger | MembershipDao (7,14) + PaymentDao (6) | **cancel = destructive, no confirm**, silent actions, Math.random() ids, ✕ text button |
 | PAYMENT | POS register + receipts | PaymentDao (6,12,19) | pipe rows, dead "Print Thermal Copy" button, stock TextField/RadioButton |

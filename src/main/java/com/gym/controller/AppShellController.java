@@ -748,7 +748,6 @@ public class AppShellController implements ScreenController {
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.10.title"), I18n.tr("shell.palette.10.subtitle"), "stats", () -> loadScreen(Screen.WORKOUT));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.12.title"), I18n.tr("shell.palette.12.subtitle"), "calendar", () -> loadScreen(Screen.SCHEDULE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.13.title"), I18n.tr("shell.palette.13.subtitle"), "settings", () -> loadScreen(Screen.EQUIPMENT));
-        commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.14.title"), I18n.tr("shell.palette.14.subtitle"), "home", () -> loadScreen(Screen.GYM_FLOOR_MAP));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.15.title"), I18n.tr("shell.palette.15.subtitle"), "check", () -> loadScreen(Screen.ATTENDANCE));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.16.title"), I18n.tr("shell.palette.16.subtitle"), "favorite", () -> loadScreen(Screen.MEMBERSHIP));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.17.title"), I18n.tr("shell.palette.17.subtitle"), "money", () -> loadScreen(Screen.PAYMENT));

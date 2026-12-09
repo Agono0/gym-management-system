@@ -82,7 +82,6 @@ docs/ui/
 │   └── SCHEDULE_CALENDAR_UI.md      # Activity 12: Master Agenda, Classes & Seat Allocation
 ├── facility/
 │   ├── EQUIPMENT_INVENTORY_UI.md    # Activity 13: Equipment Catalog & 12 Procedural 3D Models
-│   ├── GYM_FLOOR_MAP_UI.md          # Activity 14: 2.5D Interactive Blueprint & 3D Linking
 │   └── ATTENDANCE_CHECKIN_UI.md     # Activity 15: Fast-Lane Check-In Scanner & Density Map
 ├── billing/
 │   ├── MEMBERSHIP_PLANS_UI.md       # Activity 16: Tier Carousel & Conversion Funnel Chart
@@ -110,7 +109,6 @@ docs/ui/
 | **11** | **Workout Builder** | [`workouts/WORKOUT_BUILDER_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/WORKOUT_BUILDER_UI.md) | `WorkoutController` | `workout.fxml` | Drag Pipeline, `M3AnatomyViewer3D`, `M3SplitButton`, `M3Card`, `M3Chip` |
 | **12** | **Class & Master Schedule** | [`workouts/SCHEDULE_CALENDAR_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/workouts/SCHEDULE_CALENDAR_UI.md) | `ScheduleController` | `schedule.fxml` | `M3DonutChart` (Capacities), `M3Calendar`, `M3Chip`, `M3Button`, `M3Badge` |
 | **13** | **Equipment Catalog 3D** | [`facility/EQUIPMENT_INVENTORY_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/EQUIPMENT_INVENTORY_UI.md) | `EquipmentController` | `equipment.fxml` | `M3ModelViewer3D` (12 3D Models), Wireframe Shader, Orbit Camera, `M3DataTable` |
-| **14** | **Gym Blueprint Floorplan**| [`facility/GYM_FLOOR_MAP_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/GYM_FLOOR_MAP_UI.md) | `GymFloorMapController` | Floorplan View | `M3GymFloorMap` (2.5D Blueprint), Status Pins, 1-Click 3D Link Popup, `M3Card` |
 | **15** | **Fast-Lane Attendance** | [`facility/ATTENDANCE_CHECKIN_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/facility/ATTENDANCE_CHECKIN_UI.md) | `AttendanceController` | `attendance.fxml` | `M3Scanline`, `M3PulseBeacon`, `M3Heatmap` (Peak Hours), `M3DataTable`, `M3Button` |
 | **16** | **Membership Plans** | [`billing/MEMBERSHIP_PLANS_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/MEMBERSHIP_PLANS_UI.md) | `MembershipController` | `membership.fxml` | `M3Carousel` (Plan tiers), `M3FunnelChart` (Conversion drop-offs), `M3Dialog` |
 | **17** | **Cashless POS Billing** | [`billing/PAYMENT_BILLING_UI.md`](file:///c:/Users/pc/Desktop/JAVA-Project/docs/ui/billing/PAYMENT_BILLING_UI.md) | `PaymentController` | `payment.fxml` | Split Register, `M3SplitButton`, `M3DataTable`, `M3BottomSheet`, Receipt Generator |

@@ -1117,7 +1117,6 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 | `MedicalProfileController` | Medical clearance and allergy editor |
 | `StaffController` | Staff roster and admin controls |
 | `LiveWorkoutController` | Live workout HUD telemetry cockpit |
-| `GymFloorMapController` | Facility floorplan and equipment occupancy map |
 
 ### Terminal Workflow Console (`com.gym.cli`, Decision 78)
 

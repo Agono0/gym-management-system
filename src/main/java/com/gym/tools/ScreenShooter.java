@@ -99,7 +99,6 @@ public final class ScreenShooter extends Application {
     private int standingCustomerId;
     private int standingMembershipId;
     private boolean paymentMoved;
-    private boolean floorStatus;
 
     private String attendanceLookup;
 
@@ -273,8 +272,6 @@ public final class ScreenShooter extends Application {
                 standingSetup = arg.substring("--standing-setup=".length()).trim();
             } else if ("--payment-move".equals(arg)) {
                 paymentMoved = true;
-            } else if ("--floor-status".equals(arg)) {
-                floorStatus = true;
 
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
@@ -754,11 +751,6 @@ public final class ScreenShooter extends Application {
             if (dossierId > 0) {
                 profile.showMedicalProfile(dossierId);
             }
-        }
-        if (floorStatus && controller instanceof com.gym.controller.GymFloorMapController map) {
-            pendingPageState = map::showOpenShellStatusForCapture;
-        } else if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
-            floorMap.inspectFirstPin();
         }
 
         if (customerStanding != null) {
