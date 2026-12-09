@@ -70,8 +70,9 @@ class KpiMoneyTotalTest {
         // The seeded rows are someone else's money: clear them so the total under test is the
         // fixture's own, and a seeded payment cannot make an inexact sum look exact.
         PaymentDao payments = new PaymentDao();
-        for (Payment seeded : payments.findAll()) {
-            payments.delete(seeded.getId());
+        try (var conn = DatabaseConnection.getConnection();
+             var statement = conn.createStatement()) {
+            statement.executeUpdate("DELETE FROM payments");
         }
         Membership agreement = new MembershipDao().insert(new Membership(0, firstCustomerId(),
                 PlanType.YEARLY, new BigDecimal("30600.00"), LocalDate.now().toString(),

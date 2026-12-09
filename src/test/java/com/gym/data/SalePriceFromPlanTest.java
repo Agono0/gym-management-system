@@ -54,13 +54,10 @@ class SalePriceFromPlanTest {
 
     @BeforeEach
     void clearAgreements() throws Exception {
-        new PaymentDao().findAll().forEach(payment -> {
-            try {
-                new PaymentDao().delete(payment.getId());
-            } catch (Exception ignored) {
-                // a row this test did not write is not worth failing the test over
-            }
-        });
+        try (var conn = DatabaseConnection.getConnection();
+             var statement = conn.createStatement()) {
+            statement.executeUpdate("DELETE FROM payments");
+        }
         new MembershipDao().findAll().forEach(membership -> {
             try {
                 new MembershipDao().delete(membership.getId());

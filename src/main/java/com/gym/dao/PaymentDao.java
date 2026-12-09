@@ -267,17 +267,8 @@ public class PaymentDao {
 
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.PAYMENT_VOID);
-        String sql = "DELETE FROM payments WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            int rows = ps.executeUpdate();
-            if (rows == 0) {
-                throw new ValidationException("No payment found with id: " + id);
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Failed to delete payment with id: " + id, e);
-        }
+        throw new ValidationException("Payments are voided and never deleted. Void payment #" + id
+                + " with a reason instead, and record a replacement if the money was taken.");
     }
 
     public Payment findById(int id) throws DatabaseException {
@@ -404,6 +395,14 @@ public class PaymentDao {
         if (p.getReceiptNo() == null || p.getReceiptNo().trim().isEmpty()) {
             throw new ValidationException("Receipt number is required");
         }
+        if (p.isVoided()) {
+            if (p.getVoidReason() == null || p.getVoidReason().trim().isEmpty()) {
+                throw new ValidationException("A voided payment needs the reason it was voided");
+            }
+            if (p.getVoidedDate() == null || p.getVoidedDate().trim().isEmpty()) {
+                throw new ValidationException("A voided payment needs the date it was voided");
+            }
+        }
 
         Payment duplicate = findByReceiptNo(p.getReceiptNo().trim());
         if (duplicate != null && (!isUpdate || duplicate.getId() != p.getId())) {
@@ -455,7 +454,7 @@ public class PaymentDao {
         }
 
         // A voided payment is history only, so the remaining-balance rule applies to live payments
-        if (!p.isVoided()) {
+        if (!p.isVoided() || !isUpdate) {
             requireWithinRemaining(p, p.getId());
         }
     }
