@@ -487,6 +487,11 @@ public class GymFloorMapController implements ScreenController {
         shell.openScreenViaRail("navEquipment", Screen.EQUIPMENT, null);
     }
 
+    /** Capture seam: shows the status the map gives when the owning shell is missing. */
+    public void showOpenShellStatusForCapture() {
+        feedback.showStatus(I18n.tr("floor.status.openShell"));
+    }
+
     /** The owning shell controller, published by AppShellController in the scene properties. */
     private AppShellController shellFromScene() {
         if (viewRoot.getScene() == null

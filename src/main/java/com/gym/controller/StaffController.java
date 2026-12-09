@@ -876,6 +876,36 @@ public class StaffController implements ScreenController {
      * children list of the scene root (or of the pane hosting this screen) is never mutated
      * re-entrantly while the shell swaps screen content.
      */
+    /** The dialog the leak capture opens, so the probe can ask where it ended up. */
+    private M3Dialog leakDialog;
+
+    /** Capture seam: a dialog drawn through the page's own feedback layer. */
+    public void showLeakDialogForCapture() {
+        javafx.scene.control.Label body =
+                new javafx.scene.control.Label("This dialog belongs to the staff screen.");
+        body.setWrapText(true);
+        M3Button close = M3Button.text("Close");
+        leakDialog = M3Dialog.basic("Unsaved changes", body, close);
+        close.setOnAction(e -> leakDialog.hide());
+        feedback.showDialog(leakDialog);
+    }
+
+    /** Capture proof: whether the page's feedback layer and its dialog are still in a scene. */
+    public String leakProbeForCapture() {
+        return "overlay" + (feedback.getScene() != null ? 1 : 0)
+                + "-dialog" + (leakDialog != null && leakDialog.getScene() != null ? 1 : 0);
+    }
+
+    /** Capture seam: leaves for the dashboard the way the rail does. */
+    public void leaveForDashboardForCapture() {
+        if (viewRoot.getScene() != null
+                && viewRoot.getScene().getRoot() instanceof javafx.scene.Parent root
+                && root.getProperties().get(AppShellController.SHELL_CONTROLLER_KEY)
+                        instanceof AppShellController shell) {
+            shell.openScreenViaRail("navDashboard", Screen.DASHBOARD, null);
+        }
+    }
+
     /**
      * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
      * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves

@@ -84,6 +84,8 @@ public final class ScreenShooter extends Application {
     };
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";
+    /** Capture key: the shell on the staff page, a dialog open, then the rail to the dashboard. */
+    static final String OVERLAY_LEAK_KEY = "shell-staff-leak";
     /** The shell's own screen key: the page the command palette navigates inside. */
     private static final String APP_SHELL_KEY = "app-shell";
     /**
@@ -159,6 +161,10 @@ public final class ScreenShooter extends Application {
     private String paymentPick;
     /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
     private boolean paymentMoved;
+    /** Shows the floor map's own status message (--floor-status) for a still. */
+    private boolean floorStatus;
+    /** The staff controller the leak capture opened its dialog on, kept for the probe. */
+    private com.gym.controller.StaffController staffProbe;
 
     /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
@@ -323,6 +329,9 @@ public final class ScreenShooter extends Application {
                 paymentPick = arg.substring("--payment-pick=".length());
             } else if ("--payment-move".equals(arg)) {
                 paymentMoved = true;
+            } else if ("--floor-status".equals(arg)) {
+                floorStatus = true;
+
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
@@ -739,6 +748,30 @@ public final class ScreenShooter extends Application {
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
         }
+        if (OVERLAY_LEAK_KEY.equals(capture.key())) {
+            AppShellController shell = new AppShellController();
+            shell.loadScreen(Screen.STAFF);
+            // The shell keeps the controller it just loaded; the leak needs it to open a dialog on
+            // the page that is really in the shell, not on a page photographed on its own.
+            try {
+                java.lang.reflect.Field loaded =
+                        AppShellController.class.getDeclaredField("lastLoadedController");
+                loaded.setAccessible(true);
+                if (loaded.get(shell) instanceof com.gym.controller.StaffController staff) {
+                    staffProbe = staff;
+                    pendingPageState = staff::showLeakDialogForCapture;
+                    pendingLateState = staff::leaveForDashboardForCapture;
+                    lateShotKey = OVERLAY_LEAK_KEY;
+                    lateSuffix = "_after_nav";
+                    lateDelayMs = Math.max(lateDelayMs, 3000);
+                } else {
+                    failures.add(OVERLAY_LEAK_KEY + " — the shell did not load the staff page");
+                }
+            } catch (ReflectiveOperationException | RuntimeException ex) {
+                failures.add(OVERLAY_LEAK_KEY + " — could not reach the staff controller: " + ex);
+            }
+            return shell.getRoot();
+        }
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
@@ -775,11 +808,16 @@ public final class ScreenShooter extends Application {
                 profile.showMedicalProfile(dossierId);
             }
         }
-        if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
+        if (floorStatus && controller instanceof com.gym.controller.GymFloorMapController map) {
+            // The status the map shows when the shell is missing: it needs the page's own feedback
+            // layer, which is the whole point of the still.
+            pendingPageState = map::showOpenShellStatusForCapture;
+        } else if (controller instanceof com.gym.controller.GymFloorMapController floorMap) {
             // The inspection card is the app's one glass surface with a backdrop under it, so the
             // floor map capture opens it; otherwise the pane is hidden and there is nothing to see.
             floorMap.inspectFirstPin();
         }
+
         if (customerId > 0 && controller instanceof com.gym.controller.CustomerProfileController member) {
             member.showMember("", String.format("M-%04d", customerId));
         }
@@ -1291,6 +1329,9 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
+        if (staffProbe != null && lateSuffix.equals(nameSuffix)) {
+            System.out.println("LEAK-PROBE " + staffProbe.leakProbeForCapture());
+        }
         Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
         written.add(file);

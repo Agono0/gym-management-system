@@ -43,6 +43,36 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Capture the feedback layers and the page leak (temporary)
+        id: probe
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=attendance --attendance-lookup=name --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/attendance-name.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=attendance --attendance-lookup=number --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/attendance-number.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=gym-floor-map --floor-status --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/floor-status.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=shell-staff-leak --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/leak.log
+          '
+          grep -h "LEAK-PROBE" build/probe/*.log | head -3 || true
+          tag=$(grep -h "LEAK-PROBE" build/probe/leak.log | sed 's/^LEAK-PROBE //' | tr -cd 'a-zA-Z0-9.-' | head -1)
+          echo "tag=${tag:-none}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the round captures (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-round16-${{ steps.probe.outputs.tag }}
+          path: |
+            build/screens/*.png
+            build/probe/*.log
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
