@@ -58,28 +58,10 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << '-Xmaxwarns' << '10000'
 }
 
-// The application entry point. com.gym.Main starts the GUI shell (GymApp); the m3fx gallery is a
-// development showcase reached through runSamples, and the terminal console is its own package
-// reached through runCli. Nothing on the application path starts the console.
+// The application entry point. com.gym.Main starts the GUI shell (GymApp); the terminal console is
+// its own package reached through runCli. Nothing on the application path starts the console.
 application {
     mainClass = 'com.gym.Main'
-}
-
-// Testing only: standalone window rendering EVERY m3fx component (M3Samples.java is git-ignored).
-tasks.register('runSamples', JavaExec) {
-    group = 'application'
-    description = 'Runs the M3Samples all-components test window.'
-    classpath = sourceSets.main.runtimeClasspath
-    // AppLauncher, not M3Samples directly: the JavaFX plugin only puts the module path on `run`,
-    // and a main class that extends Application dies on the classpath without it.
-    mainClass = 'com.gym.tools.AppLauncher'
-    args 'com.gym.M3Samples'
-    jvmArgs = [
-        '-Xms256m',
-        '-Xmx1024m',
-        '--enable-native-access=ALL-UNNAMED',
-        *unsafeFlag
-    ]
 }
 
 // Runs the full Gym Management System application shell with all 19 Java-built screens.
