@@ -1160,9 +1160,10 @@ Design notes on flatness vs inheritance (`DECISIONS.md` 36, 77):
 
 ## Business rules
 
-Domain rules 1–19 stay intact as the product contract across milestones:
-- **Enforced in Milestone 2 & Terminal Console (`com.gym.dao` + `com.gym.cli`, `DECISIONS.md` 78):** all 13 DAOs validate required fields, email/phone/ISO-8601 formats, FK existence, unique constraints (`administrators.username`, `payments.receipt_no`, `(workout_programs.customer_id, version)`, single `medical_profiles` per customer per rule 3), rule 5 active check-in checks, rule 7 `CANCELLED` membership reactivation blocks, rule 8 slot time order/`maxCustomers > 0`, rule 11 subscription trainer match & `price == 0`, rule 12 payment XOR + customer match, and rule 18 `SessionStatus` transitions. `GymRulesHelper` (`com.gym.cli`) enforces cross-entity workflows (rules 1–19) interactively via `./gradlew runCli` / `run-cli.bat` and `TaShowcaseRunner`.
+Domain rules 1–23 stay intact as the product contract across milestones:
+- **Enforced in Milestone 2 & Terminal Console (`com.gym.dao` + `com.gym.cli`, `DECISIONS.md` 78):** all 13 DAOs validate required fields, email/phone/ISO-8601 formats, FK existence, unique constraints (`administrators.username`, `payments.receipt_no`, `(workout_programs.customer_id, version)`, single `medical_profiles` per customer per rule 3), rule 5 active check-in checks, rule 7 `CANCELLED` membership reactivation blocks, rule 8 slot time order/`maxCustomers > 0`, rule 11 subscription trainer match & `price == 0`, rule 12 payment XOR + customer match, and rule 18 `SessionStatus` transitions, and rule 20 ad-hoc session overlaps in `SessionDao`. `GymRulesHelper` (`com.gym.cli`) enforces cross-entity workflows (rules 1–19) interactively via `./gradlew runCli` / `run-cli.bat` and `TaShowcaseRunner`.
 - **Milestone 3 (Controller-to-DAO integration):** wires the 20 JavaFX controllers (`com.gym.controller`) to call the same concrete DAOs and `SerializationUtil` directly (note that legacy service/util names mentioned in the table below like `SchedulingService`, `AdminService`, `GuardService`, `DateUtils` represent where those checks execute once controllers connect).
+- **Decided in Dec 2026, recorded not changed:** rules 21, 22 and 23 describe behaviour the code already has (programme authorship survives reassignment, version numbers are per member, body fat is mandatory). They are written down here so the next reader knows they were decided rather than overlooked.
 
 | # | Rule |
 |---|---|
@@ -1185,6 +1186,10 @@ Domain rules 1–19 stay intact as the product contract across milestones:
 | 17 | Slot occupancy counts `CONFIRMED` sessions only, so cancelling or completing a session frees capacity in its slot. |
 | 18 | Only `CONFIRMED` sessions may become `COMPLETED`, `NO_SHOW` or `CANCELLED`; only `REQUESTED` may become `CONFIRMED`. |
 | 19 | `Attendance` and `Payment` records are never hard-deleted in normal workflow. Billing corrections use void fields (`voided`, `voidReason`, `voidedDate`, `previousAmount`) plus a replacement payment so receipts reconcile. |
+| 20 | A trainer may not hold two ad-hoc sessions at the same time (**decided Dec 2026**). An ad-hoc session (no `availabilityId`) is refused when it overlaps a session that already holds the same coach, and the refusal names the session(s) that block it, the way the slot-delete guard names the bookings that block a slot. `CONFIRMED`, `COMPLETED` and `NO_SHOW` hold the coach's time; `REQUESTED` is only an ask and `CANCELLED` gives the time back. Published-slot bookings stay capped by rule 17. Enforced in `SessionDao.validate`, so the screens and the console print the same refusal. |
+| 21 | Reassigning a programme to another member keeps the coach recorded on it (**decided Dec 2026**). Reassignment moves `customerId` only, so `creatorTrainerId` still names the coach who wrote the programme and the history reads as written, not as whoever last moved it. This is current behaviour, recorded so it is not "corrected" later. |
+| 22 | Programme versions are counted per member, not per programme (**decided Dec 2026**). The unique key is `(workout_programs.customer_id, version)` and both entry points take the next version from that member's own history, so one member's version 3 does not stop another member from having one. The index and the validator stay as they are. |
+| 23 | Body fat is mandatory on a progress record (**decided Dec 2026**). A blank field is refused by the entry point instead of being saved as `0.0`, which would read back as a real 0% measurement in the KPI, the composition donut and the confirmation copy. The column stays `NOT NULL` and `ProgressRecordDao` keeps its 0 to 100 range. |
 
 ---
 

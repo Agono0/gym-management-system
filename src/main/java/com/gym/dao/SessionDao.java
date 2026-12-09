@@ -269,6 +269,8 @@ public class SessionDao {
                 requireSlotHasRoom(slotId, s.getId());
             }
         }
+        // Rule 20: an ad-hoc session may not land on a coach who is already taken at that time.
+        requireTrainerIsFree(s);
         if (isUpdate) {
             Session existing = findById(s.getId());
             SessionStatus newStatus = s.getStatus();
@@ -355,6 +357,81 @@ public class SessionDao {
         } catch (SQLException e) {
             throw new DatabaseException("Failed to count confirmed sessions in slot: " + availabilityId, e);
         }
+    }
+
+    /**
+     * Rule 20: a coach takes one session at a time. An ad-hoc session (one with no published slot)
+     * is refused when it overlaps a session that already holds the same coach, and the refusal
+     * names the sessions that block it, the way {@link TrainerAvailabilityDao#delete(int)} names the
+     * bookings that block a slot.
+     *
+     * <p>What holds the coach: {@code CONFIRMED}, {@code COMPLETED} and {@code NO_SHOW}. A confirmed
+     * session has the time reserved, and a completed or no-show one used it. What does not:
+     * {@code REQUESTED} is only an ask (rule 18: nothing is reserved until a coach confirms), so two
+     * members may ask for the same hour and the second one is refused at the moment it is confirmed;
+     * {@code CANCELLED} gives the time back (rule 17).</p>
+     *
+     * <p>Published-slot bookings are left to rule 17: several members share one slot up to its
+     * {@code maxCustomers}, so {@link #requireSlotHasRoom} is their guard, and a slot booking is not
+     * the "two places at once" case this rule refuses.</p>
+     */
+    private void requireTrainerIsFree(Session s) throws ValidationException, DatabaseException {
+        if (s.getAvailabilityId() != null || !holdsTrainer(s.getStatus())) {
+            return;
+        }
+        List<String> blockers = sessionsHoldingTrainer(s);
+        if (!blockers.isEmpty()) {
+            throw new ValidationException("Rule 20: Trainer #" + s.getTrainerId()
+                    + " is already booked at that time: " + String.join(", ", blockers)
+                    + ". Move or cancel that session before saving another one at the same time.");
+        }
+    }
+
+    /** Rule 20: the statuses in which a session keeps the coach's time. */
+    private boolean holdsTrainer(SessionStatus status) {
+        return status == SessionStatus.CONFIRMED
+                || status == SessionStatus.COMPLETED
+                || status == SessionStatus.NO_SHOW;
+    }
+
+    /**
+     * Rule 20: the sessions for this coach on this day that overlap the one being saved, labelled
+     * "Session #12 (CONFIRMED, 2026-12-10 10:00-11:00)" so a refusal can point at them. The row
+     * being saved is left out by id.
+     */
+    private List<String> sessionsHoldingTrainer(Session s) throws DatabaseException {
+        List<String> blockers = new ArrayList<>();
+        LocalDate day = LocalDate.parse(s.getDate().trim());
+        LocalDateTime start = LocalDateTime.of(day, LocalTime.parse(s.getStartTime().trim()));
+        LocalDateTime end = start.plusMinutes(s.getDurationMin());
+        String sql = "SELECT id, start_time, duration_min, status FROM sessions "
+                + "WHERE trainer_id = ? AND session_date = ? AND id <> ? "
+                + "AND status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW') ORDER BY start_time ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, s.getTrainerId());
+            ps.setString(2, day.toString());
+            ps.setInt(3, s.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String otherStartText = rs.getString("start_time");
+                    if (!isValidTime(otherStartText)) {
+                        continue;
+                    }
+                    LocalDateTime otherStart = LocalDateTime.of(day,
+                            LocalTime.parse(otherStartText.trim()));
+                    LocalDateTime otherEnd = otherStart.plusMinutes(rs.getInt("duration_min"));
+                    if (start.isBefore(otherEnd) && otherStart.isBefore(end)) {
+                        blockers.add("Session #" + rs.getInt("id") + " (" + rs.getString("status")
+                                + ", " + day + " " + otherStart.toLocalTime() + "-"
+                                + otherEnd.toLocalTime() + ")");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to check the trainer's sessions on " + day, e);
+        }
+        return blockers;
     }
 
     private void verifySubscriptionMatch(int subId, int customerId, int trainerId) throws ValidationException, DatabaseException {
