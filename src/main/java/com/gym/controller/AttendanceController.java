@@ -208,7 +208,7 @@ public class AttendanceController implements ScreenController {
         // Typing in the gateway field filters the member directory by name, member id or phone and
         // opens the matches under the field. Picking one fills the field with the member id this
         // page's own resolveMember() reads, so Check-In and Check-Out work off it unchanged.
-        customerTypeahead = CustomerTypeahead.install(txtMemberLookup, feedback,
+        customerTypeahead = CustomerTypeahead.install(txtMemberLookup,
                 customer -> String.valueOf(customer.getId()),
                 picked -> {
                     txtMemberLookup.setError(false);

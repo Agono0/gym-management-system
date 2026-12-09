@@ -4,9 +4,6 @@ import com.gym.dao.CustomerDao;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
-import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.list.M3ListItem;
-import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.textfield.M3TextField;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,48 +11,84 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import javafx.beans.InvalidationListener;
+import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
+import javafx.stage.Window;
 
 /**
  * The typeahead the app puts on a customer lookup field.
  *
  * <p>As the user types, the field filters the customer directory by name, by member id or by phone
- * number, and the matches open as a list anchored under the field, in the same panel and row
- * styling the app's search field uses. A query of digits filters the id and the phone at once, so a
- * half-typed number and a half-typed id both narrow; anything else filters the name.
+ * number, and the matches open as a list under the field. A query of digits filters the id and the
+ * phone at once, so a half-typed number and a half-typed id both narrow; anything else filters the
+ * name.
  *
  * <p>Picking a row fills the field with the text {@code fillText} produces and hands the customer to
  * {@code onPick}. The page keeps its own lookup and its own actions: this only saves the user from
- * typing a whole id, phone number or name.
+ * typing a whole id, phone number or name. The arrow keys move a highlight down and up the list,
+ * Enter picks the highlighted row (the first one when nothing is highlighted) and Escape closes the
+ * list without picking.
  *
- * <p>The list is the library's anchored panel rather than a popup, so it is part of the scene (and
- * therefore appears in a capture). The name and the id sit in separate nodes, so an Arabic name
- * cannot reorder the id.
+ * <p>The list is the typeahead's own box of rows. It is a child of the pane the field itself is in,
+ * placed under the field by hand in that pane's coordinates, so it is on the same scene as the field
+ * and cannot end up somewhere nothing draws. Each row is the member's name, their id and their phone
+ * on a line each, so a name and an id cannot reorder each other in an Arabic name.
  *
  * <p>Must be installed and used on the JavaFX Application Thread.
  */
 public final class CustomerTypeahead {
 
-    /** How many matches the list shows before it stops. */
-    private static final int LIMIT = 5;
+    /** How many matches the list shows before it stops; the field narrows the rest. */
+    private static final int LIMIT = 6;
+
+    /** The room the list keeps between the field and its first row. */
+    private static final double GAP = 4;
+
+    /** The style a row carries while the arrow keys are on it. */
+    private static final String HIGHLIGHTED = "typeahead-row-highlighted";
 
     private final M3TextField field;
-    private final M3Overlay overlay;
     private final Function<Customer, String> fillText;
     private final Consumer<Customer> onPick;
     private final List<Customer> directory = new ArrayList<>();
+    /** The matches on screen, in the order the rows show them. */
+    private final List<Customer> shown = new ArrayList<>();
+    /** The row nodes, in the same order as {@link #shown}. */
+    private final List<Node> rows = new ArrayList<>();
+    /** The list itself, built on first use and then reused. */
     private VBox panel;
+    /** The pane the list is a child of while it is open. */
+    private Pane host;
+    /** The window whose size the open list follows. */
+    private Window window;
+    /** The row the arrow keys are on, or -1 for none. */
+    private int highlighted = -1;
     /** True once the directory has been asked for, so it is loaded once per page. */
     private boolean requested;
     /** Suppresses the rebuild while a picked row fills the field. */
     private boolean filling;
+    /** True while the list is following the field's position. */
+    private boolean watching;
+    /** Guards the placement against re-entering itself through its own layout change. */
+    private boolean placing;
+    /** Keeps the open list under the field while the page lays out, scrolls or resizes. */
+    private final InvalidationListener placement = obs -> place();
 
-    private CustomerTypeahead(M3TextField field, M3Overlay overlay,
-                              Function<Customer, String> fillText, Consumer<Customer> onPick) {
+    private CustomerTypeahead(M3TextField field, Function<Customer, String> fillText,
+                              Consumer<Customer> onPick) {
         this.field = field;
-        this.overlay = overlay;
         this.fillText = fillText;
         this.onPick = onPick;
     }
@@ -64,28 +97,30 @@ public final class CustomerTypeahead {
      * Installs the typeahead on a lookup field.
      *
      * @param field the field to watch
-     * @param overlay the page's overlay, which hosts the anchored list
      * @param fillText the text a picked row puts in the field (the page's own lookup format)
      * @param onPick what picking a row does after the field is filled, may be {@code null}
      * @return the installed typeahead, so the page can close the list from its own actions
      */
-    public static CustomerTypeahead install(M3TextField field, M3Overlay overlay,
+    public static CustomerTypeahead install(M3TextField field,
                                             Function<Customer, String> fillText,
                                             Consumer<Customer> onPick) {
-        CustomerTypeahead typeahead = new CustomerTypeahead(field, overlay, fillText, onPick);
+        CustomerTypeahead typeahead = new CustomerTypeahead(field, fillText, onPick);
         field.getInput().textProperty().addListener((obs, oldText, newText) -> {
             if (!typeahead.filling) {
                 typeahead.update(newText);
             }
         });
+        field.getInput().addEventFilter(KeyEvent.KEY_PRESSED, typeahead::onKeyPressed);
         return typeahead;
     }
 
     /** Closes the list, for a page that runs its own lookup from the field. */
     public void hide() {
-        if (panel != null && panel.getScene() != null) {
-            overlay.getLayer().hideAnchored();
+        if (panel != null) {
+            panel.setVisible(false);
         }
+        watchPlacement(false);
+        highlight(-1);
     }
 
     /**
@@ -107,6 +142,18 @@ public final class CustomerTypeahead {
     }
 
     /**
+     * Capture seam: moves the highlight down the open list the way the arrow keys do, so a still
+     * can show the keyboard path. Not part of the page's behaviour.
+     *
+     * @param steps how many rows down to move the highlight
+     */
+    public void moveHighlightForCapture(int steps) {
+        for (int i = 0; i < steps; i++) {
+            move(1);
+        }
+    }
+
+    /**
      * Capture seam: types the prefix, then picks the first row the way a click on it does, so a
      * still can show the field filled from a suggestion and the page carrying on from the pick.
      * Not part of the page's behaviour.
@@ -116,15 +163,14 @@ public final class CustomerTypeahead {
      */
     public boolean pickFirstSuggestionForCapture(String query) {
         showSuggestionsForCapture(query);
-        List<Customer> found = matches(query == null ? "" : query.trim());
-        if (found.isEmpty()) {
+        if (shown.isEmpty()) {
             return false;
         }
-        pick(found.get(0));
+        pick(shown.get(0));
         return true;
     }
 
-    /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
+    /** Rebuilds the list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
         if (query.isEmpty()) {
@@ -138,15 +184,30 @@ public final class CustomerTypeahead {
             return;
         }
         if (panel == null) {
-            panel = new VBox();
-            panel.getStyleClass().add("m3-search-panel");
+            panel = buildPanel();
         }
-        List<Node> rows = new ArrayList<>();
-        for (Customer customer : matches) {
-            rows.add(row(customer));
+        shown.clear();
+        shown.addAll(matches);
+        rows.clear();
+        List<Node> built = new ArrayList<>();
+        for (int i = 0; i < shown.size(); i++) {
+            Node row = row(shown.get(i));
+            rows.add(row);
+            built.add(row);
         }
-        panel.getChildren().setAll(rows);
+        panel.getChildren().setAll(built);
+        highlighted = -1;
         show();
+    }
+
+    /** The list's own box: a column of rows on the app's floating surface. */
+    private VBox buildPanel() {
+        VBox list = new VBox();
+        list.getStyleClass().add("typeahead-list");
+        list.setAlignment(Pos.TOP_LEFT);
+        // The list is placed by hand, so the pane it lives in must not lay it out or move it.
+        list.setManaged(false);
+        return list;
     }
 
     /** The customer directory filtered by the query, at most {@link #LIMIT} rows. */
@@ -172,15 +233,37 @@ public final class CustomerTypeahead {
         return found;
     }
 
-    /** One suggestion row: the member's name over their id and phone. */
+    /** One suggestion row: the member's name, then their id, then their phone. */
     private Node row(Customer customer) {
-        String phone = customer.getPhone() == null ? "" : customer.getPhone();
-        String supporting = String.format("M-%04d", customer.getId())
-                + (phone.isBlank() ? "" : "   " + phone);
-        M3ListItem item = new M3ListItem(customer.getFullName(), supporting, M3ListItem.TWO_LINES);
-        item.setLeading(M3Icon.symbol("person"));
-        item.setOnMouseClicked(e -> pick(customer));
-        return item;
+        VBox row = new VBox(
+                line(customer.getFullName(), "body-medium"),
+                line(String.format("M-%04d", customer.getId()), "label-small"),
+                line(customer.getPhone(), "label-small"));
+        row.getStyleClass().add("typeahead-row");
+        row.setAlignment(Pos.TOP_LEFT);
+        row.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        row.setOnMouseClicked(e -> pick(customer));
+        return row;
+    }
+
+    /**
+     * One line of a row, pinned to the row's left edge.
+     *
+     * <p>The page is laid out left to right, so every line of every row has to begin at the same
+     * left edge. A label that fills the row and carries a right-to-left name lays its text out from
+     * the row's right edge, which is why an Arabic name used to sit away from a Latin one. The line
+     * therefore asks for left alignment and a left-to-right orientation, and takes only the width
+     * its own text needs, so the text block starts where a Latin one starts. The name itself is
+     * untouched: it still reads right to left inside its own block.
+     */
+    private static Label line(String text, String styleClass) {
+        Label label = new Label(text == null ? "" : text);
+        label.getStyleClass().add(styleClass);
+        label.setAlignment(Pos.CENTER_LEFT);
+        label.setTextAlignment(TextAlignment.LEFT);
+        label.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        label.setMaxWidth(Region.USE_PREF_SIZE);
+        return label;
     }
 
     /** Fills the field from the picked row and lets the page continue from there. */
@@ -197,47 +280,44 @@ public final class CustomerTypeahead {
         }
     }
 
-    /** Anchors the list under the field, or leaves the open one to refresh its rows. */
+    /** Puts the list in the pane the field is in, under the field, and keeps it there. */
     private void show() {
-        if (panel == null || panel.getScene() != null) {
+        if (panel == null) {
             return;
         }
-        if (field.getScene() == null || field.getScene().getWindow() == null) {
-            return; // nothing to anchor a panel to (headless preview)
+        Scene scene = field.getScene();
+        if (scene == null || scene.getWindow() == null) {
+            return; // nothing to place a list against (headless preview)
         }
-        hostOverlayInScene();
-        overlay.getLayer().showAnchored(field, panel, null);
-        // The anchored panel takes the focus; typing has to keep working while it is open.
+        Pane container = hostPane();
+        if (container == null) {
+            return;
+        }
+        if (host != container || panel.getParent() != container) {
+            watchPlacement(false);
+            if (panel.getParent() instanceof Pane previous) {
+                previous.getChildren().remove(panel);
+            }
+            host = container;
+            if (!container.getChildren().contains(panel)) {
+                container.getChildren().add(panel);
+            }
+        }
+        panel.setVisible(true);
+        watchPlacement(true);
+        place();
+        // Typing has to keep working while the list is open.
         field.getInput().requestFocus();
     }
 
     /**
-     * Puts the page's overlay on the scene before the list goes into it.
-     *
-     * <p>The pages hand their overlay over from a scene listener, and an overlay added to a root
-     * while that root is still being attached to its scene stays off the scene. Everything drawn
-     * inside it is then invisible: the list is built, the matches are found, the panel is anchored,
-     * and the field on screen never shows a suggestion. Re-homing the overlay on the scene root
-     * first means the list appears whether the page is the window's own root or a screen inside
-     * the shell.
+     * The pane the list lives in: the page's own root, which is the last thing the window draws, so
+     * the list is not buried under the rows that follow the field. Falls back to the field's nearest
+     * pane on the scene for a scene whose root is not a pane.
      */
-    private void hostOverlayInScene() {
-        if (overlay.getScene() != null) {
-            return;
-        }
-        Pane host = hostPane();
-        if (host == null) {
-            return;
-        }
-        if (overlay.getParent() instanceof Pane current) {
-            current.getChildren().remove(overlay);
-        }
-        host.getChildren().add(overlay);
-    }
-
-    /** The pane that should carry the overlay: the scene root, else the field's nearest pane. */
     private Pane hostPane() {
-        if (field.getScene() != null && field.getScene().getRoot() instanceof Pane root) {
+        Scene scene = field.getScene();
+        if (scene != null && scene.getRoot() instanceof Pane root) {
             return root;
         }
         for (Node node = field.getParent(); node != null; node = node.getParent()) {
@@ -246,6 +326,127 @@ public final class CustomerTypeahead {
             }
         }
         return null;
+    }
+
+    /**
+     * Puts the list under the field: the field's bottom-left in scene coordinates, read back in the
+     * container's own coordinates, and the field's width.
+     */
+    private void place() {
+        if (placing || panel == null || host == null || panel.getParent() != host) {
+            return;
+        }
+        if (field.getScene() == null || host.getScene() == null) {
+            return;
+        }
+        Point2D origin = host.sceneToLocal(field.localToScene(0, field.getBoundsInLocal().getHeight()));
+        if (origin == null) {
+            return;
+        }
+        placing = true;
+        try {
+            panel.applyCss();
+            double width = field.getWidth() > 0 ? field.getWidth() : panel.prefWidth(-1);
+            panel.resizeRelocate(origin.getX(), origin.getY() + GAP, width, panel.prefHeight(width));
+            // An unmanaged child is not laid out by its parent, so lay the rows out here.
+            panel.layout();
+        } finally {
+            placing = false;
+        }
+    }
+
+    /** Follows the field while the list is open, and stops when it closes. */
+    private void watchPlacement(boolean on) {
+        if (on == watching) {
+            return;
+        }
+        watching = on;
+        if (on) {
+            field.layoutBoundsProperty().addListener(placement);
+            field.localToSceneTransformProperty().addListener(placement);
+            if (host != null) {
+                host.layoutBoundsProperty().addListener(placement);
+            }
+            Scene scene = field.getScene();
+            window = scene == null ? null : scene.getWindow();
+            if (window != null) {
+                window.widthProperty().addListener(placement);
+                window.heightProperty().addListener(placement);
+            }
+        } else {
+            field.layoutBoundsProperty().removeListener(placement);
+            field.localToSceneTransformProperty().removeListener(placement);
+            if (host != null) {
+                host.layoutBoundsProperty().removeListener(placement);
+            }
+            if (window != null) {
+                window.widthProperty().removeListener(placement);
+                window.heightProperty().removeListener(placement);
+                window = null;
+            }
+        }
+    }
+
+    /** The field's key handling while the list is open. */
+    private void onKeyPressed(KeyEvent event) {
+        if (panel == null || !panel.isVisible()) {
+            return;
+        }
+        KeyCode code = event.getCode();
+        if (code == KeyCode.DOWN) {
+            move(1);
+            event.consume();
+        } else if (code == KeyCode.UP) {
+            move(-1);
+            event.consume();
+        } else if (code == KeyCode.ENTER) {
+            if (pickHighlighted()) {
+                event.consume();
+            }
+        } else if (code == KeyCode.ESCAPE) {
+            hide();
+            event.consume();
+        }
+    }
+
+    /** Moves the highlight one row, stopping at both ends of the list. */
+    private void move(int step) {
+        if (rows.isEmpty()) {
+            return;
+        }
+        int next = highlighted + step;
+        if (next < 0) {
+            next = 0;
+        }
+        if (next >= rows.size()) {
+            next = rows.size() - 1;
+        }
+        highlight(next);
+    }
+
+    /** Marks one row as the highlighted one, and no other. */
+    private void highlight(int index) {
+        for (int i = 0; i < rows.size(); i++) {
+            Node row = rows.get(i);
+            if (i == index) {
+                if (!row.getStyleClass().contains(HIGHLIGHTED)) {
+                    row.getStyleClass().add(HIGHLIGHTED);
+                }
+            } else {
+                row.getStyleClass().remove(HIGHLIGHTED);
+            }
+        }
+        highlighted = index;
+    }
+
+    /** Picks the highlighted row, or the first one when nothing is highlighted. */
+    private boolean pickHighlighted() {
+        int index = highlighted >= 0 ? highlighted : 0;
+        if (index >= shown.size()) {
+            return false;
+        }
+        pick(shown.get(index));
+        return true;
     }
 
     /** Loads the customer directory once, so the typeahead can filter it on every keystroke. */
@@ -270,4 +471,5 @@ public final class CustomerTypeahead {
                     requested = false;
                 });
     }
+
 }

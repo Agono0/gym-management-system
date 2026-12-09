@@ -157,6 +157,8 @@ public final class ScreenShooter extends Application {
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
     private String paymentPick;
+    /** Types a phone prefix and moves the suggestion highlight (--payment-move) for a still. */
+    private boolean paymentMoved;
 
     /** Types into the attendance gateway field (--attendance-lookup=name|number). */
     private String attendanceLookup;
@@ -319,6 +321,8 @@ public final class ScreenShooter extends Application {
                 paymentLookup = arg.substring("--payment-lookup=".length());
             } else if (arg.startsWith("--payment-pick=")) {
                 paymentPick = arg.substring("--payment-pick=".length());
+            } else if ("--payment-move".equals(arg)) {
+                paymentMoved = true;
             } else if (arg.startsWith("--attendance-lookup=")) {
                 attendanceLookup = arg.substring("--attendance-lookup=".length());
             } else if (arg.startsWith("--quickcommand=")) {
@@ -463,6 +467,9 @@ public final class ScreenShooter extends Application {
         if (paymentPick != null && "payment".equals(key)) {
             return "number".equals(paymentPick) ? "_picked_number" : "_picked_name";
         }
+        if (paymentMoved && "payment".equals(key)) {
+            return "_lookup_number_moved";
+        }
         if (paymentLookup != null && "payment".equals(key)) {
             return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
         }
@@ -550,7 +557,7 @@ public final class ScreenShooter extends Application {
                 // Two pulses: the first lets the scene lay the page out, the second opens the
                 // dialog onto a layer that has real bounds, so the settle pause then covers it.
                 javafx.application.Platform.runLater(() ->
-                        javafx.application.Platform.runLater(state));
+                        javafx.application.Platform.runLater(() -> runWhenWindowed(stage, state, 0)));
             }
             if (pendingGate != null) {
                 // The gate needs a live scene root to attach its overlay to, so it goes on after
@@ -569,6 +576,23 @@ public final class ScreenShooter extends Application {
         PauseTransition settle = new PauseTransition(Duration.millis(settleMs));
         settle.setOnFinished(e -> snapshotWhenPageReady(stage, capture, captures, index, 0));
         settle.play();
+    }
+
+    /**
+     * Runs a capture's page state once the page is in a window. A typeahead only anchors its list
+     * to a field that is on screen, so a state that runs before the scene has a window produces a
+     * still of the page with nothing open. Prints what it found, so a run can say which happened.
+     */
+    private void runWhenWindowed(Stage stage, Runnable state, int attempt) {
+        boolean hasScene = stage.getScene() != null;
+        boolean windowed = hasScene && stage.getScene().getWindow() != null;
+        if (windowed || attempt >= 20) {
+            state.run();
+            return;
+        }
+        PauseTransition again = new PauseTransition(Duration.millis(50));
+        again.setOnFinished(e -> runWhenWindowed(stage, state, attempt + 1));
+        again.play();
     }
 
     /** How long a page state may take before the still is taken anyway, with a recorded failure. */
@@ -784,11 +808,20 @@ public final class ScreenShooter extends Application {
             pendingPageState = () -> payment.showLookupSuggestionsForCapture(
                     lookupQuery(paymentLookup));
         }
+        if (paymentMoved
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: the phone prefix opens the list, then the highlight moves down it the
+            // way the arrow keys do, so the still shows the keyboard path on a real list.
+            pendingPageState = () -> {
+                payment.showLookupSuggestionsForCapture(lookupQuery("number"));
+                payment.moveLookupHighlightForCapture(1);
+            };
+        }
         if (paymentPick != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
             // After setScene: type the prefix, pick the first suggestion, then the page's own
             // balance lookup runs; the still waits until it has resolved a customer.
-            pendingPageState = () -> payment.pickSuggestionForCapture(lookupQuery(paymentPick));
+            pendingPageState = () -> payment.pickSuggestionForCapture(pickQuery(paymentPick));
             pendingPageReady = payment::lookupReadyForCapture;
         }
         if (attendanceLookup != null
@@ -1162,6 +1195,46 @@ public final class ScreenShooter extends Application {
      * @param mode the flag's value: "name" or "number"
      * @return the partial query to type
      */
+    /**
+     * The query a --payment-pick shot types before it picks: the same name prefix for "name", and
+     * for "number" a run of digits only one member's phone holds, so the phone pick lands on a
+     * member of its own instead of on the first row of the whole directory, which is the member the
+     * name path picks.
+     *
+     * @param mode the flag's value: "name" or "number"
+     * @return the partial query to type
+     */
+    private String pickQuery(String mode) {
+        if (!"number".equals(mode)) {
+            return lookupQuery(mode);
+        }
+        try {
+            com.gym.ui.Data.ensureReady();
+            java.util.List<com.gym.model.Customer> directory =
+                    new com.gym.dao.CustomerDao().findAll();
+            for (com.gym.model.Customer customer : directory) {
+                String phone = customer.getPhone() == null ? "" : customer.getPhone();
+                if (phone.length() < 6 || customer.getId() <= 1) {
+                    continue;
+                }
+                String fragment = phone.substring(phone.length() - 6);
+                int hits = 0;
+                for (com.gym.model.Customer other : directory) {
+                    String otherPhone = other.getPhone() == null ? "" : other.getPhone();
+                    if (otherPhone.contains(fragment)) {
+                        hits++;
+                    }
+                }
+                if (hits == 1) {
+                    return fragment;
+                }
+            }
+        } catch (Exception ex) {
+            // Fall back to the list's own prefix; the shot still shows a pick, just not a new one.
+        }
+        return lookupQuery(mode);
+    }
+
     private String lookupQuery(String mode) {
         boolean byNumber = "number".equals(mode);
         try {
