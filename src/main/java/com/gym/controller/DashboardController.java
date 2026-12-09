@@ -109,6 +109,9 @@ public class DashboardController implements ScreenController {
     @FXML private M3StatCard statActiveMembers;
     private M3Sparkline memberSparkline;
     @FXML private M3StatCard statDailyRevenue;
+
+    /** The revenue figure the drawn snapshot carries, for a capture that has to watch it move. */
+    private double drawnRevenueToday = Double.NaN;
     private M3Sparkline revenueSparkline;
     @FXML private M3StatCard statTodaySessions;
     @FXML private M3StatCard statEquipmentHealth;
@@ -367,6 +370,28 @@ public class DashboardController implements ScreenController {
      * cards, charts and agenda on the FX thread. Shows {@link UiKit#loadingState()} while
      * running and {@link UiKit#errorState()} with retry on failure.
      */
+    /** The revenue figure the last applied snapshot drew, in the snapshot's own units. */
+    public double revenueForCapture() {
+        return drawnRevenueToday;
+    }
+
+    /**
+     * Capture hook: sells a plan to the first ACTIVE customer through the same path the plans
+     * screen uses, so a still can show the dashboard figure move because of a real write.
+     *
+     * @param plan the plan to sell
+     * @throws Exception when the sale is refused
+     */
+    public void sellPlanForCapture(com.gym.model.PlanType plan) throws Exception {
+        for (Customer customer : new CustomerDao().findAll()) {
+            if (customer.getStatus() == CustomerStatus.ACTIVE) {
+                com.gym.data.MembershipSales.sell(customer.getId(), plan);
+                return;
+            }
+        }
+        throw new IllegalStateException("no ACTIVE customer to sell a plan to");
+    }
+
     private void loadDashboard() {
         Data.loadAsync(contentHost,
             () -> {
@@ -662,6 +687,7 @@ public class DashboardController implements ScreenController {
 
         statActiveMembers.setValue(String.valueOf(snapshot.activeMembers()));
         statDailyRevenue.setValue(Money.format(snapshot.revenueToday()));
+        drawnRevenueToday = snapshot.revenueToday();
         statTodaySessions.setValue(I18n.tr("dashboard.kpi.sessions.value", snapshot.agendaRows().size()));
         double operational = snapshot.equipmentTotal() == 0 ? 0
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();

@@ -1,0 +1,108 @@
+package com.gym.data;
+
+import com.gym.dao.MembershipDao;
+import com.gym.dao.PaymentDao;
+import com.gym.exception.DatabaseException;
+import com.gym.exception.ValidationException;
+import com.gym.model.Membership;
+import com.gym.model.MembershipStatus;
+import com.gym.model.Payment;
+import com.gym.model.PaymentMethod;
+import com.gym.model.PlanType;
+import com.gym.ui.I18n;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Selling a plan: the agreement and the money it takes, in one place.
+ *
+ * <p>The desk sells a plan and takes the payment for it in the same moment, so both rows are
+ * written here. Keeping the two writes together is what makes a sale show up in the day's
+ * revenue: the dashboard sums {@code payments}, so an agreement without its payment is a sale
+ * that never happened as far as the money figures are concerned.
+ *
+ * <p>There is no plan-catalogue table in the schema, so the price of a new agreement is the
+ * price the plan was last sold at ({@link MembershipDao#latestPriceForPlan}). A plan the gym has
+ * never sold has no price on record, and the sale is refused rather than inventing a number.
+ */
+public final class MembershipSales {
+
+    /** How many times a sale retries when another insert takes its receipt number first. */
+    private static final int RECEIPT_ATTEMPTS = 3;
+
+    private MembershipSales() {
+    }
+
+    /**
+     * Sells {@code plan} to {@code customerId} starting today, and records the money it takes.
+     *
+     * @param customerId the customer buying the plan
+     * @param plan the plan being sold
+     * @return the agreement that was inserted
+     * @throws DatabaseException when the insert fails
+     * @throws ValidationException when the plan has no price on record, or the DAO refuses a row
+     */
+    public static Membership sell(int customerId, PlanType plan)
+            throws DatabaseException, ValidationException {
+        BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
+        if (price == null) {
+            throw new ValidationException(I18n.tr("membership.tier.noSalesCaption"));
+        }
+        String today = LocalDate.now().toString();
+        Membership sold = new MembershipDao().insert(new Membership(0, customerId, plan, price,
+                today, LocalDate.now().plusDays(planDays(plan)).toString(),
+                MembershipStatus.ACTIVE, 0));
+        recordSalePayment(sold, price);
+        return sold;
+    }
+
+    /**
+     * Writes the payment a sale takes: the full price, today, on the desk's cash method, linked
+     * to the agreement it pays for (rule 12 XOR, rule 6 outstanding).
+     *
+     * @param sold the agreement just inserted
+     * @param price the amount the desk took
+     * @throws DatabaseException when no payment row can be inserted
+     * @throws ValidationException when the DAO refuses the row
+     */
+    private static void recordSalePayment(Membership sold, BigDecimal price)
+            throws DatabaseException, ValidationException {
+        String today = LocalDate.now().toString();
+        PaymentDao dao = new PaymentDao();
+        ValidationException lastRefusal = null;
+        for (int attempt = 0; attempt < RECEIPT_ATTEMPTS; attempt++) {
+            List<Payment> existing = dao.findAll();
+            String receipt = PaymentDao.nextReceiptNumber(existing);
+            Payment payment = Payment.forMembership(sold.getCustomerId(), sold.getId(), price,
+                    PaymentMethod.CASH, today, receipt);
+            try {
+                dao.insert(payment);
+                return;
+            } catch (ValidationException refusal) {
+                if (!PaymentDao.isDuplicateReceipt(refusal)) {
+                    throw refusal;
+                }
+                lastRefusal = refusal;
+            }
+        }
+        throw lastRefusal == null
+                ? new ValidationException("Could not allocate a receipt number")
+                : lastRefusal;
+    }
+
+    /**
+     * The days a plan runs for: the same arithmetic every screen uses.
+     *
+     * @param plan the plan
+     * @return its length in days
+     */
+    public static int planDays(PlanType plan) {
+        return switch (plan) {
+            case MONTHLY -> 30;
+            case QUARTERLY -> 90;
+            case YEARLY -> 365;
+        };
+    }
+}

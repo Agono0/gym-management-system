@@ -766,20 +766,12 @@ public class PaymentController implements ScreenController {
 
     /** True when the DAO refused the row because its receipt number was already taken. */
     private static boolean isDuplicateReceipt(ValidationException refusal) {
-        String message = refusal.getMessage();
-        return message != null && message.startsWith("Duplicate receipt number");
+        return com.gym.dao.PaymentDao.isDuplicateReceipt(refusal);
     }
 
     /** Issues the next unique receipt number from the existing rows (REC-####). */
     private static String nextReceiptNumber(List<Payment> payments) {
-        int max = 1000;
-        for (Payment payment : payments) {
-            String receipt = payment.getReceiptNo() == null ? "" : payment.getReceiptNo().trim();
-            if (receipt.matches("REC-\\d+")) {
-                max = Math.max(max, Integer.parseInt(receipt.substring(4)));
-            }
-        }
-        return "REC-" + (max + 1);
+        return com.gym.dao.PaymentDao.nextReceiptNumber(payments);
     }
 
     /**

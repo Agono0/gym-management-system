@@ -176,6 +176,24 @@ public final class ScreenShooter extends Application {
     private String scheduleRange;
 
     /**
+     * Sells a plan on the dashboard capture (--sell-plan=MONTHLY|QUARTERLY|YEARLY): the first
+     * still is the figure before the sale, the second the same live page after it.
+     */
+    private String sellPlan;
+
+    /** Suffix of the late snapshot (--late-shot); the dashboard sale run names it after. */
+    private String lateSuffix = "_late";
+
+    /** Runs just before the late snapshot's pause, for state that has to change between stills. */
+    private Runnable pendingLateState;
+
+    /** The screen controller the current capture built, so a late step can reach its page. */
+    private Object pageController;
+
+    /** The dashboard's revenue before the capture sale, to prove the second still moved. */
+    private double revenueBeforeSale = Double.NaN;
+
+    /**
      * Set when a page state has to finish before the snapshot: the settle step re-checks it and
      * shoots only once it answers true (or records a failure when it never does).
      */
@@ -275,6 +293,8 @@ public final class ScreenShooter extends Application {
                 scheduleFilter = arg.substring("--schedule-filter=".length());
             } else if (arg.startsWith("--schedule-range=")) {
                 scheduleRange = arg.substring("--schedule-range=".length());
+            } else if (arg.startsWith("--sell-plan=")) {
+                sellPlan = arg.substring("--sell-plan=".length());
             } else if (arg.startsWith("--palette=")) {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
@@ -533,16 +553,29 @@ public final class ScreenShooter extends Application {
             if (scrollBottom) {
                 scrollToBottom(root);
             }
-            writeSnapshot(stage, capture, "");
+            writeSnapshot(stage, revenueShot(capture, "before"), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
+                if (pendingLateState != null) {
+                    Runnable lateState = pendingLateState;
+                    pendingLateState = null;
+                    javafx.application.Platform.runLater(lateState);
+                }
                 // The same live scene, photographed again a moment later: one still cannot show
                 // that a control has stopped moving, two frames of the same page can.
                 PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
+                Capture lateCapture = revenueShot(capture, "after");
                 late.setOnFinished(ignored -> {
                     try {
-                        writeSnapshot(stage, capture, "_late");
+                        if (!Double.isNaN(revenueBeforeSale)
+                                && pageController
+                                        instanceof com.gym.controller.DashboardController board
+                                && board.revenueForCapture() == revenueBeforeSale) {
+                            failures.add(lateCapture.shot()
+                                    + " — the revenue figure did not change after the sale");
+                        }
+                        writeSnapshot(stage, lateCapture, lateSuffix);
                     } catch (Exception ex) {
-                        failures.add(capture.shot() + "_late — snapshot failed: " + ex);
+                        failures.add(capture.shot() + lateSuffix + " — snapshot failed: " + ex);
                     }
                     renderNext(stage, captures, index + 1);
                 });
@@ -593,6 +626,7 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("unknown screen key: " + capture.key());
         }
         var controller = screen.create();
+        pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
             // Seeded-coach capture: the roster handoff, then the requested tab (reflection keeps the
             // production controller free of a test-only tab setter).
@@ -651,6 +685,33 @@ public final class ScreenShooter extends Application {
             int assetId = parseAssetId(equipmentStatus);
             pendingPageState = () -> equipment.applyStatusForCapture(assetId);
             pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
+        if (sellPlan != null
+                && controller instanceof com.gym.controller.DashboardController board) {
+            // Two stills from one live page: the figure as it stands, then the same page after a
+            // real sale, so the pair proves the write reaches the number the dashboard draws.
+            com.gym.model.PlanType plan = null;
+            try {
+                plan = com.gym.model.PlanType.valueOf(
+                        sellPlan.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException unknown) {
+                failures.add("dashboard — --sell-plan=" + sellPlan + " is not a plan type");
+            }
+            if (plan != null) {
+                com.gym.model.PlanType chosen = plan;
+                lateSuffix = "";
+                lateShotKey = "dashboard";
+                lateDelayMs = Math.max(lateDelayMs, 2500);
+                pendingLateState = () -> {
+                    revenueBeforeSale = board.revenueForCapture();
+                    try {
+                        board.sellPlanForCapture(chosen);
+                    } catch (Exception ex) {
+                        failures.add("dashboard — the capture sale failed: " + ex);
+                    }
+                    board.refreshData();
+                };
+            }
         }
         if (scheduleFilter != null
                 && controller instanceof com.gym.controller.ScheduleController agenda) {
@@ -776,6 +837,23 @@ public final class ScreenShooter extends Application {
                 }
             }
         }.start();
+    }
+
+    /**
+     * The name a dashboard still carries in a sale run: the pair reads before and after in the
+     * file name, so the two stills sort next to each other.
+     *
+     * @param capture the render being photographed
+     * @param when "before" or "after" the capture sale
+     * @return the capture with its own shot name, or the original when this is not a sale run
+     */
+    private Capture revenueShot(Capture capture, String when) {
+        if (sellPlan == null || !"dashboard".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("dashboard_revenue_" + when + "_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */

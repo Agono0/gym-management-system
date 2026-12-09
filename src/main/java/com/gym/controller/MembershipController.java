@@ -894,18 +894,7 @@ public class MembershipController implements ScreenController {
      */
     private void sellAgreement(int customerId, PlanType plan) {
         Data.submit(
-                () -> {
-                    BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
-                    if (price == null) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("membership.tier.noSalesCaption"));
-                    }
-                    Membership membership = new Membership(0, customerId, plan,
-                            price, LocalDate.now().toString(),
-                            LocalDate.now().plusDays(planDays(plan)).toString(),
-                            MembershipStatus.ACTIVE, 0);
-                    return new MembershipDao().insert(membership);
-                },
+                () -> com.gym.data.MembershipSales.sell(customerId, plan),
                 sold -> {
                     feedback.showStatus(I18n.tr("membership.status.sold", planLabel(sold.getPlan()),
                             sold.getCustomerId(), sold.getEndDate()));
