@@ -149,12 +149,6 @@ public class PaymentController implements ScreenController {
     @FXML private M3Button emptyLookupBtn;
     /** The ledger card: KPIs, table and the receipt/void actions, right of the register. */
     @FXML private M3Card ledgerCard;
-    /** The ledger card's content box. */
-    @FXML private VBox ledgerPane;
-    /** The two financial stat cards, side by side at desktop widths. */
-    @FXML private HBox telemetryRow;
-    /** Compact counterpart of the telemetry pair: the SAME cards stacked. Starts EMPTY. */
-    @FXML private VBox telemetryStack;
     /** The two cards side by side at desktop widths. */
     @FXML private HBox workspaceRow;
     /** The scrolling column that holds the row, or the stacked cards at compact widths. */
@@ -301,6 +295,7 @@ public class PaymentController implements ScreenController {
             customerTypeahead.hide();
             onCheckBalanceClick();
         });
+        showAthlete(null, null);
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
@@ -352,25 +347,35 @@ public class PaymentController implements ScreenController {
             topControlsRow.getChildren().setAll(txtSearchReceipt, lookupReceiptBtn);
             HBox.setHgrow(txtSearchReceipt, Priority.ALWAYS);
             topStack.getChildren().setAll(topTitle, topControlsRow);
-            headerBand.getChildren().set(0, topStack);
-            telemetryStack.getChildren().setAll(statRevenueCard, statUnpaidCard);
-            ledgerPane.getChildren().set(0, telemetryStack);
+            showFirst(headerBand, topStack);
             registerCard.setPrefWidth(Region.USE_COMPUTED_SIZE);
             compactWorkspace.getChildren().setAll(registerCard, ledgerCard);
-            workspaceColumn.getChildren().set(0, compactWorkspace);
+            showFirst(workspaceColumn, compactWorkspace);
             return;
         }
         topRow.getChildren().setAll(topTitle, topSpacer, txtSearchReceipt, lookupReceiptBtn);
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
         HBox.setHgrow(txtSearchReceipt, Priority.NEVER);
-        headerBand.getChildren().set(0, topRow);
-        telemetryRow.getChildren().setAll(statRevenueCard, statUnpaidCard);
-        ledgerPane.getChildren().set(0, telemetryRow);
+        showFirst(headerBand, topRow);
         registerCard.setPrefWidth(REGISTER_CARD_WIDTH);
         workspaceRow.getChildren().setAll(registerCard, ledgerCard);
-        workspaceColumn.getChildren().set(0, workspaceRow);
+        showFirst(workspaceColumn, workspaceRow);
     }
 
+
+    /**
+     * Puts {@code target} at the head of {@code host}, unless it is already there. The width
+     * listener fires on every class or card-row change, and re-setting a child that already sits
+     * at that index throws "duplicate children added".
+     */
+    private static void showFirst(javafx.scene.layout.Pane host, Node target) {
+        if (host.getChildren().size() == 1 && host.getChildren().get(0) == target) {
+            return;
+        }
+        // setAll, not set(0, ...): the FXML declares both arrangements, so the target can already
+        // be a child at another index, and set(0, ...) refuses a node the list already holds.
+        host.getChildren().setAll(target);
+    }
 
     @Override
     public Parent getRoot() {
@@ -386,15 +391,15 @@ public class PaymentController implements ScreenController {
     private void wireLedgerColumns() {
         paymentDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.date"),
-                        r -> orEmpty(r.date()), 88),
+                        r -> orEmpty(r.date()), 96),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.member"),
-                        this::memberLabel, 150),
+                        this::memberLabel, 170),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.method"),
-                        r -> methodLabel(r.method()), 120),
+                        r -> methodLabel(r.method()), 130),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.amount"),
-                        r -> money(r.amount()), 96),
+                        r -> money(r.amount()), 120),
                 new M3DataTable.Column<LedgerRow>(I18n.tr("payment.column.status"),
-                        r -> statusLabel(r.voided()), 72)));
+                        r -> statusLabel(r.voided()), 84)));
     }
 
     /** The member's name, or the id-based fallback when their row is gone. */
@@ -724,8 +729,8 @@ public class PaymentController implements ScreenController {
                     unpaidByType.putAll(unpaid);
                     showAthlete(hit, outstanding);
                     applyAthletePresence(true);
-                    feedback.showStatus(I18n.tr("payment.status.balance", hit.getFullName(),
-                            money(outstanding)));
+                    feedback.showStatus(I18n.tr("payment.status.balance",
+                            I18n.isolate(hit.getFullName()), money(outstanding)));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
                         error.getMessage())));
