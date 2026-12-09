@@ -21,6 +21,7 @@ import com.gym.dao.MedicalProfileDao;
 import com.gym.model.Customer;
 import com.gym.model.MedicalProfile;
 import com.gym.model.StaffRole;
+import com.gym.ui.BidiText;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
@@ -85,6 +86,11 @@ public class MedicalProfileController implements ScreenController {
     @FXML private M3IconButton btnResetCamera;
     @FXML private M3AnatomyViewer3D anatomyViewer;
     @FXML private Label lblActiveInjuryDetail;
+    /** The three console columns and the hosts that re-flow them at a narrow width. */
+    @FXML private javafx.scene.layout.VBox columnsStack;
+    @FXML private javafx.scene.layout.HBox topRow;
+    @FXML private javafx.scene.layout.VBox bottomSlot;
+    @FXML private javafx.scene.layout.VBox columnRight;
     @FXML private M3TextField txtBloodType;
     @FXML private M3TextField txtConditions;
     @FXML private M3TextField txtAllergies;
@@ -106,6 +112,15 @@ public class MedicalProfileController implements ScreenController {
      * The loaded records by member id. A delete removes its entry, so the console cannot show a
      * record that no longer exists and Save cannot update a row that is gone.
      */
+    /**
+     * Below this width the three console columns cannot sit side by side: the form column is
+     * 380, the anatomy column needs 420 for its 3D viewer and the right column is 420, so the
+     * row needs about 1260 plus the 20 px gaps. At 1100 the row used to overflow the scroll
+     * body and cut the left card, in both languages. Under the breakpoint the right column
+     * drops below the other two and takes the full width instead of being clipped.
+     */
+    private static final double COLUMN_STACK_BREAKPOINT = 1200;
+
     private Map<Integer, MedicalProfile> profileByCustomer = new HashMap<>();
     /**
      * The designed rule-3 empty state exactly as the FXML built it. The container is also the
@@ -127,6 +142,14 @@ public class MedicalProfileController implements ScreenController {
         rootPane = FxmlSupport.load(this, "medical-profile");
         designedEmptyState.addAll(emptyStateContainer.getChildren());
         wireView();
+        wireDataDirection();
+        columnsStack.widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            double w = newWidth.doubleValue();
+            if (w <= 0) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> applyColumnLayout(w));
+        });
         // Former build order, kept for parity: the step index clamps to 0 while the stepper
         // has no titles, so the titles must be added after this call.
         stepperClearance.setCurrentStep(3);
@@ -148,6 +171,56 @@ public class MedicalProfileController implements ScreenController {
     }
 
     /**
+     * Makes the console's free-text fields follow the script of the data they hold. A member's
+     * doctor may be recorded in Arabic and read in an English session, or the other way round;
+     * the field then takes the direction of its own value instead of the page's. Only the input
+     * node is re-pointed, so the field's own Arabic label keeps the page direction. The code
+     * fields (blood type, phone) are fixed-shape Latin and keep their direction.
+     */
+    private void wireDataDirection() {
+        for (M3TextField field : List.of(txtDoctorName, txtConditions, txtAllergies,
+                txtMedications, txtInjuries)) {
+            BidiText.apply(field.getInput(), field.getText());
+            field.getInput().textProperty().addListener(
+                    (obs, oldText, newText) -> BidiText.apply(field.getInput(), newText));
+        }
+        // The notes box is a plain TextArea: it takes the direction itself.
+        BidiText.apply(txtNotes, txtNotes.getText());
+        txtNotes.textProperty().addListener(
+                (obs, oldText, newText) -> BidiText.apply(txtNotes, newText));
+    }
+
+    /**
+     * Re-flows the three console columns for the current width. Wide keeps the single row; narrow
+     * moves the right column under the other two so no card is cut. The move is guarded because a
+     * node that is already a child of the target cannot be added again.
+     */
+    private void applyColumnLayout(double width) {
+        boolean stacked = width > 0 && width < COLUMN_STACK_BREAKPOINT;
+        if (stacked) {
+            if (topRow.getChildren().contains(columnRight)) {
+                topRow.getChildren().remove(columnRight);
+            }
+            if (!bottomSlot.getChildren().contains(columnRight)) {
+                bottomSlot.getChildren().add(columnRight);
+            }
+            columnRight.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            columnRight.setMaxWidth(Double.MAX_VALUE);
+        } else {
+            if (bottomSlot.getChildren().contains(columnRight)) {
+                bottomSlot.getChildren().remove(columnRight);
+            }
+            if (!topRow.getChildren().contains(columnRight)) {
+                topRow.getChildren().add(columnRight);
+            }
+            columnRight.setPrefWidth(420);
+            columnRight.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        }
+        bottomSlot.setManaged(stacked);
+        bottomSlot.setVisible(stacked);
+    }
+
+    /**
      * Wires behavior onto the nodes loaded from {@code medical-profile.fxml}: every button
      * handler and the customer-picker menu (markup cannot express them).
      */
@@ -157,6 +230,9 @@ public class MedicalProfileController implements ScreenController {
         // Staff write and read medical notes (rule 15); deleting one is an admin's call.
         com.gym.ui.PermissionGate.apply(btnDeleteProfile, com.gym.model.Permission.MEDICAL_DELETE);
         btnSaveProfile.setOnAction(e -> onSave());
+        // Writing a medical record is a manager's call under rule 15, so the button says so before
+        // the operator fills a form the DAO would refuse.
+        com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.MEDICAL_WRITE);
         btnAddAllergy.setOnAction(e -> onAddAllergyTag());
         btnResetCamera.setOnAction(e -> onReset3DCamera());
         btnCreateProfile.setOnAction(e -> onCreateOnDemand());
@@ -171,6 +247,10 @@ public class MedicalProfileController implements ScreenController {
             }
             menu.showBelow(btnCustomerPicker);
         });
+        // The blood type is a Latin token with a trailing neutral sign, so in the RTL paragraph
+        // the "+" detaches and draws to the left of the letter ("+O" for the stored "O+"). The
+        // field keeps its own LTR direction, the same fix the typeahead rows use for Latin data.
+        txtBloodType.setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
         // Pressing Enter in the allergies field tags the chip (no mouse detour needed).
         txtAllergies.getInput().setOnAction(e -> onAddAllergyTag());
     }
@@ -308,6 +388,7 @@ public class MedicalProfileController implements ScreenController {
                         : I18n.tr("medical.stat.notRecorded"));
         String doctor = nvl(profile.getDoctorName());
         statPhysician.setValue(doctor.isEmpty() ? "—" : doctor);
+        statPhysician.setAutoValueDirection(true);
         statPhysician.setDeltaText(nvl(profile.getDoctorPhone()));
 
         List<String> allergies = splitAllergies(profile.getAllergies());

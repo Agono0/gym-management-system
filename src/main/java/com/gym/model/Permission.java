@@ -56,8 +56,11 @@ public enum Permission {
     /** A member's coach subscription. */
     SUBSCRIPTION_WRITE(StaffRole.STAFF, "change a coach subscription"),
 
-    /** Medical notes: staff read and write them (rule 15). */
-    MEDICAL_WRITE(StaffRole.STAFF, "write a medical note"),
+    /**
+     * Medical notes. Rule 15 is the user's decision that a manager writes them: the matrix row used
+     * to say STAFF, which made the rule and the gate disagree about the same record.
+     */
+    MEDICAL_WRITE(StaffRole.MANAGER, "write a medical note"),
     /** Deleting a medical record is an admin's call. */
     MEDICAL_DELETE(StaffRole.ADMIN, "delete a medical record"),
 
