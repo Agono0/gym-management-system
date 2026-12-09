@@ -256,7 +256,13 @@ specularLight2.setVisible(false);
         invalidateListener = (obs, o, n) -> invalidateAll();
         windowListener = (obs, o, n) -> attachWindow(n);
         showingListener = (obs, o, n) -> updatePhysicsTimer();
-        visibleListener = (obs, o, n) -> updatePhysicsTimer();
+        visibleListener = (obs, o, visible) -> {
+            // An off-screen pane skipped its capture and paint; coming back on screen owes both.
+            if (Boolean.TRUE.equals(visible)) {
+                invalidateAll();
+            }
+            updatePhysicsTimer();
+        };
         hoverListener = (obs, oldV, hover) -> {
             M3GlassPane c = getSkinnable();
             if (c == null) return;
@@ -446,11 +452,16 @@ specularLight2.setVisible(false);
     }
 
     /**
-     * Whether the continuous physics animation should run at all: the pane must be attached to
-     * a scene whose window is showing, and the whole node tree must be visible. Panes that are
-     * not on screen cost zero pulses.
+     * Whether this pane can be seen at all: it must be attached to a scene whose window is
+     * showing, and the whole node tree must be visible. Everything the skin does per pulse — the
+     * physics loop, the backdrop capture and the CPU refraction render — is gated on this, so an
+     * off-screen pane costs nothing. A hidden pane used to keep capturing the scene and
+     * re-rendering its refraction on every layout pass, which is what made the POS register's
+     * drawer stutter: the rail spring re-lays out the page each frame, and the receipt drawer's
+     * hidden glass pane did a full backdrop snapshot plus a pixel render inside every one of
+     * those passes.
      */
-    private boolean isPhysicsWanted() {
+    private boolean isOnScreen() {
         M3GlassPane control = getSkinnable();
         if (control == null || !control.isVisible() || control.getScene() == null) {
             return false;
@@ -470,7 +481,7 @@ specularLight2.setVisible(false);
 
     /** Starts/stops the physics timer to match the shown/visible state (idempotent). */
     private void updatePhysicsTimer() {
-        if (isPhysicsWanted()) {
+        if (isOnScreen()) {
             if (!physicsTimerActive) {
                 physicsTimerActive = true;
                 physicsTimer.start();
@@ -608,7 +619,9 @@ specularLight2.setVisible(false);
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         M3GlassPane control = getSkinnable();
-        if (control != null) {
+        // Only a pane that can be seen owes this pass any work: the dirty flags survive, so the
+        // first layout after it becomes visible again captures and paints as usual.
+        if (control != null && isOnScreen()) {
             if (backdropDirty) {
                 scheduleCapture();
             }
@@ -641,7 +654,7 @@ specularLight2.setVisible(false);
     private void runDeferredCapture() {
         captureScheduled = false;
         M3GlassPane control = getSkinnable();
-        if (control == null || control.getScene() == null) {
+        if (control == null || control.getScene() == null || !isOnScreen()) {
             return;
         }
         Node source = findCaptureSource();
