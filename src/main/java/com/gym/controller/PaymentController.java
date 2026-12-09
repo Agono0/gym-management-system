@@ -319,6 +319,17 @@ public class PaymentController implements ScreenController {
 
         // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
         // toggle keeps working, and keeps the sheet's size cap.
+        // A message must never sit on the pinned dock: the fallback strip keeps the dock's own
+        // height plus its gap under it, so RECORD PAYMENT and its dropdown stay reachable while a
+        // status is up. With no athlete the dock is gone and the strip goes back to the edge.
+        Runnable keepStatusClearOfDock = () -> feedback.setStatusBottomMargin(
+                actionDock.isVisible() && actionDock.getHeight() > 0
+                        ? actionDock.getHeight() + 32
+                        : 32);
+        actionDock.heightProperty().addListener((obs, oldHeight, height) -> keepStatusClearOfDock.run());
+        actionDock.visibleProperty().addListener((obs, was, now) -> keepStatusClearOfDock.run());
+        keepStatusClearOfDock.run();
+
         receiptGlass.visibleProperty().bind(receiptBottomSheet.visibleProperty());
         receiptGlass.setMaxSize(receiptBottomSheet.getMaxWidth(), receiptBottomSheet.getMaxHeight());
 
