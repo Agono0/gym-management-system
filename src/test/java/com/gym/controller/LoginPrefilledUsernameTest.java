@@ -81,6 +81,32 @@ class LoginPrefilledUsernameTest {
         }
     }
 
+    /** The app attaches the login screen to a scene before anyone can press Sign in. */
+    @Test
+    void theRememberedUsernameSurvivesJoiningAScene() throws Exception {
+        Preferences node = Preferences.userNodeForPackage(LoginController.class);
+        node.putBoolean(KEY_REMEMBER, true);
+        node.put(KEY_IDENTIFIER, "admin");
+        node.flush();
+
+        LoginController screen = onFx(LoginController::new);
+        assertEquals("admin", onFx(() -> screen.getUsernameField().getText()),
+                "before the scene, the field reads the remembered identifier");
+
+        onFx(() -> {
+            javafx.scene.Scene scene = new javafx.scene.Scene(screen.getRoot(), 900, 700);
+            javafx.stage.Stage stage = new javafx.stage.Stage();
+            stage.setScene(scene);
+            stage.show();
+            return null;
+        });
+
+        String afterScene = onFx(() -> screen.getUsernameField().getText());
+        System.out.println("[login] after the screen is shown, getText() reads: \"" + afterScene + "\"");
+        assertEquals("admin", afterScene,
+                "showing the screen must not lose the identifier the operator can see");
+    }
+
     private static <T> T onFx(Callable<T> work) throws Exception {
         CompletableFuture<T> result = new CompletableFuture<>();
         Platform.runLater(() -> {
