@@ -1815,7 +1815,11 @@ public final class ScreenShooter extends Application {
         StringBuilder sb = new StringBuilder("#" + id).append(' ').append(node.getClass().getName());
         sb.append(" visible=").append(node.isVisible())
                 .append(" disabled=").append(node.isDisabled())
-                .append(" focused=").append(node.isFocusWithin());
+                .append(" focused=").append(node.isFocusWithin())
+                .append(" width=").append(Math.round(node.getLayoutBounds().getWidth()))
+                .append(" height=").append(Math.round(node.getLayoutBounds().getHeight()))
+                .append(" minX=").append(Math.round(node.getLayoutBounds().getMinX()))
+                .append(" orientation=").append(node.getEffectiveNodeOrientation());
         if (node instanceof javafx.scene.control.TextInputControl input) {
             sb.append(" text=\"").append(input.getText()).append('"')
                     .append(" editable=").append(input.isEditable());
