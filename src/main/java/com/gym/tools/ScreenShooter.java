@@ -163,6 +163,19 @@ public final class ScreenShooter extends Application {
     private String equipmentStatus;
 
     /**
+     * Leaves one status chip on the schedule page (--schedule-filter=confirmed|requested|
+     * cancelled) and reloads, so a still shows the filter actually filtering the grid.
+     */
+    private String scheduleFilter;
+
+    /**
+     * Applies a custom window to the schedule page (--schedule-range=from:to). Either side is a
+     * yyyy-MM-dd date or a day offset from today (-3, +10), so a capture can sit around the
+     * seeded sessions instead of a fixed calendar day.
+     */
+    private String scheduleRange;
+
+    /**
      * Set when a page state has to finish before the snapshot: the settle step re-checks it and
      * shoots only once it answers true (or records a failure when it never does).
      */
@@ -258,6 +271,10 @@ public final class ScreenShooter extends Application {
                 quickCommand = arg.substring("--quickcommand=".length());
             } else if (arg.startsWith("--equipment-status=")) {
                 equipmentStatus = arg.substring("--equipment-status=".length());
+            } else if (arg.startsWith("--schedule-filter=")) {
+                scheduleFilter = arg.substring("--schedule-filter=".length());
+            } else if (arg.startsWith("--schedule-range=")) {
+                scheduleRange = arg.substring("--schedule-range=".length());
             } else if (arg.startsWith("--palette=")) {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
@@ -335,6 +352,32 @@ public final class ScreenShooter extends Application {
         return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
     }
 
+    /**
+     * Reads a {@code from:to} window where either side is a {@code yyyy-MM-dd} date or a day
+     * offset from today ({@code -3} or {@code +10}).
+     *
+     * @param value the flag value
+     * @return the two dates, or null when the value is not a window
+     */
+    private java.time.LocalDate[] parseRangeWindow(String value) {
+        String[] parts = value.split(":");
+        if (parts.length != 2) {
+            return null;
+        }
+        java.time.LocalDate[] window = new java.time.LocalDate[2];
+        for (int i = 0; i < 2; i++) {
+            String side = parts[i].trim();
+            try {
+                window[i] = side.startsWith("+") || side.startsWith("-")
+                        ? java.time.LocalDate.now().plusDays(Long.parseLong(side))
+                        : java.time.LocalDate.parse(side);
+            } catch (NumberFormatException | java.time.format.DateTimeParseException bad) {
+                return null;
+            }
+        }
+        return window;
+    }
+
     /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
         if (palette && "app-shell".equals(key)) {
@@ -363,6 +406,12 @@ public final class ScreenShooter extends Application {
         }
         if (equipmentStatus != null && "equipment".equals(key)) {
             return "_status_after";
+        }
+        if (scheduleFilter != null && "schedule".equals(key)) {
+            return "_filter_" + scheduleFilter.trim().toLowerCase(java.util.Locale.ROOT);
+        }
+        if (scheduleRange != null && "schedule".equals(key)) {
+            return "_range";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -602,6 +651,33 @@ public final class ScreenShooter extends Application {
             int assetId = parseAssetId(equipmentStatus);
             pendingPageState = () -> equipment.applyStatusForCapture(assetId);
             pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
+        if (scheduleFilter != null
+                && controller instanceof com.gym.controller.ScheduleController agenda) {
+            // The page's own filter control: set the one status the flag names and reload, then
+            // wait for that render before the snapshot.
+            try {
+                com.gym.model.SessionStatus only = com.gym.model.SessionStatus.valueOf(
+                        scheduleFilter.trim().toUpperCase(java.util.Locale.ROOT));
+                pendingPageState = () -> agenda.showOnlyStatusForCapture(only);
+                pendingPageReady = agenda::agendaReadyForCapture;
+            } catch (IllegalArgumentException unknown) {
+                failures.add("schedule — --schedule-filter=" + scheduleFilter
+                        + " is not a session status");
+            }
+        }
+        if (scheduleRange != null
+                && controller instanceof com.gym.controller.ScheduleController agenda) {
+            // The window the picker would apply, so a still shows a range that is not a calendar
+            // week and the header label that follows it.
+            java.time.LocalDate[] window = parseRangeWindow(scheduleRange);
+            if (window == null) {
+                failures.add("schedule — --schedule-range=" + scheduleRange
+                        + " is not from:to as yyyy-MM-dd dates or day offsets");
+            } else {
+                pendingPageState = () -> agenda.applyRangeForCapture(window[0], window[1]);
+                pendingPageReady = agenda::agendaReadyForCapture;
+            }
         }
         if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
             // Deferred to the settle step, which runs after setScene: the field's input row only

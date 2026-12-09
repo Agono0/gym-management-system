@@ -78,13 +78,15 @@
                                             fx:id="chipFilterConfirmed"
                                             accessibleText="%schedule.filter.confirmed"
                                             selected="true"
-                                            text="%schedule.filter.confirmed"/>
+                                            text="%schedule.filter.confirmed"
+                                            variant="FILTER"/>
                                         <M3Chip
                                             fx:id="chipFilterRequested"
                                             accessibleText="%schedule.filter.requested"
                                             selected="true"
-                                            text="%schedule.filter.requested"/>
-                                        <M3Chip fx:id="chipFilterCancelled" accessibleText="%schedule.filter.cancelled" text="%schedule.filter.cancelled"/>
+                                            text="%schedule.filter.requested"
+                                            variant="FILTER"/>
+                                        <M3Chip fx:id="chipFilterCancelled" accessibleText="%schedule.filter.cancelled" text="%schedule.filter.cancelled" variant="FILTER"/>
                                     </children>
                                 </FlowPane>
                                 <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
@@ -245,6 +247,7 @@
                                     </graphic>
                                 </M3IconButton>
                                 <M3Button fx:id="btnToday" text="%schedule.action.today" variant="TONAL"/>
+                                <M3Button fx:id="btnCustomRange" text="%schedule.action.range" variant="OUTLINED"/>
                                 <Separator orientation="VERTICAL"/>
                                 <M3SplitButton fx:id="actionSplitButton" text="%schedule.action.book"/>
                             </children>
