@@ -1,6 +1,6 @@
 #!/bin/sh
-# Compile-and-run script for macOS. Double-click run-mac.command in Finder,
-# or run it from Terminal: ./run-mac.command  (or: sh run-mac.command)
+# Compile-and-run script for the console version, macOS. Double-click run-console.command in Finder,
+# or run it from Terminal: ./run-console.command  (or: sh run-console.command)
 
 cd "$(dirname "$0")" || exit 1
 

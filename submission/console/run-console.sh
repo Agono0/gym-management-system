@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compile-and-run script for Linux. Usage: ./run-linux.sh  (or: sh run-linux.sh)
+# Compile-and-run script for the console version, Linux. Usage: ./run-console.sh  (or: sh run-console.sh)
 
 cd "$(dirname "$0")" || exit 1
 

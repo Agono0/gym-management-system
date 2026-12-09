@@ -212,7 +212,7 @@ jobs:
           sudo apt-get install -y xvfb openbox libgtk-3-0 libgl1 libxtst6 fonts-dejavu-core
 
       # The delivery copy is not built from the app: it carries its own sources and its own
-      # lib/, and he runs it with run-linux.sh. So it is compiled here exactly the way that
+      # lib/, and he runs it with run-gui.sh. So it is compiled here exactly the way that
       # script compiles it, and nothing from the app's build is on the classpath.
       - name: Compile the delivery copy from its own sources
         run: |
@@ -222,6 +222,41 @@ jobs:
           echo main.java >> out/sources.txt
           javac --release 21 -encoding UTF-8 -cp "lib/*" -d out @out/sources.txt
           (cd src && find . -type f ! -name '*.java' -exec cp --parents {} ../out/ \;)
+
+      # The shipped launcher itself has to open the GUI, not just compile: this runs
+      # run-gui.sh exactly as the person receiving the folder would, and looks for the
+      # application window on the virtual display.
+      - name: The shipped run-gui.sh opens a window
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          sudo apt-get install -y x11-utils
+          cd submission
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
+            set -o pipefail
+            openbox &
+            sleep 2
+            ./run-gui.sh > /tmp/run-gui.log 2>&1 &
+            app=$!
+            found=0
+            for i in $(seq 1 45); do
+              sleep 2
+              if xwininfo -root -children 2>/dev/null | grep -qi "GYM"; then
+                found=1
+                break
+              fi
+              kill -0 $app 2>/dev/null || break
+            done
+            if [ "$found" != "1" ]; then
+              echo "run-gui.sh did not open the application window"
+              cat /tmp/run-gui.log
+              kill $app 2>/dev/null || true
+              exit 1
+            fi
+            echo "run-gui.sh opened the application window:"
+            xwininfo -root -children | grep -i "GYM"
+            kill $app 2>/dev/null || true
+          '
 
       - name: Launch it and photograph the dashboard
         env:
