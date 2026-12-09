@@ -2315,6 +2315,14 @@ public final class ScreenShooter extends Application {
 
     /** The text a control holds, or null when the node has no text of its own. */
     private static String fieldText(javafx.scene.Node node) {
+        // An M3Button is a PressableControl, not a Labeled, so a text dump that only looks for
+        // Labeled nodes reads nothing on it and reports null for a control that names its action.
+        if (node instanceof io.m3fx.controls.button.M3Button button) {
+            return button.getText();
+        }
+        if (node instanceof javafx.scene.control.Labeled labeled) {
+            return labeled.getText();
+        }
         if (node instanceof javafx.scene.control.TextInputControl input) {
             return input.getText();
         }
