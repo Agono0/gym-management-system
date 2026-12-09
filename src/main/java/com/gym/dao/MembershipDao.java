@@ -7,6 +7,7 @@ import com.gym.exception.ValidationException;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
+import com.gym.ui.I18n;
 import com.gym.util.DatabaseConnection;
 
 import java.math.BigDecimal;
@@ -215,6 +216,21 @@ public class MembershipDao {
                     && m.getStatus() != MembershipStatus.CANCELLED) {
                 throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
             }
+            // A frozen agreement carries the days it is owed in frozen_days, and unfreezing is
+            // what pays them back by shifting the end date. Going ACTIVE while the counter is
+            // still set is a renew (or a hand-written row) that silently drops the credit.
+            if (existing != null && existing.getStatus() == MembershipStatus.FROZEN
+                    && m.getStatus() == MembershipStatus.ACTIVE && m.getFrozenDays() > 0) {
+                throw new ValidationException(I18n.tr("membership.error.renewFrozen",
+                        m.getFrozenDays()));
+            }
+        }
+        // An agreement that has already run out cannot be paused: there is nothing left to pause,
+        // and unfreezing it later would push a lapsed end date forward and call it live again.
+        if (m.getStatus() == MembershipStatus.FROZEN
+                && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
+            throw new ValidationException(I18n.tr("membership.error.freezeExpired",
+                    m.getEndDate()));
         }
     }
 

@@ -104,6 +104,14 @@
                                                     </styleClass>
                                                 </M3Chip>
                                                 <M3Chip
+                                                    fx:id="chipFilterFrozen"
+                                                    text="%roster.filter.frozen"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
                                                     fx:id="chipFilterInactive"
                                                     text="%roster.filter.inactive"
                                                     variant="FILTER">

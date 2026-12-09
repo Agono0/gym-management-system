@@ -24,6 +24,22 @@ public final class MembershipSales {
 
     public static Membership sell(int customerId, PlanType plan)
             throws DatabaseException, ValidationException {
+        // The member row decides whether there is a member to sell to. A deleted or suspended
+        // member has to be reinstated first: rule 4 keeps the record, and rule 14 put the person
+        // out, so a new agreement for them would be a plan nobody is allowed to attend.
+        com.gym.model.Customer buyer = new com.gym.dao.CustomerDao().findById(customerId);
+        if (buyer == null) {
+            throw new ValidationException(I18n.tr("member.error.notFound", customerId));
+        }
+        com.gym.model.CustomerStatus buyerStatus = buyer.getStatus() == null
+                ? com.gym.model.CustomerStatus.ACTIVE : buyer.getStatus();
+        if (buyerStatus == com.gym.model.CustomerStatus.INACTIVE) {
+            throw new ValidationException(I18n.tr("sale.error.memberDeleted", buyer.getFullName()));
+        }
+        if (buyerStatus == com.gym.model.CustomerStatus.SUSPENDED) {
+            throw new ValidationException(
+                    I18n.tr("sale.error.memberSuspended", buyer.getFullName()));
+        }
         BigDecimal price = new MembershipDao().latestPriceForPlan(plan);
         if (price == null) {
             throw new ValidationException(I18n.tr("membership.tier.noSalesCaption"));

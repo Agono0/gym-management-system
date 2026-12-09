@@ -56,20 +56,47 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Controller for the Athlete 360 VIP Dossier.
+ * Conforms to docs/ui/members/CUSTOMER_PROFILE_UI.md Section 7 contract.
+ *
+ * <p>Data contract (DECISIONS.md 77/78, task C3): the dossier loads the selected customer
+ * from {@code CustomerDao} on a background task ({@link Data#loadAsync}) — identity fields,
+ * membership lifecycle, latest biometrics, assigned coach and medical summary are all real.
+ * The lifecycle actions enforce the rules through the DAOs: save updates the customer,
+ * freeze/unfreeze/renew follow rule 7 via {@code MembershipDao.update} (mirroring the CLI's
+ * arithmetic), the coach change follows rule 15 via {@code CustomerDao.update}, biometric
+ * logging writes {@code ProgressRecordDao}, and every DAO {@code ValidationException}
+ * surfaces verbatim in a status message.
+ *
+ * <p>UX contract: saving validates with inline field errors plus a status message answer, freeze is
+ * a two-step confirm, and the roster handoff ({@code showMember}) reloads the dossier for the
+ * selected member. Standalone previews without a handoff show the designed empty state.
+ *
+ * <p>The node tree is loaded from {@code customer-profile.fxml} (Scene Builder compatible) and
+ * wired in {@link #wireView()}: identity/biometrics zone, performance zone, lifecycle/dossier
+ * zone.
+ */
 public class CustomerProfileController implements ScreenController {
 
+    /**
+     * The immutable result of one background profile load: the customer, its latest
+     * membership, all biometric readings, the assigned coach and the medical profile.
+     */
     private record ProfileSnapshot(Customer customer, Membership membership,
                                    List<ProgressRecord> progress, Trainer trainer,
                                    MedicalProfile medicalProfile, WorkoutProgram program,
                                    boolean medicalVisible, List<Trainer> trainers) {
     }
 
+    // ---- View fields (injected from the screen FXML) ----
     @FXML private StackPane rootPane;
     @FXML private BorderPane mainLayout;
     @FXML private M3TopAppBar topAppBar;
     @FXML private M3IconButton btnBack;
     @FXML private M3Button btnSaveProfile;
     @FXML private StackPane identityPassHost;
+    /** The biometric telemetry card: hidden until a member is loaded. */
     @FXML private javafx.scene.Node biometricCard;
     @FXML private M3Card biometricEmpty;
     @FXML private M3Button btnOpenRoster;
@@ -94,6 +121,8 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3Button btnFreezePlan;
     @FXML private M3Button btnUnfreezePlan;
     @FXML private M3Button btnRenewPlan;
+    /** Suspend, unsuspend or reinstate, whichever the member's standing allows right now. */
+    @FXML private M3Button btnMemberStanding;
     @FXML private Label lblTrainerName;
     @FXML private Label lblTrainerSpecialization;
     @FXML private M3Button btnChangeTrainer;
@@ -105,25 +134,55 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3TextField txtEmergencyName;
     @FXML private M3TextField txtEmergencyPhone;
 
+    /** Content host around the dossier: swaps loading/error states around DAO loads. */
     @FXML private BorderPane contentHost;
+    /** Loading and error state, floating over the dossier rather than replacing it. */
+    @FXML private javafx.scene.layout.StackPane dossierStatus;
+    /** The scrollable dossier node, restored after loading/error states. */
     @FXML private javafx.scene.Node cockpitDossier;
+    /** Desktop cockpit grid: the three zones in 28/44/28 percent columns. */
     @FXML private GridPane cockpitGrid;
+    /** Compact counterpart of the cockpit: the SAME zones stacked full-width. Declared empty in
+     * {@code customer-profile.fxml} and filled by {@link #applyCockpitLayout()} on the first
+     * compact swap, so the file shows every container of the screen. */
     @FXML private VBox cockpitStack;
+    /** Current window width class driving the cockpit swap. */
     private WindowSizeClass cockpitWidthClass = WindowSizeClass.EXPANDED;
+    /** The customer currently loaded from the database, or null before the first handoff. */
     private Customer loadedCustomer;
+    /** The medical profile the same load task read for that customer, or null when none is on file. */
     private MedicalProfile loadedMedical;
+    /** The member's latest membership, or null when none is on file. */
     private Membership loadedMembershipRef;
+    /** The coach roster for the assign menu, refreshed with every profile load. */
     private List<Trainer> trainerRoster = new ArrayList<>();
 
+    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     private final M3Overlay overlay = new M3Overlay();
+    /** Member identity on the holographic pass ("M-—" until the roster handoff replaces it). */
     private String currentMemberId = "M-\u2014";
+    /** Explains the disabled Save while no member is loaded. */
     private final Tooltip saveDisabledHint = M3Tooltip.plain(I18n.tr("profile.tooltip.saveNeedsMember"));
 
+    /**
+     * Loads the Athlete 360 VIP Dossier from {@code customer-profile.fxml} and wires its behavior.
+     */
     public CustomerProfileController() {
         rootPane = FxmlSupport.load(this, "customer-profile");
         wireView();
     }
 
+    /**
+     * Wires behavior onto the nodes loaded from {@code customer-profile.fxml}: node ids,
+     * handlers, the capacity radar axes, the empty-state values and the width-class swap
+     * between the desktop cockpit grid and the compact stack.
+     */
+    /**
+     * The dossier only has content with a member loaded: with none, the biometric card's
+     * tiles would show "-- kg"/"-- %" and Save Changes would be armed for a write it can only
+     * refuse. The screen shows one empty state that offers the roster instead. The refusal
+     * itself stays below the UI (onSave() and CustomerDao.update); this is the early one.
+     */
     private void applyMemberPresence(boolean present) {
         biometricCard.setVisible(present);
         biometricCard.setManaged(present);
@@ -144,6 +203,12 @@ public class CustomerProfileController implements ScreenController {
         topAppBar.setId("topAppBar");
         btnBack.setId("btnBack");
         btnSaveProfile.setId("btnSaveProfile");
+        // The standing is a background read, and the button is the one control whose label is
+        // also the action: "Suspend" on an already-suspended member is a wrong click, not just a
+        // wrong word. So the control exists under its selector from the first pulse, disabled,
+        // and only applyStandingButton turns it on once the standing is known.
+        btnMemberStanding.setId("btnMemberStanding");
+        btnMemberStanding.setDisable(true);
         identityPassHost.setId("holographicPass");
         statWeight.setId("statWeight");
         statBodyFat.setId("statBodyFat");
@@ -186,6 +251,8 @@ public class CustomerProfileController implements ScreenController {
         btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
         btnRenewPlan.setOnAction(e -> onRenewMembership());
         btnChangeTrainer.setOnAction(e -> onChangeTrainer());
+        // The member's own row, the plan they are on, the note on their file and the programme
+        // handed to them are four different actions, so each control carries its own.
         com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.CUSTOMER_WRITE);
         com.gym.ui.PermissionGate.apply(btnChangeTrainer, com.gym.model.Permission.CUSTOMER_WRITE);
         com.gym.ui.PermissionGate.apply(btnLogBiometric, com.gym.model.Permission.PROGRESS_WRITE);
@@ -195,17 +262,31 @@ public class CustomerProfileController implements ScreenController {
         com.gym.ui.PermissionGate.apply(btnRenewPlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
         rootPane.getChildren().add(overlay);
 
+        // Compact counterpart of the cockpit: the SAME three zones stacked full-width
+        // (a 28% column cannot fit a 600dp window). Starts EMPTY, filling it here would
+        // steal the zones out of the desktop grid; applyCockpitLayout moves the nodes on
+        // the first class swap.
+        // cockpitStack and its padding come from customer-profile.fxml.
+
         resetToEmptyState();
         populateCapacityRadar();
         renderIdentityPass();
+        // The plan starts ACTIVE, so Unfreeze has nothing to do yet (Hick's law: only the
+        // meaningful half of the pair is offered).
         com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
                 com.gym.model.Permission.MEMBERSHIP_WRITE, true);
 
+        // Width-class listener (library breakpoints, same pattern as the dashboard's
+        // applyDashboardLayout): swaps the cockpit between the desktop percent-column grid
+        // and the full-width stack. Deferred with Platform.runLater so the children lists
+        // are never mutated re-entrantly mid-layout.
         rootPane.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
                 return;
             }
+            // The 28/44/28 grid needs about 1380px of cards; below that it clipped the right
+            // column (and the shell rail takes 220px of a 1280 window), so stack instead.
             WindowSizeClass next = w < 1400 ? WindowSizeClass.COMPACT : WindowSizeClass.forWidth(w);
             if (next == cockpitWidthClass) {
                 return;
@@ -215,6 +296,12 @@ public class CustomerProfileController implements ScreenController {
         });
     }
 
+    /**
+     * Applies the current width class to the cockpit by swapping the SAME three zones between
+     * the desktop 28/44/28 percent-column grid and the compact full-width stack: the percent
+     * columns cannot fit a 600dp window (three cards would overlap the way the former fixed
+     * 360/480/440 widths did). Idempotent fills, so repeated swaps are safe.
+     */
     private void applyCockpitLayout() {
         boolean compact = cockpitWidthClass == WindowSizeClass.COMPACT;
         javafx.scene.Node dossier = cockpitDossier;
@@ -244,11 +331,21 @@ public class CustomerProfileController implements ScreenController {
         return rootPane;
     }
 
+    // ------------------------------------------------------------------
+    // Event handlers (answers for every visible action)
+    // ------------------------------------------------------------------
+
+    /** Returns to the member roster via the shell rail; answers with a hint if standalone. */
     public void onNavigateBack() {
         navigateViaShellRail("navCustomers",
                 I18n.tr("profile.status.standaloneRoster"));
     }
 
+    /**
+     * The roster handoff (the "Open Full Profile" action in {@code CustomerListController}):
+     * parses the "M-0012"-style member id and loads that customer's real dossier on a
+     * background task. Non-numeric ids answer with a status message instead of guessing.
+     */
     public void showMember(String memberName, String memberId) {
         int customerId = parseMemberId(memberId);
         if (customerId <= 0) {
@@ -263,6 +360,7 @@ public class CustomerProfileController implements ScreenController {
         loadMember(customerId);
     }
 
+    /** Parses "M-0012" (or a plain number) into a database id; -1 when unparseable. */
     private static int parseMemberId(String memberId) {
         if (memberId == null) {
             return -1;
@@ -275,8 +373,20 @@ public class CustomerProfileController implements ScreenController {
         }
     }
 
+    /**
+     * Loads one member's full dossier (customer, latest membership, biometrics, coach, medical
+     * profile) on a background task; shows {@link UiKit#loadingState()} while running and
+     * {@link UiKit#errorState()} with retry on failure. Rule 15: the medical profile is part of
+     * the dossier only for an operator the rule lets read it, and the snapshot records that, so
+     * the summary can say "restricted" instead of pretending no profile exists.
+     */
     private void loadMember(int customerId) {
-        Data.loadAsync(contentHost,
+        // The dossier is never taken out of the scene: the status floats over it. Removing a
+        // ScrollPane and putting it back disposes and rebuilds its skin, and a skin rebuilt while
+        // the pulse is still walking the scene leaves the CSS pass reading a children list whose
+        // length changed, which took the whole window down when a member was opened.
+        showDossierStatus(UiKit.loadingState());
+        Data.loadInPlace(contentHost,
             () -> {
                 Data.ensureReady();
                 StaffRole operator = SessionContext.role();
@@ -294,21 +404,48 @@ public class CustomerProfileController implements ScreenController {
                         ? new MedicalProfileDao().findByCustomerIdForOperator(customerId, operator)
                         : null;
                 WorkoutProgram program = latestProgram(customerId);
+                // The reassignment picker's roster loads here, on the background thread: it used
+                // to be a TrainerDao read inside the FX callback, where a JDBC round trip blocks
+                // the UI (and a failure was swallowed into an empty menu).
                 List<Trainer> trainers = new TrainerDao().findAll();
                 return new ProfileSnapshot(customer, membership, progress, trainer, medical, program,
                         medicalVisible, trainers);
             },
             snapshot -> {
-                contentHost.setCenter(null);
-                contentHost.getChildren().remove(cockpitDossier);
-                contentHost.setCenter(cockpitDossier);
+                hideDossierStatus();
                 applyProfile(snapshot);
             },
-            error -> contentHost.setCenter(UiKit.errorState(
+            error -> showDossierStatus(UiKit.errorState(
                     error.getMessage() == null ? error.toString() : error.getMessage(),
                     () -> loadMember(customerId))));
     }
 
+    /**
+     * Puts a loading or error state over the dossier. The dossier stays in the scene underneath
+     * and stops taking input, so the two states can swap without the profile's node tree moving.
+     *
+     * @param state the state to show, from {@link UiKit}
+     */
+    private void showDossierStatus(javafx.scene.Node state) {
+        dossierStatus.getChildren().setAll(state);
+        dossierStatus.setManaged(true);
+        dossierStatus.setVisible(true);
+        contentHost.setMouseTransparent(true);
+    }
+
+    /** Takes the loading or error state away and hands the dossier back to the pointer. */
+    private void hideDossierStatus() {
+        dossierStatus.getChildren().clear();
+        dossierStatus.setVisible(false);
+        dossierStatus.setManaged(false);
+        contentHost.setMouseTransparent(false);
+    }
+
+    /**
+     * The latest membership by end date, or null when the customer has none. A membership with
+     * no end date on file never wins the comparison and never throws: it is the answer only
+     * when it is the only membership there is.
+     */
     private static Membership latestMembership(int customerId) throws Exception {
         Membership latest = null;
         for (Membership membership : new MembershipDao().findByCustomerId(customerId)) {
@@ -319,6 +456,7 @@ public class CustomerProfileController implements ScreenController {
         return latest;
     }
 
+    /** True when {@code candidate} is a real end date later than {@code current}; null-safe. */
     private static boolean isLaterEndDate(String candidate, String current) {
         if (candidate == null) {
             return false;
@@ -326,6 +464,7 @@ public class CustomerProfileController implements ScreenController {
         return current == null || candidate.compareTo(current) > 0;
     }
 
+    /** The member's newest program version, or null when none is on file. */
     private static WorkoutProgram latestProgram(int customerId) throws Exception {
         WorkoutProgram latest = null;
         for (WorkoutProgram program : new WorkoutProgramDao().findByCustomerId(customerId)) {
@@ -336,6 +475,7 @@ public class CustomerProfileController implements ScreenController {
         return latest;
     }
 
+    /** Applies a finished snapshot to the dossier (fields, badges, stat cards, coach, medical). */
     private void applyProfile(ProfileSnapshot snapshot) {
         loadedCustomer = snapshot.customer();
         loadedMedical = snapshot.medicalProfile();
@@ -356,12 +496,18 @@ public class CustomerProfileController implements ScreenController {
         txtFullName.setError(false);
         txtPhone.setError(false);
 
+        // Biometric telemetry: the latest reading drives the stat cards (rule: weight and
+        // body fat are required, target weight is optional on a record).
         List<ProgressRecord> progress = snapshot.progress();
         if (progress.isEmpty()) {
             statWeight.setValue(I18n.tr("unit.kg.empty"));
             statBodyFat.setValue("-- %");
             statTarget.setValue(I18n.tr("unit.kg.empty"));
         } else {
+            // Newest by record date, not by list position: ProgressRecordDao returns the rows
+            // newest-first, so the last element was the OLDEST reading, and the profile showed a
+            // member's first weigh-in as their latest while the progress screen showed the real
+            // latest (71.5 kg / 25.4% against 67.3 kg / 23.0% for the same member).
             ProgressRecord latest = progress.stream()
                     .max(java.util.Comparator.comparing(ProgressRecord::getDate))
                     .orElse(progress.get(0));
@@ -370,7 +516,7 @@ public class CustomerProfileController implements ScreenController {
             statTarget.setValue(latest.getTargetWeightKg() == null
                     ? I18n.tr("unit.kg.empty") : I18n.tr("unit.kg", String.format("%.1f", latest.getTargetWeightKg())));
         }
-        statVbt.setValue(I18n.tr("unit.kg.empty"));
+        statVbt.setValue(I18n.tr("unit.kg.empty")); // no VBT data source yet — honest dash until one exists
 
         applyMembership(snapshot.membership());
 
@@ -398,6 +544,11 @@ public class CustomerProfileController implements ScreenController {
         renderIdentityPass();
     }
 
+    /**
+     * The program card: the member's newest program version, or the honest "none" copy. The
+     * version badge is hidden while there is no program, so the card never shows a version
+     * number for a program that does not exist, and it carries the real version once one loads.
+     */
     private void applyProgram(WorkoutProgram program) {
         if (program == null) {
             applyProgramPresence(false);
@@ -409,18 +560,22 @@ public class CustomerProfileController implements ScreenController {
         badgeProgramVersion.setLabel("v" + program.getVersion());
         applyProgramPresence(true);
         lblProgramName.setText(program.getName());
+        // creatorTrainerId is a primitive int: 0 is what a NULL column reads back as.
         lblProgramDetails.setText(program.getCreatorTrainerId() > 0
                 ? I18n.tr("profile.program.created", orEmpty(program.getCreatedDate()),
                         program.getCreatorTrainerId())
                 : I18n.tr("profile.program.createdNoCoach", orEmpty(program.getCreatedDate())));
     }
 
+    /** Shows or hides the version badge with its slot, so the header row keeps its shape. */
     private void applyProgramPresence(boolean present) {
         badgeProgramVersion.setVisible(present);
         badgeProgramVersion.setManaged(present);
     }
 
+    /** Applies one membership (badge, plan copy, dates, and the freeze/unfreeze pair). */
     private void applyMembership(Membership membership) {
+        refreshStandingButton();
         loadedMembershipRef = membership;
         if (membership == null) {
             badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
@@ -441,6 +596,8 @@ public class CustomerProfileController implements ScreenController {
                 + (status == MembershipStatus.FROZEN ? I18n.tr("profile.plan.frozenSuffix") : "")));
         lblPlanDates.setText(I18n.tr("profile.plan.dates", orEmpty(membership.getStartDate()),
                 orEmpty(membership.getEndDate())));
+        // Rule 7 drives the pair: only ACTIVE freezes, only FROZEN unfreezes; renew stays
+        // available so the DAO's refusal of a CANCELLED renewal can answer with its rule copy.
         com.gym.ui.PermissionGate.setDisabled(btnFreezePlan,
                 com.gym.model.Permission.MEMBERSHIP_WRITE, status != MembershipStatus.ACTIVE);
         com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
@@ -449,6 +606,7 @@ public class CustomerProfileController implements ScreenController {
                 com.gym.model.Permission.MEMBERSHIP_WRITE, false);
     }
 
+    /** Human-readable plan label ("Monthly", "Quarterly", "Yearly"). */
     private static String planLabel(PlanType plan) {
         return switch (plan == null ? PlanType.MONTHLY : plan) {
             case MONTHLY -> I18n.tr("profile.plan.monthly");
@@ -461,6 +619,9 @@ public class CustomerProfileController implements ScreenController {
         return value == null ? "" : value;
     }
 
+    /**
+     * Standalone preview without a roster handoff: an honest empty dossier (no demo person).
+     */
     private void resetToEmptyState() {
         loadedCustomer = null;
         loadedMembershipRef = null;
@@ -493,6 +654,11 @@ public class CustomerProfileController implements ScreenController {
         renderIdentityPass();
     }
 
+    /**
+     * Saves the dossier through {@code CustomerDao.update} on a background task: inline field
+     * errors name the problem first, any DAO {@code ValidationException} surfaces verbatim,
+     * and the dossier re-queries so the view is exactly the database.
+     */
     public void onSave() {
         if (loadedCustomer == null) {
             overlay.showStatus(I18n.tr("profile.status.noMember"));
@@ -529,6 +695,11 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.saveFailed", error.getMessage())));
     }
 
+    /**
+     * Logs a real biometric reading through a dialog: the record persists via
+     * {@code ProgressRecordDao} (the target weight carries over from the latest record) and
+     * the dossier re-queries so the stat cards show the database state.
+     */
     public void onLogBiometric() {
         if (loadedCustomer == null) {
             overlay.showStatus(I18n.tr("profile.status.noMember"));
@@ -582,6 +753,7 @@ public class CustomerProfileController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
+    /** Opens a real medical summary for this athlete (content, not a dead end). */
     public void onOpenMedicalProfile() {
         M3Button close = M3Button.text(I18n.tr("profile.dialog.close"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("profile.dialog.medical.title"), medicalSummary(), close);
@@ -590,6 +762,7 @@ public class CustomerProfileController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
+    /** Shows the latest real program (WorkoutProgramDao) or the honest empty answer. */
     public void onViewProgram() {
         if (loadedCustomer == null) {
             overlay.showStatus(I18n.tr("profile.status.noMember"));
@@ -614,6 +787,11 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.programFailed", error.getMessage())));
     }
 
+    /**
+     * Assigns one of the starter programs through {@code WorkoutProgramDao} (version continues
+     * the customer's sequence; the record names its creator coach). Requires an assigned coach
+     * — the program record stores its creator (rule: every program is coach-authored).
+     */
     public void onAssignProgram() {
         if (loadedCustomer == null) {
             overlay.showStatus(I18n.tr("profile.status.noMember"));
@@ -636,6 +814,11 @@ public class CustomerProfileController implements ScreenController {
         showMenuBelow(btnAssignProgram, menu, I18n.tr("profile.status.programWindow"));
     }
 
+    /**
+     * Inserts the chosen starter template as the customer's next version. Both the saved name
+     * and the saved description say it is a template, so a starter is never read later as a
+     * program a coach prescribed.
+     */
     private void assignProgram(String templateName, String templateDescription) {
         Customer customer = loadedCustomer;
         String name = I18n.tr("profile.program.template", templateName);
@@ -663,6 +846,89 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.assignFailed", error.getMessage())));
     }
 
+    /** The member's standing as last read, so the button knows what its click means. */
+    private com.gym.data.MemberStanding currentStanding = com.gym.data.MemberStanding.ACTIVE;
+
+    /**
+     * Points the standing button at the member as they are now: Suspend while they are with us,
+     * Unsuspend while they are suspended, Reinstate once they are deleted. The label, the id and
+     * the action are set here rather than wired once, because which of the three applies is only
+     * known after the member loads.
+     */
+    private void refreshStandingButton() {
+        if (btnMemberStanding == null || loadedCustomer == null) {
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        Data.submit(() -> com.gym.data.MemberLifecycle.standingOf(customerId),
+                this::applyStandingButton,
+                error -> {
+                    // The read failed, so the standing is unknown: the button stays disabled
+                    // rather than offering an action that may be the wrong one.
+                });
+    }
+
+    /** Applies one standing to the button's copy and its action. */
+    private void applyStandingButton(com.gym.data.MemberStanding standing) {
+        if (btnMemberStanding == null) {
+            return;
+        }
+        currentStanding = standing;
+        btnMemberStanding.setId("btnMemberStanding");
+        String action = switch (standing) {
+            case INACTIVE -> "profile.action.reinstate";
+            case SUSPENDED -> "profile.action.unsuspend";
+            default -> "profile.action.suspend";
+        };
+        btnMemberStanding.setText(I18n.tr(action));
+        btnMemberStanding.setOnAction(e -> onMemberStanding());
+        // Label and action are in place now; the permission gate decides whether this operator
+        // may press it, and it is the only thing that enables the control.
+        // setDisabled, not apply: apply only ever takes an action away, and this control starts
+        // disabled by design, so the gate has to be able to give it back.
+        com.gym.ui.PermissionGate.setDisabled(btnMemberStanding,
+                com.gym.model.Permission.CUSTOMER_WRITE, false);
+    }
+
+    /**
+     * Suspend the member (rule 14, which freezes the agreements that are running), or put them
+     * back. Both go through {@code MemberLifecycle}, the same code the console runs.
+     */
+    public void onMemberStanding() {
+        if (loadedCustomer == null) {
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        boolean back = currentStanding == com.gym.data.MemberStanding.SUSPENDED
+                || currentStanding == com.gym.data.MemberStanding.INACTIVE;
+        if (back) {
+            Data.submit(() -> {
+                com.gym.data.MemberLifecycle.reinstate(customerId);
+                return null;
+            },
+                    done -> {
+                        overlay.showStatus(I18n.tr("profile.status.reinstated"));
+                        loadMember(customerId);
+                    },
+                    error -> overlay.showStatus(I18n.tr("profile.status.reinstateFailed",
+                            error.getMessage())));
+            return;
+        }
+        Data.submit(() -> com.gym.data.MemberLifecycle.suspend(customerId),
+                frozen -> {
+                    overlay.showStatus(I18n.tr("profile.status.suspended", frozen));
+                    loadMember(customerId);
+                },
+                error -> overlay.showStatus(I18n.tr("profile.status.suspendFailed",
+                        error.getMessage())));
+    }
+
+    /**
+     * Rule 7 freeze through {@code MembershipDao.update}: only an ACTIVE membership freezes,
+     * the frozen-day counter is stored, and billing/bookings pause. Destructive, so it
+     * confirms first.
+     */
     public void onFreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
@@ -709,6 +975,10 @@ public class CustomerProfileController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
+    /**
+     * Rule 7 unfreeze through {@code MembershipDao.update}: the end date shifts forward by the
+     * stored frozen days and the counter clears. Non-destructive, so no confirm.
+     */
     public void onUnfreezeMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
@@ -742,6 +1012,11 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.unfreezeFailed", error.getMessage())));
     }
 
+    /**
+     * Rule 7 renew through {@code MembershipDao.update}: extends the end date by the plan
+     * window from today (an expired plan reactivates; a CANCELLED one is refused with the
+     * rule copy).
+     */
     public void onRenewMembership() {
         Membership membership = loadedMembershipRef;
         if (membership == null) {
@@ -788,6 +1063,7 @@ public class CustomerProfileController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
+    /** Plan window length in days (mirrors the CLI's rule-7 arithmetic). */
     private static int planDays(PlanType plan) {
         return switch (plan == null ? PlanType.MONTHLY : plan) {
             case MONTHLY -> 30;
@@ -796,6 +1072,11 @@ public class CustomerProfileController implements ScreenController {
         };
     }
 
+    /**
+     * Rule 15 coach change through {@code CustomerDao.update}: the assigned trainer is the
+     * authoritative link for the coach's roster and medical access. The menu lists the real
+     * coach roster plus the unassign option.
+     */
     public void onChangeTrainer() {
         if (loadedCustomer == null) {
             overlay.showStatus(I18n.tr("profile.status.noMember"));
@@ -813,6 +1094,7 @@ public class CustomerProfileController implements ScreenController {
         showMenuBelow(btnChangeTrainer, menu, I18n.tr("profile.status.coachWindow"));
     }
 
+    /** Persists the assigned coach and re-queries the dossier. */
     private void assignTrainer(Trainer trainer) {
         Customer customer = loadedCustomer;
         Data.submit(
@@ -829,6 +1111,7 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.coachAssignFailed", error.getMessage())));
     }
 
+    /** Persists the coach unassignment (trainerId null) and re-queries the dossier. */
     private void unassignTrainer() {
         Customer customer = loadedCustomer;
         Data.submit(
@@ -844,12 +1127,25 @@ public class CustomerProfileController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("profile.status.coachUnassignFailed", error.getMessage())));
     }
 
+    // ------------------------------------------------------------------
+    // Real data rendering
+    // ------------------------------------------------------------------
+
+    /**
+     * The polygon's axes, and no series: capacity has no data source in this app yet, and a
+     * made-up performance figure about a real member is the same defect as a $0.00 balance
+     * claim. The chart draws its web and axis labels, and the card says the reading is
+     * missing. When logged training exists, this is where it becomes a series.
+     */
     private void populateCapacityRadar() {
         radarAthleteCapacity.getAxes().addAll(
                 I18n.tr("profile.axis.strength"), I18n.tr("profile.axis.endurance"),
                 I18n.tr("profile.axis.mobility"), I18n.tr("profile.axis.power"),
                 I18n.tr("profile.axis.core"), I18n.tr("profile.axis.balance"));
         radarAthleteCapacity.setMaxValue(100);
+        // No series: the chart drew a full web with its axis labels and nothing inside it, which
+        // reads as a zero score about a real member. The web is hidden until a series exists and
+        // the card carries the missing-reading line, the empty state the coach radar already uses.
         boolean hasSeries = !radarAthleteCapacity.getSeriesList().isEmpty();
         radarAthleteCapacity.setVisible(hasSeries);
         radarAthleteCapacity.setManaged(hasSeries);
@@ -857,11 +1153,16 @@ public class CustomerProfileController implements ScreenController {
         lblCapacityEmpty.setManaged(!hasSeries);
     }
 
+    /**
+     * The profile's identity card: name and membership on a liquid glass surface, the same
+     * treatment as the peek card. It was a tilting holographic card and is now a still one.
+     */
     private static M3GlassPane glassCard(javafx.scene.Node content) {
         return GlassStyles.defaultSurface(content,
                 M3Stylesheets.getLatestTheme().get(ColorRole.SURFACE_CONTAINER));
     }
 
+    /** The holographic pass is the screen's hero: name, ID and status at a glance. */
     private void renderIdentityPass() {
         String name = txtFullName.getText() == null || txtFullName.getText().isBlank()
                 ? (loadedCustomer == null ? I18n.tr("profile.pass.noMember")
@@ -872,20 +1173,27 @@ public class CustomerProfileController implements ScreenController {
         String membershipCopy = loadedMembershipRef == null ? I18n.tr("profile.plan.none")
                 : I18n.tr("profile.pass.membership", badgeMembershipStatus.getText(),
                         planLabel(loadedMembershipRef.getPlan()));
+        // No member: never print the "M--" sentinel, say what is missing instead.
         Label meta = new Label(loadedCustomer == null
                 ? I18n.tr("profile.pass.metaNone")
                 : I18n.tr("profile.pass.meta", currentMemberId, membershipCopy));
         meta.getStyleClass().add("m3-list-supporting");
         meta.setWrapText(true);
+        // The card sizes to the text it was measured at. A wrapped second line used to be drawn
+        // past the card's bottom edge, which showed as a clipped ghost line under the pass, so
+        // the label is measured at the width it will actually get.
         meta.prefWidthProperty().bind(javafx.beans.binding.Bindings.max(120.0,
                 identityPassHost.widthProperty().subtract(48)));
         VBox passBody = new VBox(6, nameLabel, meta);
+        // Hug the text: the card's default 280x180 preferred size left a band of empty space
+        // above the name, so the height follows the content instead.
         passBody.setPadding(new javafx.geometry.Insets(14, 24, 16, 24));
         passBody.setAlignment(javafx.geometry.Pos.TOP_LEFT);
         identityPassHost.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         identityPassHost.getChildren().setAll(glassCard(passBody));
     }
 
+    /** The program dialog content: the record's own description and metadata. */
     private VBox programContent(WorkoutProgram program) {
         VBox box = new VBox(10);
         box.setPrefWidth(380);
@@ -899,6 +1207,12 @@ public class CustomerProfileController implements ScreenController {
         return box;
     }
 
+    /**
+     * The medical dialog content: the rule-15 refusal, or the profile the screen's own load task
+     * already read. The dialog answers from the loaded snapshot instead of querying the database
+     * on the FX thread, so it opens at once, shows the same gated profile the card summarises,
+     * and cannot swallow a read failure into a false "no profile".
+     */
     private VBox medicalSummary() {
         VBox box = new VBox(10);
         box.setPrefWidth(380);
@@ -931,6 +1245,7 @@ public class CustomerProfileController implements ScreenController {
         return item;
     }
 
+    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
             overlay.showStatus(fallback);
@@ -938,6 +1253,10 @@ public class CustomerProfileController implements ScreenController {
         }
         menu.showBelow(anchor);
     }
+
+    // ------------------------------------------------------------------
+    // Helpers
+    // ------------------------------------------------------------------
 
     private Double parseInRange(M3TextField field, double min, double max) {
         try {
@@ -947,11 +1266,19 @@ public class CustomerProfileController implements ScreenController {
                 return value;
             }
         } catch (NumberFormatException ignored) {
+            // falls through to the error state
         }
         field.setError(true);
         return null;
     }
 
+    /**
+     * Navigates by firing the shell's own pinned rail button (same pathway as clicking the
+     * rail). Outside the shell — standalone previews and tests — it answers with a
+     * status message instead of pretending to navigate. JavaFX 21 {@code ToggleButton.fire()}
+     * toggles selection before firing the action, so an already-selected destination is
+     * re-selected after the fire (a click on a rail button never deselects it).
+     */
     private void navigateViaShellRail(String railButtonId, String fallbackText) {
         Node railButton = findInScene(railButtonId);
         if (railButton instanceof javafx.scene.control.ToggleButton button && !button.isDisabled()) {
@@ -973,6 +1300,7 @@ public class CustomerProfileController implements ScreenController {
         return sceneRoot == null ? null : findById(sceneRoot, id);
     }
 
+    /** Id-based tree search (no CSS dependency, unlike Node.lookup). */
     private Node findById(Parent parent, String id) {
         if (id.equals(parent.getId())) {
             return parent;

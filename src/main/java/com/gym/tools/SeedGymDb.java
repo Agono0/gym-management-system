@@ -41,15 +41,12 @@ import com.gym.model.WorkoutProgram;
 import com.gym.util.DatabaseConnection;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -96,6 +93,14 @@ public final class SeedGymDb {
         medical();
         equipment();
 
+        // A seed that writes no members would let a capture job photograph empty states and call
+        // them a pass, so it fails here instead of at the top of a still nobody questions.
+        if (CUSTOMERS.isEmpty() || MEMBERSHIPS.isEmpty()) {
+            throw new IllegalStateException("the seed wrote " + CUSTOMERS.size() + " members and "
+                    + MEMBERSHIPS.size() + " agreements; an empty database cannot stand in for a "
+                    + "populated gym");
+        }
+
         System.out.println("seeded " + db.toAbsolutePath()
                 + ": " + CUSTOMERS.size() + " customers, " + MEMBERSHIPS.size() + " memberships, "
                 + SESSIONS.size() + " sessions, " + SLOTS.size() + " slots");
@@ -111,11 +116,6 @@ public final class SeedGymDb {
         REFUSALS.add(what + " -> " + e.getMessage());
     }
 
-    private static String sha256(String value) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-    }
-
     private static void administrators() throws Exception {
         String[][] rows = {
             {"Nour El-Sayed", "admin", "admin123", "ADMIN", "01001112233", "nour@gym.example"},
@@ -126,7 +126,8 @@ public final class SeedGymDb {
         AdministratorDao dao = new AdministratorDao();
         for (int i = 0; i < rows.length; i++) {
             String[] r = rows[i];
-            Administrator a = new Administrator(0, r[0], r[1], sha256(r[2]), StaffRole.valueOf(r[3]),
+            Administrator a = new Administrator(0, r[0], r[1],
+                    com.gym.util.Passwords.hash(r[2].toCharArray()), StaffRole.valueOf(r[3]),
                     r[4], r[5], i != 3, LocalDate.now().minusMonths(10L + i).format(DATE));
             dao.insert(a);
         }
@@ -208,8 +209,13 @@ public final class SeedGymDb {
             } else if (i % 9 == 4) {
                 end = LocalDate.now().plusDays(3);
             } else if (i % 13 == 5) {
+                // A pause is only meaningful while the term is still running: rule 7 refuses a
+                // frozen agreement whose end date has passed, and the start date above is old
+                // enough that a monthly term would already be over. Keep the variety, make the
+                // row one the app's own rules allow.
                 status = MembershipStatus.FROZEN;
                 frozenDays = 14;
+                end = LocalDate.now().plusDays(20);
             } else if (CUSTOMER_ROWS[i][4].equals("INACTIVE")) {
                 status = MembershipStatus.EXPIRED;
             }

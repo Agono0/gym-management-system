@@ -61,6 +61,11 @@ public class AdministratorDao {
     public void update(Administrator admin) throws DatabaseException, ValidationException {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
         validate(admin, true);
+        Administrator stored = findById(admin.getId());
+        if (stored != null && isActiveAdmin(stored) && !isActiveAdmin(admin)) {
+            requireAnotherActiveAdmin(admin.getId(), admin.getRole() != StaffRole.ADMIN
+                    ? "demote the last active admin" : "deactivate the last active admin");
+        }
         String sql = "UPDATE administrators SET full_name = ?, username = ?, password_hash = ?, role = ?, "
                 + "phone = ?, email = ?, active = ?, created_date = ? WHERE id = ?";
 
@@ -86,8 +91,33 @@ public class AdministratorDao {
         }
     }
 
+    public void upgradeLegacyPasswordHash(int id, String legacyValue, String hashedValue)
+            throws DatabaseException, ValidationException {
+        if (legacyValue == null || legacyValue.isEmpty() || hashedValue == null
+                || !com.gym.util.Passwords.isHashed(hashedValue)) {
+            throw new ValidationException("A legacy upgrade needs the stored value and a hashed replacement");
+        }
+        String sql = "UPDATE administrators SET password_hash = ? WHERE id = ? AND password_hash = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, hashedValue);
+            ps.setInt(2, id);
+            ps.setString(3, legacyValue);
+            if (ps.executeUpdate() == 0) {
+                throw new ValidationException("Staff account " + id
+                        + " changed while signing in; try again");
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to upgrade the stored password for administrator with id: " + id, e);
+        }
+    }
+
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.STAFF_ACCOUNT_WRITE);
+        Administrator stored = findById(id);
+        if (stored != null && isActiveAdmin(stored)) {
+            requireAnotherActiveAdmin(id, "delete the last active admin");
+        }
         String sql = "DELETE FROM administrators WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -98,6 +128,28 @@ public class AdministratorDao {
             }
         } catch (SQLException e) {
             throw new DatabaseException("Failed to delete administrator with id: " + id, e);
+        }
+    }
+
+    private static boolean isActiveAdmin(Administrator admin) {
+        return admin != null && admin.isActive() && admin.getRole() == StaffRole.ADMIN;
+    }
+
+    private void requireAnotherActiveAdmin(int id, String attempted)
+            throws DatabaseException, ValidationException {
+        String sql = "SELECT COUNT(*) FROM administrators WHERE role = ? AND active = 1 AND id <> ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, StaffRole.ADMIN.name());
+            ps.setInt(2, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getInt(1) == 0) {
+                    throw new ValidationException("Refused: this would " + attempted
+                            + " and leave the gym with no one who can manage staff or settings.");
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count the active admins", e);
         }
     }
 

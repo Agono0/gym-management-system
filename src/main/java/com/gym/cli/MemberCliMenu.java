@@ -252,8 +252,8 @@ public class MemberCliMenu {
 
     private void toggleSuspendCustomer(Customer c) throws DatabaseException, ValidationException {
         if (c.getStatus() == CustomerStatus.SUSPENDED) {
+            com.gym.data.MemberLifecycle.reinstate(c.getId());
             c.setStatus(CustomerStatus.ACTIVE);
-            customerDao.update(c);
             CliTheme.printSuccess("Member #" + c.getId() + " reactivated to ACTIVE (frozen plans remain frozen until unfrozen).");
         } else {
             int frozenCount = rules.suspendCustomer(c.getId());
