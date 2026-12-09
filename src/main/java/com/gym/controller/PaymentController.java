@@ -674,12 +674,6 @@ public class PaymentController implements ScreenController {
     }
 
     /**
-     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
-     * still can show the typeahead. Not part of the page's behaviour.
-     *
-     * @param query the partial text to put in the field
-     */
-    /**
      * Capture seam: fills the lookup field from the first suggestion and then runs the balance
      * lookup the button runs, so a still shows the field filled and the balance live.
      *
@@ -696,6 +690,12 @@ public class PaymentController implements ScreenController {
         return resolvedCustomer != null;
     }
 
+    /**
+     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
+     * still can show the typeahead. Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field
+     */
     public void showLookupSuggestionsForCapture(String query) {
         customerTypeahead.showSuggestionsForCapture(query);
     }

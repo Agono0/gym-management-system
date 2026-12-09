@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javafx.scene.Node;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -204,9 +205,46 @@ public final class CustomerTypeahead {
         if (field.getScene() == null || field.getScene().getWindow() == null) {
             return; // nothing to anchor a panel to (headless preview)
         }
+        hostOverlayInScene();
         overlay.getLayer().showAnchored(field, panel, null);
         // The anchored panel takes the focus; typing has to keep working while it is open.
         field.getInput().requestFocus();
+    }
+
+    /**
+     * Puts the page's overlay on the scene before the list goes into it.
+     *
+     * <p>A page hands its overlay over from a scene listener, and the overlay can end up off the
+     * scene: the list is then built, the matches are found, the panel is anchored, and the field on
+     * screen never shows a suggestion, because everything inside the overlay is invisible. Hosting
+     * the overlay on the scene root here means the list appears whether the page is the window's
+     * own root or a screen inside the shell.
+     */
+    private void hostOverlayInScene() {
+        if (overlay.getScene() != null) {
+            return;
+        }
+        Pane host = hostPane();
+        if (host == null) {
+            return;
+        }
+        if (overlay.getParent() instanceof Pane current) {
+            current.getChildren().remove(overlay);
+        }
+        host.getChildren().add(overlay);
+    }
+
+    /** The pane that should carry the overlay: the scene root, else the field's nearest pane. */
+    private Pane hostPane() {
+        if (field.getScene() != null && field.getScene().getRoot() instanceof Pane root) {
+            return root;
+        }
+        for (Node node = field.getParent(); node != null; node = node.getParent()) {
+            if (node instanceof Pane pane && pane.getScene() != null) {
+                return pane;
+            }
+        }
+        return null;
     }
 
     /** Loads the customer directory once, so the typeahead can filter it on every keystroke. */
