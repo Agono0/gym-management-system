@@ -1037,8 +1037,10 @@ public class TrainerListController implements ScreenController {
     public void onDelete(int trainerId) {
         // Rules 4 and 16: a hard delete of a coach is an ADMIN action. The DAO refuses the delete
         // while references exist, but the role gate is the rule's own condition, and the CLI's
-        // hardDeleteTrainer enforces it, so the screen must not be the weaker entry point.
-        if (SessionContext.role() != StaffRole.ADMIN) {
+        // hardDeleteTrainer enforces it, so the screen must not be the weaker entry point. The
+        // answer comes from the matrix rather than a second copy of the rule, so the screen and
+        // the DAO cannot drift apart.
+        if (!com.gym.security.Permissions.allows(com.gym.model.Permission.TRAINER_DELETE)) {
             feedback.showStatus(I18n.tr("rule16.status.adminOnly"));
             return;
         }
