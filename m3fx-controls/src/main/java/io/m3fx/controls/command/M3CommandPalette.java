@@ -90,7 +90,7 @@ public class M3CommandPalette extends StackPane {
         searchField.getStyleClass().add("body-medium");
         searchField.setPromptText(M3ControlText.text(
                 "control.commandPalette.searchPrompt",
-                "Type a command, search members, or book equipment... (ESC to close)"));
+                "Search commands, members, equipment"));
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         M3Icon searchIcon = M3Icon.symbol("search");
