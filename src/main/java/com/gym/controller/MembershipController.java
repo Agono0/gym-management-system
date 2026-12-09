@@ -655,6 +655,8 @@ public class MembershipController implements ScreenController {
         Label headline = styledLabel(sold == 0 ? I18n.tr("membership.tier.noSales")
                 : Money.format(avgPrice),
                 "headline-medium");
+        headline.setWrapText(true);
+        headline.setMinWidth(0);
         Region bodySpacer = new Region();
         VBox.setVgrow(bodySpacer, Priority.ALWAYS);
         M3Button sell = new M3Button(I18n.tr("membership.action.sellPlan", planLabel(plan)), ButtonVariant.OUTLINED);
