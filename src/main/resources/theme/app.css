@@ -61,6 +61,12 @@
     -fx-background-color: -md-sys-color-surface;
 }
 
+/* The coach strip scrolls under its right edge: a soft fade says the strip continues instead of
+ * cutting the next card mid-word. It fades to the page surface, so it reads in both themes. */
+.carousel-edge-fade {
+    -fx-background-color: linear-gradient(to right, transparent, -md-sys-color-surface);
+}
+
 /* ============ layout chrome ============
  * The frames, grids and wrappers that hold a screen together. They own no surface of their own;
  * the rule is stated once so a later tonal rule on a parent cannot leak into them, and so the

@@ -85,6 +85,7 @@ public class TrainerListController implements ScreenController {
     @FXML private M3IconButton btnCarouselPrev;
     @FXML private M3IconButton btnCarouselNext;
     @FXML private M3Carousel carouselCoaches;
+    @FXML private Region carouselEdgeFade;
     @FXML private javafx.scene.layout.StackPane filterCard;
     @FXML private M3TextField txtSearch;
     @FXML private M3Chip chipFilterAll;
@@ -206,22 +207,32 @@ public class TrainerListController implements ScreenController {
         // The carousel's own floating arrows are drawn over the strip: the left one on top of the
         // first coach card and the right one on top of the fifth, which also hid the peek that
         // says the strip continues. This page drives the carousel from the arrows in the section
-        // header, so the library's overlay pair is hidden here instead of doubling up.
+        // header, so the library's overlay pair is hidden here instead of doubling up. The
+        // carousel shows its arrows again every time it lays out, so hiding them once is not
+        // enough: each one is pinned hidden for as long as it is on screen.
+        Node nextArrow = null;
         for (String navSelector : new String[] {".m3-carousel-nav-prev", ".m3-carousel-nav-next"}) {
             for (Node navArrow : carouselCoaches.lookupAll(navSelector)) {
-                navArrow.setVisible(false);
-                navArrow.setManaged(false);
+                final Node arrow = navArrow;
+                arrow.setManaged(false);
+                arrow.visibleProperty().addListener((obs, wasShown, shown) -> {
+                    if (shown) {
+                        arrow.setVisible(false);
+                    }
+                });
+                arrow.setVisible(false);
+                if (".m3-carousel-nav-next".equals(navSelector)) {
+                    nextArrow = arrow;
+                }
             }
         }
-        btnAddTrainer.setOnAction(e -> onAdd());
-        // The LARGE bar renders the title twice (row title + large headline) from one property,
-        // which read as a duplicated H1 (trainer-list shots). The row title is retexted to a
-        // distinct eyebrow; the headline keeps the full screen title.
-        Label topBarEyebrow = (Label) topAppBar.lookup(".m3-top-app-bar-title");
-        if (topBarEyebrow != null) {
-            topBarEyebrow.textProperty().unbind();
-            topBarEyebrow.setText(I18n.tr("trainers.eyebrow"));
+        // The strip's right edge fades out while there is more to scroll, so the card the edge
+        // cuts through reads as a continuation instead of a clipped name. The carousel disables
+        // its own next arrow once the last page is reached, which is the same condition.
+        if (nextArrow != null && carouselEdgeFade != null) {
+            carouselEdgeFade.visibleProperty().bind(nextArrow.disabledProperty().not());
         }
+        btnAddTrainer.setOnAction(e -> onAdd());
     }
 
 
