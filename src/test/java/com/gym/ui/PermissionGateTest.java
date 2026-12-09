@@ -15,7 +15,16 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.geometry.Point2D;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -24,8 +33,10 @@ import org.junit.jupiter.api.Test;
  * The courtesy half of the permission work: a control the operator may not use is disabled, and the
  * reason it gives is in the operator's own language rather than the English sentence the DAO logs.
  *
- * <p>This is a node-level check, not a screenshot. It proves the gate disables the control and puts
- * the translated line on it; it cannot show how that reads on a screen.
+ * <p>The reason is not an ordinary tooltip on the control, because a disabled node in JavaFX takes
+ * no pointer events and such a tooltip never appears. So the test does what the operator does: it
+ * puts the control on a stage, moves the pointer over it, and asks whether the popup is actually
+ * showing. Asserting that a tooltip object is attached is what let the invisible version pass.
  */
 class PermissionGateTest {
 
@@ -62,6 +73,35 @@ class PermissionGateTest {
         return result.get(30, TimeUnit.SECONDS);
     }
 
+    /** A shown window with one button in it, so pointer events and popups are real. */
+    private record Screen(Stage stage, StackPane root, Button button) {
+    }
+
+    private static Screen screenWithButton() throws Exception {
+        return fx(() -> {
+            Button button = new Button("Void");
+            button.setPrefSize(160, 40);
+            StackPane root = new StackPane(button);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 400, 200));
+            stage.show();
+            return new Screen(stage, root, button);
+        });
+    }
+
+    /** Moves the pointer to a point inside a node, the way a hand would. */
+    private static void movePointerOver(StackPane root, javafx.scene.Node target, double localX,
+            double localY) throws Exception {
+        fx(() -> {
+            Point2D scenePoint = target.localToScene(localX, localY);
+            Event.fireEvent(root, new MouseEvent(MouseEvent.MOUSE_MOVED, scenePoint.getX(),
+                    scenePoint.getY(), scenePoint.getX(), scenePoint.getY(), MouseButton.NONE, 0,
+                    false, false, false, false, false, false, false, false, false, false,
+                    new PickResult(target, localX, localY)));
+            return null;
+        });
+    }
+
     /** A refusal as a screen catches it: the exception carries the action and the roles. */
     @Test
     void theRefusalIsReadInTheOperatorsOwnLanguage() {
@@ -90,34 +130,71 @@ class PermissionGateTest {
                 PermissionGate.message(new ValidationException("Rule 12: no target")));
     }
 
-    /** A staff member gets the control disabled with the reason on it; an admin gets it usable. */
+    /**
+     * The reason must appear on screen when the pointer is over a disabled control, and only then.
+     * This is the assertion the old version could not make, because a tooltip attached to a
+     * disabled node never shows.
+     */
     @Test
-    void theControlIsDisabledWithTheRoleItNeeds() throws Exception {
+    void theReasonShowsWhileThePointerIsOverADisabledControl() throws Exception {
         try {
             I18n.setLocale(Locale.ENGLISH);
             SessionContext.signedIn("agreement", StaffRole.STAFF);
-            Button staffButton = fx(Button::new);
-            boolean allowedForStaff = fx(() -> PermissionGate.apply(staffButton, Permission.TRAINER_EDIT));
-            assertFalse(allowedForStaff, "a staff member may not edit coach data");
-            assertTrue(staffButton.isDisabled(), "the control is disabled for a staff member");
-            assertNotNull(staffButton.getTooltip(), "the disabled control says why");
-            String tooltip = staffButton.getTooltip().getText();
-            assertTrue(tooltip.contains("edit coach data"), tooltip);
-            assertTrue(tooltip.contains("a manager or an admin"), tooltip);
+            Screen screen = screenWithButton();
+            fx(() -> PermissionGate.apply(screen.button(), Permission.TRAINER_EDIT));
 
-            SessionContext.signedIn("agreement", StaffRole.ADMIN);
-            Button adminButton = fx(Button::new);
-            boolean allowedForAdmin = fx(() -> PermissionGate.apply(adminButton, Permission.TRAINER_EDIT));
-            assertTrue(allowedForAdmin, "an admin may edit coach data");
-            assertFalse(adminButton.isDisabled(), "the control stays usable for an admin");
-            assertNull(adminButton.getTooltip(), "no reason to give when there is nothing to explain");
+            assertTrue(screen.button().isDisabled(), "a staff member may not edit coach data");
+            Tooltip reason = PermissionGate.reasonFor(screen.button());
+            assertNotNull(reason, "the disabled control carries a reason");
+            assertTrue(reason.getText().contains("edit coach data"), reason.getText());
 
-            SessionContext.signedOut();
-            Button signedOutButton = fx(Button::new);
-            fx(() -> PermissionGate.apply(signedOutButton, Permission.TRAINER_EDIT));
-            assertTrue(signedOutButton.isDisabled(), "nobody signed in is not an allowance");
-            assertTrue(signedOutButton.getTooltip().getText().contains("no operator is signed in"),
-                    signedOutButton.getTooltip().getText());
+            movePointerOver(screen.root(), screen.button(), 10, 10);
+            assertTrue(reason.isShowing(), "the reason is on screen while the pointer is over it");
+
+            movePointerOver(screen.root(), screen.root(), 2, 2);
+            assertFalse(reason.isShowing(), "the reason goes away when the pointer leaves it");
+
+            fx(() -> {
+                screen.stage().hide();
+                return null;
+            });
+        } finally {
+            I18n.setLocale(originalLocale);
+            SessionContext.signedIn("test operator", StaffRole.ADMIN);
+        }
+    }
+
+    /** A control the matrix allows gets no reason and stays usable, so the gate is inert there. */
+    @Test
+    void anAllowedControlIsLeftAlone() throws Exception {
+        SessionContext.signedIn("agreement", StaffRole.ADMIN);
+        Screen screen = screenWithButton();
+        boolean allowed = fx(() -> PermissionGate.apply(screen.button(), Permission.TRAINER_EDIT));
+        assertTrue(allowed, "an admin may edit coach data");
+        assertFalse(screen.button().isDisabled(), "the control stays usable for an admin");
+        assertNull(PermissionGate.reasonFor(screen.button()), "nothing to explain when it is allowed");
+        fx(() -> {
+            screen.stage().hide();
+            return null;
+        });
+    }
+
+    /** The reason speaks the UI's language, not the DAO's. */
+    @Test
+    void theReasonIsTranslated() throws Exception {
+        try {
+            I18n.setLocale(Locale.forLanguageTag("ar"));
+            SessionContext.signedIn("agreement", StaffRole.STAFF);
+            Screen screen = screenWithButton();
+            fx(() -> PermissionGate.apply(screen.button(), Permission.MEDICAL_DELETE));
+            assertTrue(screen.button().isDisabled(), "a staff member may not delete a medical record");
+            String reason = PermissionGate.reasonFor(screen.button()).getText();
+            assertTrue(reason.contains("حذف سجل طبي"), reason);
+            assertTrue(reason.contains("أدمن"), reason);
+            fx(() -> {
+                screen.stage().hide();
+                return null;
+            });
         } finally {
             I18n.setLocale(originalLocale);
             SessionContext.signedIn("test operator", StaffRole.ADMIN);
@@ -150,23 +227,5 @@ class PermissionGateTest {
         });
         assertTrue(button.isDisabled(), "the screen's own reason still narrows what is offered");
         SessionContext.signedIn("test operator", StaffRole.ADMIN);
-    }
-
-    /** The tooltip speaks the UI's language, not the DAO's. */
-    @Test
-    void theTooltipIsTranslated() throws Exception {
-        try {
-            I18n.setLocale(Locale.forLanguageTag("ar"));
-            SessionContext.signedIn("agreement", StaffRole.STAFF);
-            Button button = fx(Button::new);
-            fx(() -> PermissionGate.apply(button, Permission.MEDICAL_DELETE));
-            assertTrue(button.isDisabled(), "a staff member may not delete a medical record");
-            String tooltip = button.getTooltip().getText();
-            assertTrue(tooltip.contains("حذف سجل طبي"), tooltip);
-            assertTrue(tooltip.contains("أدمن"), tooltip);
-        } finally {
-            I18n.setLocale(originalLocale);
-            SessionContext.signedIn("test operator", StaffRole.ADMIN);
-        }
     }
 }

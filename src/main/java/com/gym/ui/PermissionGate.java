@@ -4,18 +4,31 @@ import com.gym.exception.PermissionDeniedException;
 import com.gym.model.Permission;
 import com.gym.model.StaffRole;
 import com.gym.security.Permissions;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Control;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 
 /**
  * Disables a control the signed-in operator may not use, and says why on hover.
  *
  * <p>A hidden control reads as a missing feature at a desk, and the person on shift phones someone
- * instead of reading the screen; a disabled one with the reason attached tells them who to ask. The
- * DAO refuses the write anyway, so this is the courtesy, not the rule.
+ * instead of reading the screen; a disabled one that explains itself tells them who to ask. The DAO
+ * refuses the write anyway, so this is the courtesy, not the rule.
+ *
+ * <p>The reason cannot be an ordinary {@code Tooltip} on the control: a disabled node in JavaFX
+ * takes no pointer events, so a tooltip attached to it never shows and the courtesy is invisible in
+ * the running app while reading perfectly in a test that only asks whether a tooltip is attached.
+ * The reason therefore lives on a tooltip of its own that the gate shows from the parent's pointer
+ * events, only while the pointer is inside the disabled control's own bounds, so nothing is covered
+ * and no clicks are taken from a control the matrix allows.
  */
 public final class PermissionGate {
+
+    /** Where the reason for a gated control is kept, so a second call does not install a second. */
+    private static final String REASON = "gym.permission.reason";
 
     private PermissionGate() {
     }
@@ -36,7 +49,7 @@ public final class PermissionGate {
 
     /**
      * The operator's own language for one refusal, built from the action and the role, so the
-     * tooltip on a disabled button and the message after a refusal say the same thing.
+     * reason on a disabled button and the message after a refusal say the same thing.
      *
      * @param permission the action that is not allowed
      * @param needed the role that would be allowed
@@ -82,11 +95,77 @@ public final class PermissionGate {
         boolean allowed = Permissions.allows(permission);
         if (!allowed) {
             control.setDisable(true);
-            if (control instanceof Control asControl) {
-                asControl.setTooltip(new Tooltip(
-                        line(permission, permission.minimumRole(), SessionContext.role())));
-            }
+            installReason(control,
+                    line(permission, permission.minimumRole(), SessionContext.role()));
         }
         return allowed;
+    }
+
+    /**
+     * The reason a gated control shows on hover, or null when the matrix allows it. Exposed for the
+     * test that hovers the control and asks whether the popup is really on screen.
+     *
+     * @param control the control the gate was applied to
+     * @return the tooltip the gate shows, or null
+     */
+    static Tooltip reasonFor(Node control) {
+        Object reason = control == null ? null : control.getProperties().get(REASON);
+        return reason instanceof Tooltip tooltip ? tooltip : null;
+    }
+
+    /** Installs one hover reason per control, however many times the gate is applied. */
+    private static void installReason(Node control, String reason) {
+        if (!(control instanceof Control)) {
+            return;
+        }
+        Tooltip existing = reasonFor(control);
+        if (existing != null) {
+            existing.setText(reason);
+            return;
+        }
+        Tooltip tooltip = new Tooltip(reason);
+        tooltip.setAutoHide(true);
+        control.getProperties().put(REASON, tooltip);
+        Runnable attach = () -> attachToParent(control, tooltip);
+        if (control.getParent() != null) {
+            attach.run();
+        } else {
+            // A control built before it is added to a screen has no parent yet; the gate waits for
+            // one rather than leaving the reason unreachable.
+            control.parentProperty().addListener((obs, old, parent) -> {
+                if (parent != null) {
+                    attach.run();
+                }
+            });
+        }
+    }
+
+    private static void attachToParent(Node control, Tooltip tooltip) {
+        Parent parent = control.getParent();
+        if (parent == null || parent.getProperties().containsKey(REASON + ".attached." + control.hashCode())) {
+            return;
+        }
+        parent.getProperties().put(REASON + ".attached." + control.hashCode(), Boolean.TRUE);
+        parent.addEventHandler(MouseEvent.MOUSE_MOVED, event -> showWhileOver(control, tooltip, event));
+        parent.addEventHandler(MouseEvent.MOUSE_EXITED, event -> tooltip.hide());
+    }
+
+    /**
+     * Shows the reason only while the pointer is inside the control itself, so a sibling control is
+     * never covered by another control's reason, and hides it the moment the control is usable.
+     */
+    private static void showWhileOver(Node control, Tooltip tooltip, MouseEvent event) {
+        if (!control.isDisabled() || !control.isVisible()) {
+            tooltip.hide();
+            return;
+        }
+        Bounds bounds = control.localToScene(control.getBoundsInLocal());
+        if (bounds.contains(event.getSceneX(), event.getSceneY())) {
+            if (!tooltip.isShowing()) {
+                tooltip.show(control, event.getScreenX() + 12, event.getScreenY() + 12);
+            }
+        } else if (tooltip.isShowing()) {
+            tooltip.hide();
+        }
     }
 }
