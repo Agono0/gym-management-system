@@ -6,6 +6,7 @@ import com.gym.data.MembershipSales;
 import com.gym.data.MemberStanding;
 import com.gym.dao.PaymentDao;
 import com.gym.model.Customer;
+import com.gym.model.CustomerStatus;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PaymentMethod;
@@ -426,17 +427,6 @@ public class MembershipController implements ScreenController {
             String heldEnd = cancelled ? membership.getEndDate()
                     : stackedEndByMember.getOrDefault(membership.getCustomerId(),
                             membership.getEndDate());
-            boolean active = !cancelled
-                    && membership.getStatus() != MembershipStatus.FROZEN
-                    && heldEnd != null && !heldEnd.isBlank()
-                    && !LocalDate.parse(heldEnd).isBefore(today);
-            if (active) {
-                activeCount++;
-                activePlans.merge(plan, 1, Integer::sum);
-                if (plan == PlanType.YEARLY) {
-                    yearlyActive++;
-                }
-            }
             rows.add(new AgreementRow(membership.getId(),
                     customerNames.getOrDefault(membership.getCustomerId(),
                             I18n.tr("membership.customerFallback", membership.getCustomerId())),
@@ -445,12 +435,52 @@ public class MembershipController implements ScreenController {
                     heldEnd == null ? "-" : heldEnd));
         }
 
+        activePlans.putAll(activePlansByTier(customers, memberships, today));
+        for (int count : activePlans.values()) {
+            activeCount += count;
+        }
+        yearlyActive = activePlans.getOrDefault(PlanType.YEARLY, 0);
+
         Map<PlanType, BigDecimal> avgPriceByPlan = new HashMap<>();
         for (Map.Entry<PlanType, List<BigDecimal>> entry : pricesByPlan.entrySet()) {
             avgPriceByPlan.put(entry.getKey(), Money.average(entry.getValue()));
         }
         return new MembershipSnapshot(rows, soldPlans, activePlans, avgPriceByPlan,
                 memberships.size(), paidCount, activeCount, yearlyActive);
+    }
+
+    static Map<PlanType, Integer> activePlansByTier(List<Customer> customers,
+                                                    List<Membership> memberships,
+                                                    LocalDate today) {
+        Map<Integer, CustomerStatus> statusByCustomer = new HashMap<>();
+        for (Customer customer : customers) {
+            statusByCustomer.put(customer.getId(), customer.getStatus());
+        }
+        Map<Integer, List<Membership>> agreementsByCustomer = new HashMap<>();
+        Map<Integer, Membership> held = new HashMap<>();
+        for (Membership membership : memberships) {
+            agreementsByCustomer.computeIfAbsent(membership.getCustomerId(),
+                    id -> new ArrayList<>()).add(membership);
+            if (membership.getStatus() == MembershipStatus.CANCELLED) {
+                continue;
+            }
+            Membership current = held.get(membership.getCustomerId());
+            if (current == null || laterEnd(membership.getEndDate(), current.getEndDate())) {
+                held.put(membership.getCustomerId(), membership);
+            }
+        }
+        Map<PlanType, Integer> active = new HashMap<>();
+        for (Map.Entry<Integer, Membership> entry : held.entrySet()) {
+            MemberStanding standing = MemberStanding.of(statusByCustomer.get(entry.getKey()),
+                    agreementsByCustomer.get(entry.getKey()), today);
+            if (standing != MemberStanding.ACTIVE && standing != MemberStanding.EXPIRING) {
+                continue;
+            }
+            PlanType plan = entry.getValue().getPlan() == null
+                    ? PlanType.MONTHLY : entry.getValue().getPlan();
+            active.merge(plan, 1, Integer::sum);
+        }
+        return active;
     }
 
     private static boolean laterEnd(String candidate, String current) {
