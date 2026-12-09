@@ -586,8 +586,6 @@ public final class ScreenShooter extends Application {
     private void runWhenWindowed(Stage stage, Runnable state, int attempt) {
         boolean hasScene = stage.getScene() != null;
         boolean windowed = hasScene && stage.getScene().getWindow() != null;
-        System.out.println("WINDOW-PROBE attempt=" + attempt + " scene=" + hasScene
-                + " window=" + windowed + " showing=" + stage.isShowing());
         if (windowed || attempt >= 20) {
             state.run();
             return;
@@ -620,10 +618,6 @@ public final class ScreenShooter extends Application {
                     + " — the page state never finished, so the still does not show it");
         }
         pendingPageReady = null;
-        if ((paymentLookup != null || paymentMoved)
-                && pageController instanceof com.gym.controller.PaymentController paymentProbe) {
-            System.out.println("LOOKUP-PROBE " + paymentProbe.probeLookupForCapture());
-        }
         try {
             // Async screen loads (Data.loadAsync) can momentarily collapse the root's
             // layout height (the loading state's pref is small), which produced sliver

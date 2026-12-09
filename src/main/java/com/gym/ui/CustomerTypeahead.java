@@ -166,30 +166,6 @@ public final class CustomerTypeahead {
         return true;
     }
 
-    /** Capture probe: the list's parent chain, every node's scene, and what the list holds. */
-    public String probeForCapture() {
-        StringBuilder chain = new StringBuilder();
-        int nodes = 0;
-        boolean all = true;
-        for (Node node = panel; node != null; node = node.getParent()) {
-            nodes++;
-            boolean onScene = node.getScene() != null;
-            all = all && onScene;
-            chain.append(node.getClass().getSimpleName())
-                    .append(onScene ? "[scene]" : "[off]").append(" > ");
-        }
-        boolean visible = panel != null && panel.isVisible();
-        System.out.println("LIST-PROBE chain=" + chain + "rows=" + shown.size()
-                + " visible=" + visible + " highlighted=" + highlighted);
-        String bounds = "-";
-        if (panel != null && panel.getScene() != null) {
-            Bounds b = panel.localToScene(panel.getBoundsInLocal());
-            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
-        }
-        return "n" + nodes + "all" + (all ? 1 : 0) + "-rows" + shown.size()
-                + "-vis" + (visible ? 1 : 0) + "-hl" + highlighted + "-b" + bounds;
-    }
-
     /** Rebuilds the list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
