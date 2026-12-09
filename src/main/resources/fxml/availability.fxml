@@ -119,7 +119,7 @@
                         <String fx:value="control-strip"/>
                     </styleClass>
                 </StackPane>
-                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
+                <ScrollPane fx:id="pageScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
                     <content>
                         <StackPane fx:id="contentHost">
                             <children>
