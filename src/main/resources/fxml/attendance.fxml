@@ -103,7 +103,10 @@
                                                 <String fx:value="scan-viewport-pane"/>
                                             </styleClass>
                                             <children>
-                                                <M3Scanline fx:id="turnstileScanline"/>
+                                                <!-- The sensor frame draws its corner marks
+                                                     without the sweep: animated="false" keeps
+                                                     the brackets and never starts the timer. -->
+                                                <M3Scanline fx:id="turnstileScanline" animated="false"/>
                                                 <VBox alignment="CENTER" spacing="8">
                                                     <children>
                                                         <Label text="%attendance.scan.prompt">
