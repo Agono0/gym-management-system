@@ -2,10 +2,18 @@ package com.gym.controller;
 
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
+import io.m3fx.controls.button.M3ButtonGroup;
 import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.chart.M3ActivityCalendar;
 import io.m3fx.controls.chart.M3Heatmap;
+import io.m3fx.controls.dialog.M3Dialog;
+import io.m3fx.controls.iconbutton.M3IconButton;
+import io.m3fx.controls.menu.M3Menu;
+import io.m3fx.controls.overlay.M3Overlay;
+import io.m3fx.controls.selection.M3Switch;
+import io.m3fx.controls.sheet.M3BottomSheet;
+import io.m3fx.controls.textfield.M3TextField;
 
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerAvailabilityDao;
@@ -20,21 +28,12 @@ import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 
-import io.m3fx.controls.iconbutton.M3IconButton;
-import io.m3fx.controls.menu.M3Menu;
-import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.overlay.M3Overlay;
-import io.m3fx.controls.selection.M3Switch;
-import io.m3fx.controls.sheet.M3BottomSheet;
-import io.m3fx.controls.slider.M3Slider;
-import io.m3fx.controls.textfield.M3TextField;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.layout.Pane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -48,30 +47,29 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-
+/**
+ * Trainer scheduling: the hours a coach works, as a short choice rather than a control panel.
+ *
+ * <p>Setting availability is one decision - which day, how many customers an hour, publish - and
+ * editing an existing hour is the same sheet with the day already filled in, plus Save and Delete
+ * on the same surface. The week grid above stays as the picture of the week, not as the place the
+ * editing happens.
+ */
 public class AvailabilityController implements ScreenController {
 
-    private static DateTimeFormatter rangeStartFmt() {
-        return DateTimeFormatter.ofPattern("MMM dd", I18n.locale());
-    }
+    private static final int DENSITY_FIRST_HOUR = 6;
+    private static final int DENSITY_HOURS = 16;
 
-    private static DateTimeFormatter rangeEndFmt() {
-        return DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale());
-    }
+    /**
+     * What an hour with published places but no bookings is drawn as, so the grid can tell it
+     * apart from an hour nobody published. Booked hours are drawn by how full they are.
+     */
+    private static final double PUBLISHED_FLOOR = 0.12;
+
+    private static final int[] CAP_OPTIONS = {2, 4, 6, 8, 10};
+
     private static final DateTimeFormatter TYPED_DATE = DateTimeFormatter.ofPattern("uuuu-M-d");
-
     private static final DateTimeFormatter TYPED_TIME = DateTimeFormatter.ofPattern("H:mm");
-
-    private static final String DATE_FORMAT_HINT = "yyyy-MM-dd";
-
-    private static final String TIME_FORMAT_HINT = "HH:mm";
-
-    private List<String> dayLabels() {
-        return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
-                I18n.tr("availability.day.wed"), I18n.tr("availability.day.thu"),
-                I18n.tr("availability.day.fri"), I18n.tr("availability.day.sat"),
-                I18n.tr("availability.day.sun"));
-    }
 
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
@@ -81,61 +79,62 @@ public class AvailabilityController implements ScreenController {
     @FXML private Label lblDateRange;
     @FXML private M3IconButton btnNextWeek;
     @FXML private M3Button btnToday;
-    @FXML private M3Button btnApplyDailyCap;
-    @FXML private M3Button btnBatchPublish;
+    @FXML private M3Button btnPublishHours;
+    @FXML private M3Button btnPublishHoursCard;
     @FXML private M3Card cardDensityBanner;
+    @FXML private Label lblDensityHeadline;
     @FXML private Label lblDensityStats;
     @FXML private M3Heatmap heatmapDensity;
+    @FXML private Label lblHoursCount;
+    @FXML private VBox hoursList;
+    @FXML private VBox emptyWeekState;
+    @FXML private M3Button emptyWeekAction;
     @FXML private M3ActivityCalendar calendarGrid;
     @FXML private ScrollPane pageScroll;
-    @FXML private StackPane bottomCommandBar;
-    @FXML private Label lblSelectedSlotTitle;
-    @FXML private Label lblSlotOccupancy;
+    @FXML private StackPane contentHost;
+    @FXML private Node workspaceView;
+    @FXML private M3IconButton btnNavBack;
+
+    @FXML private M3BottomSheet sheet;
+    @FXML private Label lblSheetTitle;
+    @FXML private Label lblSheetSubtitle;
+    @FXML private VBox daySection;
+    @FXML private HBox dayChipHost;
+    @FXML private VBox windowSection;
+    @FXML private M3TextField txtStartTime;
+    @FXML private M3TextField txtEndTime;
+    @FXML private HBox capChipHost;
+    @FXML private HBox statusSection;
     @FXML private M3Switch switchSlotOpen;
-    @FXML private M3Slider sliderSlotCap;
-    @FXML private Label lblSlotCapValue;
-    @FXML private M3Button btnSaveSlotCap;
-    @FXML private M3BottomSheet bottomSheetBatchPublish;
-    @FXML private M3IconButton btnCloseBottomSheet;
-    @FXML private M3TextField txtBatchStartDate;
-    @FXML private M3TextField txtBatchEndDate;
-    @FXML private M3TextField txtBatchStartTime;
-    @FXML private M3TextField txtBatchEndTime;
-    @FXML private Label lblBatchValidation;
-    @FXML private M3Button btnCancelBatch;
-    @FXML private M3Button btnConfirmBatchPublish;
+    @FXML private Label lblStatusValue;
+    @FXML private Label lblSheetValidation;
+    @FXML private M3Button btnSheetDelete;
+    @FXML private M3Button btnSheetCancel;
+    @FXML private M3Button btnSheetSave;
+    @FXML private M3IconButton btnSheetClose;
 
     private M3Overlay feedback;
+    private M3ButtonGroup dayChips;
+    private M3ButtonGroup capChips;
 
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
-
     private final List<Trainer> trainerRoster = new ArrayList<>();
     private int selectedTrainerId = -1;
     private final List<TrainerAvailability> weekSlots = new ArrayList<>();
     private final Map<Integer, Integer> confirmedBySlot = new HashMap<>();
-    private TrainerAvailability selectedSlot;
-    private boolean updatingSlotSwitch;
-    @FXML private StackPane contentHost;
-    @FXML private Node workspaceView;
-    @FXML private VBox emptyWeekState;
-
-    @FXML private M3Slider dailyCapSlider;
-
-    @FXML private M3Slider batchCapSlider;
-    @FXML private M3IconButton btnNavBack;
-    @FXML private M3Button emptyWeekAction;
-    @FXML private M3Button slotPickerBtn;
-    @FXML private M3Button deleteSlotBtn;
+    private TrainerAvailability editing;
 
     public AvailabilityController() {
         viewRoot = FxmlSupport.load(this, "availability");
         wireView();
-
-
         feedback = UiKit.installFeedback(viewRoot);
         wireCoachSelector();
-        wireSlotControls();
         loadSchedule();
+    }
+
+    @Override
+    public Parent getRoot() {
+        return viewRoot;
     }
 
     private void wireView() {
@@ -146,65 +145,46 @@ public class AvailabilityController implements ScreenController {
         lblDateRange.setId("lblDateRange");
         btnNextWeek.setId("btnNextWeek");
         btnToday.setId("btnToday");
-        dailyCapSlider.setId("stepperDailyCap");
-        btnApplyDailyCap.setId("btnApplyDailyCap");
-        btnBatchPublish.setId("btnBatchPublish");
+        btnPublishHours.setId("btnPublishHours");
+        btnPublishHoursCard.setId("btnPublishHoursCard");
         cardDensityBanner.setId("cardDensityBanner");
+        lblDensityHeadline.setId("lblDensityHeadline");
         lblDensityStats.setId("lblDensityStats");
         heatmapDensity.setId("heatmapDensity");
+        hoursList.setId("hoursList");
+        lblHoursCount.setId("lblHoursCount");
+        emptyWeekState.setId("emptyWeekState");
+        emptyWeekAction.setId("emptyWeekAction");
         calendarGrid.setId("calendarGrid");
-        bottomCommandBar.setId("bottomCommandBar");
-        lblSelectedSlotTitle.setId("lblSelectedSlotTitle");
-        lblSlotOccupancy.setId("lblSlotOccupancy");
-        switchSlotOpen.setId("switchSlotOpen");
-        sliderSlotCap.setId("sliderSlotCap");
-        lblSlotCapValue.setId("lblSlotCapValue");
-        btnSaveSlotCap.setId("btnSaveSlotCap");
-        bottomSheetBatchPublish.setId("bottomSheetBatchPublish");
-        btnCloseBottomSheet.setId("btnCloseBottomSheet");
-        txtBatchStartDate.setId("txtBatchStartDate");
-        txtBatchEndDate.setId("txtBatchEndDate");
-        txtBatchStartTime.setId("txtBatchStartTime");
-        txtBatchEndTime.setId("txtBatchEndTime");
-        batchCapSlider.setId("stepperBatchCap");
-        lblBatchValidation.setId("lblBatchValidation");
-        btnCancelBatch.setId("btnCancelBatch");
-        btnConfirmBatchPublish.setId("btnConfirmBatchPublish");
+        sheet.setId("bottomSheetBatchPublish");
+        lblSheetTitle.setId("lblSheetTitle");
+        lblSheetValidation.setId("lblBatchValidation");
+        txtStartTime.setId("txtBatchStartTime");
+        txtEndTime.setId("txtBatchEndTime");
+        btnSheetSave.setId("btnConfirmBatchPublish");
+        btnSheetDelete.setId("btnDeleteSlot");
+        btnSheetCancel.setId("btnCancelBatch");
+        btnSheetClose.setId("btnCloseBottomSheet");
+
         btnNavBack.setOnAction(e -> onNavigateBack());
         btnPrevWeek.setOnAction(e -> onPrevWeek());
         btnNextWeek.setOnAction(e -> onNextWeek());
         btnToday.setOnAction(e -> onToday());
-        btnApplyDailyCap.setOnAction(e -> onApplyDailyCap());
-        btnBatchPublish.setOnAction(e -> onBatchPublish());
-        emptyWeekAction.setOnAction(e -> onBatchPublish());
-        slotPickerBtn.setOnAction(e -> openSlotPickerMenu());
-        deleteSlotBtn.setOnAction(e -> onDeleteSlot());
-        btnSaveSlotCap.setOnAction(e -> onSaveSlotCap());
-        btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
-        btnCancelBatch.setOnAction(e -> onCancelBatch());
-        btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
-        for (javafx.scene.Node control : new javafx.scene.Node[] {btnApplyDailyCap,
-                btnBatchPublish, emptyWeekAction, slotPickerBtn, deleteSlotBtn, btnSaveSlotCap,
-                btnConfirmBatchPublish, switchSlotOpen, sliderSlotCap, dailyCapSlider,
-                batchCapSlider}) {
+        btnPublishHours.setOnAction(e -> openCreate());
+        btnPublishHoursCard.setOnAction(e -> openCreate());
+        emptyWeekAction.setOnAction(e -> openCreate());
+        btnSheetClose.setOnAction(e -> closeSheet());
+        btnSheetCancel.setOnAction(e -> closeSheet());
+        btnSheetSave.setOnAction(e -> onSaveSheet());
+        btnSheetDelete.setOnAction(e -> onDeleteSlot());
+        switchSlotOpen.selectedProperty().addListener((obs, was, now) -> refreshStatusWord());
+
+        for (Node control : new Node[] {btnPublishHours, btnPublishHoursCard, emptyWeekAction,
+                btnSheetSave, btnSheetDelete, switchSlotOpen}) {
             com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.AVAILABILITY_WRITE);
         }
-        switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) -> {
-            if (updatingSlotSwitch) {
-                return;
-            }
-            onToggleSlotOpen(isOpen);
-        });
-
-        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
-                I18n.tr("availability.slot.nonePicker")));
-        lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
-        lblSlotCapValue.setText(slotCapCopy(4));
-    }
-
-    @Override
-    public Parent getRoot() {
-        return viewRoot;
+        buildDayChips();
+        buildCapChips();
     }
 
     private void wireCoachSelector() {
@@ -247,22 +227,25 @@ public class AvailabilityController implements ScreenController {
         return trainer.getFullName() + " " + I18n.isolate("(#" + trainer.getId() + ")");
     }
 
-    private static String slotCapCopy(int athletes) {
+    private static String slotCapCopy(int customers) {
         return I18n.countCopy("availability.slot.capAthletes.one",
-                "availability.slot.capAthletes.few", "availability.slot.capAthletes", athletes);
+                "availability.slot.capAthletes.few", "availability.slot.capAthletes", customers);
     }
 
-    private void wireSlotControls() {
-        lblSlotCapValue.setText(slotCapCopy((int) sliderSlotCap.getValue()));
-        sliderSlotCap.valueProperty().addListener((obs, o, v) ->
-                lblSlotCapValue.setText(slotCapCopy(v.intValue())));
+    private List<String> dayLabels() {
+        return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
+                I18n.tr("availability.day.wed"), I18n.tr("availability.day.thu"),
+                I18n.tr("availability.day.fri"), I18n.tr("availability.day.sat"),
+                I18n.tr("availability.day.sun"));
     }
+
+    // ---------------------------------------------------------------- loading
 
     private void loadSchedule() {
-        // The query below runs on a worker thread, so it must ask for the coach this pass was
-        // started for, not whatever selectedTrainerId holds by the time the worker runs. The
-        // first pass of a fresh screen starts before any coach is chosen (id -1) and therefore
-        // finds nothing; the success callback re-runs the load once a coach is picked.
+        // The query runs on a worker thread, so it must ask for the coach this pass was started
+        // for, not whatever selectedTrainerId holds by the time the worker runs. The first pass of
+        // a fresh screen starts before any coach is chosen (id -1) and therefore finds nothing; the
+        // success callback re-runs the load once a coach is picked.
         final int queriedTrainerId = selectedTrainerId;
         Data.loadAsync(contentHost,
             () -> {
@@ -307,15 +290,14 @@ public class AvailabilityController implements ScreenController {
                 confirmedBySlot.clear();
                 confirmedBySlot.putAll((Map<Integer, Integer>) read[1]);
                 @SuppressWarnings("unchecked")
-                Map<LocalDate, Integer> confirmedByDate =
-                        (Map<LocalDate, Integer>) read[3];
+                Map<LocalDate, Integer> confirmedByDate = (Map<LocalDate, Integer>) read[3];
                 trainerRoster.clear();
                 trainerRoster.addAll((List<Trainer>) read[2]);
                 if (selectedTrainerId <= 0 && !trainerRoster.isEmpty()) {
                     selectedTrainerId = trainerRoster.get(0).getId();
                     if (queriedTrainerId <= 0) {
-                        // This pass asked for coach -1 and got an empty week. Now that the
-                        // roster has picked the coach it opens on, ask again for that coach.
+                        // This pass asked for coach -1 and got an empty week. Now that the roster
+                        // has picked the coach it opens on, ask again for that coach.
                         loadSchedule();
                         return;
                     }
@@ -325,10 +307,6 @@ public class AvailabilityController implements ScreenController {
                         btnCoachSelector.setText(coachLabel(trainer));
                     }
                 }
-                selectedSlot = null;
-                lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
-                        I18n.tr("availability.slot.noneBelow")));
-                lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
                 wireCoachSelector();
                 refreshWeekView();
                 populateActivityCalendar(confirmedByDate);
@@ -363,35 +341,41 @@ public class AvailabilityController implements ScreenController {
         calendarGrid.setActivities(yearCounts);
     }
 
+    // ---------------------------------------------------------------- week view
+
     private void refreshWeekView() {
         int weekNumber = weekStart.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
-        lblDateRange.setText(I18n.tr("availability.week.range", rangeStartFmt().format(weekStart),
-                rangeEndFmt().format(weekStart.plusDays(6)), weekNumber));
+        lblDateRange.setText(I18n.tr("availability.week.range",
+                DateTimeFormatter.ofPattern("MMM dd", I18n.locale()).format(weekStart),
+                DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale())
+                        .format(weekStart.plusDays(6)), weekNumber));
         heatmapDensity.setDimensions(7, DENSITY_HOURS);
         heatmapDensity.setRowLabels(dayLabels());
+        List<String> hourLabels = new ArrayList<>();
+        for (int hour = DENSITY_FIRST_HOUR; hour < DENSITY_FIRST_HOUR + DENSITY_HOURS; hour++) {
+            hourLabels.add(String.format("%02d", hour));
+        }
+        heatmapDensity.setColLabels(hourLabels);
         DensityGrid grid = slotDensity(weekSlots, confirmedBySlot);
         for (int day = 0; day < 7; day++) {
             for (int column = 0; column < DENSITY_HOURS; column++) {
                 heatmapDensity.setValue(day, column, grid.intensity()[day][column]);
             }
         }
-        double saturation = grid.capacity() == 0 ? 0
-                : 100.0 * grid.confirmed() / grid.capacity();
         String peak = grid.peakRow() < 0 ? I18n.tr("availability.banner.noPeak")
                 : dayLabels().get(grid.peakRow()) + " "
                         + String.format("%02d:00", grid.peakCol() + DENSITY_FIRST_HOUR);
-        lblDensityStats.setText(I18n.tr("availability.banner.stats",
-                String.valueOf(grid.confirmed()), String.valueOf(grid.capacity()),
-                String.format("%.1f", saturation), peak));
-        emptyWeekState.setVisible(weekSlots.isEmpty());
-        emptyWeekState.setManaged(weekSlots.isEmpty());
-        refreshSlotBar();
-    }
-
-    private static final int DENSITY_FIRST_HOUR = 6;
-    private static final int DENSITY_HOURS = 16;
-
-    record DensityGrid(double[][] intensity, int confirmed, int capacity, int peakRow, int peakCol) {
+        if (grid.capacity() == 0) {
+            lblDensityHeadline.setText(I18n.tr("availability.banner.noCapacityHeadline"));
+            lblDensityStats.setText(I18n.tr("availability.banner.noCapacityStats"));
+        } else {
+            double saturation = 100.0 * grid.confirmed() / grid.capacity();
+            lblDensityHeadline.setText(I18n.tr("availability.banner.headline",
+                    String.format("%.0f", saturation)));
+            lblDensityStats.setText(I18n.tr("availability.banner.stats",
+                    String.valueOf(grid.confirmed()), String.valueOf(grid.capacity()), peak));
+        }
+        rebuildHoursList();
     }
 
     static DensityGrid slotDensity(List<TrainerAvailability> weekSlots,
@@ -441,8 +425,13 @@ public class AvailabilityController implements ScreenController {
                 if (capacity[day][column] <= 0) {
                     continue;
                 }
+                if (booked[day][column] <= 0) {
+                    // Published, nobody booked yet: visible, but clearly not full.
+                    intensity[day][column] = PUBLISHED_FLOOR;
+                    continue;
+                }
                 intensity[day][column] = Math.min(1.0, booked[day][column] / capacity[day][column]);
-                if (booked[day][column] > 0 && intensity[day][column] > peak) {
+                if (intensity[day][column] > peak) {
                     peak = intensity[day][column];
                     peakRow = day;
                     peakCol = column;
@@ -452,33 +441,53 @@ public class AvailabilityController implements ScreenController {
         return new DensityGrid(intensity, confirmed, totalCapacity, peakRow, peakCol);
     }
 
-    private void refreshSlotBar() {
-        if (selectedSlot == null) {
-            lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
-                    I18n.tr("availability.slot.noneList")));
-            lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
-            setSlotSwitch(false);
-            return;
-        }
-        int booked = confirmedInSlot(selectedSlot.getId());
-        lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
-                I18n.isolate(selectedSlot.getDate() + " " + selectedSlot.getStartTime() + "-"
-                        + selectedSlot.getEndTime() + " (#" + selectedSlot.getId() + ")")));
-        lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancyFull", booked,
-                selectedSlot.getMaxCustomers()));
-        sliderSlotCap.setValue(Math.max(sliderSlotCap.getMin(),
-                Math.min(sliderSlotCap.getMax(), selectedSlot.getMaxCustomers())));
-        lblSlotCapValue.setText(slotCapCopy(selectedSlot.getMaxCustomers()));
-        setSlotSwitch(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
+    record DensityGrid(double[][] intensity, int confirmed, int capacity, int peakRow, int peakCol) {
     }
 
-    private void setSlotSwitch(boolean open) {
-        updatingSlotSwitch = true;
-        try {
-            switchSlotOpen.setSelected(open);
-        } finally {
-            updatingSlotSwitch = false;
+    private void rebuildHoursList() {
+        hoursList.getChildren().clear();
+        List<TrainerAvailability> sorted = sortedWeekSlots();
+        lblHoursCount.setText(I18n.countCopy("availability.hours.count.one",
+                "availability.hours.count.few", "availability.hours.count", sorted.size()));
+        boolean empty = sorted.isEmpty();
+        emptyWeekState.setVisible(empty);
+        emptyWeekState.setManaged(empty);
+        hoursList.setVisible(!empty);
+        hoursList.setManaged(!empty);
+        if (empty) {
+            return;
         }
+        for (TrainerAvailability slot : sorted) {
+            hoursList.getChildren().add(hourRow(slot));
+        }
+    }
+
+    private Node hourRow(TrainerAvailability slot) {
+        LocalDate date = LocalDate.parse(slot.getDate());
+        Label when = new Label(I18n.tr("availability.hours.row",
+                I18n.isolate(dayLabels().get(date.getDayOfWeek().getValue() - 1) + " "
+                        + date.getDayOfMonth()),
+                slot.getStartTime(), slot.getEndTime()));
+        when.getStyleClass().add("title-small");
+        Label capacity = new Label(slotCapCopy(slot.getMaxCustomers()));
+        capacity.getStyleClass().add("body-small");
+        Label booked = new Label(I18n.tr("availability.hours.booked",
+                String.valueOf(confirmedInSlot(slot.getId()))));
+        booked.getStyleClass().add("body-small");
+        Label status = new Label(statusLabel(derivedStatus(slot)));
+        status.getStyleClass().add("body-small");
+        M3Button edit = M3Button.text(I18n.tr("availability.action.editSlot"));
+        edit.setOnAction(e -> openEdit(slot));
+
+        HBox row = new HBox(16, when, capacity, booked, status, new javafx.scene.layout.Region(), edit);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        row.getStyleClass().add("hours-row");
+        row.setOnMouseClicked(e -> openEdit(slot));
+        ((javafx.scene.layout.Region) row.getChildren().get(4))
+                .setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(row.getChildren().get(4), javafx.scene.layout.Priority.ALWAYS);
+        com.gym.ui.PermissionGate.apply(edit, com.gym.model.Permission.AVAILABILITY_WRITE);
+        return row;
     }
 
     private AvailabilityStatus derivedStatus(TrainerAvailability slot) {
@@ -498,102 +507,137 @@ public class AvailabilityController implements ScreenController {
         return I18n.isolate(I18n.tr(key));
     }
 
-    private boolean validateBatchForm() {
-        LocalDate start = parseIsoDate(txtBatchStartDate);
-        LocalDate end = parseIsoDate(txtBatchEndDate);
-        LocalTime startTime = parseTime(txtBatchStartTime);
-        LocalTime endTime = parseTime(txtBatchEndTime);
+    // ---------------------------------------------------------------- the sheet
 
-        lblBatchValidation.setText("");
-        boolean valid = true;
-        if (start == null) {
-            markFormatError(txtBatchStartDate, DATE_FORMAT_HINT);
-            valid = false;
-        } else {
-            clearFormatError(txtBatchStartDate);
+    private void buildDayChips() {
+        dayChips = new M3ButtonGroup();
+        dayChips.setSelectionMode(M3ButtonGroup.SelectionMode.SINGLE);
+        dayChips.setId("dayChips");
+        dayChipHost.getChildren().setAll(dayChips);
+        for (int i = 0; i < 7; i++) {
+            dayChips.addButton(M3Button.text(" "));
         }
-        if (end == null) {
-            markFormatError(txtBatchEndDate, DATE_FORMAT_HINT);
-            valid = false;
-        } else {
-            clearFormatError(txtBatchEndDate);
-        }
-        if (start != null && end != null && end.isBefore(start)) {
-            lblBatchValidation.setText(I18n.tr("availability.validation.dateOrder"));
-            valid = false;
-        }
-        if (startTime == null) {
-            markFormatError(txtBatchStartTime, TIME_FORMAT_HINT);
-            valid = false;
-        } else {
-            clearFormatError(txtBatchStartTime);
-        }
-        if (endTime == null) {
-            markFormatError(txtBatchEndTime, TIME_FORMAT_HINT);
-            valid = false;
-        } else {
-            clearFormatError(txtBatchEndTime);
-        }
-        if (startTime != null && endTime != null && !endTime.isAfter(startTime)) {
-            lblBatchValidation.setText(I18n.tr("availability.validation.timeOrder"));
-            valid = false;
-        }
-        if (!valid && lblBatchValidation.getText().isEmpty()) {
-            lblBatchValidation.setText(I18n.tr("availability.validation.format"));
-        }
-        return valid;
+        refreshDayChips();
     }
 
-    private static void markFormatError(M3TextField field, String acceptedFormat) {
-        field.setError(true);
-        field.setSupportingText(I18n.isolate(acceptedFormat));
-    }
-
-    private static void clearFormatError(M3TextField field) {
-        field.setError(false);
-        field.setSupportingText("");
-    }
-
-    private static String normalizeNumericInput(String raw) {
-        if (raw == null) {
-            return "";
+    private void refreshDayChips() {
+        List<M3Button> buttons = dayChips.getButtons();
+        for (int i = 0; i < buttons.size(); i++) {
+            LocalDate day = weekStart.plusDays(i);
+            buttons.get(i).setText(dayLabels().get(i) + " " + day.getDayOfMonth());
+            buttons.get(i).setDisable(editing != null);
         }
-        StringBuilder normalized = new StringBuilder(raw.length());
-        for (int i = 0; i < raw.length(); i++) {
-            char c = raw.charAt(i);
-            if (c >= '\u0660' && c <= '\u0669') {
-                normalized.append((char) ('0' + (c - '\u0660')));
-            } else if (c >= '\u06F0' && c <= '\u06F9') {
-                normalized.append((char) ('0' + (c - '\u06F0')));
-            } else if (c == '\u066B') {
-                normalized.append('.');
-            } else if (c == '\u060C') {
-                normalized.append(',');
-            } else if (c == '\u200E' || c == '\u200F' || c == '\u061C' || c == '\u00A0') {
-                continue;
-            } else {
-                normalized.append(c);
+    }
+
+    private void buildCapChips() {
+        capChips = new M3ButtonGroup();
+        capChips.setSelectionMode(M3ButtonGroup.SelectionMode.SINGLE);
+        capChips.setId("capChips");
+        capChipHost.getChildren().setAll(capChips);
+        for (int option : CAP_OPTIONS) {
+            capChips.addButton(M3Button.text(String.valueOf(option)));
+        }
+        capChips.setSelectedIndex(1);
+    }
+
+    private int chosenCapacity() {
+        int index = capChips.getSelectedIndex();
+        return index >= 0 && index < CAP_OPTIONS.length ? CAP_OPTIONS[index] : CAP_OPTIONS[1];
+    }
+
+    private void selectCapacity(int customers) {
+        for (int i = 0; i < CAP_OPTIONS.length; i++) {
+            if (CAP_OPTIONS[i] == customers) {
+                capChips.setSelectedIndex(i);
+                return;
             }
         }
-        return normalized.toString().trim();
+        capChips.setSelectedIndex(1);
     }
 
-    private LocalDate parseIsoDate(M3TextField field) {
-        String text = normalizeNumericInput(field.getText())
-                .replace('/', '-')
-                .replace('.', '-');
-        if (text.isEmpty()) {
-            return null;
+    private LocalDate chosenDay() {
+        int index = Math.max(0, Math.min(6, dayChips.getSelectedIndex()));
+        return weekStart.plusDays(index);
+    }
+
+    private void openCreate() {
+        if (selectedTrainerId <= 0) {
+            feedback.showStatus(I18n.tr("availability.status.selectCoachSlots"));
+            return;
         }
-        try {
-            return LocalDate.parse(text, TYPED_DATE);
-        } catch (DateTimeParseException notADate) {
-            return null;
+        editing = null;
+        refreshDayChips();
+        LocalDate today = LocalDate.now();
+        boolean thisWeek = !today.isBefore(weekStart) && !today.isAfter(weekStart.plusDays(6));
+        dayChips.setSelectedIndex(thisWeek ? today.getDayOfWeek().getValue() - 1 : 0);
+        txtStartTime.setText("07:00");
+        txtEndTime.setText("11:00");
+        txtStartTime.setDisable(false);
+        txtEndTime.setDisable(false);
+        selectCapacity(4);
+        statusSection.setVisible(false);
+        statusSection.setManaged(false);
+        btnSheetDelete.setVisible(false);
+        btnSheetDelete.setManaged(false);
+        btnSheetSave.setText(I18n.tr("availability.sheet.publish"));
+        lblSheetTitle.setText(I18n.tr("availability.sheet.title.create"));
+        lblSheetSubtitle.setText(I18n.tr("availability.sheet.subtitle.create", coachName()));
+        lblSheetValidation.setText("");
+        showSheet();
+    }
+
+    private void openEdit(TrainerAvailability slot) {
+        editing = slot;
+        refreshDayChips();
+        LocalDate date = LocalDate.parse(slot.getDate());
+        dayChips.setSelectedIndex(date.getDayOfWeek().getValue() - 1);
+        txtStartTime.setText(slot.getStartTime());
+        txtEndTime.setText(slot.getEndTime());
+        txtStartTime.setDisable(true);
+        txtEndTime.setDisable(true);
+        selectCapacity(slot.getMaxCustomers());
+        statusSection.setVisible(true);
+        statusSection.setManaged(true);
+        switchSlotOpen.setSelected(slot.getStatus() != AvailabilityStatus.CLOSED);
+        refreshStatusWord();
+        btnSheetDelete.setVisible(true);
+        btnSheetDelete.setManaged(true);
+        btnSheetSave.setText(I18n.tr("availability.sheet.save"));
+        lblSheetTitle.setText(I18n.tr("availability.sheet.title.edit"));
+        lblSheetSubtitle.setText(I18n.tr("availability.hours.row",
+                I18n.isolate(dayLabels().get(date.getDayOfWeek().getValue() - 1) + " "
+                        + date.getDayOfMonth()),
+                slot.getStartTime(), slot.getEndTime()));
+        lblSheetValidation.setText("");
+        showSheet();
+    }
+
+    private String coachName() {
+        for (Trainer trainer : trainerRoster) {
+            if (trainer.getId() == selectedTrainerId) {
+                return trainer.getFullName();
+            }
         }
+        return I18n.tr("schedule.record.coachFallback", selectedTrainerId);
+    }
+
+    private void refreshStatusWord() {
+        lblStatusValue.setText(I18n.tr(switchSlotOpen.isSelected()
+                ? "availability.sheet.open" : "availability.sheet.closed"));
+    }
+
+    private void showSheet() {
+        sheet.setVisible(true);
+        feedback.showSheet(sheet);
+    }
+
+    private void closeSheet() {
+        sheet.hide();
+        editing = null;
     }
 
     private LocalTime parseTime(M3TextField field) {
-        String text = normalizeNumericInput(field.getText()).replace('.', ':');
+        String text = field.getText() == null ? "" : field.getText().trim().replace('.', ':');
         if (text.isEmpty()) {
             return null;
         }
@@ -604,140 +648,41 @@ public class AvailabilityController implements ScreenController {
         }
     }
 
-    public void onApplyDailyCap() {
-        if (selectedTrainerId <= 0) {
-            feedback.showStatus(I18n.tr("availability.status.selectCoach"));
+    private void onSaveSheet() {
+        if (editing != null) {
+            saveEditedSlot();
             return;
         }
-        LocalDate day = selectedSlot != null ? LocalDate.parse(selectedSlot.getDate())
-                : LocalDate.now();
-        int cap = dailyCapSlider != null ? (int) dailyCapSlider.getValue() : 4;
+        LocalTime start = parseTime(txtStartTime);
+        LocalTime end = parseTime(txtEndTime);
+        if (start == null || end == null) {
+            lblSheetValidation.setText(I18n.tr("availability.validation.format"));
+            return;
+        }
+        if (!end.isAfter(start)) {
+            lblSheetValidation.setText(I18n.tr("availability.validation.timeOrder"));
+            return;
+        }
+        LocalDate day = chosenDay();
+        int cap = chosenCapacity();
         int trainerId = selectedTrainerId;
         Data.submit(
                 () -> {
-                    int updated = 0;
-                    TrainerAvailabilityDao dao = new TrainerAvailabilityDao();
-                    for (TrainerAvailability slot : dao.findByTrainerId(trainerId)) {
-                        if (day.toString().equals(slot.getDate())) {
-                            slot.setMaxCustomers(cap);
-                            dao.update(slot);
-                            updated++;
-                        }
-                    }
-                    return updated;
-                },
-                updated -> {
-                    feedback.showStatus(I18n.tr("availability.status.capApplied",
-                            cap, updated, day));
-                    loadSchedule();
-                },
-                error -> feedback.showStatus(I18n.tr("availability.status.capFailed",
-                        error.getMessage())));
-    }
-
-    /** The daily window the batch form opens on, matching the field hints (e.g. 07:00-11:00). */
-    private static final String DEFAULT_BATCH_START = "07:00";
-    private static final String DEFAULT_BATCH_END = "11:00";
-
-    public void onBatchPublish() {
-        txtBatchStartDate.setText(weekStart.toString());
-        txtBatchEndDate.setText(weekStart.plusDays(6).toString());
-        // A form that refuses on the first press because two fields the user was never told
-        // about are empty reads as a dead button, so open it ready to publish.
-        if (txtBatchStartTime.getText() == null || txtBatchStartTime.getText().isBlank()) {
-            txtBatchStartTime.setText(DEFAULT_BATCH_START);
-        }
-        if (txtBatchEndTime.getText() == null || txtBatchEndTime.getText().isBlank()) {
-            txtBatchEndTime.setText(DEFAULT_BATCH_END);
-        }
-        lblBatchValidation.setText("");
-        clearFormatError(txtBatchStartDate);
-        clearFormatError(txtBatchEndDate);
-        clearFormatError(txtBatchStartTime);
-        clearFormatError(txtBatchEndTime);
-        showBatchSheet();
-    }
-
-    private void showBatchSheet() {
-        bottomSheetBatchPublish.setVisible(true);
-        Dialogs.showSheet(feedback, bottomSheetBatchPublish);
-    }
-
-    public void onSaveSlotCap() {
-        if (selectedSlot == null) {
-            feedback.showStatus(I18n.tr("availability.status.pickSlotCap"));
-            return;
-        }
-        int cap = sliderSlotCap != null ? (int) sliderSlotCap.getValue() : 4;
-        int slotId = selectedSlot.getId();
-        Data.submit(
-                () -> {
-                    TrainerAvailability current = new TrainerAvailabilityDao().findById(slotId);
-                    if (current == null) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("availability.error.slotGone"));
-                    }
-                    current.setMaxCustomers(cap);
-                    new TrainerAvailabilityDao().update(current);
-                    return current;
-                },
-                saved -> {
-                    feedback.showStatus(I18n.tr("availability.status.capSaved",
-                            cap, saved.getDate(), saved.getStartTime()));
-                    loadSchedule();
-                },
-                error -> feedback.showStatus(I18n.tr("availability.status.capSaveFailed",
-                        error.getMessage())));
-    }
-
-    public void onCloseBottomSheet() {
-        bottomSheetBatchPublish.hide();
-    }
-
-    public void onCancelBatch() {
-        onCloseBottomSheet();
-    }
-
-    public void onConfirmBatchPublish() {
-        if (selectedTrainerId <= 0) {
-            feedback.showStatus(I18n.tr("availability.status.selectCoachSlots"));
-            return;
-        }
-        if (!validateBatchForm()) {
-            return;
-        }
-        LocalDate start = parseIsoDate(txtBatchStartDate);
-        LocalDate end = parseIsoDate(txtBatchEndDate);
-        LocalTime startTime = parseTime(txtBatchStartTime);
-        LocalTime endTime = parseTime(txtBatchEndTime);
-        int cap = batchCapSlider != null ? (int) batchCapSlider.getValue() : 4;
-        txtBatchStartDate.setError(false);
-        txtBatchEndDate.setError(false);
-        txtBatchStartTime.setError(false);
-        txtBatchEndTime.setError(false);
-        Data.submit(
-                () -> {
                     int created = 0;
-                    LocalDate day = start;
-                    while (!day.isAfter(end)) {
-                        LocalTime time = startTime;
-                        while (time.isBefore(endTime)) {
-                            TrainerAvailability slot = new TrainerAvailability(0,
-                                    selectedTrainerId, day.toString(), time.toString(),
-                                    time.plusHours(1).toString(), cap,
-                                    AvailabilityStatus.OPEN);
-                            new TrainerAvailabilityDao().insert(slot);
-                            created++;
-                            time = time.plusHours(1);
-                        }
-                        day = day.plusDays(1);
+                    LocalTime time = start;
+                    while (time.isBefore(end)) {
+                        new TrainerAvailabilityDao().insert(new TrainerAvailability(0, trainerId,
+                                day.toString(), time.toString(), time.plusHours(1).toString(),
+                                cap, AvailabilityStatus.OPEN));
+                        created++;
+                        time = time.plusHours(1);
                     }
                     return created;
                 },
                 created -> {
-                    bottomSheetBatchPublish.hide();
-                    feedback.showStatus(I18n.tr("availability.status.published",
-                            created, selectedTrainerId));
+                    closeSheet();
+                    feedback.showStatus(I18n.tr("availability.status.publishedOn",
+                            created, day.toString()));
                     loadSchedule();
                 },
                 error -> {
@@ -747,55 +692,63 @@ public class AvailabilityController implements ScreenController {
                 });
     }
 
-    private void openSlotPickerMenu() {
-        M3Menu menu = new M3Menu();
-        List<TrainerAvailability> sorted = sortedWeekSlots();
-        if (sorted.isEmpty()) {
-            menu.item(I18n.tr("availability.menu.noSlots"), () -> { });
-        }
-        for (TrainerAvailability slot : sorted) {
-            int booked = confirmedInSlot(slot.getId());
-            AvailabilityStatus status = derivedStatus(slot);
-            menu.item(I18n.isolate(slot.getDate() + " " + slot.getStartTime() + "-"
-                            + slot.getEndTime()) + " · "
-                            + I18n.isolate(booked + "/" + slot.getMaxCustomers()) + " · "
-                            + statusLabel(status),
-                    () -> {
-                        selectedSlot = slot;
-                        refreshSlotBar();
-                    });
-        }
-        showMenuBelow(lblSelectedSlotTitle, menu, I18n.tr("availability.status.pickerWindow"));
+    private void saveEditedSlot() {
+        int cap = chosenCapacity();
+        boolean open = switchSlotOpen.isSelected();
+        int slotId = editing.getId();
+        Data.submit(
+                () -> {
+                    TrainerAvailability current = new TrainerAvailabilityDao().findById(slotId);
+                    if (current == null) {
+                        throw new com.gym.exception.ValidationException(
+                                I18n.tr("availability.error.slotGone"));
+                    }
+                    current.setMaxCustomers(cap);
+                    current.setStatus(open ? AvailabilityStatus.OPEN : AvailabilityStatus.CLOSED);
+                    new TrainerAvailabilityDao().update(current);
+                    return current;
+                },
+                saved -> {
+                    closeSheet();
+                    feedback.showStatus(I18n.tr("availability.status.slotSaved",
+                            slotCapCopy(cap), saved.getDate(), saved.getStartTime()));
+                    loadSchedule();
+                },
+                error -> {
+                    feedback.showStatus(I18n.tr("availability.status.capSaveFailed",
+                            error.getMessage()));
+                    loadSchedule();
+                });
     }
 
     private void onDeleteSlot() {
-        if (selectedSlot == null) {
-            feedback.showStatus(I18n.tr("availability.status.pickSlot"));
+        if (editing == null) {
             return;
         }
-        if (confirmedInSlot(selectedSlot.getId()) > 0) {
+        TrainerAvailability slot = editing;
+        if (confirmedInSlot(slot.getId()) > 0) {
             feedback.showStatus(I18n.tr("availability.status.slotOccupied"));
             return;
         }
         M3Button keep = M3Button.text(I18n.tr("availability.dialog.keepSlot"));
         M3Button delete = M3Button.text(I18n.tr("availability.action.deleteSlot"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("availability.dialog.deleteTitle"),
-                new Label(I18n.tr("availability.dialog.deleteBody", selectedSlot.getId(),
-                        selectedSlot.getDate(), selectedSlot.getStartTime())),
+                new Label(I18n.tr("availability.dialog.deleteBody", slot.getId(),
+                        slot.getDate(), slot.getStartTime())),
                 keep, delete);
         dialog.setDefaultAction(delete::activate);
         keep.setOnAction(e -> dialog.hide());
         delete.setOnAction(e -> {
             dialog.hide();
-            int slotId = selectedSlot.getId();
+            int slotId = slot.getId();
             Data.submit(
                     () -> {
                         new TrainerAvailabilityDao().delete(slotId);
                         return slotId;
                     },
                     deleted -> {
+                        closeSheet();
                         feedback.showStatus(I18n.tr("availability.status.slotDeleted", deleted));
-                        selectedSlot = null;
                         loadSchedule();
                     },
                     error -> feedback.showStatus(I18n.tr("availability.status.slotDeleteFailed",
@@ -804,31 +757,7 @@ public class AvailabilityController implements ScreenController {
         Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
-    private void onToggleSlotOpen(boolean isOpen) {
-        if (selectedSlot == null) {
-            feedback.showStatus(I18n.tr("availability.status.pickSlotStatus"));
-            refreshSlotBar();
-            return;
-        }
-        int slotId = selectedSlot.getId();
-        Data.submit(
-                () -> {
-                    TrainerAvailability current = new TrainerAvailabilityDao().findById(slotId);
-                    if (current == null) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("availability.error.slotGone"));
-                    }
-                    current.setStatus(isOpen ? AvailabilityStatus.OPEN : AvailabilityStatus.CLOSED);
-                    new TrainerAvailabilityDao().update(current);
-                    return current;
-                },
-                saved -> feedback.showStatus(I18n.tr("availability.status.slotStatus",
-                        saved.getId(), statusLabel(derivedStatus(saved)))),
-                error -> {
-                    feedback.showStatus(I18n.tr("availability.status.statusFailed", error.getMessage()));
-                    refreshSlotBar();
-                });
-    }
+    // ---------------------------------------------------------------- week nav
 
     public void onPrevWeek() {
         weekStart = weekStart.minusWeeks(1);
@@ -858,13 +787,4 @@ public class AvailabilityController implements ScreenController {
         }
         feedback.showStatus(I18n.tr("availability.status.backWindow"));
     }
-
-    private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
-        if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
-            feedback.showStatus(fallback);
-            return;
-        }
-        menu.showBelow(anchor);
-    }
-
 }
