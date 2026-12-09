@@ -157,6 +157,9 @@ public class MedicalProfileController implements ScreenController {
         // Staff write and read medical notes (rule 15); deleting one is an admin's call.
         com.gym.ui.PermissionGate.apply(btnDeleteProfile, com.gym.model.Permission.MEDICAL_DELETE);
         btnSaveProfile.setOnAction(e -> onSave());
+        // Writing a medical record is a manager's call under rule 15, so the button says so before
+        // the operator fills a form the DAO would refuse.
+        com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.MEDICAL_WRITE);
         btnAddAllergy.setOnAction(e -> onAddAllergyTag());
         btnResetCamera.setOnAction(e -> onReset3DCamera());
         btnCreateProfile.setOnAction(e -> onCreateOnDemand());

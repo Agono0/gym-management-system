@@ -14,6 +14,7 @@ import com.gym.exception.ValidationException;
 import com.gym.model.Administrator;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
+import com.gym.model.MedicalProfile;
 import com.gym.model.Payment;
 import com.gym.model.Permission;
 import com.gym.model.StaffRole;
@@ -32,9 +33,10 @@ import com.gym.support.NoOperator;
 
 /**
  * The permission matrix the user set: a manager runs staff accounts exactly as an admin does; a
- * staff member takes bookings, sells plans, records payments and writes medical notes, but may not
- * void or re-price a payment, change a plan or its price, edit coach data, or delete a coach;
- * deleting medical data is an admin's call; and a process with no operator may do none of it.
+ * staff member takes bookings, sells plans and records payments, but may not void or re-price a
+ * payment, change a plan or its price, edit coach data, delete a coach, or write a medical note;
+ * writing one is a manager's call and deleting one is an admin's (rule 15 and rule 16); and a
+ * process with no operator may do none of it.
  *
  * <p>The refusals are asserted from the DAO, not from a controller, because that is where the
  * matrix is enforced: a screen that forgets to disable a button still cannot write the row.
@@ -84,7 +86,7 @@ class PermissionsTest {
         assertEquals(StaffRole.ADMIN, Permission.TRAINER_CREATE.minimumRole());
         assertEquals(StaffRole.ADMIN, Permission.TRAINER_DELETE.minimumRole());
         assertEquals(StaffRole.ADMIN, Permission.BOOKING_OVERRIDE.minimumRole());
-        assertEquals(StaffRole.STAFF, Permission.MEDICAL_WRITE.minimumRole());
+        assertEquals(StaffRole.MANAGER, Permission.MEDICAL_WRITE.minimumRole());
         assertEquals(StaffRole.ADMIN, Permission.MEDICAL_DELETE.minimumRole());
         assertEquals(StaffRole.STAFF, Permission.AVAILABILITY_WRITE.minimumRole());
         assertEquals(StaffRole.STAFF, Permission.BOOKING_WRITE.minimumRole());
@@ -187,6 +189,21 @@ class PermissionsTest {
             assertEquals(Permissions.allows(role, Permission.PAYMENT_VOID), allowed,
                     "void a payment for " + role + ": the DAO and the matrix disagree");
         }
+        // A medical note is the DAO that reads the caller's role as an argument rather than from
+        // the session, so it is walked on its own. Rule 3 gives a member one profile, so each role
+        // gets a member of its own: the allowed roles would otherwise trip the duplicate rule and
+        // read as a refusal.
+        for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
+                StaffRole.ADMIN}) {
+            SessionContext.signedIn("fixture", StaffRole.ADMIN);
+            int member = new CustomerDao().insert(customer(
+                    "0100000" + (9600 + ROLE_SEQ.incrementAndGet()))).getId();
+            MedicalProfile note = medicalNote(member);
+            boolean allowed = attempt(() -> new com.gym.dao.MedicalProfileDao().insert(note, role))
+                    == null;
+            assertEquals(Permissions.allows(role, Permission.MEDICAL_WRITE), allowed,
+                    "write a medical note for " + role + ": the DAO and the matrix disagree");
+        }
         // Deleting a coach needs a coach nothing points at, and one per role: a delete is a
         // one-way door, so the row cannot be offered to the next role.
         java.util.Deque<Integer> doomed = new java.util.ArrayDeque<>();
@@ -250,6 +267,13 @@ class PermissionsTest {
         slot.setEndTime("10:00");
         slot.setMaxCustomers(4);
         return slot;
+    }
+
+    /** A medical note on the member the test just created. */
+    private static MedicalProfile medicalNote(int customerId) {
+        return new MedicalProfile(0, customerId, "O+", "Asthma", "Pollen", "Inhaler",
+                "Left knee", "Dr. Nabil", "01000000003", "Cleared for light lifting",
+                LocalDate.now().toString());
     }
 
     /** A counter so each role's fixture row carries a phone no other test has used. */
