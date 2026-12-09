@@ -141,6 +141,8 @@ public final class ScreenShooter extends Application {
     private boolean memberDialog;
     /** Records the seeded admin as the signed-in operator (--signin-admin). */
     private boolean signInAsAdmin;
+    /** Records the seeded manager as the signed-in operator (--signin-manager). */
+    private boolean signInAsManager;
 
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
@@ -368,6 +370,8 @@ public final class ScreenShooter extends Application {
                 memberDialog = true;
             } else if (arg.equals("--signin-admin")) {
                 signInAsAdmin = true;
+            } else if (arg.equals("--signin-manager")) {
+                signInAsManager = true;
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
             } else if (arg.equals("--reveal-password")) {
@@ -438,7 +442,7 @@ public final class ScreenShooter extends Application {
         // operator on sign-in (AppShellController.setSignedInUser). A capture run has no gate, so
         // the harness records the seeded admin the same way: without it the medical record can
         // only ever be photographed as the restricted state.
-        if (signInAsAdmin) {
+        if (signInAsAdmin || signInAsManager) {
             com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
             com.gym.ui.SessionContext.signedOut();
@@ -447,12 +451,12 @@ public final class ScreenShooter extends Application {
 
     /** The operator name the harness signs in with (--signin-admin). */
     private String signedInName() {
-        return "Nour El-Sayed";
+        return signInAsManager ? "Hala Fathy" : "Nour El-Sayed";
     }
 
     /** The role the harness signs in with: the seeded administrator. */
     private com.gym.model.StaffRole signedInRole() {
-        return com.gym.model.StaffRole.ADMIN;
+        return signInAsManager ? com.gym.model.StaffRole.MANAGER : com.gym.model.StaffRole.ADMIN;
     }
 
     private int[] parseIntList(String csv) {
