@@ -135,3 +135,6 @@ liquid-glass-main/
 
 # "Remember me" login file of the submission CLI (personal, never commit)
 submission/remember.txt
+
+# The delivery copy ships its IntelliJ module so the folder opens with JavaFX on the classpath.
+!submission/submission.iml
