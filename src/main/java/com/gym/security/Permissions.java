@@ -42,9 +42,6 @@ public final class Permissions {
             return false;
         }
         Integer selfId = SessionContext.administratorId();
-        if (selfId == null) {
-            return allows(operator, Permission.STAFF_ACCOUNT_WRITE);
-        }
         if (accountId != null && accountId.equals(selfId)) {
             return false;
         }
@@ -58,9 +55,6 @@ public final class Permissions {
         StaffRole operator = SessionContext.role();
         if (operator == null || role == null) {
             return false;
-        }
-        if (SessionContext.administratorId() == null) {
-            return allows(operator, Permission.STAFF_ACCOUNT_WRITE);
         }
         return rank(operator) >= rank(role);
     }

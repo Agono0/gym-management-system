@@ -177,6 +177,19 @@ class AccountRosterAuthorityTest {
     }
 
     @Test
+    void aRoleWithoutAnAccountIdIsHeldToTheSameRank() throws Exception {
+        SessionContext.signedIn("console manager", StaffRole.MANAGER);
+        assertFalse(Permissions.mayCreateAccount(StaffRole.ADMIN));
+        Administrator attempt = new Administrator(0, "Console Admin", "console_admin",
+                Passwords.hash("Passw0rd!".toCharArray()), StaffRole.ADMIN, "01000000003", "",
+                true, LocalDate.now().toString());
+        assertThrows(ValidationException.class, () -> new AdministratorDao().insert(attempt));
+
+        SessionContext.signedIn("console admin", StaffRole.ADMIN);
+        assertTrue(Permissions.mayCreateAccount(StaffRole.ADMIN));
+    }
+
+    @Test
     void noOperatorMeansNoRosterAction() throws Exception {
         SessionContext.signedOut();
         assertFalse(Permissions.mayActOnAccount(1, StaffRole.STAFF));
