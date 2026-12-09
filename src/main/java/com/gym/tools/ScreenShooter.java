@@ -255,6 +255,13 @@ public final class ScreenShooter extends Application {
      * node actually is and what changed about it.
      */
     private List<String> probeIds = List.of();
+
+    /**
+     * Property assertions a step declares for itself (--expect-prop=#id.prop=value,...). A step
+     * that declares none passes on "the click reached the control" alone: judging a momentary
+     * button by a toggle flag it never had made a working click look like a failure.
+     */
+    private List<String> expectProps = List.of();
     /** How long an act step waits for its node to be attached before calling it missing. */
     private static final long ACT_NODE_WAIT_MS = 20_000L;
 
@@ -377,6 +384,8 @@ public final class ScreenShooter extends Application {
                 expectBefore = List.of(arg.substring("--expect-before=".length()).split(","));
             } else if (arg.startsWith("--probe=")) {
                 probeIds = List.of(arg.substring("--probe=".length()).split(","));
+            } else if (arg.startsWith("--expect-prop=")) {
+                expectProps = List.of(arg.substring("--expect-prop=".length()).split(","));
             } else if (arg.startsWith("--expect-text=")) {
                 expectText = List.of(arg.substring("--expect-text=".length()).split(","));
             } else if (arg.startsWith("--shell-screen=")) {
@@ -834,7 +843,8 @@ public final class ScreenShooter extends Application {
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
         }
-        if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
+        if (SHELL_DASHBOARD_KEY.equals(capture.key())
+                || (APP_SHELL_KEY.equals(capture.key()) && shellScreen != null)) {
             AppShellController shell = new AppShellController();
             // A shell capture has to be the shell an operator sees: the header identity and the
             // rail come from the session, and a signed-out shell answers a cross-screen handoff
@@ -1337,6 +1347,17 @@ public final class ScreenShooter extends Application {
     }
 
     /**
+     * The id an act step names, without the leading "#" the scripts write it with. The lookup adds
+     * its own "#", so an unstripped selector searched for "##navCustomers" and never matched.
+     *
+     * @param raw the selector as the script wrote it
+     * @return the bare id
+     */
+    private static String selector(String raw) {
+        return raw.trim().replaceFirst("^#", "");
+    }
+
+    /**
      * Runs {@code next} once the act script's thread has finished. The late still is written from
      * the FX thread, and the script needs that thread to deliver its clicks, so this polls instead
      * of joining. If the script is still running after {@link #ACTION_JOIN_MS}, the run fails
@@ -1420,16 +1441,16 @@ public final class ScreenShooter extends Application {
                     if (step.startsWith("wait:")) {
                         Thread.sleep(Long.parseLong(step.substring("wait:".length()).trim()));
                     } else if (step.startsWith("click:")) {
-                        clickForRobot(stage, robot, step.substring("click:".length()).trim(), false);
+                        clickForRobot(stage, robot, selector(step.substring("click:".length())), false);
                         Thread.sleep(400);
                     } else if (step.startsWith("press:")) {
                         // The same click, delivered to the control inside the process. A display
                         // that swallows synthetic pointer input leaves the first path unproven,
                         // and this one still shows the page's own answer to the gesture.
-                        clickForRobot(stage, robot, step.substring("press:".length()).trim(), true);
+                        clickForRobot(stage, robot, selector(step.substring("press:".length())), true);
                         Thread.sleep(400);
                     } else if (step.startsWith("type:")) {
-                        typeForRobot(stage, robot, step.substring("type:".length()).trim());
+                        typeForRobot(stage, robot, selector(step.substring("type:".length())));
                         Thread.sleep(400);
                     } else if (step.startsWith("key:")) {
                         pressKey(robot, step.substring("key:".length()).trim());
@@ -1442,6 +1463,7 @@ public final class ScreenShooter extends Application {
                 }
             }
             probeNodes(stage, "after");
+            checkProps(stage);
           } catch (Throwable t) {
             failures.add("act script — the worker thread died: " + t);
             System.out.println("[ScreenShooter] act script worker died: " + t);
@@ -1473,8 +1495,6 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
-        java.util.concurrent.atomic.AtomicBoolean wasSelected =
-                new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.FutureTask<String> gesture = new java.util.concurrent.FutureTask<>(() -> {
             javafx.scene.Node target = clickTarget(control);
             javafx.geometry.Bounds box = target.localToScreen(target.getLayoutBounds());
@@ -1483,9 +1503,6 @@ public final class ScreenShooter extends Application {
             }
             double x = box.getMinX() + box.getWidth() / 2;
             double y = box.getMinY() + box.getHeight() / 2;
-            if (control instanceof javafx.scene.control.Toggle toggle) {
-                wasSelected.set(toggle.isSelected());
-            }
             if (inProcess) {
                 dispatchClick(target, x, y);
             } else {
@@ -1514,7 +1531,7 @@ public final class ScreenShooter extends Application {
         }
         Thread.sleep(350);
         java.util.concurrent.FutureTask<String> verdict = new java.util.concurrent.FutureTask<>(
-                () -> clickVerdict(control, wasSelected.get()));
+                () -> clickVerdict(control));
         javafx.application.Platform.runLater(verdict);
         String why = verdict.get(5, java.util.concurrent.TimeUnit.SECONDS);
         System.out.println("[ScreenShooter] act " + (inProcess ? "press" : "click") + " #" + fxId
@@ -1530,18 +1547,11 @@ public final class ScreenShooter extends Application {
      * photographs exactly like a fix that does nothing.
      *
      * @param control the control the script named
-     * @param wasSelected its toggle state before the click
      * @return the reason, or "" when the click reached it
      */
-    private static String clickVerdict(javafx.scene.Node control, boolean wasSelected) {
-        if (control instanceof javafx.scene.control.Toggle toggle) {
-            if (toggle.isSelected() == wasSelected) {
-                return "the toggle did not change state"
-                        + (control.isHover() ? " (the pointer is on it, so the click landed)"
-                                : " (the pointer never reached it)");
-            }
-            return "";
-        }
+    private static String clickVerdict(javafx.scene.Node control) {
+        // No state check here: whether the page answered is what a step's own --expect-prop
+        // asserts, and a momentary button has no toggle flag to change.
         if (control.isHover() || holdsFocus(control)) {
             return "";
         }
@@ -1575,6 +1585,81 @@ public final class ScreenShooter extends Application {
                         + " could not be read: " + ex);
             }
         }
+    }
+
+    /**
+     * Checks the property assertions the step declared for itself, after the act script has run.
+     * Each entry is {@code #id.prop=value}; a mismatch is a failure, because that is the step
+     * saying what the page should look like once the gesture has been delivered.
+     *
+     * @param stage the capture stage
+     */
+    private void checkProps(Stage stage) {
+        for (String raw : expectProps) {
+            String spec = raw.trim();
+            int eq = spec.lastIndexOf('=');
+            if (spec.isEmpty() || eq <= 0) {
+                continue;
+            }
+            String path = spec.substring(0, eq).trim();
+            String want = spec.substring(eq + 1).trim();
+            int dot = path.lastIndexOf('.');
+            if (dot <= 0) {
+                failures.add("expect-prop — no property in " + spec);
+                continue;
+            }
+            String id = selector(path.substring(0, dot));
+            String prop = path.substring(dot + 1).trim();
+            String got = readProp(stage, id, prop);
+            System.out.println("[ScreenShooter] check #" + id + "." + prop + " reads \"" + got
+                    + "\", expected \"" + want + "\"");
+            if (!want.equals(got)) {
+                failures.add("#" + id + "." + prop + " reads \"" + got + "\" but should read \""
+                        + want + "\"");
+            }
+        }
+    }
+
+    /** One property of a node, read on the FX thread. */
+    private static String readProp(Stage stage, String id, String prop) {
+        java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(() -> {
+            javafx.scene.Node node = nodeById(stage, id);
+            if (node == null) {
+                return "MISSING";
+            }
+            return switch (prop) {
+                case "visible" -> String.valueOf(node.isVisible());
+                case "disabled" -> String.valueOf(node.isDisabled());
+                case "selected" -> node instanceof javafx.scene.control.Toggle toggle
+                        ? String.valueOf(toggle.isSelected()) : "not-a-toggle";
+                case "text" -> node instanceof javafx.scene.control.TextInputControl input
+                        ? input.getText() : "no-text";
+                case "activeIndex", "canNext", "canPrev", "items" -> carouselProp(node, prop);
+                case "rows" -> node instanceof javafx.scene.control.TableView<?> table
+                        ? String.valueOf(table.getItems().size()) : "no-rows";
+                default -> "unknown-property";
+            };
+        });
+        javafx.application.Platform.runLater(task);
+        try {
+            return task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            return "unreadable: " + ex;
+        }
+    }
+
+    /** One of the carousel's own numbers, or why this node cannot give it. */
+    private static String carouselProp(javafx.scene.Node node, String prop) {
+        if (!(node instanceof io.m3fx.controls.carousel.M3Carousel carousel)) {
+            return "not-a-carousel";
+        }
+        return switch (prop) {
+            case "activeIndex" -> String.valueOf(carousel.getActiveIndex());
+            case "items" -> String.valueOf(carousel.getItems().size());
+            case "canNext" -> String.valueOf(carousel.canScrollNextProperty().get());
+            case "canPrev" -> String.valueOf(carousel.canScrollPrevProperty().get());
+            default -> "unknown-property";
+        };
     }
 
     /** One node's facts as a single line, read on the FX thread. */
