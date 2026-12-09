@@ -26,7 +26,7 @@
  * Pinning the face is therefore the only way to get the three steps the scale needs.
  * 400 = "Roboto Regular", 500 = "Roboto Medium", 700 = "Roboto Bold".
  * The .root.rtl block at the end of this file re-points the same roles at the bundled
- * Noto Sans Arabic faces; TypeScaleCssTest asserts the two stay in step.
+ * IBM Plex Sans Arabic faces; TypeScaleCssTest asserts the two stay in step.
  * Letter tracking (TypeScale.tracking) has no JavaFX CSS property, so tracking lives in
  * the token layer only; do not fake it with padding.
  * Label roles use on-surface-variant, matching the per-component label rules below. */
@@ -2189,7 +2189,7 @@
 }
 
 /* ============ right-to-left faces ============
- * The faces above are Latin. Arabic text needs the bundled Noto Sans Arabic faces or it
+ * The faces above are Latin. Arabic text needs the bundled IBM Plex Sans Arabic faces or it
  * falls back to a system Arabic font whose advance widths do not match what the label
  * measured. The app puts the "rtl" style class on the scene root when the language is
  * Arabic (I18n.applyFontFamily), and these rules re-point the same selectors at the Arabic
@@ -2201,7 +2201,10 @@
   /* The base family. Without it, text that carries no type role keeps .root's Latin face and
    * Arabic falls back to a per-machine system font. An inline family set by the app still
    * wins over this rule. */
-  -fx-font-family: "Noto Sans Arabic";
+  -fx-font-family: "IBM Plex Sans Arabic";
+  /* Arabic carries its diacritics above and its descenders below the Latin metrics the sizes
+   * were tuned for, so wrapped text needs the extra leading here rather than in every screen. */
+  -fx-line-spacing: 2;
 }
 
 .root.rtl .banner-title,
@@ -2217,7 +2220,7 @@
     .root.rtl .m3-button-size-l .m3-button-label,
     .root.rtl .m3-button-size-xl .m3-button-label,
     .root.rtl .title-large {
-  -fx-font-family: "Noto Sans Arabic";
+  -fx-font-family: "IBM Plex Sans Arabic";
 }
 
 .root.rtl .badge-featured,
@@ -2271,7 +2274,7 @@
     .root.rtl .title-large-emphasized,
     .root.rtl .title-medium,
     .root.rtl .title-small {
-  -fx-font-family: "Noto Sans Arabic Med";
+  -fx-font-family: "IBM Plex Sans Arabic Medium";
 }
 
 .root.rtl .label-large-emphasized,
@@ -2280,5 +2283,5 @@
     .root.rtl .label-small-emphasized,
     .root.rtl .title-medium-emphasized,
     .root.rtl .title-small-emphasized {
-  -fx-font-family: "Noto Sans Arabic Bold";
+  -fx-font-family: "IBM Plex Sans Arabic Bold";
 }

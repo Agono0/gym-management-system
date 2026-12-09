@@ -22,7 +22,7 @@ public final class M3Fonts {
     public static final String FALLBACK_FAMILY = "System";
 
     /** Family of the bundled Arabic face; use it for right-to-left locales. */
-    public static final String ARABIC_FAMILY = "Noto Sans Arabic";
+    public static final String ARABIC_FAMILY = "IBM Plex Sans Arabic";
 
     /*
      * The type scale needs three weight steps, and a family name alone cannot reach them.
@@ -31,9 +31,8 @@ public final class M3Fonts {
      * against the faces it found in that family. The bundled Roboto faces share the family
      * "Roboto" (Regular, Medium, Bold), but its weight lookup answers every request below bold
      * with the Medium face: -fx-font-weight: 400 and -fx-font-weight: 500 both render Roboto
-     * Medium, and nothing reaches Regular. Noto Sans Arabic is worse: its Medium face carries
-     * the family name "Noto Sans Arabic Med" in its own name table, so the Arabic family only
-     * ever offers Regular and Bold.
+     * Medium, and nothing reaches Regular. The Arabic faces carry their weight in the family
+     * name too, so the Arabic family is named per weight rather than asked for a weight.
      *
      * The stylesheet therefore names the face, not the weight. These constants are those names
      * and are the only place they appear in Java; m3fx.css repeats them in its type-scale block.
@@ -48,9 +47,9 @@ public final class M3Fonts {
     /** Arabic face for 400-weight roles. */
     public static final String ARABIC_REGULAR = ARABIC_FAMILY;
     /** Arabic face for 500-weight roles. */
-    public static final String ARABIC_MEDIUM = "Noto Sans Arabic Med";
+    public static final String ARABIC_MEDIUM = "IBM Plex Sans Arabic Medium";
     /** Arabic face for 700-weight roles. */
-    public static final String ARABIC_BOLD = "Noto Sans Arabic Bold";
+    public static final String ARABIC_BOLD = "IBM Plex Sans Arabic Bold";
 
     /**
      * Style class that turns on the stylesheet's right-to-left face rules. Put it on the scene
@@ -137,9 +136,9 @@ public final class M3Fonts {
             // Arabic faces: Roboto has no Arabic glyphs, so Arabic text was drawn by a per-machine
             // system fallback whose advance widths differ from what the label measured, which
             // pushed Arabic labels over their neighbours.
-            "/io/m3fx/fonts/NotoSansArabic-Regular.ttf",
-            "/io/m3fx/fonts/NotoSansArabic-Medium.ttf",
-            "/io/m3fx/fonts/NotoSansArabic-Bold.ttf",
+            "/io/m3fx/fonts/IBMPlexSansArabic-Regular.ttf",
+            "/io/m3fx/fonts/IBMPlexSansArabic-Medium.ttf",
+            "/io/m3fx/fonts/IBMPlexSansArabic-Bold.ttf",
         };
         for (String path : candidates) {
             try (var stream = M3Fonts.class.getResourceAsStream(path)) {

@@ -208,6 +208,16 @@ public final class ScreenShooter extends Application {
     /** The dashboard's revenue before the capture sale, to prove the second still moved. */
     private double revenueBeforeSale = Double.NaN;
 
+    /** Renames a still (--shot-tag=nav_ar), for a run whose name is the question it answers. */
+    private String shotTag;
+
+    /**
+     * Paints the right-to-left faces in another Arabic family (--arabic-face=almarai|tajawal),
+     * so the same screen can be photographed in each candidate. The shipped family is the
+     * default and needs no flag.
+     */
+    private String arabicFace;
+
     /**
      * Set when a page state has to finish before the snapshot: the settle step re-checks it and
      * shoots only once it answers true (or records a failure when it never does).
@@ -314,6 +324,10 @@ public final class ScreenShooter extends Application {
                 saleBefore = arg.substring("--sale-before=".length());
             } else if (arg.equals("--renew-membership")) {
                 renewMembership = true;
+            } else if (arg.startsWith("--shot-tag=")) {
+                shotTag = arg.substring("--shot-tag=".length());
+            } else if (arg.startsWith("--arabic-face=")) {
+                arabicFace = arg.substring("--arabic-face=".length());
             } else if (arg.startsWith("--palette=")) {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
@@ -505,6 +519,9 @@ public final class ScreenShooter extends Application {
             if (textScale != 1.0) {
                 scene.getStylesheets().add(typeScaleStylesheet(textScale));
             }
+            if (arabicFace != null) {
+                applyArabicFace(root, arabicFace);
+            }
             // Mirror the scene for right-to-left locales (Arabic captures) and use the bundled
             // Arabic face, exactly like the production shell does.
             root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
@@ -572,7 +589,8 @@ public final class ScreenShooter extends Application {
             if (scrollBottom) {
                 scrollToBottom(root);
             }
-            writeSnapshot(stage, renewShot(saleShot(revenueShot(capture, "before")), "before"), "");
+            writeSnapshot(stage, tagShot(
+                    renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
                 if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
@@ -892,6 +910,91 @@ public final class ScreenShooter extends Application {
      * @param when "before" or "after" the capture sale
      * @return the capture with its own shot name, or the original when this is not a sale run
      */
+    /**
+     * Renames a still when a run asks for its own name, so the file says what it answers.
+     *
+     * @param capture the render being photographed
+     * @return the capture with the tag as its shot name, or the original
+     */
+    private Capture tagShot(Capture capture) {
+        if (shotTag == null) {
+            return capture;
+        }
+        return new Capture(shotTag + "_" + (capture.dark() ? "dark" : "light")
+                + "_w" + capture.width(), capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * Paints the right-to-left faces in a candidate Arabic family. The shipped stylesheets name
+     * their faces, so the override is a copy of both sheets with the family swapped, added to
+     * the root last: equal-specificity rules then resolve to it.
+     *
+     * @param root the scene root
+     * @param face "plex", "almarai" or "tajawal"
+     */
+    private void applyArabicFace(Parent root, String face) {
+        String family;
+        switch (face.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "almarai" -> {
+                family = "Almarai";
+                loadCompareFonts("Almarai-Regular.ttf", "Almarai-Bold.ttf");
+            }
+            case "tajawal" -> {
+                family = "Tajawal";
+                loadCompareFonts("Tajawal-Regular.ttf", "Tajawal-Medium.ttf",
+                        "Tajawal-Bold.ttf");
+            }
+            case "plex" -> family = io.m3fx.controls.internal.M3Fonts.ARABIC_FAMILY;
+            default -> {
+                failures.add("arabic face — --arabic-face=" + face + " is not a candidate");
+                return;
+            }
+        }
+        if ("IBM Plex Sans Arabic".equals(family)) {
+            return;
+        }
+        try {
+            StringBuilder css = new StringBuilder();
+            for (String path : new String[] {"/io/m3fx/css/m3fx.css", "/theme/app.css"}) {
+                try (var in = getClass().getResourceAsStream(path)) {
+                    if (in != null) {
+                        css.append(new String(in.readAllBytes(),
+                                java.nio.charset.StandardCharsets.UTF_8)).append('\n');
+                    }
+                }
+            }
+            String text = css.toString()
+                    .replace("IBM Plex Sans Arabic Medium", family + " Medium")
+                    .replace("IBM Plex Sans Arabic Bold", family + " Bold")
+                    .replace("IBM Plex Sans Arabic", family);
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("arabic-face", ".css");
+            java.nio.file.Files.writeString(file, text);
+            root.getStylesheets().add(file.toUri().toString());
+        } catch (Exception ex) {
+            failures.add("arabic face — could not build the override stylesheet: " + ex);
+        }
+    }
+
+    /**
+     * Registers the comparison faces, which live in the app's resources rather than the
+     * library's, so a capture can photograph them without them being the shipped face.
+     *
+     * @param files the face files under {@code /fonts/compare/}
+     */
+    private void loadCompareFonts(String... files) {
+        for (String file : files) {
+            try (var in = getClass().getResourceAsStream("/fonts/compare/" + file)) {
+                if (in != null) {
+                    javafx.scene.text.Font.loadFont(in, 12);
+                } else {
+                    failures.add("arabic face — /fonts/compare/" + file + " is missing");
+                }
+            } catch (Exception ex) {
+                failures.add("arabic face — could not load " + file + ": " + ex);
+            }
+        }
+    }
+
     /**
      * The name a renewal still carries: the pair reads before and after in the file name.
      *

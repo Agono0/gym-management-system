@@ -31,7 +31,7 @@
  * Faces are pinned by name where a rule needs emphasis: the bundled Roboto registers
  * Regular/Medium/Bold, and JavaFX's weight lookup resolves every request below bold to Medium,
  * so -fx-font-weight alone cannot express the scale (see m3fx.css, type scale note). Every
- * pinned face has its Noto Sans Arabic counterpart in the .root.rtl block.
+ * pinned face has its Arabic counterpart in the .root.rtl block.
  */
 
 /* ============ screen roots ============
@@ -677,11 +677,11 @@
 
 /* ============ right-to-left faces ============
  * Every selector above that pins a Latin face needs its Arabic counterpart, or Arabic text in
- * that label renders in a face with no Arabic glyphs. The families are the bundled Noto Sans
+ * that label renders in a face with no Arabic glyphs. The families are the bundled IBM Plex Sans
  * Arabic faces (M3Fonts), the same three the library's own .root.rtl block uses. */
 .root.rtl .avatar-initials,
 .root.rtl .meta-value-bold {
-    -fx-font-family: "Noto Sans Arabic Bold";
+    -fx-font-family: "IBM Plex Sans Arabic Bold";
 }
 
 .root.rtl .badge-admin,
@@ -709,7 +709,7 @@
 .root.rtl .switch-label,
 .root.rtl .telemetry-section-title,
 .root.rtl .zoom-label {
-    -fx-font-family: "Noto Sans Arabic Med";
+    -fx-font-family: "IBM Plex Sans Arabic Medium";
 }
 
 /*

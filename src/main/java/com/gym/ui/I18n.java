@@ -182,7 +182,7 @@ public final class I18n {
      * invisible.
      *
      * <p>These are marks rather than U+2068 FIRST STRONG ISOLATE ... U+2069 POP DIRECTIONAL
-     * ISOLATE because no font bundled with the app carries the isolate pair: Noto Sans Arabic
+     * ISOLATE because no font bundled with the app carries the isolate pair: the Arabic face
      * and Roboto both lack U+2068 and U+2069, so every isolated string rendered a missing-glyph
      * box in both languages. Both faces do carry U+200E. The marks pin the run's direction and
      * its two edges, which is what these call sites need (an id or a date sitting between
