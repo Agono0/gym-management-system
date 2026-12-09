@@ -149,7 +149,7 @@ jobs:
             shot tooltip-denied-1280 --screens=staff --signin-staff --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
             shot tooltip-denied-1280-ar --screens=staff --signin-staff --lang=ar --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
             # Who may write a medical record, seen from each role that can reach the console at all.
-            # Rule 15's read gate is ADMIN/MANAGER, so a staff operator never sees the console: the
+            # The rule 15 read gate is ADMIN/MANAGER, so a staff operator never sees the console: the
             # screen answers with the restricted state, which is what these two stills photograph.
             # A manager reads and writes but never deletes (rule 16 hides the control), an admin does both.
             shot medical-staff-1280 --screens=medical-profile --medical=1 --signin-staff --widths=1280 --themes=light --height=1000 --expect-on-screen=#emptyStateContainer
