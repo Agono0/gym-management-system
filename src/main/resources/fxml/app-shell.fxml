@@ -179,17 +179,6 @@
                                         <String fx:value="m3-navigation-item"/>
                                     </styleClass>
                                 </ToggleButton>
-                                <ToggleButton fx:id="navHelp" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.help">
-                                    <toggleGroup>
-                                        <fx:reference source="railNavGroup"/>
-                                    </toggleGroup>
-                                    <graphic>
-                                        <M3Icon accessibleText="info" symbolName="info"/>
-                                    </graphic>
-                                    <styleClass>
-                                        <String fx:value="m3-navigation-item"/>
-                                    </styleClass>
-                                </ToggleButton>
                                     </children>
                                 </VBox>
                             </content>
