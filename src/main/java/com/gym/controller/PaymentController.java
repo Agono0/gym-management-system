@@ -697,7 +697,23 @@ public class PaymentController implements ScreenController {
      * @param query the partial text to put in the field
      */
     public void showLookupSuggestionsForCapture(String query) {
+        probeBefore = overlayStateForCapture();
         customerTypeahead.showSuggestionsForCapture(query);
+    }
+
+    /** Capture probe: the overlay before the list was asked for, then after, then the list. */
+    private String probeBefore = "?";
+
+    public String probeLookupForCapture() {
+        return probeBefore + "-now" + overlayStateForCapture() + "-"
+                + customerTypeahead.probeForCapture();
+    }
+
+    /** Capture probe: whether the feedback overlay is on the scene, and what holds it. */
+    private String overlayStateForCapture() {
+        javafx.scene.Parent holder = feedback.getParent();
+        return "ov" + (feedback.getScene() != null ? 1 : 0)
+                + "-p" + (holder == null ? "none" : holder.getClass().getSimpleName());
     }
 
     /**

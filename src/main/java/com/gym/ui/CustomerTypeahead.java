@@ -124,6 +124,18 @@ public final class CustomerTypeahead {
         return true;
     }
 
+    /** Capture probe: what the typeahead holds, for a still that has to prove the list opens. */
+    public String probeForCapture() {
+        String query = field.getText() == null ? "" : field.getText().trim();
+        String panelState = panel == null ? "none" : (panel.getScene() == null ? "detached" : "shown");
+        String bounds = "-";
+        if (panel != null && panel.getScene() != null) {
+            javafx.geometry.Bounds b = panel.localToScene(panel.getBoundsInLocal());
+            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
+        }
+        return "m" + matches(query).size() + "-p" + panelState + "-b" + bounds;
+    }
+
     /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
@@ -214,11 +226,12 @@ public final class CustomerTypeahead {
     /**
      * Puts the page's overlay on the scene before the list goes into it.
      *
-     * <p>A page hands its overlay over from a scene listener, and the overlay can end up off the
-     * scene: the list is then built, the matches are found, the panel is anchored, and the field on
-     * screen never shows a suggestion, because everything inside the overlay is invisible. Hosting
-     * the overlay on the scene root here means the list appears whether the page is the window's
-     * own root or a screen inside the shell.
+     * <p>The pages hand their overlay over from a scene listener, and an overlay added to a root
+     * while that root is still being attached to its scene stays off the scene. Everything drawn
+     * inside it is then invisible: the list is built, the matches are found, the panel is anchored,
+     * and the field on screen never shows a suggestion. Re-homing the overlay on the scene root
+     * first means the list appears whether the page is the window's own root or a screen inside
+     * the shell.
      */
     private void hostOverlayInScene() {
         if (overlay.getScene() != null) {
