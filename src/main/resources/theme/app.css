@@ -705,6 +705,17 @@
 /* The sell picker: an M3 dialog surface (surface-container-high, the dialog's 28dp shape and
    level-3 shadow) rather than the white box it used to be, so its title stays readable in both
    themes. Its member list is a plain ListView, so its cells are coloured here. */
+.slot-picker-row {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 12px;
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-cursor: hand;
+}
+
+.slot-picker-row:hover {
+    -fx-background-color: -md-sys-color-surface-container-highest;
+}
+
 .member-picker-panel {
     -fx-background-color: -md-sys-color-surface-container-high;
     -fx-background-radius: 28px;
