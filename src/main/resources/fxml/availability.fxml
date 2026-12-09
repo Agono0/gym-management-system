@@ -196,7 +196,7 @@
                                                         </Label>
                                                     </children>
                                                 </HBox>
-                                                <M3ActivityCalendar fx:id="calendarGrid" minHeight="540" VBox.vgrow="ALWAYS"/>
+                                                <M3ActivityCalendar fx:id="calendarGrid" maxHeight="Infinity" minWidth="0" prefHeight="420" VBox.vgrow="ALWAYS"/>
                                             </children>
                                         </VBox>
                                     </children>
