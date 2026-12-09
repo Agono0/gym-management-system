@@ -144,6 +144,14 @@ public final class ScreenShooter extends Application {
     /** Records the seeded manager as the signed-in operator (--signin-manager). */
     private boolean signInAsManager;
 
+    /**
+     * Records the last scene-graph list mutation, so a crash thrown inside a JavaFX pulse can name
+     * the node it was working on (--watch-mutations). A trace that stops at Node.processCSS names
+     * no application code, and a get() past the end of a list that shrank mid-pass only makes sense
+     * beside the mutation that shrank it.
+     */
+    private boolean watchMutations;
+
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
 
@@ -383,6 +391,8 @@ public final class ScreenShooter extends Application {
                 signInAsAdmin = true;
             } else if (arg.equals("--signin-manager")) {
                 signInAsManager = true;
+            } else if (arg.equals("--watch-mutations")) {
+                watchMutations = true;
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
             } else if (arg.equals("--reveal-password")) {
@@ -694,6 +704,9 @@ public final class ScreenShooter extends Application {
             root.setNodeOrientation(com.gym.ui.I18n.nodeOrientation());
             com.gym.ui.I18n.applyFontFamily(root);
             stage.setScene(scene);
+            if (watchMutations) {
+                installMutationWatch(scene);
+            }
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
             // A window the X server does not really have on screen is a window it cannot hit-test a
@@ -1933,7 +1946,9 @@ public final class ScreenShooter extends Application {
                 continue;
             }
             String id = spec.substring(0, eq).trim().replaceFirst("^#", "");
-            String want = spec.substring(eq + 1);
+            // The job passes every argument through one space-joined string, so a value with a
+            // space in it arrives split; a plus stands in for the space inside a wanted text.
+            String want = spec.substring(eq + 1).replace('+', ' ');
             javafx.scene.Node node = nodeById(stage, id);
             String actual = node == null ? "(no such field)" : fieldText(node);
             System.out.println("[ScreenShooter] check #" + id + " reads \"" + actual
@@ -2247,6 +2262,65 @@ public final class ScreenShooter extends Application {
             failures.add("payment lookup query: " + ex);
         }
         return byNumber ? "010" : "a";
+    }
+
+    /** The last list mutation the watch saw, printed when the FX thread throws. */
+    private static volatile String lastMutation = "(no scene-graph list mutation recorded)";
+
+    /** Marks a node the watch has already covered, so a re-walk does not stack listeners. */
+    private static final String WATCHED = "capture.mutation.watched";
+
+    /**
+     * Watches every list a CSS pass iterates — a node's style classes and a parent's children — and
+     * prints the owner of the last change from the FX thread's uncaught handler. The crash this was
+     * built for has no application frame, so the mutation is the only thing that names a node.
+     *
+     * @param scene the scene about to be photographed
+     */
+    private void installMutationWatch(javafx.scene.Scene scene) {
+        Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
+            System.out.println("[ScreenShooter] FX thread threw: " + error);
+            System.out.println("[ScreenShooter] last scene-graph mutation: " + lastMutation);
+            error.printStackTrace(System.out);
+        });
+        if (scene != null && scene.getRoot() != null) {
+            watchNode(scene.getRoot());
+        }
+        System.out.println("[ScreenShooter] watching scene-graph mutations");
+    }
+
+    /** Attaches the watch to one node and everything under it. Runs on the FX thread. */
+    private static void watchNode(javafx.scene.Node node) {
+        if (node == null || node.getProperties().containsKey(WATCHED)) {
+            return;
+        }
+        node.getProperties().put(WATCHED, Boolean.TRUE);
+        node.getStyleClass().addListener(
+                (javafx.collections.ListChangeListener<String>) change -> lastMutation =
+                        "style classes of " + describeNode(node) + " " + change);
+        if (node instanceof javafx.scene.Parent parent) {
+            parent.getChildrenUnmodifiable().addListener(
+                    (javafx.collections.ListChangeListener<javafx.scene.Node>) change -> {
+                        lastMutation = "children of " + describeNode(parent) + " " + change;
+                        // A node added during the run has to be covered too, or the next mutation
+                        // on it is the one nobody records.
+                        while (change.next()) {
+                            for (javafx.scene.Node added : change.getAddedSubList()) {
+                                watchNode(added);
+                            }
+                        }
+                    });
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                watchNode(child);
+            }
+        }
+    }
+
+    /** A node as a person can find it: class, id and style classes. */
+    private static String describeNode(javafx.scene.Node node) {
+        return node.getClass().getSimpleName()
+                + (node.getId() == null ? "" : "#" + node.getId())
+                + node.getStyleClass();
     }
 
     private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
