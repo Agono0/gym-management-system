@@ -2,6 +2,7 @@ package com.gym.ui;
 
 import com.gym.exception.PermissionDeniedException;
 import com.gym.model.Permission;
+import com.gym.model.StaffRole;
 import com.gym.security.Permissions;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -28,13 +29,26 @@ public final class PermissionGate {
      */
     public static String message(Throwable error) {
         if (error instanceof PermissionDeniedException denied && denied.permission() != null) {
-            String action = I18n.tr("permission.action." + denied.permission().name());
-            String needed = I18n.tr("permission.role." + denied.requiredRole().name());
-            String who = denied.operatorRole() == null ? I18n.tr("permission.nobody")
-                    : I18n.tr("permission.role." + denied.operatorRole().name());
-            return I18n.tr("permission.denied", needed, action, who);
+            return line(denied.permission(), denied.requiredRole(), denied.operatorRole());
         }
         return error.getMessage() == null ? error.toString() : error.getMessage();
+    }
+
+    /**
+     * The operator's own language for one refusal, built from the action and the role, so the
+     * tooltip on a disabled button and the message after a refusal say the same thing.
+     *
+     * @param permission the action that is not allowed
+     * @param needed the role that would be allowed
+     * @param operator the role the operator has, or null when nobody is signed in
+     * @return the line to show
+     */
+    public static String line(Permission permission, StaffRole needed, StaffRole operator) {
+        String action = I18n.tr("permission.action." + permission.name());
+        String required = I18n.tr("permission.role." + needed.name());
+        String who = operator == null ? I18n.tr("permission.nobody")
+                : I18n.tr("permission.role." + operator.name());
+        return I18n.tr("permission.denied", required, action, who);
     }
 
     /**
@@ -53,7 +67,7 @@ public final class PermissionGate {
             control.setDisable(true);
             if (control instanceof Control asControl) {
                 asControl.setTooltip(new Tooltip(
-                        Permissions.denial(permission, SessionContext.role())));
+                        line(permission, permission.minimumRole(), SessionContext.role())));
             }
         }
         return allowed;
