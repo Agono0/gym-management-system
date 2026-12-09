@@ -116,9 +116,11 @@ public class MembershipController implements ScreenController {
     @FXML private GridPane splitGrid;
     /** Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY. */
     private static final double SPLIT_WITH_SHEET_MIN_WIDTH = 900.0;
+    private static final double ROSTER_WITH_RENEWS_MIN_WIDTH = 560.0;
 
     @FXML private VBox splitStack;
     @FXML private VBox funnelCard;
+    private M3DataTable.Column<String> renewsColumn;
     @FXML private VBox rosterCard;
     /** Desktop top row: title, spacer, search and the sell action share one line. */
     @FXML private HBox topRow;
@@ -169,6 +171,11 @@ public class MembershipController implements ScreenController {
         // applyResponsiveChrome and the dashboard's applyDashboardLayout): swaps the top bar
         // and the funnel/roster split between the desktop and compact layouts. Deferred with
         // Platform.runLater so the children lists are never mutated re-entrantly mid-layout.
+        membershipDetailSheet.widthProperty().addListener((obs, oldWidth, width) -> {
+            if (membershipDetailSheet.isVisible()) {
+                applyInspectorLayout();
+            }
+        });
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -255,6 +262,21 @@ public class MembershipController implements ScreenController {
         }
     }
 
+    private void applyRosterColumns(double room) {
+        if (membershipDataTable == null || membershipDataTable.getColumns().size() < 4) {
+            return;
+        }
+        boolean fitsRenews = room >= ROSTER_WITH_RENEWS_MIN_WIDTH;
+        javafx.collections.ObservableList<M3DataTable.Column<String>> columns =
+                membershipDataTable.getColumns();
+        M3DataTable.Column<String> renews = columns.get(3);
+        if (fitsRenews && !columns.contains(renewsColumn)) {
+            columns.add(renewsColumn);
+        } else if (!fitsRenews && columns.contains(renewsColumn)) {
+            columns.remove(renewsColumn);
+        }
+    }
+
     /**
      * The member cell draws the name over the membership id as two nodes.
      *
@@ -293,6 +315,8 @@ public class MembershipController implements ScreenController {
     private void wireRosterColumns() {
         // Widths sum to ~480px so the renewal dates render whole at the compact roster
         // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
+        renewsColumn = new M3DataTable.Column<String>(
+                I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110);
         membershipDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<String>(
                         I18n.tr("membership.column.member"),
@@ -302,8 +326,7 @@ public class MembershipController implements ScreenController {
                         I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
                 new M3DataTable.Column<String>(
                         I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
-                new M3DataTable.Column<String>(
-                        I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
+                renewsColumn));
     }
 
     /** One pipe-separated roster field (the hidden 5th field carries the membership id). */
@@ -1140,13 +1163,16 @@ public class MembershipController implements ScreenController {
 
     private void applyInspectorLayout() {
         boolean open = membershipDetailSheet.isVisible();
-        double inset = open ? membershipDetailSheet.getPrefWidth() + 16 : 0;
+        double sheetWidth = membershipDetailSheet.getWidth() > 0
+                ? membershipDetailSheet.getWidth() : membershipDetailSheet.getPrefWidth();
+        double inset = open ? sheetWidth + 16 : 0;
         if (workspace != null) {
             workspace.setPadding(I18n.isRtl()
                     ? new Insets(0, 0, 0, inset) : new Insets(0, inset, 0, 0));
         }
         double room = viewRoot.getWidth() - inset;
         boolean narrow = open && room < SPLIT_WITH_SHEET_MIN_WIDTH;
+        applyRosterColumns(room);
         if (funnelCard != null) {
             funnelCard.setVisible(!narrow);
             funnelCard.setManaged(!narrow);
