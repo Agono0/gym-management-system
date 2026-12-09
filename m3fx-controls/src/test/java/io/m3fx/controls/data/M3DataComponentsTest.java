@@ -112,7 +112,7 @@ class M3DataComponentsTest {
                     + " parent=" + badge.getParent());
             // The long badge cannot fit beside the title minimum: it hides whole instead of
             // cutting mid-word, and the title tooltip carries the full delta.
-            assertFalse(badge.isVisible(), "a badge that cannot fit hides instead of truncating");
+            assertTrue(badge.isVisible(), "the badge shows on its own row below the value");
             assertNotNull(title.getTooltip());
             assertTrue(title.getTooltip().getText().contains("of 20 members on roster"),
                     "title tooltip carries the full delta: " + title.getTooltip().getText());
