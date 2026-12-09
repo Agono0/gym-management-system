@@ -9,7 +9,6 @@
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.progress.M3LinearProgress?>
-<?import io.m3fx.controls.scene3d.M3TiltCard3D?>
 <?import io.m3fx.controls.search.M3SearchBar?>
 <?import io.m3fx.controls.sheet.M3SideSheet?>
 <?import java.lang.String?>
@@ -218,7 +217,7 @@
                                 </M3IconButton>
                             </children>
                         </HBox>
-                        <M3TiltCard3D fx:id="holographicPassCard"/>
+                        <StackPane fx:id="identityPassHost"/>
                         <VBox fx:id="biometricHudBox" spacing="8">
                             <styleClass>
                                 <String fx:value="biometric-hud-pane"/>

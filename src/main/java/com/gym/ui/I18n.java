@@ -168,14 +168,22 @@ public final class I18n {
 
     /** Translates a key, falling back to the key itself when a translation is missing. */
     /**
-     * Wraps a Latin run (an id, a code, a number) in a bidi isolate: U+2068 FIRST STRONG
-     * ISOLATE ... U+2069 POP DIRECTIONAL ISOLATE. Without it an id placed next to Arabic text
-     * reorders with the surrounding words, so "M-0002" and the name it belongs to swap places
-     * and the name's own words come out in the wrong order. Harmless in left-to-right text,
-     * where the isolate is a no-op.
+     * Wraps a Latin run (an id, a code, a number) in left-to-right marks: U+200E LEFT-TO-RIGHT
+     * MARK on both sides. Without them an id placed next to Arabic text reorders with the
+     * surrounding words, so "M-0002" and the name it belongs to swap places and the name's own
+     * words come out in the wrong order. Harmless in left-to-right text, where the marks are
+     * invisible.
+     *
+     * <p>These are marks rather than U+2068 FIRST STRONG ISOLATE ... U+2069 POP DIRECTIONAL
+     * ISOLATE because no font bundled with the app carries the isolate pair: Noto Sans Arabic
+     * and Roboto both lack U+2068 and U+2069, so every isolated string rendered a missing-glyph
+     * box in both languages. Both faces do carry U+200E. The marks pin the run's direction and
+     * its two edges, which is what these call sites need (an id or a date sitting between
+     * Arabic words); a full isolate would additionally stop the run's direction from reaching
+     * the paragraph, and that is the one property this gives up to stay renderable.
      */
     public static String isolate(String latin) {
-        return latin == null ? null : "\u2068" + latin + "\u2069";
+        return latin == null ? null : "\u200E" + latin + "\u200E";
     }
 
     public static String tr(String key) {

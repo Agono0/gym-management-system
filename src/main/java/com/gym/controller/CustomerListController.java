@@ -26,8 +26,11 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.list.M3ListItem;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
+import io.m3fx.controls.M3Stylesheets;
+import io.m3fx.controls.glass.GlassStyles;
+import io.m3fx.controls.glass.M3GlassPane;
+import io.m3fx.core.theme.ColorRole;
 import io.m3fx.controls.progress.M3LinearProgress;
-import io.m3fx.controls.scene3d.M3TiltCard3D;
 import io.m3fx.controls.search.M3SearchBar;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
@@ -145,7 +148,7 @@ public class CustomerListController implements ScreenController {
     private TableColumn<Object[], ?> colActions;
     @FXML private M3SideSheet sideSheetQuickPeek;
     @FXML private M3IconButton btnCloseSideSheet;
-    @FXML private M3TiltCard3D holographicPassCard;
+    @FXML private StackPane identityPassHost;
     @FXML private VBox biometricHudBox;
     @FXML private M3Button btnOpenFullProfile;
     @FXML private M3IconButton btnDeleteCustomer;
@@ -236,7 +239,7 @@ public class CustomerListController implements ScreenController {
         colActions.setId("colActions");
         sideSheetQuickPeek.setId("sideSheetQuickPeek");
         btnCloseSideSheet.setId("btnCloseSideSheet");
-        holographicPassCard.setId("holographicPassCard");
+        identityPassHost.setId("holographicPassCard");
         biometricHudBox.setId("biometricHudBox");
         btnOpenFullProfile.setId("btnOpenFullProfile");
         btnDeleteCustomer.setId("btnDeleteCustomer");
@@ -773,8 +776,19 @@ public class CustomerListController implements ScreenController {
     }
 
     private void fillSideSheet(Object[] row) {
-        holographicPassCard.setContent(identityPass(row));
+        identityPassHost.getChildren().setAll(glassCard(identityPass(row)));
         biometricHudBox.getChildren().setAll(sheetItems(row));
+    }
+
+    /**
+     * The peek's identity card: the same name and meta on a liquid glass surface. It used to be a
+     * tilting holographic card; the card is now a still surface, so the content reads the same at
+     * any pointer position. {@code GlassStyles.defaultSurface} is the treatment the project ships
+     * for cards, tinted from the current theme's surface-container colour.
+     */
+    private static M3GlassPane glassCard(javafx.scene.Node content) {
+        return GlassStyles.defaultSurface(content,
+                M3Stylesheets.getLatestTheme().get(ColorRole.SURFACE_CONTAINER));
     }
 
     private VBox identityPass(Object[] row) {
