@@ -178,12 +178,17 @@ cd gym-management-system
 git checkout main
 .\gradlew.bat build                        # POSIX: ./gradlew build  (compiles all modules + runs m3fx JUnit suites)
 .\gradlew.bat runCli -q --console=plain    # opens interactive CMD workflow + [T] TA suite (or run-cli.bat)
-.\gradlew.bat run                          # opens the app: splash, login gate, then the shell (same as runGym)
-.\gradlew.bat runGym                       # same app through the same entry point: splash, login gate, all 19 screens
+.\gradlew.bat run                          # opens the app: login gate, then the shell (same as runGym)
+.\gradlew.bat runGym                       # same app through the same entry point: login gate, all 19 screens
+.\gradlew.bat seedScreens                  # writes the demo gym.db the screenshot harness runs against
 ```
 
 When the backend persistence layer runs (`DatabaseConnection.initializeDatabase()`), SQLite creates
 `gym.db` automatically in the working directory with all 13 tables (`CREATE TABLE IF NOT EXISTS`).
+`seedScreens` (`com.gym.tools.SeedGymDb`) fills a database with the fixture every capture run uses -
+members in every standing, plans, agreements, medical profiles and three staff accounts - and its
+passwords are hashed the way the sign-in gate verifies them: `admin` / `admin123` (ADMIN),
+`manager` / `mgr123` (MANAGER), `staff` / `staff123` (STAFF).
 `gym.db` and `.ser` object files are git-ignored — see [`src/main/resources/db/README.md`](src/main/resources/db/README.md).
 
 ## 6. Timeline (7 weeks)
@@ -238,8 +243,10 @@ end-to-end (model → DAO → service → UI) in both branches.
 - **UI still shows controller demo data until Milestone 3.** The SQLite tables, 13 entities, 11 enums,
   and 13 concrete DAOs (`docs/UML.md` §1, §3) are built in `com.gym.model`, `com.gym.dao`, and
   `com.gym.util`, but Milestone 3 has not yet wired the 20 controllers to read and write `gym.db`.
-- **Demo sign-in.** Any email plus a password of 4+ characters enters the shell today (`LaunchGateController`);
-  database-backed authentication via `AdministratorDao` lands in Milestone 3.
+- **Sign-in is database-backed.** The gate checks the typed credentials against the `administrators`
+  table through `AdministratorDao`, and passwords are stored as PBKDF2 records verified by
+  `com.gym.util.Passwords`; inactive accounts are refused. There is no demo bypass - sign in with a
+  seeded account (see section 5) or an account you create.
 - SQLite = single-machine only; multi-branch gyms need a client-server DB later.
 - Offline QR/barcode check-in and payment-gateway integration are out of scope (manual entry only).
 - True M3 expressive animations depend on library support; complex motion may be simplified.
