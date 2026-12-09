@@ -153,6 +153,11 @@ public class SettingsController implements ScreenController {
         txtSettingsSearch.textProperty().addListener((obs, oldQuery, query) -> applySearch(query));
     }
 
+    /** A setting's key as a node id: the dots a key is written with are not legal in a CSS id. */
+    private static String nodeIdOf(SettingDefinition definition) {
+        return definition.key().replace('.', '-');
+    }
+
     /** A click on a base-mode row. */
     private void onThemePicked(Toggle selected) {
         if (syncing || selected == null) {
@@ -310,13 +315,16 @@ public class SettingsController implements ScreenController {
         HBox.setHgrow(words, Priority.ALWAYS);
 
         M3TextField field = new M3TextField();
+        // Built here rather than in markup, so the row's field carries the setting's key as its
+        // id: a capture types into the field the operator types into.
+        field.setId("field-" + nodeIdOf(definition));
         field.setLabelText(I18n.tr(definition.labelKey()));
         field.setText(value);
         field.setPrefWidth(220);
         M3Button save = M3Button.filled(I18n.tr("settings.action.save"));
         // Built here rather than in markup, so the row's own Save carries the setting's key as its
         // id: a capture presses the button the operator presses instead of calling the save path.
-        save.setId("save-" + definition.key());
+        save.setId("save-" + nodeIdOf(definition));
         save.setOnAction(e -> saveSetting(definition, field));
 
         HBox row = new HBox(16, words, tag, field, save);
