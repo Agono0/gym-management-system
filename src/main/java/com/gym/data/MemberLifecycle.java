@@ -98,6 +98,42 @@ public final class MemberLifecycle {
      * @throws DatabaseException when a row cannot be read
      * @throws ValidationException when the member does not exist
      */
+    public record StandingCounts(int active, int expiring, int suspended) {
+    }
+
+    public static StandingCounts standingCounts(java.util.List<Customer> customers,
+                                                java.util.List<Membership> agreements,
+                                                LocalDate today) {
+        java.util.Map<Integer, java.util.List<Membership>> byCustomer = new java.util.HashMap<>();
+        if (agreements != null) {
+            for (Membership agreement : agreements) {
+                if (agreement != null) {
+                    byCustomer.computeIfAbsent(agreement.getCustomerId(),
+                            id -> new java.util.ArrayList<>()).add(agreement);
+                }
+            }
+        }
+        int active = 0;
+        int expiring = 0;
+        int suspended = 0;
+        if (customers != null) {
+            for (Customer customer : customers) {
+                MemberStanding standing = MemberStanding.of(customer.getStatus(),
+                        byCustomer.get(customer.getId()), today);
+                if (standing == MemberStanding.ACTIVE || standing == MemberStanding.EXPIRING) {
+                    active++;
+                }
+                if (standing == MemberStanding.EXPIRING) {
+                    expiring++;
+                }
+                if (standing == MemberStanding.SUSPENDED) {
+                    suspended++;
+                }
+            }
+        }
+        return new StandingCounts(active, expiring, suspended);
+    }
+
     public static MemberStanding standingOf(int customerId)
             throws DatabaseException, ValidationException {
         Customer customer = new CustomerDao().findById(customerId);
