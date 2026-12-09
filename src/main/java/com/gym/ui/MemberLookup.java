@@ -70,6 +70,13 @@ public final class MemberLookup {
         return Optional.empty();
     }
 
+    public static boolean idMatches(Customer customer, String digits, String lowered) {
+        String bare = digits.replaceFirst("^0+", "");
+        String id = String.valueOf(customer.getId());
+        return id.equals(bare) || id.contains(bare)
+                || String.format("m-%04d", customer.getId()).contains(lowered);
+    }
+
     private static String digitsOf(String value) {
         if (value == null) {
             return "";
