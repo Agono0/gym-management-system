@@ -913,25 +913,7 @@ public class MembershipController implements ScreenController {
             Membership target = currentMembership();
             int id = target.getId();
             Data.submit(
-                    () -> {
-                        Membership current = new MembershipDao().findById(id);
-                        if (current == null) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("membership.error.gone"));
-                        }
-                        if (current.getStatus() != MembershipStatus.FROZEN) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("membership.error.unfreezeState"));
-                        }
-                        LocalDate newEnd = LocalDate.parse(current.getEndDate())
-                                .plusDays(Math.min(current.getFrozenDays(), MembershipDao.MAX_FROZEN_DAYS));
-                        current.setEndDate(newEnd.toString());
-                        current.setFrozenDays(0);
-                        current.setStatus(MembershipStatus.ACTIVE);
-                        new MembershipDao().update(current);
-                        com.gym.data.MemberLifecycle.reinstateWhenNothingIsFrozen(current.getCustomerId());
-                        return current;
-                    },
+                    () -> com.gym.data.MemberLifecycle.unfreeze(id),
                     unfrozen -> {
                         feedback.showStatus(I18n.tr("membership.status.unfrozen",
                                 unfrozen.getEndDate()));
