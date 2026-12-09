@@ -133,11 +133,32 @@
                                                             fx:id="chipFilterAll"
                                                             accessibleText="%trainers.chip.all"
                                                             selected="true"
-                                                            text="%trainers.chip.all"/>
-                                                        <M3Chip fx:id="chipFilterStrength" accessibleText="%trainers.chip.strength" text="%trainers.chip.strength"/>
-                                                        <M3Chip fx:id="chipFilterHypertrophy" accessibleText="%trainers.chip.hypertrophy" text="%trainers.chip.hypertrophy"/>
-                                                        <M3Chip fx:id="chipFilterRehab" accessibleText="%trainers.chip.rehab" text="%trainers.chip.rehab"/>
-                                                        <M3Chip fx:id="chipFilterCardio" accessibleText="%trainers.chip.cardio" text="%trainers.chip.cardio"/>
+                                                            text="%trainers.chip.all"
+                                                            variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip fx:id="chipFilterStrength" accessibleText="%trainers.chip.strength" text="%trainers.chip.strength" variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip fx:id="chipFilterHypertrophy" accessibleText="%trainers.chip.hypertrophy" text="%trainers.chip.hypertrophy" variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip fx:id="chipFilterRehab" accessibleText="%trainers.chip.rehab" text="%trainers.chip.rehab" variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
+                                                        <M3Chip fx:id="chipFilterCardio" accessibleText="%trainers.chip.cardio" text="%trainers.chip.cardio" variant="FILTER">
+                                                            <styleClass>
+                                                                <String fx:value="m3-chip-filter"/>
+                                                            </styleClass>
+                                                        </M3Chip>
                                                     </children>
                                                 </FlowPane>
                                             </children>

@@ -7,6 +7,8 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.internal.SpringAnimation;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -52,6 +54,20 @@ public class M3Carousel extends Region {
             new SimpleObjectProperty<>(this, "layoutMode", CarouselLayout.MULTI_BROWSE);
     private final IntegerProperty activeIndex =
             new SimpleIntegerProperty(this, "activeIndex", 0);
+
+    /**
+     * Whether the strip has content beyond its left edge. A page that drives this carousel from
+     * its own controls mirrors this instead of leaving an arrow that looks live and moves nothing.
+     */
+    private final ReadOnlyBooleanWrapper canScrollPrev =
+            new ReadOnlyBooleanWrapper(this, "canScrollPrev", false);
+
+    /**
+     * Whether the strip has content beyond its right edge, the same condition the carousel's own
+     * next arrow uses.
+     */
+    private final ReadOnlyBooleanWrapper canScrollNext =
+            new ReadOnlyBooleanWrapper(this, "canScrollNext", false);
 
     /**
      * Vertical breathing room inside the track. The viewport clip follows the control bounds,
@@ -269,6 +285,25 @@ public class M3Carousel extends Region {
         }
     }
 
+    /**
+     * Reports whether the strip can move back. False when every card fits (or there is only one),
+     * which is the state a page's own prev control should show as disabled.
+     *
+     * @return the can-scroll-back property
+     */
+    public ReadOnlyBooleanProperty canScrollPrevProperty() {
+        return canScrollPrev.getReadOnlyProperty();
+    }
+
+    /**
+     * Reports whether the strip can move forward.
+     *
+     * @return the can-scroll-forward property
+     */
+    public ReadOnlyBooleanProperty canScrollNextProperty() {
+        return canScrollNext.getReadOnlyProperty();
+    }
+
     /** Announces the carousel position ("Slide <n> of <m>") for screen readers. */
     private void updateCarouselAccessibleText() {
         int count = items.size();
@@ -335,6 +370,8 @@ public class M3Carousel extends Region {
             nextButton.setVisible(false);
             prevButton.setDisable(true);
             nextButton.setDisable(true);
+            canScrollPrev.set(false);
+            canScrollNext.set(false);
             track.setAlignment(Pos.CENTER);
             track.setPadding(new javafx.geometry.Insets(TRACK_VERTICAL_PADDING, 8, TRACK_VERTICAL_PADDING, 8));
         } else {
@@ -350,6 +387,8 @@ public class M3Carousel extends Region {
             nextButton.setDisable(atEnd);
             prevButton.setOpacity(atStart ? 0.35 : 1.0);
             nextButton.setOpacity(atEnd ? 0.35 : 1.0);
+            canScrollPrev.set(!atStart);
+            canScrollNext.set(!atEnd);
         }
     }
 

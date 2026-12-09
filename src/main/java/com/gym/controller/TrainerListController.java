@@ -211,7 +211,6 @@ public class TrainerListController implements ScreenController {
         // header, so the library's overlay pair is hidden here instead of doubling up. The
         // carousel shows its arrows again every time it lays out, so hiding them once is not
         // enough: each one is pinned hidden for as long as it is on screen.
-        Node nextArrow = null;
         for (String navSelector : new String[] {".m3-carousel-nav-prev", ".m3-carousel-nav-next"}) {
             for (Node navArrow : carouselCoaches.lookupAll(navSelector)) {
                 final Node arrow = navArrow;
@@ -222,17 +221,18 @@ public class TrainerListController implements ScreenController {
                     }
                 });
                 arrow.setVisible(false);
-                if (".m3-carousel-nav-next".equals(navSelector)) {
-                    nextArrow = arrow;
-                }
             }
         }
         // The strip's right edge fades out while there is more to scroll, so the card the edge
-        // cuts through reads as a continuation instead of a clipped name. The carousel disables
-        // its own next arrow once the last page is reached, which is the same condition.
-        if (nextArrow != null && carouselEdgeFade != null) {
-            carouselEdgeFade.visibleProperty().bind(nextArrow.disabledProperty().not());
+        // cuts through reads as a continuation instead of a clipped name. The carousel's own
+        // can-scroll state is that condition, and the two arrows in the section header follow it:
+        // with nothing to scroll (one card, or every card fitting at this width) they are disabled
+        // and dimmed instead of looking live while a click moves nothing.
+        if (carouselEdgeFade != null) {
+            carouselEdgeFade.visibleProperty().bind(carouselCoaches.canScrollNextProperty());
         }
+        btnCarouselPrev.disableProperty().bind(carouselCoaches.canScrollPrevProperty().not());
+        btnCarouselNext.disableProperty().bind(carouselCoaches.canScrollNextProperty().not());
         btnAddTrainer.setOnAction(e -> onAdd());
     }
 
@@ -281,11 +281,21 @@ public class TrainerListController implements ScreenController {
         tableTrainers.setOnRowAction(this::openProfileRow);
     }
 
-    /** Puts the five domain chips in one ToggleGroup so exactly one filter is active at a time. */
+    /**
+     * Puts the five domain chips in one ToggleGroup so exactly one filter is active at a time, and
+     * falls back to All when a click leaves the group with nothing selected: clicking the chip that
+     * is already on deselects it, and a strip showing no chip while the roster lists every coach
+     * would claim a filter that is not applied.
+     */
     private void keepDomainChipsExclusive() {
         ToggleGroup domainGroup = new ToggleGroup();
         domainGroup.getToggles().addAll(
                 chipFilterAll, chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio);
+        domainGroup.selectedToggleProperty().addListener((obs, wasSelected, selected) -> {
+            if (selected == null) {
+                chipFilterAll.setSelected(true);
+            }
+        });
     }
 
     /** Wires the search field and the domain chips to the visible roster (live filtering). */
