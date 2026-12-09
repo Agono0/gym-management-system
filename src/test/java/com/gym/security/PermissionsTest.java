@@ -139,6 +139,8 @@ class PermissionsTest {
                 })),
                 new Guarded("change a member", Permission.CUSTOMER_WRITE, () -> attempt(() ->
                         new CustomerDao().insert(customer("0100000" + (9000 + ROLE_SEQ.incrementAndGet()))))),
+                new Guarded("book a session", Permission.BOOKING_WRITE, () -> attempt(() ->
+                        new com.gym.dao.SessionDao().insert(bookableSession()))),
                 new Guarded("write a programme", Permission.WORKOUT_WRITE, () -> attempt(() ->
                         new com.gym.dao.WorkoutProgramDao().insert(new com.gym.model.WorkoutProgram(
                                 0, 1, 1, "Permission programme " + ROLE_SEQ.incrementAndGet(),
@@ -226,6 +228,17 @@ class PermissionsTest {
         agreement.setStatus(com.gym.model.MembershipStatus.ACTIVE);
         agreement.setFrozenDays(0);
         return agreement;
+    }
+
+    /**
+     * A requested session on a day of its own. Rule 20 refuses a coach who is already taken at
+     * that time, so each role books a different day rather than the same hour four times.
+     */
+    private static com.gym.model.Session bookableSession() {
+        int n = ROLE_SEQ.incrementAndGet();
+        return new com.gym.model.Session(0, 1, 1,
+                LocalDate.now().plusDays(200 + n).toString(), "08:00", 60,
+                com.gym.model.SessionStatus.REQUESTED, null, null, BigDecimal.ZERO, null, null);
     }
 
     /** An open slot on a day far enough out that no other test's fixture can collide with it. */
