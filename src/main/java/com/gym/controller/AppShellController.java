@@ -743,6 +743,9 @@ public class AppShellController implements ScreenController {
         statusBar.setId("feedbackToastBar");
         statusBar.setMaxWidth(io.m3fx.controls.status.M3StatusBar.FLOATING_MAX_WIDTH);
         statusBar.setMaxHeight(Region.USE_PREF_SIZE);
+        // The host's own alignment puts it at the window's bottom edge; its children need the same
+        // alignment, or the bar centres itself in the host's full height instead of its base.
+        feedbackToast.setAlignment(Pos.BOTTOM_CENTER);
         feedbackToast.getChildren().setAll(statusBar);
     }
 
