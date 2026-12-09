@@ -126,6 +126,22 @@ public enum MemberStanding {
         };
     }
 
+    public boolean allowsBooking() {
+        return this == ACTIVE || this == EXPIRING;
+    }
+
+    /** Why this standing keeps a member off the booking sheet, or null when it does not. */
+    public String bookingRefusal() {
+        return switch (this) {
+            case ACTIVE, EXPIRING -> null;
+            case FROZEN -> "their agreement is frozen; unfreeze it before booking them in";
+            case SUSPENDED -> "the member is suspended; reinstate them before booking them in";
+            case CANCELLED -> "their agreement was cancelled and nothing replaced it; sell them a plan";
+            case EXPIRED -> "their agreement ran out; renew it or sell them a plan";
+            case INACTIVE -> "the member record is deleted";
+        };
+    }
+
     /** Whether the agreement still runs on the given day (used by the KPI strip). */
     public boolean isRunning() {
         return this == ACTIVE || this == EXPIRING || this == FROZEN;

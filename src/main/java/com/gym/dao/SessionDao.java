@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.data.MemberLifecycle;
+import com.gym.data.MemberStanding;
 import com.gym.model.Permission;
 import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
@@ -306,6 +308,13 @@ public class SessionDao {
         }
         if (s.getTrainerId() <= 0 || !recordExists("trainers", s.getTrainerId())) {
             throw new ValidationException("Trainer does not exist with id: " + s.getTrainerId());
+        }
+        if (!isUpdate) {
+            MemberStanding standing = MemberLifecycle.standingOf(s.getCustomerId());
+            if (!standing.allowsBooking()) {
+                throw new ValidationException("A session cannot be booked for this member: their "
+                        + "standing is " + standing + " and " + standing.bookingRefusal() + ".");
+            }
         }
         if (s.getDate() == null || !isValidDate(s.getDate())) {
             throw new ValidationException("Session date must be in yyyy-MM-dd format (Rule 9)");
