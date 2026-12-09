@@ -203,6 +203,8 @@
             fx:id="sideSheetQuickPeek"
             managed="false"
             visible="false"
+            prefWidth="380"
+            maxWidth="380"
             StackPane.alignment="CENTER_RIGHT">
             <content>
                 <VBox prefWidth="380" spacing="16">
