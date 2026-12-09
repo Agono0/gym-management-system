@@ -43,6 +43,35 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Capture the equipment pair and the snackbar line (temporary)
+        id: probe
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=equipment --widths=600,1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=equipment --widths=600,1280 --themes=light --equipment-status=1" -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=dashboard --widths=1280 --themes=light --sell-plan=MONTHLY" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/dashboard.log
+          '
+          grep -h "ALIGN-PROBE" build/probe/dashboard.log | tail -1 || true
+          tag=$(grep -h "ALIGN-PROBE" build/probe/dashboard.log | tail -1 | sed 's/^ALIGN-PROBE //' | tr ' =+' '---' | tr -cd 'a-zA-Z0-9.-' | cut -c1-110)
+          echo "tag=${tag:-none}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the round captures (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-round8-${{ steps.probe.outputs.tag }}
+          path: |
+            build/screens/*.png
+            build/probe/dashboard.log
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7

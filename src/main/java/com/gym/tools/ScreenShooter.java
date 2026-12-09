@@ -619,6 +619,7 @@ public final class ScreenShooter extends Application {
                             failures.add(lateCapture.shot()
                                     + " — the revenue figure did not change after the sale");
                         }
+                        probeStatusAlignment(stage.getScene().getRoot());
                         writeSnapshot(stage, lateCapture, lateSuffix);
                     } catch (Exception ex) {
                         failures.add(capture.shot() + lateSuffix + " — snapshot failed: " + ex);
@@ -632,6 +633,31 @@ public final class ScreenShooter extends Application {
             failures.add(capture.shot() + " — snapshot failed: " + ex);
         }
         renderNext(stage, captures, index + 1);
+    }
+
+    /**
+     * Temporary diagnostic: prints where the status strip and the page's speed dial sit, in scene
+     * rows, so the two can be compared without reading pixels by eye.
+     */
+    private static void probeStatusAlignment(Parent root) {
+        javafx.scene.Node strip = root.lookup(".m3-status-strip");
+        javafx.scene.Node dial = root.lookup("#quickActionSpeedDial");
+        if (strip == null || dial == null) {
+            System.out.println("ALIGN-PROBE strip=" + (strip == null ? "absent" : "found")
+                    + " dial=" + (dial == null ? "absent" : "found"));
+            return;
+        }
+        javafx.geometry.Bounds s = strip.localToScene(strip.getBoundsInLocal());
+        javafx.geometry.Bounds d = dial.localToScene(dial.getBoundsInLocal());
+        StringBuilder chain = new StringBuilder();
+        for (javafx.scene.Node n = strip.getParent(); n != null; n = n.getParent()) {
+            javafx.geometry.Bounds b = n.localToScene(n.getLayoutBounds());
+            chain.append('+').append(n.getClass().getSimpleName()).append(Math.round(b.getHeight()));
+        }
+        System.out.println("ALIGN-PROBE strip=" + Math.round(s.getMinY() + s.getHeight() / 2)
+                + " dial=" + Math.round(d.getMinY() + d.getHeight() / 2)
+                + " page=" + Math.round(root.getLayoutBounds().getHeight())
+                + " chain=" + chain);
     }
 
     /**
