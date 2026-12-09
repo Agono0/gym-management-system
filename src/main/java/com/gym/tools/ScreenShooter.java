@@ -1566,6 +1566,52 @@ public final class ScreenShooter extends Application {
         worker.start();
     }
 
+    /**
+     * Scrolls the nearest scroll pane above a control until the control sits inside the window, and
+     * says whether it had to move anything. Runs on the FX thread.
+     *
+     * @param stage the capture stage
+     * @param control the control about to be clicked
+     * @return whether the page was scrolled
+     */
+    private boolean scrollIntoView(Stage stage, javafx.scene.Node control) {
+        javafx.scene.Node scroller = control.getParent();
+        javafx.scene.control.ScrollPane pane = null;
+        while (scroller != null) {
+            if (scroller instanceof javafx.scene.control.ScrollPane found) {
+                pane = found;
+                break;
+            }
+            scroller = scroller.getParent();
+        }
+        if (pane == null || pane.getContent() == null || stage.getScene() == null) {
+            return false;
+        }
+        javafx.geometry.Bounds viewport = pane.getViewportBounds();
+        javafx.geometry.Bounds content = pane.getContent().getLayoutBounds();
+        javafx.geometry.Bounds target = control.localToScene(control.getBoundsInLocal());
+        javafx.geometry.Bounds paneInScene = pane.localToScene(pane.getBoundsInLocal());
+        if (viewport == null || viewport.getHeight() <= 0 || content.getHeight() <= 0) {
+            return false;
+        }
+        // The control's offset inside the scrollable content, then the value that puts it in the
+        // middle of the viewport: the same move a person makes with the wheel.
+        double offset = target.getMinY() - paneInScene.getMinY() + pane.getVvalue()
+                * (content.getHeight() - viewport.getHeight());
+        double want = (offset - viewport.getHeight() / 2 + target.getHeight() / 2)
+                / (content.getHeight() - viewport.getHeight());
+        want = Math.max(0, Math.min(1, want));
+        if (Math.abs(want - pane.getVvalue()) < 0.01) {
+            return false;
+        }
+        double was = pane.getVvalue();
+        pane.setVvalue(want);
+        System.out.println("[ScreenShooter] scrolled #" + control.getId() + " into view: vvalue "
+                + Math.round(pane.getVvalue() * 100) / 100.0 + " (was "
+                + Math.round(was * 100) / 100.0 + ")");
+        return true;
+    }
+
     /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
     private javafx.scene.robot.Robot robotOnFx() throws Exception {
         java.util.concurrent.FutureTask<javafx.scene.robot.Robot> task =
@@ -1585,6 +1631,15 @@ public final class ScreenShooter extends Application {
         if (control == null) {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
+        }
+        // A control below the fold has an on-screen box that is outside the window, so the pointer
+        // is clamped to the window edge and never enters it. Bring it into the viewport first: the
+        // click then lands where a person's would after they scrolled to the action.
+        java.util.concurrent.FutureTask<Boolean> scrolled = new java.util.concurrent.FutureTask<>(
+                () -> scrollIntoView(stage, control));
+        javafx.application.Platform.runLater(scrolled);
+        if (scrolled.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
+            Thread.sleep(500);
         }
         java.util.concurrent.FutureTask<String> gesture = new java.util.concurrent.FutureTask<>(() -> {
             javafx.scene.Node target = clickTarget(control);
