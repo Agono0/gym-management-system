@@ -644,7 +644,12 @@ public class ScheduleController implements ScreenController {
         // below its measured width and re-truncated every chip; 116 leaves ~70px of text after
         // the chrome — room for every chip line. Columns overrun the viewport below expanded+
         // (the Q4 horizontal-scroll decision).
-        ColumnConstraints dayCol = new ColumnConstraints(112);
+        // The week fits the window: a day column keeps its 112px preferred width when there is
+        // room and shrinks to 84 before the agenda starts scrolling sideways, so the Sunday
+        // column is no longer cut at the right edge at 1280.
+        ColumnConstraints dayCol = new ColumnConstraints();
+        dayCol.setMinWidth(84);
+        dayCol.setPrefWidth(112);
         dayCol.setHgrow(Priority.ALWAYS);
         List<ColumnConstraints> columns = new ArrayList<>();
         columns.add(timeCol);
