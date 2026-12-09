@@ -133,6 +133,13 @@ public final class ScreenShooter extends Application {
 
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
+
+    /** Reveal the login password (--reveal-password): typed, then the eye is pressed. */
+    private boolean revealPassword;
+
+    /** The characters the revealed-login shot types. Not a real credential. */
+    private static final String CAPTURE_PASSWORD = "GymPass2026";
+
     /** A page state to apply once the scene exists (a dialog cannot open before then). */
     private Runnable pendingPageState;
 
@@ -196,6 +203,8 @@ public final class ScreenShooter extends Application {
                 signInAsAdmin = true;
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
+            } else if (arg.equals("--reveal-password")) {
+                revealPassword = true;
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -276,6 +285,9 @@ public final class ScreenShooter extends Application {
         }
         if (scrollBottom && "availability".equals(key)) {
             return "_bottom";
+        }
+        if (revealPassword && "login".equals(key)) {
+            return "_revealed";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -449,6 +461,11 @@ public final class ScreenShooter extends Application {
             } catch (ReflectiveOperationException | RuntimeException ex) {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
+        }
+        if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
+            // Deferred to the settle step, which runs after setScene: the field's input row only
+            // exists once the page is in a scene.
+            pendingPageState = () -> login.revealPasswordForCapture(CAPTURE_PASSWORD);
         }
         if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
             // The add-member dialog goes on the page's overlay layer, and a dialog shown before the
