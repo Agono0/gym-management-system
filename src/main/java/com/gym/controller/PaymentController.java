@@ -294,6 +294,9 @@ public class PaymentController implements ScreenController {
      */
     private void wireView() {
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
+        // Enter in the receipt box means what the button means; without it the keystroke fell
+        // through to whatever field held focus.
+        txtSearchReceipt.getInput().setOnAction(e -> onReceiptLookupClick());
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
         // The tender pad's labels carry the currency, which lives in Money: the bundle holds the
         // amount and the marker comes from the one place it is decided.
@@ -1082,6 +1085,23 @@ public class PaymentController implements ScreenController {
     private void showReceipt(Payment payment) {
         lblReceiptDetails.setText(receiptText(payment));
         receiptBottomSheet.setVisible(true);
+        scrollReceiptIntoView();
+    }
+
+    /**
+     * The sheet is pinned to the bottom of the page, and a page taller than the window leaves
+     * that edge below the fold: the answer to the button would be drawn where nobody is
+     * looking. Scrolling the page that holds it to its end puts the receipt on screen.
+     */
+    private void scrollReceiptIntoView() {
+        javafx.scene.Node node = receiptGlass.getParent();
+        while (node != null) {
+            if (node instanceof ScrollPane pane) {
+                pane.setVvalue(1);
+                return;
+            }
+            node = node.getParent();
+        }
     }
 
     public void onCloseReceiptClick() {
