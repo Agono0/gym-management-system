@@ -15,11 +15,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A username the screen filled in itself must count as a username when the operator presses
- * Sign in. The field used to show the remembered identifier while the validator read an empty
- * string, so the first click after every restart failed with "Enter your username to continue."
- */
 class LoginPrefilledUsernameTest {
 
     private static final String KEY_REMEMBER = "rememberIdentifier";
@@ -60,7 +55,6 @@ class LoginPrefilledUsernameTest {
                 "what the field shows is what the validator must read");
     }
 
-    /** His exact first click after a restart: nothing touched, Sign in pressed. */
     @Test
     void thePressReadsWhatTheBoxShows() throws Exception {
         Path database = Files.createTempFile("login-prefilled-", ".db");
@@ -81,7 +75,6 @@ class LoginPrefilledUsernameTest {
         }
     }
 
-    /** The app attaches the login screen to a scene before anyone can press Sign in. */
     @Test
     void theRememberedUsernameSurvivesJoiningAScene() throws Exception {
         Preferences node = Preferences.userNodeForPackage(LoginController.class);

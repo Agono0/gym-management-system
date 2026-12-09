@@ -17,11 +17,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The copy the controls derive themselves must go through {@link M3ControlText}, so an Arabic
- * screen reader hears Arabic instead of the built-in English sentence. Every one of these strings
- * used to be a literal passed straight to {@code setAccessibleText}.
- */
 class M3ControlTextRoutingTest {
 
     @BeforeAll
@@ -58,7 +53,6 @@ class M3ControlTextRoutingTest {
         }
     }
 
-    /** A translator that marks every key it is asked for. */
     private static void installMarkingTranslator() {
         M3ControlText.setTranslator((key, args) -> "AR(" + key + ")");
     }

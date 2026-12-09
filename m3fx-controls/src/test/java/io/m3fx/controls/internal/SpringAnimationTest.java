@@ -18,10 +18,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Verifies the spring integrator converges and that underdamped tunings overshoot while
- * critically damped ones do not (pure math — no FX toolkit needed).
- */
 class SpringAnimationTest {
 
     @BeforeAll
@@ -29,15 +25,9 @@ class SpringAnimationTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already started
         }
     }
 
-    /**
-     * Runs the body on the JavaFX Application Thread: {@code SpringAnimation.animate} is
-     * FX-thread-bound (it starts AnimationTimers and mutates properties), so the one test that
-     * calls it must run there. Assertions are unchanged; only the execution thread moves.
-     */
     private static void onFx(Runnable body) throws Exception {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<Throwable> err = new AtomicReference<>();
@@ -101,8 +91,6 @@ class SpringAnimationTest {
 
     @Test
     void degenerateSpringSnapsWithoutAnimating() throws Exception {
-        // Zero stiffness can never settle; the animation must snap to the target instead of
-        // running an infinite timer. The snap path is synchronous (no AnimationTimer started).
         onFx(() -> {
             SimpleDoubleProperty property = new SimpleDoubleProperty(5);
             SpringAnimation.animate(property, 42, new SpringParams(0, 0.5), null);
@@ -112,7 +100,6 @@ class SpringAnimationTest {
 
     @Test
     void stepIsFiniteForLargeTimestep() {
-        // A clamped-out frame (tab-back) must not poison the state with NaN/Infinite.
         double[] state = SpringAnimation.step(0, 0, 100, 380, 0.65, 1.0);
         assertTrue(Double.isFinite(state[0]));
         assertTrue(Double.isFinite(state[1]));
@@ -120,7 +107,6 @@ class SpringAnimationTest {
 
     @Test
     void everyMotionTokenSettlesStablyAtAnyFrameTime() {
-        // Pinned to androidx.compose.material3 Expressive/Standard MotionTokens (commit 66ea9cc4).
         double[][] tokens = {
             {380, 0.8}, {800, 0.6}, {200, 0.8}, {700, 0.9}, {1400, 0.9}, {300, 0.9},
             {1600, 1.0}, {3800, 1.0}, {800, 1.0}

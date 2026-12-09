@@ -23,7 +23,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A calm theme, sedated colors that aren't particularly chromatic. */
 public class SchemeTonalSpot extends DynamicScheme {
 
   public SchemeTonalSpot(Hct sourceColorHct, boolean isDark, double contrastLevel) {

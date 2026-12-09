@@ -74,30 +74,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Controller for Executive Operations Dashboard.
- * Conforms to docs/ui/dashboard/DASHBOARD_UI.md Section 7 contract.
- *
- * <p>Data contract (DECISIONS.md 77/78, task C3): every KPI, chart and table queries the real
- * SQLite database through the DAOs on a background task ({@link Data#loadAsync}) — no demo
- * numbers, no jitter. The quick check-in enforces rule 5 through {@code AttendanceDao} (ACTIVE
- * customer + unexpired membership; a same-day re-check-in updates the existing row), the
- * session agenda confirms through {@code SessionDao} under rule 18, and slot capacity follows
- * rule 17 (CONFIRMED-only occupancy). Refresh re-queries the database — no simulated telemetry.
- *
- * <p>Every visible action answers: telemetry refresh re-queries, quick check-in and the speed
- * dial route into the rule-5 check-in, and the destructive END SHIFT action confirms through
- * an {@link M3Dialog} first.
- *
- * <p>The node tree is {@code /fxml/dashboard.fxml}: the constructor loads it through
- * {@link FxmlSupport#load(Object, String)}, which injects the {@code @FXML} fields below, and
- * {@link #wireView()} adds what markup cannot express. The markup holds the hero banner, the KPI
- * bento, the traffic/agenda split, facility diagnostics, the floating speed dial and the toast
- * host.
- */
 public class DashboardController implements ScreenController {
 
-    // ---- View fields, injected from dashboard.fxml by FxmlSupport.load ----
     @FXML private StackPane dashboardRoot;
     @FXML private M3Card heroBannerCard;
     @FXML private Label welcomeGreetingLabel;
@@ -112,7 +90,6 @@ public class DashboardController implements ScreenController {
     private M3Sparkline memberSparkline;
     @FXML private M3StatCard statDailyRevenue;
 
-    /** The revenue figure the drawn snapshot carries, for a capture that has to watch it move. */
     private double drawnRevenueToday = Double.NaN;
     private M3Sparkline revenueSparkline;
     @FXML private M3StatCard statTodaySessions;
@@ -127,12 +104,10 @@ public class DashboardController implements ScreenController {
     @FXML private M3SpeedDial quickActionSpeedDial;
     @FXML private StackPane dashboardSnackbar;
 
-    // ---- Responsive layout (width-class reflow, shared nodes — see applyDashboardLayout) ----
     @FXML private VBox bentoGrid;
     @FXML private HBox heroRow;
     @FXML private VBox heroColumn;
     @FXML private Region heroSpacer;
-    /** Greeting sub-row (beacon + occupancy + clock); its pref height reserves wrap lines. */
     @FXML private HBox statusRow;
     @FXML private VBox greetingBlock;
     @FXML private HBox actionsBar;
@@ -146,57 +121,30 @@ public class DashboardController implements ScreenController {
     @FXML private VBox vizStack;
     @FXML private HBox diagnosticsRow;
     @FXML private VBox diagnosticsStack;
-    /** Current window width class driving the hero/bento layout swaps. */
     private WindowSizeClass dashboardWidthClass = WindowSizeClass.EXPANDED;
-    /** Last laid-out width; the hero/bento compact rule is width-based below HERO_MIN_WIDTH. */
     private double lastRootWidth;
-    /** Compact state the listener last applied, so sub-class width changes still reflow. */
     private boolean layoutCompact = false;
 
-    /**
-     * Compact treatment covers the MEDIUM class AND the low end of EXPANDED: the
-     * side-by-side hero needs ~950px (full occupancy line + three action buttons), so
-     * everything below {@value #HERO_MIN_WIDTH}px stacks — the M3 class breakpoints alone
-     * left 840-999px windows with a squeezed, truncating hero row.
-     */
     private static final double HERO_MIN_WIDTH = 1100;
 
-    /** True when the stacked hero/bento layouts must run for the current width. */
     private boolean isCompactWidth() {
         return dashboardWidthClass != WindowSizeClass.EXPANDED
                 || (lastRootWidth > 0 && lastRootWidth < HERO_MIN_WIDTH);
     }
 
-    /**
-     * Content host around the bento grid: {@link Data#loadAsync} swaps it to a loading state
-     * while the DAO snapshot is built and to an error state with retry when a load fails.
-     */
     @FXML private StackPane contentHost;
-    /** Customers eligible for a rule-5 check-in at the last successful load. */
     private List<Customer> checkableCustomers = new ArrayList<>();
-    /** Maintenance unit count of the last snapshot, re-applied on width-class swaps. */
     private int lastMaintenanceUnits;
-    /** Roster/payment/pending counts of the last snapshot, re-applied on width-class swaps. */
     private int totalMembersForCopy;
     private int paymentsTodayForCopy;
     private int pendingSessionsForCopy;
 
-    /** Overlay host for status messages and dialogs, added to the screen root in code (no fx:id). */
     @FXML private M3Overlay overlay;
 
-    /**
-     * Builds the complete Executive Operations Dashboard and initializes all behavior. Same
-     * ordering semantics the FXMLLoader used to provide: the node tree exists and every field
-     * is assigned before the former {@code initialize()} work runs.
-     */
     public DashboardController() {
         dashboardRoot = FxmlSupport.load(this, "dashboard");
         wireView();
 
-        // Width-class listener (library breakpoints, same pattern as the shell's
-        // applyResponsiveChrome): swaps the hero and bento rows between the desktop and compact
-        // layouts. Deferred with Platform.runLater so the children lists are never mutated
-        // re-entrantly while bentoGrid is mid-layout.
         dashboardRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -218,9 +166,6 @@ public class DashboardController implements ScreenController {
         wireQuickCheckIn();
         loadDashboard();
 
-    // fx:id parity: every node the markup used to tag with fx:id keeps its JavaFX id, so
-    // CSS #id selectors, Node.lookup("#..."), the cross-screen rail navigation
-    // (findById("navCustomers") and friends) and the interaction tests keep working unchanged.
         dashboardRoot.setId("dashboardRoot");
         heroBannerCard.setId("heroBannerCard");
         welcomeGreetingLabel.setId("welcomeGreetingLabel");
@@ -239,9 +184,6 @@ public class DashboardController implements ScreenController {
         statEquipmentHealth.setId("statEquipmentHealth");
         trafficSplineChart.setId("trafficSplineChart");
         trafficVelocityChip.setId("trafficVelocityChip");
-        // The phrase, the number and the unit are separate nodes: in one string the bidi pass
-        // pushed the number to the wrong end of the Arabic phrase. An HBox keeps their order in
-        // both reading directions (its first child is the leading one).
         trafficVelocityValue.setId("trafficVelocityValue");
         trafficVelocityValue.getStyleClass().add("label-medium");
         trafficVelocityUnit.setId("trafficVelocityUnit");
@@ -251,18 +193,11 @@ public class DashboardController implements ScreenController {
         equipmentDonutChart.setId("equipmentDonutChart");
         planBarChart.setId("planBarChart");
         quickActionSpeedDial.setId("quickActionSpeedDial");
-        // The status strip and the speed dial are one line along the bottom edge: the overlay
-        // takes the dial's own bottom inset and height, so the two stay level if the dial moves.
         overlay.setStatusAnchor(quickActionSpeedDial);
         dashboardSnackbar.setId("dashboardSnackbar");
         wireSpeedDial();
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code dashboard.fxml}: action handlers, the
-     * compact-layout containers (never part of the markup: they start empty and are filled by
-     * {@link #applyDashboardLayout()}), and the KPI sparklines mounted after each load.
-     */
     private void wireView() {
         refreshButton.setOnAction(e -> refreshData());
         logoutButton.setOnAction(e -> onLogout());
@@ -283,8 +218,6 @@ public class DashboardController implements ScreenController {
     private static Label sectionSubtitle(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("card-section-subtitle");
-        // Card captions wrap to continuation lines next to header chips instead of
-        // slivering mid-sentence ("...plotted against 14-day r…").
         label.setWrapText(true);
         return label;
     }
@@ -294,22 +227,12 @@ public class DashboardController implements ScreenController {
         return dashboardRoot;
     }
 
-    /**
-     * Answers the REFRESH TELEMETRY action: re-queries the database (fresh snapshot) and
-     * confirms via status message — no simulated telemetry anywhere.
-     */
     public void refreshData() {
         refreshGreetingAndClock();
         loadDashboard();
         overlay.showStatus(I18n.tr("dashboard.status.refreshed", clockText()));
     }
 
-    /**
-     * Ends the shift through a two-step confirm (destructive action), then signs out through
-     * the owning shell: the shell routes into the Apple-style login gate
-     * ({@code LaunchGateController#showLoginGate}) in real runs. Standalone previews and tests
-     * without the shell keep the previous visible answer (button disables + status message).
-     */
     public void onLogout() {
         M3Button cancel = M3Button.text(I18n.tr("dashboard.dialog.stay"));
         M3Button confirm = M3Button.text(I18n.tr("dashboard.dialog.confirm"));
@@ -329,12 +252,6 @@ public class DashboardController implements ScreenController {
         overlay.showDialog(dialog);
     }
 
-    /**
-     * Signs out via the shell controller, published in the scene-root properties by
-     * {@link AppShellController} ({@code AppShellController.SHELL_CONTROLLER_KEY}): calling its
-     * public {@code onLogout} routes into the launch gate exactly like the shell's own logout
-     * button. Returns false when no shell is reachable (standalone preview / test).
-     */
     private boolean signOutViaShell() {
         if (dashboardRoot.getScene() == null
                 || !(dashboardRoot.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
@@ -348,15 +265,7 @@ public class DashboardController implements ScreenController {
         return false;
     }
 
-    // ------------------------------------------------------------------
-    // Real telemetry: DAO snapshot on a background task (task C3)
-    // ------------------------------------------------------------------
 
-    /**
-     * The immutable result of one background snapshot: every number, row and series the
-     * dashboard renders, computed off the FX thread from the DAOs. Building it as a value
-     * keeps all FX access inside {@link #applySnapshot}.
-     */
     private record DashboardSnapshot(int totalMembers, int activeMembers,
                                      BigDecimal revenueToday, int paymentsToday,
                                      List<Object[]> agendaRows, int pendingSessions,
@@ -369,23 +278,6 @@ public class DashboardController implements ScreenController {
                                      List<Customer> checkableCustomers) {
     }
 
-    /**
-     * Loads the dashboard from the database on a background task: the bootstrap, the DAO
-     * queries and the snapshot computation run off the FX thread; the result lands on the
-     * cards, charts and agenda on the FX thread. Shows {@link UiKit#loadingState()} while
-     * running and {@link UiKit#errorState()} with retry on failure.
-     */
-    /**
-     * One pass of money over the payments: today revenue, the same figure for each of the last
-     * {@code days} days, and how many payments made up today figure. Voided rows never count
-     * (rules 6/19), and every total is added in BigDecimal so the card, the sparkline and the
-     * ledger cannot disagree about a piastre.
-     *
-     * @param payments every payment row
-     * @param today the day today means for this snapshot
-     * @param days how many days of trend to produce, ending with today
-     * @return the totals and today payment count
-     */
     static Revenue revenue(List<Payment> payments, LocalDate today, int days) {
         BigDecimal todayTotal = BigDecimal.ZERO;
         int paymentsToday = 0;
@@ -414,11 +306,9 @@ public class DashboardController implements ScreenController {
         return new Revenue(todayTotal, trend, paymentsToday);
     }
 
-    /** The money a dashboard snapshot reports, and how many payments made up today figure. */
     record Revenue(BigDecimal today, BigDecimal[] trend, int paymentsToday) {
     }
 
-    /** A money series as chart points: a chart plots doubles, the money stays exact until here. */
     private static double[] chartPoints(BigDecimal[] amounts) {
         double[] values = new double[amounts == null ? 0 : amounts.length];
         for (int i = 0; i < values.length; i++) {
@@ -427,18 +317,10 @@ public class DashboardController implements ScreenController {
         return values;
     }
 
-    /** The revenue figure the last applied snapshot drew, in the snapshot's own units. */
     public double revenueForCapture() {
         return drawnRevenueToday;
     }
 
-    /**
-     * Capture hook: sells a plan to the first ACTIVE customer through the same path the plans
-     * screen uses, so a still can show the dashboard figure move because of a real write.
-     *
-     * @param plan the plan to sell
-     * @throws Exception when the sale is refused
-     */
     public void sellPlanForCapture(com.gym.model.PlanType plan) throws Exception {
         for (Customer customer : new CustomerDao().findAll()) {
             if (customer.getStatus() == CustomerStatus.ACTIVE) {
@@ -464,10 +346,6 @@ public class DashboardController implements ScreenController {
                     this::loadDashboard)));
     }
 
-    /**
-     * Queries the DAOs and computes every dashboard figure. Runs on the background thread —
-     * no JavaFX types are touched here.
-     */
     private DashboardSnapshot buildSnapshot() throws Exception {
         Data.ensureReady();
         LocalDate today = LocalDate.now();
@@ -492,15 +370,11 @@ public class DashboardController implements ScreenController {
             customerNames.put(customer.getId(), customer.getFullName());
         }
 
-        // Revenue today (voided payments never count, rules 6/19) and the 14-day revenue trend,
-        // summed in BigDecimal so the card reports the ledger total rather than a double idea of it.
         Revenue revenue = revenue(payments, today, 14);
         BigDecimal revenueToday = revenue.today();
         int paymentsToday = revenue.paymentsToday();
         BigDecimal[] revenueTrend = revenue.trend();
 
-        // Attendance: today's hourly load, the trailing-14-day hourly baseline and the live
-        // occupancy figures. The member trend is its own series (memberships), not check-ins.
         double[] todayHourly = new double[CHART_HOURS];
         double[] baselineHourly = new double[CHART_HOURS];
         double[] memberTrend = activeMembersTrend(customers, memberships, today);
@@ -525,7 +399,6 @@ public class DashboardController implements ScreenController {
             baselineHourly[i] = Math.round(baselineHourly[i] / 14.0 * 10.0) / 10.0;
         }
 
-        // Sessions today: rule 17 capacity counts CONFIRMED occupancy per published slot only.
         Map<Integer, String> trainerNames = new HashMap<>();
         for (Trainer trainer : trainers) {
             trainerNames.put(trainer.getId(), trainer.getFullName());
@@ -559,7 +432,6 @@ public class DashboardController implements ScreenController {
                     session.getId()});
         }
 
-        // Equipment health and active plan distribution (active = unexpired ACTIVE).
         int equipmentTotal = equipment.size();
         int equipmentAvailable = 0;
         int equipmentInMaintenance = 0;
@@ -580,7 +452,6 @@ public class DashboardController implements ScreenController {
             }
         }
 
-        // Rule-5 check-in candidates: ACTIVE customer with an unexpired ACTIVE membership.
         List<Customer> checkable = new ArrayList<>();
         for (Customer customer : customers) {
             if (customer.getStatus() != CustomerStatus.ACTIVE) {
@@ -604,18 +475,10 @@ public class DashboardController implements ScreenController {
                 checkable);
     }
 
-    /**
-     * First hour on the traffic chart's X axis. 06:00 is the gym's opening hour everywhere else
-     * in the app (availability slots and both density heatmaps start there), so the traffic
-     * chart covers the same window instead of starting at 07:00 and clamping 06:00 check-ins
-     * into the 07:00 bucket.
-     */
     static final int CHART_FIRST_HOUR = 6;
 
-    /** Hours the traffic chart plots: 06:00 through 21:00 inclusive, one bucket each. */
     static final int CHART_HOURS = 16;
 
-    /** Buckets a check-in time (HH:mm) into the 06:00-21:00 chart hour (clamped). */
     static int hourBucket(String checkIn) {
         int hour;
         try {
@@ -626,7 +489,6 @@ public class DashboardController implements ScreenController {
         return Math.max(0, Math.min(CHART_HOURS - 1, hour - CHART_FIRST_HOUR));
     }
 
-    /** The traffic chart's X labels, one per hour: "06:00" through "21:00". */
     static String[] hourLabels() {
         String[] labels = new String[CHART_HOURS];
         for (int i = 0; i < CHART_HOURS; i++) {
@@ -635,11 +497,6 @@ public class DashboardController implements ScreenController {
         return labels;
     }
 
-    /**
-     * One hourly series whose points carry the chart's hour labels. {@link M3DataSeries#of}
-     * labels its points "1", "2", ... which is what the traffic chart used to print under an
-     * "Hourly Attendance" title: the X axis must read the hours the buckets stand for.
-     */
     static M3DataSeries hourlySeries(String name, double[] values) {
         M3DataSeries series = new M3DataSeries(name);
         String[] labels = hourLabels();
@@ -650,12 +507,6 @@ public class DashboardController implements ScreenController {
         return series;
     }
 
-    /**
-     * Members on a live plan on each of the last 14 days, oldest first: one point per day, the
-     * count of distinct ACTIVE customers whose recorded membership period covers that day and
-     * that were not cancelled. This is the series under the ACTIVE MEMBERS card; it used to be
-     * the day's check-in count, a different metric under the same label.
-     */
     static double[] activeMembersTrend(List<Customer> customers, List<Membership> memberships,
             LocalDate today) {
         java.util.Set<Integer> activeIds = new java.util.HashSet<>();
@@ -692,7 +543,6 @@ public class DashboardController implements ScreenController {
         return trend;
     }
 
-    /** A stored ISO date, or null when the column is blank or not a date. */
     private static LocalDate parseDay(String value) {
         if (value == null || value.isBlank()) {
             return null;
@@ -704,7 +554,6 @@ public class DashboardController implements ScreenController {
         }
     }
 
-    /** User-facing agenda copy for a session status (sentence case, no enum shout). */
     private static String sessionStatusLabel(SessionStatus status) {
         return switch (status) {
             case REQUESTED -> I18n.tr("dashboard.status.pending");
@@ -715,7 +564,6 @@ public class DashboardController implements ScreenController {
         };
     }
 
-    /** Applies a finished snapshot to the cards, charts, agenda and telemetry label. */
     private void applySnapshot(DashboardSnapshot snapshot) {
         checkableCustomers = snapshot.checkableCustomers();
 
@@ -727,11 +575,6 @@ public class DashboardController implements ScreenController {
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
         statEquipmentHealth.setValue(String.format("%.1f%%", operational));
         lastMaintenanceUnits = snapshot.equipmentInMaintenance();
-        // The copy fields are read by applyKpiCopy, so they are assigned first: applying the
-        // copy before them rendered the PREVIOUS snapshot's numbers in every delta badge
-        // ("of 0 total", "from 0 payments" beside a headline of 21 and $200.00), and a later
-        // width-class pass then re-applied them with the right values, which is why two
-        // captures of the same screen disagreed.
         totalMembersForCopy = snapshot.totalMembers();
         paymentsTodayForCopy = snapshot.paymentsToday();
         pendingSessionsForCopy = snapshot.pendingSessions();
@@ -744,8 +587,6 @@ public class DashboardController implements ScreenController {
         mountSparkline(statActiveMembers, memberSparkline, snapshot.memberTrend());
         mountSparkline(statDailyRevenue, revenueSparkline, chartPoints(snapshot.revenueTrend()));
 
-        // The chip used to carry a hardcoded "+8/MIN". Show the real figure instead: the
-        // check-ins recorded in the hour we are in (the chart's 06:00-21:00 buckets).
         int velocityBucket = Math.max(0,
                 Math.min(CHART_HOURS - 1, LocalTime.now().getHour() - CHART_FIRST_HOUR));
         String velocity = String.valueOf(Math.round(snapshot.todayHourlyLoad()[velocityBucket]));
@@ -773,20 +614,12 @@ public class DashboardController implements ScreenController {
         liveTimeLabel.setText(clockText());
     }
 
-    /**
-     * The hero clock. English keeps the 12-hour form with its {@code AM}/{@code PM} marker;
-     * Arabic reads 24-hour ({@code 15:10}), because a Latin {@code PM} inside an otherwise
-     * Arabic line is the one Latin word the locale cannot localize. Numerals stay Latin in
-     * both, which is the app's money and figure policy (every controller formats with
-     * {@code Locale.ROOT}).
-     */
     private String clockText() {
         LocalTime now = LocalTime.now();
         return now.format(DateTimeFormatter.ofPattern(I18n.isRtl() ? "HH:mm" : "h:mm a",
                 Locale.ROOT));
     }
 
-    /** Mounts one sparkline inside its KPI card with the given real history. */
     private void mountSparkline(M3StatCard card, M3Sparkline sparkline, double... values) {
         sparkline.getData().clear();
         for (double value : values) {
@@ -800,12 +633,7 @@ public class DashboardController implements ScreenController {
         }
     }
 
-    /** Wires the agenda columns and the confirm row action; rows come from the snapshot. */
     private void wireAgendaColumns() {
-        // Column widths sized to the agenda card at the bento split (~452-544px content):
-        // the old 612px sum pushed Coach cells to "Coach Sara Manso…" and Status past the
-        // pane edge. A sliver of h-scroll remains at the narrowest split; every visible
-        // column renders whole.
         agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.time"), row -> (String) row[0], 56.0));
         agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.session"), row -> (String) row[1], 124.0));
         agendaTable.getColumns().add(new M3DataTable.Column<>(I18n.tr("dashboard.column.coach"), row -> (String) row[2], 140.0));
@@ -814,11 +642,6 @@ public class DashboardController implements ScreenController {
         agendaTable.setOnRowAction(this::confirmPendingSession);
     }
 
-    /**
-     * Confirms a pending (REQUESTED) session through {@code SessionDao} under rule 18 — the
-     * DAO owns the transition check, the UI renders its answer and re-queries so the row, the
-     * capacity and the KPI delta all reflect the database.
-     */
     private void confirmPendingSession(Object[] row) {
         if (!I18n.tr("dashboard.status.pending").equals(row[4])) {
             overlay.showStatus(I18n.tr("dashboard.status.already", row[1], row[0], row[4]));
@@ -844,7 +667,6 @@ public class DashboardController implements ScreenController {
                 error -> overlay.showStatus(I18n.tr("dashboard.status.confirmFailed", error.getMessage())));
     }
 
-    /** Singular/plural maintenance delta copy ("1 Unit in Maintenance"). */
     private static String maintenanceUnitsLabel(int units) {
         return I18n.countCopy("dashboard.kpi.unitsMaintenance.one",
                 "dashboard.kpi.unitsMaintenance.few",
@@ -866,12 +688,6 @@ public class DashboardController implements ScreenController {
                 "dashboard.kpi.activeMembers.deltaFull", members);
     }
 
-    /**
-     * Applies every KPI card's title and delta copy for the current width class: on the
-     * compact 2x2 grid the long deltas ("of 20 members on roster") squeezed the titles to
-     * "ACTIVE ME…" slivers, so compact cards carry short deltas — the full copy stays
-     * reachable through the stat card's own tooltips ("title — delta").
-     */
     private void applyKpiCopy(boolean compact) {
         statEquipmentHealth.setTitle(compact ? I18n.tr("dashboard.kpi.equipment.titleCompact")
                 : I18n.tr("dashboard.kpi.equipment.title"));
@@ -887,31 +703,20 @@ public class DashboardController implements ScreenController {
                 : I18n.tr("dashboard.kpi.sessions.deltaFull", pendingSessionsForCopy));
     }
 
-    /**
-     * Applies the current width class to the hero and bento rows by swapping between two
-     * layouts that SHARE the same nodes (the M3AdaptiveScaffold swap pattern): desktop widths
-     * keep the side-by-side hero and stretching card rows, compact widths stack the hero and
-     * the cards full-width, because a card row cannot fit a 600dp window and a clipped card
-     * reads as broken. Idempotent fills, so repeated swaps are safe.
-     */
     private void applyDashboardLayout() {
-        // Compact treatment covers COMPACT, MEDIUM and the low end of EXPANDED: the
-        // side-by-side hero needs ~950px (full occupancy line + three action buttons), so
-        // everything below HERO_MIN_WIDTH stacks — see isCompactWidth().
         boolean compact = isCompactWidth();
         applyKpiCopy(compact);
         if (compact) {
-            statusRow.setPrefHeight(20); // full-width hero: the occupancy line never wraps
+            statusRow.setPrefHeight(20);
             heroColumn.setManaged(true);
             heroColumn.getChildren().setAll(greetingBlock, actionsBar);
             heroBannerCard.setContent(heroColumn);
             heroBannerCard.setPrefHeight(124);
         } else {
-            statusRow.setPrefHeight(-1); // side-by-side hero: computed height so a wrapped line is never clipped
+            statusRow.setPrefHeight(-1);
             heroRow.getChildren().setAll(greetingBlock, heroSpacer, actionsBar);
             heroBannerCard.setContent(heroRow);
             heroBannerCard.setPrefHeight(96);
-            // Out of the layout now: unmanaged, so it can never be laid out over the page again.
             heroColumn.setManaged(false);
         }
         if (compact) {
@@ -936,21 +741,11 @@ public class DashboardController implements ScreenController {
         unmountCompact(diagnosticsStack);
     }
 
-    /**
-     * Puts one compact container into the bento grid and manages it.
-     *
-     * <p>The compact containers are declared UNMANAGED in {@code dashboard.fxml}: they are layout
-     * variants of the page, not page content, and an empty VBox or GridPane left as a sibling of
-     * the content host still gets stretched to the whole page by the root StackPane and takes
-     * every click meant for the page. Management is therefore handed over exactly when a
-     * container is part of the layout, and taken back when the desktop rows replace it.
-     */
     private void mountCompact(int index, javafx.scene.Node container) {
         container.setManaged(true);
         bentoGrid.getChildren().set(index, container);
     }
 
-    /** Takes a compact container back out of the layout: unmanaged, so it never covers the page. */
     private void unmountCompact(javafx.scene.Node container) {
         container.setManaged(false);
     }
@@ -966,9 +761,6 @@ public class DashboardController implements ScreenController {
                 snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal()));
         equipmentDonutChart.setCenterSubtitle(I18n.tr("dashboard.donut.operational"));
         equipmentDonutChart.getRings().clear();
-        // Semantic role mapping, no hardcoded hex: available = the success state → the tertiary
-        // accent (green family under this seed), in-maintenance = the problem state → the error
-        // role. Retired units close the ring in the neutral secondary accent.
         equipmentDonutChart.addRing(I18n.tr("dashboard.ring.operational"), snapshot.equipmentAvailable(),
                 snapshot.equipmentTotal(), UiKit.themeRole(ColorRole.TERTIARY));
         equipmentDonutChart.addRing(I18n.tr("dashboard.ring.inMaintenance"), snapshot.equipmentInMaintenance(),
@@ -991,17 +783,11 @@ public class DashboardController implements ScreenController {
         planBarChart.getSeriesList().setAll(plans);
     }
 
-    /** Quick check-in: the split button's leading action opens the eligible-member menu. */
     private void wireQuickCheckIn() {
         quickActionSplitBtn.setOnAction(e -> openCheckInMenu(quickActionSplitBtn));
         quickActionSplitBtn.setMenu(null);
     }
 
-    /**
-     * The check-in menu lists the rule-5 eligible members at the last load (ACTIVE customer
-     * with an unexpired ACTIVE membership). Choosing one runs the real check-in through
-     * {@code AttendanceDao}; without eligible members the answer says exactly that.
-     */
     private void openCheckInMenu(Node anchor) {
         M3Menu menu = new M3Menu();
         if (checkableCustomers.isEmpty()) {
@@ -1019,11 +805,6 @@ public class DashboardController implements ScreenController {
         }
     }
 
-    /**
-     * Rule-5 check-in through {@code AttendanceDao}: an ACTIVE customer with an unexpired
-     * membership checks in; a same-day re-check-in updates the existing row instead of
-     * inserting a duplicate. Success re-queries the dashboard so occupancy and trends follow.
-     */
     private void checkInCustomer(Customer customer) {
         Data.submit(
                 () -> {
@@ -1050,7 +831,6 @@ public class DashboardController implements ScreenController {
                         customer.getFullName(), error.getMessage())));
     }
 
-    /** The floating speed dial mirrors the two real dashboard answers. */
     private void wireSpeedDial() {
         quickActionSpeedDial.addAction(I18n.tr("dashboard.dial.checkIn"), M3Icon.symbol("person"),
                 () -> openCheckInMenu(quickActionSpeedDial));

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import javafx.css.PseudoClass;
 import javafx.scene.layout.Region;
 
-/** List item line count, text properties and slots. */
 class M3ListItemTest {
 
     @Test

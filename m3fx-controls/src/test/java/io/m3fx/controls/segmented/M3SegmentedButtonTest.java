@@ -26,7 +26,6 @@ class M3SegmentedButtonTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -48,7 +47,6 @@ class M3SegmentedButtonTest {
 
         segmented.setSegments(List.of("Day", "Week", "Month"));
 
-        // The previously selected label stays selected after the segments are rebuilt.
         assertEquals(0, segmented.getSelectedIndex());
         assertTrue(getSegment(segmented, 0).isSelected(), "First segment re-selected after rebuild");
         assertFalse(getSegment(segmented, 2).isSelected());

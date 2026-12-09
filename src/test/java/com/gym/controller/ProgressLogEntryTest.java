@@ -21,15 +21,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The log-entry sheet is one reading, and it refuses a body fat nobody measured.
- *
- * Two faults on the same sheet. The fields kept whatever was typed for the previous member, so
- * the next Save could store that member's weight and tape measurements against the member now on
- * screen. And a blank body-fat field was saved as {@code 0.0}, which then read back as "0% body
- * fat" in the KPI, the composition donut and the confirmation copy; the record's column is a
- * measurement with no default, so a blank field is refused like any other bad value.
- */
 class ProgressLogEntryTest {
 
     private static Path tempDir;
@@ -117,7 +108,7 @@ class ProgressLogEntryTest {
 
         assertTrue(fx(() -> controller.getBodyFatField().isError()),
                 "a blank body fat marks the field instead of saving 0.0");
-        Thread.sleep(500); // a save runs through Data.submit; give it room to land if it were sent
+        Thread.sleep(500);
         assertEquals(before, new ProgressRecordDao().findAll().size(),
                 "a blank body fat must not store a reading");
         fx(() -> {

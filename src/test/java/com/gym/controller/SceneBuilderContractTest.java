@@ -46,74 +46,29 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.NodeList;
 
-/**
- * Pins the contract that makes every screen file complete and editable in Scene Builder.
- *
- * <p>Why this is separate from {@link FxmlScreensTest}: that test loads each screen the way the
- * app loads it, through {@link FxmlSupport}, which hands the loader a controller that already
- * exists. A design tool does not have that controller: it reads {@code fx:controller}, builds the
- * class itself, then builds and wires every element reflectively. Those are different code paths,
- * so a file can pass the app's test and still fail the moment somebody opens it in Scene Builder.
- * This test walks the editor's path, per file, and names the offending type, attribute, key or id
- * instead of failing with the loader's stack trace.
- *
- * <p>Each check answers one way a screen file breaks for the person editing it:
- * <ul>
- *   <li>{@link #opensWithoutAPrebuiltController} — the editor's own load, with no pre-made
- *       controller and the real message bundle;</li>
- *   <li>{@link #namesItsController} — {@code fx:controller} is the class the registry builds;</li>
- *   <li>{@link #everyElementTypeIsCreatable} — every element type resolves through the file's
- *       imports and can be built with a no-arg constructor (or a builder), which is what the
- *       editor's palette and the loader both do;</li>
- *   <li>{@link #everyAttributeIsWritable} — every attribute has a setter or a writable property
- *       the editor's inspector can write;</li>
- *   <li>{@link #everyHandlerResolves} — every {@code onAction="#handler"} names a public method
- *       the editor can see and the loader can call;</li>
- *   <li>{@link #everyFxIdIsInjected} — every {@code fx:id} is a field the controller receives,
- *       and every {@code @FXML} field has its {@code fx:id} (both directions, per screen);</li>
- *   <li>{@link #everyKeyResolvesInBothBundles} — every {@code %key} exists in the English bundle
- *       and in the Arabic one, with a non-blank value;</li>
- *   <li>{@link #hasNoInlineStyles} — styling lives in the stylesheet, not in the markup;</li>
- *   <li>{@link #hasNoLiteralUserVisibleText} — user-visible text goes through a bundle key;</li>
- *   <li>{@link #avoidsConstructsSceneBuilderCannotRoundTrip} — no {@code toggleGroup="$name"} and
- *       no {@code <fx:define>}, both of which break on an edit-and-save round trip;</li>
- *   <li>{@link #controllerLoadsItsViewAndBuildsNoStructure} — the screen's skeleton is loaded from
- *       FXML; a constructor or a wiring method that builds containers means the file is missing
- *       part of the screen.</li>
- * </ul>
- */
 class SceneBuilderContractTest {
 
-    /** The bundle the app resolves {@code %keys} from; Scene Builder's Preview > Set Resource. */
     private static final String BUNDLE = "com.gym.i18n.messages";
-    /** The Arabic bundle, which must define every key the markup uses. */
     private static final String BUNDLE_AR = "com.gym.i18n.messages_ar";
 
-    /** The one file that is a component showcase for developers, not a screen of the app. */
     private static final String SHOWCASE = "main";
 
-    /** Attributes that render text a person reads. */
     private static final Set<String> TEXT_ATTRIBUTES = Set.of(
             "text", "title", "labelText", "supportingText", "promptText", "headline", "supporting",
             "deltaText", "accessibleText", "placeholderText", "emptyText", "helperText", "caption");
 
-    /** Values that are a placeholder rather than words: dashes, dots, digits, separators. */
     private static final Pattern PLACEHOLDER =
             Pattern.compile("[-\\u2013\\u2014\\u00b7\\s0-9.,:|/]*");
 
-    /** Layout and label construction: the screen skeleton, which belongs in the FXML. */
     private static final Pattern STRUCTURE = Pattern.compile(
             "new\\s+(VBox|HBox|GridPane|FlowPane|BorderPane|StackPane|ScrollPane|TilePane"
                     + "|AnchorPane|Pane|Region|Label|Separator|SplitPane)\\s*\\(");
 
-    /** A field declaration inside a cell or helper class: not the screen's own skeleton. */
     private static final Pattern DECLARATION = Pattern.compile(
             "^\\s*(?:private|public|protected)\\s+[\\w<>\\[\\], ]+\\s+\\w+\\s*=\\s*new\\s");
 
-    /** Element creation results, cached per type: empty string = creatable, else the reason. */
     private static final Map<String, String> CREATABLE = new ConcurrentHashMap<>();
 
-    /** Every shipped file: the registered screens, the launch gate and the showcase. */
     private static Stream<String> fxmlFiles() {
         return shippedFiles().stream();
     }
@@ -131,8 +86,6 @@ class SceneBuilderContractTest {
             }
         }
         if (keys.isEmpty()) {
-            // Jar-packaged resources cannot be listed; fall back to the registry plus the two
-            // files the registry does not own.
             for (Screen screen : Screen.values()) {
                 keys.add(screen.key());
             }
@@ -154,9 +107,6 @@ class SceneBuilderContractTest {
         started.get(30, TimeUnit.SECONDS);
     }
 
-    // ------------------------------------------------------------------
-    // 1. The editor's load: no pre-made controller, real bundle
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -167,9 +117,6 @@ class SceneBuilderContractTest {
         assertNotNull(root, key + ".fxml produced no root node");
     }
 
-    // ------------------------------------------------------------------
-    // 2. The file names the controller the app builds
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -190,7 +137,6 @@ class SceneBuilderContractTest {
         }
     }
 
-    /** The controller the {@link Screen} registry builds for a key, or null for a non-screen. */
     private static Class<?> registeredControllerFor(String key) {
         for (Screen screen : Screen.values()) {
             if (screen.key().equals(key)) {
@@ -204,9 +150,6 @@ class SceneBuilderContractTest {
         return null;
     }
 
-    // ------------------------------------------------------------------
-    // 3. Every element type is one the editor can create
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -228,9 +171,6 @@ class SceneBuilderContractTest {
                 key + ".fxml uses element types a design tool cannot instantiate");
     }
 
-    // ------------------------------------------------------------------
-    // 4. Every attribute is one the editor can write
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -240,12 +180,10 @@ class SceneBuilderContractTest {
         for (Doc.El el : doc.elements) {
             String owner = el.type(doc);
             if (owner == null) {
-                continue; // property element: its own type is checked as a child element
+                continue;
             }
             Class<?> ownerType = doc.resolve(owner);
             if (ownerType == null || !javafx.scene.Node.class.isAssignableFrom(ownerType)) {
-                // Value elements (Insets, String) are coerced by the loader, not written by the
-                // inspector; the full-file load above is the proof for those.
                 continue;
             }
             if (creationProblem(ownerType) != null) {
@@ -257,7 +195,7 @@ class SceneBuilderContractTest {
                     continue;
                 }
                 if (name.startsWith("on") && attribute.getValue().startsWith("#")) {
-                    continue; // event handler: checked by everyHandlerResolves
+                    continue;
                 }
                 if (!writable(ownerType, name, doc)) {
                     problems.add("<" + owner + " " + name + "=...>");
@@ -268,9 +206,6 @@ class SceneBuilderContractTest {
                 key + ".fxml sets attributes with no setter or property a design tool can write");
     }
 
-    // ------------------------------------------------------------------
-    // 5. Every handler names a method the editor can call
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -293,9 +228,6 @@ class SceneBuilderContractTest {
                 key + ".fxml names handlers the controller does not expose");
     }
 
-    // ------------------------------------------------------------------
-    // 6. fx:id and @FXML fields match in both directions
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -315,7 +247,7 @@ class SceneBuilderContractTest {
                 continue;
             }
             if (doc.isSharedDefinition(id)) {
-                continue; // a ToggleGroup declared here and referenced by the buttons
+                continue;
             }
             missing.add(id);
         }
@@ -329,9 +261,6 @@ class SceneBuilderContractTest {
                         + ".fxml injects");
     }
 
-    // ------------------------------------------------------------------
-    // 7. Every key resolves in both bundles
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -356,9 +285,6 @@ class SceneBuilderContractTest {
         assertEquals(List.of(), problems, key + ".fxml uses keys the bundles do not define");
     }
 
-    // ------------------------------------------------------------------
-    // 8. No inline styles
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -374,9 +300,6 @@ class SceneBuilderContractTest {
                         + " stylesheet and survives the light/dark switch (move it to app.css)");
     }
 
-    // ------------------------------------------------------------------
-    // 9. No literal user-visible text
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -394,10 +317,10 @@ class SceneBuilderContractTest {
                     continue;
                 }
                 if ("accessibleText".equals(name) && "M3Icon".equals(type)) {
-                    continue; // the icon's Material symbol name, not a sentence
+                    continue;
                 }
                 if (PLACEHOLDER.matcher(value).matches()) {
-                    continue; // a dash or a number standing in for a value the controller fills
+                    continue;
                 }
                 problems.add("<" + el.tag + " " + name + "=\"" + value + "\">");
             }
@@ -411,9 +334,6 @@ class SceneBuilderContractTest {
                         + " language switch reaches every screen");
     }
 
-    // ------------------------------------------------------------------
-    // 10. Constructs Scene Builder cannot round-trip
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -427,9 +347,6 @@ class SceneBuilderContractTest {
                         + " it, and the $references it serves do not survive a save");
     }
 
-    // ------------------------------------------------------------------
-    // 11. The screen's skeleton is loaded, not built
-    // ------------------------------------------------------------------
 
     @ParameterizedTest
     @MethodSource("fxmlFiles")
@@ -450,7 +367,7 @@ class SceneBuilderContractTest {
         for (String body : List.of(constructorBody(code, name), wireBody(code))) {
             for (String line : body.split("\n")) {
                 if (DECLARATION.matcher(line).find()) {
-                    continue; // a field of a cell or helper class, not the screen's skeleton
+                    continue;
                 }
                 Matcher structure = STRUCTURE.matcher(line);
                 while (structure.find()) {
@@ -464,18 +381,13 @@ class SceneBuilderContractTest {
                         + " when it is opened in Scene Builder");
     }
 
-    // ------------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------------
 
-    /** The public no-arg constructor / builder path a design tool uses; null when it can. */
     private static String creationProblem(Class<?> type) {
         return CREATABLE.computeIfAbsent(type.getName(), fqn -> {
             try {
                 type.getConstructor();
                 return "";
             } catch (NoSuchMethodException noNoArg) {
-                // fall through: a Builder is the other path FXMLLoader and the editor accept
             }
             try {
                 Class<?> builder = Class.forName(type.getName() + "Builder", false,
@@ -483,7 +395,6 @@ class SceneBuilderContractTest {
                 builder.getConstructor();
                 return "";
             } catch (Throwable noBuilder) {
-                // fall through: prove it with the loader itself rather than guessing
             }
             try {
                 String doc = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -506,7 +417,6 @@ class SceneBuilderContractTest {
         }).isEmpty() ? null : CREATABLE.get(type.getName());
     }
 
-    /** True when the editor's inspector can write {@code name} on {@code owner}. */
     private static boolean writable(Class<?> owner, String name, Doc doc) {
         if (name.contains(".")) {
             String[] path = name.split("\\.", 2);
@@ -547,7 +457,6 @@ class SceneBuilderContractTest {
         return false;
     }
 
-    /** True when the controller exposes a handler the loader can call for an event. */
     private static boolean callable(Class<?> controller, String handler) {
         for (Method method : controller.getMethods()) {
             if (!method.getName().equals(handler)) {
@@ -611,14 +520,12 @@ class SceneBuilderContractTest {
         return controller;
     }
 
-    /** The body of the controller's no-arg constructor, brace-matched. */
     private static String constructorBody(String code, String className) {
         Matcher start = Pattern.compile("public\\s+" + className + "\\s*\\(\\s*\\)\\s*\\{")
                 .matcher(code);
         return start.find() ? block(code, start.end() - 1) : "";
     }
 
-    /** The bodies of the controller's wiring methods, which run right after the load. */
     private static String wireBody(String code) {
         StringBuilder bodies = new StringBuilder();
         Matcher start = Pattern.compile(
@@ -630,7 +537,6 @@ class SceneBuilderContractTest {
         return bodies.toString();
     }
 
-    /** Returns the text of the brace-delimited block that starts at {@code open}. */
     private static String block(String code, int open) {
         int depth = 0;
         for (int i = open; i < code.length(); i++) {
@@ -647,7 +553,6 @@ class SceneBuilderContractTest {
         return code.substring(open + 1);
     }
 
-    /** One parsed FXML file: the DOM, its imports and the elements it declares. */
     private static final class Doc {
 
         private final String key;
@@ -761,7 +666,6 @@ class SceneBuilderContractTest {
             return ids;
         }
 
-        /** Ids declared here and referenced by {@code <fx:reference source="..."/>}. */
         Set<String> referencedIds() {
             Set<String> referenced = new LinkedHashSet<>();
             Matcher reference = Pattern.compile("source=\"([^\"]+)\"").matcher(xml);
@@ -814,7 +718,6 @@ class SceneBuilderContractTest {
             return !tag.isEmpty() && Character.isUpperCase(tag.charAt(0)) && !tag.contains(".");
         }
 
-        /** One element of the file, with the type of its parent for property elements. */
         private record El(String tag, String parentType, String id, Map<String, String> attributes,
                 String text) {
             String type(Doc doc) {

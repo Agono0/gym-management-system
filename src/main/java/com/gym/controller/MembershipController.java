@@ -61,30 +61,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Controller for Membership Plans & Subscription Tiers screen (ACT-16-MEMBERSHIP).
- *
- * <p>Data contract (DECISIONS.md 77/78, task C6): the tier carousel, agreement funnel, roster
- * and inspector run on real data through one {@link Data#loadAsync} snapshot (MembershipDao +
- * PaymentDao + CustomerDao). The lifecycle actions enforce rule 7 via
- * {@code MembershipDao.update} mirroring the CLI's arithmetic — freeze stores the day counter
- * (ACTIVE-only), unfreeze shifts the end date and clears the counter, renew extends the plan
- * window and a CANCELLED renewal is refused; cancel is destructive and confirms with rule
- * copy. Sell inserts a real agreement for an ACTIVE customer at the plan's own price, read
- * through {@code PlanCatalogue} (a plan that carries no price is refused by name rather than
- * sold at whatever sold last). The funnel is
- * an honest agreement history (sold -> paid -> active -> yearly) computed from Membership +
- * Payment rows — no invented conversion numbers. Every DAO {@code ValidationException}
- * surfaces verbatim in a status message.
- *
- * <p>The node tree lives in {@code /fxml/membership.fxml} (standard FXML: it loads with a
- * plain {@link javafx.fxml.FXMLLoader}); loading it injects every {@code @FXML} field below,
- * and {@link #wireView()} adds what markup cannot express — handlers, tooltips, smooth
- * scrolling and the parameterized inspector placeholders.
- */
 public class MembershipController implements ScreenController {
 
-    // ---- View fields (injected from membership.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private M3Carousel tierCarousel;
     @FXML private M3BarChart conversionFunnelChart;
@@ -103,22 +81,14 @@ public class MembershipController implements ScreenController {
     @FXML private M3IconButton btnCloseInspector;
 
     private final ObservableList<String> masterLedger = FXCollections.observableArrayList();
-    /** Membership id of the row activated in the roster (the lifecycle target), or null. */
     private Integer selectedMembershipId;
-    /** Rows of the current snapshot in table order; the id travels in column 5 of each row. */
     private final Map<String, Integer> rowMembershipIds = new HashMap<>();
 
-    /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The workspace's own smooth vertical ScrollPane (loading/error swap keeps it). */
     @FXML private ScrollPane workspaceScroll;
-    /** The workspace node, restored after loading/error states. */
     private Node workspaceView;
 
-    // ---- Responsive layout (width-class reflow, shared nodes — see applyMembershipLayout) ----
-    /** Desktop split: agreement funnel and roster side by side (38/62 percent columns). */
     @FXML private GridPane splitGrid;
-    /** Compact counterpart of the split: the SAME panes stacked full-width. Starts EMPTY. */
     private static final double SPLIT_WITH_SHEET_MIN_WIDTH = 900.0;
     private static final double ROSTER_WITH_RENEWS_MIN_WIDTH = 560.0;
 
@@ -126,44 +96,25 @@ public class MembershipController implements ScreenController {
     @FXML private VBox funnelCard;
     private M3DataTable.Column<String> renewsColumn;
     @FXML private VBox rosterCard;
-    /** Desktop top row: title, spacer, search and the sell action share one line. */
     @FXML private HBox topRow;
-    /** Compact counterpart of the top row: the SAME nodes stacked (title above controls). */
     @FXML private VBox topStack;
-    /** The search/sell controls row of the compact top stack. */
     @FXML private HBox controlsRow;
-    /** The wrapping title label, shared by both top-bar layouts. */
     @FXML private Label screenTitle;
-    /** The desktop top row's grow spacer (moved back in on the expanded swap). */
     @FXML private Region topSpacer;
-    /** The top app bar container (the row/stack swap target). */
     @FXML private VBox topBarBox;
-    /** The scrollable workspace (the split grid/stack swap target). */
     @FXML private VBox workspace;
-    /** Current window width class driving the top-bar and split swaps. */
     private WindowSizeClass membershipWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private M3Overlay feedback;
 
-    /** Labels of the inspector sheet, filled from the selected agreement. */
     @FXML private Label lblInspectorCustomer;
     @FXML private Label lblInspectorStatus;
     @FXML private Label lblInspectorFrozen;
     @FXML private Label lblInspectorDates;
     @FXML private Label lblInspectorOutstanding;
 
-    /**
-     * Creates the screen: loads the FXML tree (which injects every field), wires behavior and
-     * starts the first real load. Same ordering semantics the FXMLLoader used to provide: the
-     * node tree exists before the former {@code initialize()} work runs.
-     */
     public MembershipController() {
-        // The node tree lives in /fxml/membership.fxml; loading it injects every @FXML field.
         viewRoot = FxmlSupport.load(this, "membership");
-        // The compact-layout counterparts stay code-created: they start EMPTY and are filled
-        // by applyMembershipLayout on the first width-class swap (filling them up front would
-        // steal the panes out of the desktop split).
         workspaceView = workspace;
         wireView();
         wireRosterColumns();
@@ -171,10 +122,6 @@ public class MembershipController implements ScreenController {
         feedback = UiKit.installFeedback(viewRoot);
         loadAgreements();
 
-        // Width-class listener (library breakpoints, same pattern as the shell's
-        // applyResponsiveChrome and the dashboard's applyDashboardLayout): swaps the top bar
-        // and the funnel/roster split between the desktop and compact layouts. Deferred with
-        // Platform.runLater so the children lists are never mutated re-entrantly mid-layout.
         membershipDetailSheet.widthProperty().addListener((obs, oldWidth, width) -> {
             if (membershipDetailSheet.isVisible()) {
                 applyInspectorLayout();
@@ -194,13 +141,7 @@ public class MembershipController implements ScreenController {
         });
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code membership.fxml}: every button handler,
-     * the inspector close tooltip, smooth scrolling on the workspace and the parameterized
-     * inspector placeholders (FXML {@code %key} resources cannot pass format arguments).
-     */
     private void wireView() {
-        // The basis belongs in a tooltip in plain words, not as a rule number in the label.
         lblInspectorOutstanding.setTooltip(new Tooltip(
                 I18n.tr("membership.inspector.outstandingBasis")));
         AppShellController.enableSmoothScrolling(workspaceScroll);
@@ -209,8 +150,6 @@ public class MembershipController implements ScreenController {
         btnFreezeAction.setOnAction(e -> onFreeze());
         btnUnfreezeAction.setOnAction(e -> onUnfreeze());
         btnCancelAction.setOnAction(e -> onCancel());
-        // Selling, renewing, freezing, unfreezing and cancelling all write the agreement, so the
-        // matrix has the last word on the control as well as in the DAO.
         com.gym.ui.PermissionGate.apply(btnTopSell, com.gym.model.Permission.MEMBERSHIP_SELL);
         com.gym.ui.PermissionGate.apply(btnRenewAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
         com.gym.ui.PermissionGate.apply(btnFreezeAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
@@ -227,13 +166,6 @@ public class MembershipController implements ScreenController {
     }
 
 
-    /**
-     * Applies the current width class to the top bar and the funnel/roster split by swapping
-     * between two layouts that SHARE the same nodes: desktop widths keep the side-by-side
-     * split and one-line top bar, compact widths stack the panes full-width and move the
-     * title above the controls, because neither the 38/62 split nor the one-line bar can fit
-     * a 600dp window without clipping. Idempotent fills, so repeated swaps are safe.
-     */
     private void applyMembershipLayout() {
         boolean compact = membershipWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
@@ -281,16 +213,6 @@ public class MembershipController implements ScreenController {
         }
     }
 
-    /**
-     * The member cell draws the name over the membership id as two nodes.
-     *
-     * <p>Both used to sit in one text node as "name (M-0002)". A text node lays out from its first
-     * strong character, so a name in Arabic turned the whole cell right to left: the id moved to
-     * the left edge and the brackets wrapped the id instead of the name. Direction marks inside
-     * the string did not survive that layout. Two nodes cannot be reordered against each other:
-     * each draws its own run in its own direction, and the column order is the layout's, so the
-     * Arabic rows read like the Latin ones.
-     */
     private static Node memberCell(String row) {
         Label name = new Label(rowField(row, 0));
         name.getStyleClass().add("m3-data-table-cell");
@@ -302,7 +224,6 @@ public class MembershipController implements ScreenController {
         return cell;
     }
 
-    /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {
         Label label = new Label(text);
         label.getStyleClass().add(styleClass);
@@ -315,10 +236,7 @@ public class MembershipController implements ScreenController {
     }
 
 
-    /** Wires the roster columns once; the fifth (off-width) column carries the membership id. */
     private void wireRosterColumns() {
-        // Widths sum to ~480px so the renewal dates render whole at the compact roster
-        // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
         renewsColumn = new M3DataTable.Column<String>(
                 I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110);
         membershipDataTable.getColumns().addAll(List.of(
@@ -333,18 +251,11 @@ public class MembershipController implements ScreenController {
                 renewsColumn));
     }
 
-    /** One pipe-separated roster field (the hidden 5th field carries the membership id). */
     private static String rowField(String row, int index) {
         String[] parts = row.split("\\|", -1);
         return index < parts.length ? parts[index] : "";
     }
 
-    /**
-     * Loads the real agreements on a background task: the bootstrap, Membership/Payment/
-     * Customer queries and the snapshot computation run off the FX thread. Shows
-     * {@link UiKit#loadingState()} while running and {@link UiKit#errorState()} with retry on
-     * failure.
-     */
     private void loadAgreements() {
         Data.loadAsync(contentHost,
             () -> {
@@ -360,10 +271,6 @@ public class MembershipController implements ScreenController {
                     this::loadAgreements)));
     }
 
-    /**
-     * Queries the agreements, payments and customers and computes the funnel, tier stats and
-     * roster rows. Runs on the background thread — no JavaFX types touched here.
-     */
     private MembershipSnapshot buildSnapshot() throws Exception {
         Data.ensureReady();
         LocalDate today = LocalDate.now();
@@ -375,9 +282,6 @@ public class MembershipController implements ScreenController {
             customerNames.put(customer.getId(), customer.getFullName());
         }
 
-        // Per-agreement non-voided payment sums (rule 6/19: voided money never counts).
-        // Summed in BigDecimal: money is exact end to end (DECISIONS 31), and a KPI that adds
-        // payments as double disagrees with the ledger it came from.
         Map<Integer, BigDecimal> paidByMembership = new HashMap<>();
         for (com.gym.model.Payment payment : payments) {
             if (payment.isVoided() || payment.getMembershipId() == null) {
@@ -490,7 +394,6 @@ public class MembershipController implements ScreenController {
         return current == null || current.isBlank() || candidate.compareTo(current) > 0;
     }
 
-    /** User-facing status copy: the enum plus the derived expiring/expired state. */
     private static String statusLabel(MembershipStatus status, String endDate, LocalDate today) {
         if (status == MembershipStatus.CANCELLED) {
             return I18n.tr("membership.status.cancelled");
@@ -516,14 +419,6 @@ public class MembershipController implements ScreenController {
         };
     }
 
-    /** Plan window length in days (mirrors the CLI's rule-7 arithmetic). */
-    /**
-     * Renews one agreement through {@code MembershipDao.update}: the new term runs from the later
-     * of today and the current expiry, so a member still in term stacks and a lapsed one starts
-     * today. Rule 7 refuses a CANCELLED agreement.
-     *
-     * @param id the agreement to renew
-     */
     private void renewAgreement(int id) {
         Data.submit(
                 () -> {
@@ -553,27 +448,15 @@ public class MembershipController implements ScreenController {
                         error.getMessage())));
     }
 
-    /** Capture hook: renews one agreement through the page's own path. */
     public void renewForCapture(int membershipId) {
         renewAgreement(membershipId);
     }
 
-    /** Capture hook: selects one agreement in the inspector, the way its row click does. */
     public void selectAgreementForCapture(int membershipId) {
         selectedMembershipId = membershipId;
         applyDetailSheet();
     }
 
-    /**
-     * Capture hook: sets one agreement's standing directly, so a still can start from a state the
-     * seed does not contain (a frozen or cancelled agreement) and put it back afterwards. This
-     * builds the state to photograph; the transition under test still runs through the page's own
-     * action, never through this.
-     *
-     * @param membershipId the agreement
-     * @param status the standing to store
-     * @param frozenDays the frozen-day counter that goes with it
-     */
     public void setStandingForCapture(int membershipId, String status, int frozenDays) {
         try {
             com.gym.model.Membership current = new MembershipDao().findById(membershipId);
@@ -585,16 +468,13 @@ public class MembershipController implements ScreenController {
             new MembershipDao().update(current);
             applyDetailSheet();
         } catch (Exception ex) {
-            // A capture setup that cannot run leaves the state as it was; the still shows that.
         }
     }
 
-    /** Capture hook: the standing label the inspector is showing, for a still that must prove it. */
     public String inspectorStatusForCapture() {
         return lblInspectorStatus == null ? "" : lblInspectorStatus.getText();
     }
 
-    /** The day an expiry string names, or null when it is missing or blank. */
     private static LocalDate expiryOrNull(String date) {
         return date == null || date.isBlank() ? null : LocalDate.parse(date);
     }
@@ -611,7 +491,6 @@ public class MembershipController implements ScreenController {
         return value == null ? "" : value;
     }
 
-    /** The funnel/tier snapshot values, computed off the FX thread. */
     private record AgreementRow(int membershipId, String memberName, String memberCode,
                                 String planLabel, String statusLabel, String renewsLabel) {
     }
@@ -624,7 +503,6 @@ public class MembershipController implements ScreenController {
                                       int activeCount, int yearlyActive) {
     }
 
-    /** Applies a finished snapshot: tier cards, funnel, roster rows and filters. */
     private void applySnapshot(MembershipSnapshot snapshot) {
         applyTierCards(snapshot);
         populateFunnelChart(snapshot);
@@ -633,25 +511,16 @@ public class MembershipController implements ScreenController {
         applyFilter();
     }
 
-    /**
-     * Tier cards from PlanType reality: active-count and average sold price per plan from the
-     * loaded agreements (no invented marketing prices).
-     */
     private void applyTierCards(MembershipSnapshot snapshot) {
         cardMonthly.setContent(tierCardContent(I18n.tr("membership.tier.monthly.title"), PlanType.MONTHLY, snapshot));
         cardQuarterly.setContent(tierCardContent(I18n.tr("membership.tier.quarterly.title"), PlanType.QUARTERLY, snapshot));
         cardYearlyVip.setContent(tierCardContent(I18n.tr("membership.tier.yearly.title"), PlanType.YEARLY, snapshot));
     }
 
-    /** One tier card body: active count and the plan's average sold price, real. */
     private VBox tierCardContent(String title, PlanType plan, MembershipSnapshot snapshot) {
         int active = snapshot.activePlans().getOrDefault(plan, 0);
         int sold = snapshot.soldPlans().getOrDefault(plan, 0);
         BigDecimal avgPrice = snapshot.avgPriceByPlan().getOrDefault(plan, BigDecimal.ZERO);
-        // The metric is a value + caption pair: one long headline-medium string slivered
-        // mid-amount on every tier card ("$60.00 average sold …" — the card skin does not
-        // honor wrapped-content minimums), so the amount renders alone and the caption
-        // carries the unit on its own line.
         Label headline = styledLabel(sold == 0 ? I18n.tr("membership.tier.noSales")
                 : Money.format(avgPrice),
                 "headline-medium");
@@ -675,17 +544,6 @@ public class MembershipController implements ScreenController {
                 sell);
     }
 
-    /**
-     * Honest agreement-history funnel computed from Membership+Payment rows (replaces the
-     * invented conversion telemetry): sold -> with a recorded payment -> active today ->
-     * yearly commitments. Each stage is a subset of the previous one.
-     */
-    /**
-     * Honest plan-distribution chart from MembershipDao rows (replaces the invented conversion
-     * funnel): active agreements per PlanType. A funnel was rejected deliberately - paid and
-     * active agreements are overlapping sets, not nested stages, so a funnel shape would
-     * misrepresent them.
-     */
     private void populateFunnelChart(MembershipSnapshot snapshot) {
         M3DataSeries plans = new M3DataSeries(I18n.tr("membership.series.plans"));
         plans.getData().addAll(List.of(
@@ -698,7 +556,6 @@ public class MembershipController implements ScreenController {
         conversionFunnelChart.getSeriesList().setAll(plans);
     }
 
-    /** Rebuilds the ledger rows from the snapshot (member label, plan, status, renews, id). */
     private void rebuildLedgerRows(MembershipSnapshot snapshot) {
         rowMembershipIds.clear();
         masterLedger.clear();
@@ -742,7 +599,6 @@ public class MembershipController implements ScreenController {
         membershipDataTable.getItems().setAll(filtered);
     }
 
-    /** Refreshes the inspector sheet from the selected agreement's real data. */
     private void applyDetailSheet() {
         Integer id = selectedMembershipId;
         if (id == null) {
@@ -758,8 +614,6 @@ public class MembershipController implements ScreenController {
                 () -> {
                     Data.ensureReady();
                     Membership membership = new MembershipDao().findById(id);
-                    // Rule 6 is answered by PaymentDao: the inspector used to add the payments
-                    // up a third time, in double, over every payment in the database.
                     BigDecimal outstanding = membership == null ? BigDecimal.ZERO
                             : new PaymentDao().outstandingForMembership(membership.getId());
                     String customerName = null;
@@ -800,12 +654,6 @@ public class MembershipController implements ScreenController {
                         error.getMessage())));
     }
 
-    /**
-     * The four actions on offer, derived from the agreement's own status: an active agreement
-     * freezes, a frozen one unfreezes, and a cancelled one is neither renewed nor cancelled
-     * again because the DAO refuses both. The permission gate has the last word, so a narrowed
-     * operator still sees less than this.
-     */
     private void applyActionBar(Membership membership) {
         MembershipStatus status = membership == null ? null : membership.getStatus();
         com.gym.model.MembershipActions actions = com.gym.model.MembershipActions.of(status)
@@ -821,11 +669,6 @@ public class MembershipController implements ScreenController {
                 com.gym.model.Permission.MEMBERSHIP_WRITE, !actions.cancel());
     }
 
-    /**
-     * Rebuilds the bar from a mutation's own result, so the bar follows the write it just made
-     * rather than whichever roster read finishes last. A result for a row the operator has
-     * since moved away from leaves the bar alone.
-     */
     private void applyActionBarFromMutation(Membership membership) {
         if (membership != null && selectedMembershipId != null
                 && selectedMembershipId == membership.getId()) {
@@ -833,10 +676,6 @@ public class MembershipController implements ScreenController {
         }
     }
 
-    /**
-     * Rule-7 lifecycle target resolution: re-reads the agreement through the DAO so the
-     * arithmetic below works on the database state, not a stale copy.
-     */
     private Membership currentMembership() throws Exception {
         Integer id = selectedMembershipId;
         if (id == null) {
@@ -851,11 +690,6 @@ public class MembershipController implements ScreenController {
         return membership;
     }
 
-    /**
-     * Rule 7 renew through {@code MembershipDao.update}: extends the end date by the plan
-     * window from today (an expired plan reactivates) and refuses a CANCELLED agreement with
-     * the rule copy.
-     */
     public void onRenew() {
         try {
             Membership target = currentMembership();
@@ -874,16 +708,10 @@ public class MembershipController implements ScreenController {
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
-            // with the DAO's own message.
             feedback.showStatus(e.getMessage());
         }
     }
 
-    /**
-     * Rule 7 freeze through {@code MembershipDao.update}: only an ACTIVE agreement freezes and
-     * the frozen-day counter is stored. Destructive, so it confirms with a day-count field.
-     */
     public void onFreeze() {
         try {
             Membership target = currentMembership();
@@ -932,16 +760,10 @@ public class MembershipController implements ScreenController {
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
-            // with the DAO's own message.
             feedback.showStatus(e.getMessage());
         }
     }
 
-    /**
-     * Rule 7 unfreeze through {@code MembershipDao.update}: the end date shifts forward by the
-     * stored frozen days and the counter clears. Non-destructive, so no confirm.
-     */
     public void onUnfreeze() {
         try {
             Membership target = currentMembership();
@@ -957,16 +779,10 @@ public class MembershipController implements ScreenController {
                     error -> feedback.showStatus(I18n.tr("membership.status.unfreezeFailed",
                             error.getMessage())));
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
-            // with the DAO's own message.
             feedback.showStatus(e.getMessage());
         }
     }
 
-    /**
-     * Rule 7 cancel: destructive, so it confirms with rule copy first, then sets the agreement
-     * CANCELLED through {@code MembershipDao.update} (a later renewal is refused by the DAO).
-     */
     public void onCancel() {
         try {
             Membership target = currentMembership();
@@ -1001,39 +817,22 @@ public class MembershipController implements ScreenController {
             });
             feedback.showDialog(dialog);
         } catch (Exception e) {
-            // Bootstrap or lookup failures answer the same way as rule refusals: a status message
-            // with the DAO's own message.
             feedback.showStatus(e.getMessage());
         }
     }
 
-    /**
-     * Sell: inserts a real agreement for an ACTIVE customer (picked from a menu) starting
-     * today at the plan price, through {@code MembershipDao.insert}.
-     */
     public void onSell() {
         openCustomerPickerMenu(null);
     }
 
-    /** Sells the given plan to an ACTIVE customer picked from a menu. */
     public void onSell(PlanType plan) {
         openCustomerPickerMenu(plan);
     }
 
-    /**
-     * Capture seam: opens the sell picker with no plan fixed, the way the page's own Sell button
-     * does, so a still can show the member list and the plan step it leads to.
-     */
     public void openSellPickerForCapture() {
         openCustomerPickerMenu(null);
     }
 
-    /**
-     * The Sell picker: a searchable panel over the members a plan may be sold to. It used to be a
-     * flat menu of ACTIVE customers only, so a member whose agreement was cancelled could not be
-     * found at all. Eligibility is the same rule the sale itself enforces (never a deleted member,
-     * never a suspended one), and the search matches a name, a phone or an id.
-     */
     private void openCustomerPickerMenu(PlanType fixedPlan) {
         Data.submit(
                 () -> {
@@ -1059,12 +858,10 @@ public class MembershipController implements ScreenController {
                 error -> feedback.showStatus(I18n.tr("membership.status.customersFailed", error.getMessage())));
     }
 
-    /** Builds the picker panel in the view, so it is on screen rather than in a popup. */
     private void showCustomerPicker(List<Customer> sellable, PlanType fixedPlan) {
         closeCustomerPicker();
         M3TextField search = new M3TextField();
         search.setId("memberPickerSearch");
-        // M3TextField is a VBox with a floating label, not a TextField: the hint is its label text.
         search.setLabelText(I18n.tr("membership.picker.prompt"));
         javafx.scene.control.ListView<Customer> results = new javafx.scene.control.ListView<>();
         results.setId("memberPickerResults");
@@ -1102,8 +899,6 @@ public class MembershipController implements ScreenController {
             }
 
             {
-                // The row answers on the first click. Waiting for a second click or a press on the
-                // choose button is what made a row look like it did nothing.
                 setOnMouseClicked(clicked -> {
                     if (getItem() != null) {
                         view.getSelectionModel().select(getItem());
@@ -1130,11 +925,6 @@ public class MembershipController implements ScreenController {
         viewRoot.getChildren().add(panel);
     }
 
-    /**
-     * The second step of a sale: the plans the picked member can be sold, each with the price it
-     * will be charged and the term it buys. A name on its own does not tell the person behind the
-     * counter what they are about to take, so the price and the term are the row.
-     */
     private void showPlanChooser(javafx.scene.layout.VBox panel, Customer member) {
         javafx.scene.layout.VBox rows = new javafx.scene.layout.VBox(8);
         rows.setId("memberPickerPlans");
@@ -1150,7 +940,6 @@ public class MembershipController implements ScreenController {
                 buttons);
     }
 
-    /** One plan as the operator reads it: what it is, what it costs, how long it lasts. */
     private javafx.scene.Node planRow(javafx.scene.layout.VBox panel, Customer member,
             PlanType plan) {
         javafx.scene.control.Label name = new javafx.scene.control.Label(planLabel(plan));
@@ -1167,7 +956,6 @@ public class MembershipController implements ScreenController {
         return row;
     }
 
-    /** The plan's own price and the term it buys, or the reason it has no price. */
     private String planTerms(PlanType plan) {
         BigDecimal price = com.gym.model.PlanCatalogue.priceOf(plan).orElse(null);
         if (price == null) {
@@ -1178,11 +966,6 @@ public class MembershipController implements ScreenController {
                 I18n.isolate(term));
     }
 
-    /**
-     * The plan step's heading: whose plan it is on one line, the question it asks on the next. The
-     * member's name is isolated so a Latin run inside the Arabic sentence keeps its own direction
-     * instead of running into the word before it.
-     */
     private javafx.scene.layout.VBox pickerHeading(String memberName) {
         javafx.scene.control.Label title = pickerTitle(
                 I18n.tr("membership.picker.planTitle", I18n.isolate(memberName)));
@@ -1248,18 +1031,10 @@ public class MembershipController implements ScreenController {
         return panel;
     }
 
-    /** Removes the picker panel if it is on screen. */
     private void closeCustomerPicker() {
         viewRoot.getChildren().removeIf(node -> "memberPickerPanel".equals(node.getId()));
     }
 
-    /**
-     * Inserts the agreement at the price this plan was last sold at, starting today (rule 7
-     * window). There is no plan-catalogue table in the schema: the price lives on each
-     * agreement, so the newest agreement on the plan is the only real source for a new one. A
-     * plan the gym has never sold has no price on record, and the sale is refused rather than
-     * inventing a number.
-     */
     private void sellAgreement(int customerId, PlanType plan) {
         PaymentMethod method = chosenMethod();
         Data.submit(
@@ -1275,11 +1050,6 @@ public class MembershipController implements ScreenController {
                         error.getMessage())));
     }
 
-    /**
-     * The receipt a sale ends with: the moment the money is taken, the operator gets the number
-     * the payment was written under, the member, the plan, the amount and the term, so the
-     * customer can be handed proof without hunting for it.
-     */
     private void showSaleReceipt(com.gym.model.Membership sold, String receiptNo) {
         VBox paper = new VBox(10,
                 new Label(I18n.tr("membership.receipt.number", receiptNo)),
@@ -1337,7 +1107,6 @@ public class MembershipController implements ScreenController {
                 return value;
             }
         } catch (NumberFormatException ignored) {
-            // falls through to the error state
         }
         field.setError(true);
         feedback.showStatus(I18n.tr("membership.status.freezeRange"));
@@ -1371,7 +1140,6 @@ public class MembershipController implements ScreenController {
         }
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
             feedback.showStatus(fallback);

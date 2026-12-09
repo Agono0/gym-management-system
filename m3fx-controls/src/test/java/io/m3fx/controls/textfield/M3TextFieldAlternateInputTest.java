@@ -16,11 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * The password-reveal swap contract: an alternate input registered through
- * {@link M3TextField#trackAlternateInput(TextField)} participates in the float state, so the
- * floating label never overlays the swapped-in input's text (the login overlay bug).
- */
 class M3TextFieldAlternateInputTest {
 
     private static boolean fxStarted;
@@ -42,8 +37,6 @@ class M3TextFieldAlternateInputTest {
 
     @AfterAll
     static void keepToolkitAlive() {
-        // fxStarted is intentionally unused beyond asserting bootstrap happened; the shared
-        // toolkit must survive the class (implicit exit stays off for later test classes).
         assertTrue(fxStarted);
     }
 
@@ -73,8 +66,6 @@ class M3TextFieldAlternateInputTest {
             M3TextField field = new M3TextField("Password", TextFieldVariant.FILLED);
             StackPane host = new StackPane(field);
             Scene scene = new Scene(host, 300, 120);
-            // Focus transfer needs a shown window — show hidden-opacity, hide in finally
-            // (a failed assertion must not leave the stage open, or Gradle hangs on the FX thread).
             Stage stage = new Stage();
             stage.setOpacity(0);
             stage.setScene(scene);
@@ -82,15 +73,11 @@ class M3TextFieldAlternateInputTest {
             try {
                 TextField masked = new TextField();
                 masked.getStyleClass().addAll(field.getInput().getStyleClass());
-                // Mirror the real swap: the alternate lives IN the scene while active
-                // (a detached node cannot take focus).
                 host.getChildren().add(masked);
                 assertFalse(field.isFocused());
 
                 field.trackAlternateInput(masked);
 
-                // Masked input focused (the revealed state) → label floats even though the
-                // primary input is detached and empty.
                 assertFalse(field.getPseudoClassStates().contains(
                         javafx.css.PseudoClass.getPseudoClass("floated")));
                 masked.requestFocus();
@@ -98,13 +85,10 @@ class M3TextFieldAlternateInputTest {
                         javafx.css.PseudoClass.getPseudoClass("floated")),
                         "alternate focus floats the label");
 
-                // Alternate text also floats (typing into the swapped-in input).
                 masked.setText("hunter2");
                 assertTrue(field.getPseudoClassStates().contains(
                         javafx.css.PseudoClass.getPseudoClass("floated")));
 
-                // Cleared + focus off both inputs → resting state again. (Focusing the
-                // primary input would legitimately keep the label floated.)
                 masked.setText("");
                 host.requestFocus();
                 assertFalse(field.getPseudoClassStates().contains(

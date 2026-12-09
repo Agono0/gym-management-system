@@ -35,11 +35,6 @@
             <center>
                 <StackPane>
                     <children>
-                        <!-- The roster content scrolls inside its own ScrollPane, so the page
-                             root stays viewport-sized. The overlay layer and the dialogs it hosts
-                             are children of the page root: when the shell wrapped the whole page,
-                             the root grew to the full content height and every dialog centred
-                             itself below the fold. -->
                         <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
                             <content>
                                 <VBox spacing="16">

@@ -12,15 +12,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The roster's export header and its id/date display follow the UI locale instead of the JVM
- * default: the header is translated, the member number keeps Latin digits on an ar-EG machine,
- * and the join date is a locale date rather than the stored {@code yyyy-MM-dd} string.
- *
- * <p>These are the pure formatting seams of {@link CustomerListController}; the screen itself is
- * loaded by {@link FxmlScreensTest} and opened the way Scene Builder opens it by
- * {@link SceneBuilderContractTest}.
- */
 class CustomerListLocaleTest {
 
     @BeforeAll

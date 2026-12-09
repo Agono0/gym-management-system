@@ -14,7 +14,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The stat value shrinks to fit narrow cards instead of ending in an ellipsis. */
 class M3StatCardValueFitTest {
 
     @BeforeAll
@@ -26,7 +25,6 @@ class M3StatCardValueFitTest {
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS));
-        // Several tests open and close a stage: keep the toolkit alive between them.
         Platform.setImplicitExit(false);
     }
 
@@ -106,7 +104,7 @@ class M3StatCardValueFitTest {
             Thread.sleep(300);
             javafx.scene.control.Tooltip[] first = new javafx.scene.control.Tooltip[1];
             fx(() -> {
-                card[0].setValue("1,234,567,891"); // triggers a fit
+                card[0].setValue("1,234,567,891");
                 Label v = (Label) card[0].lookup(".m3-stat-value");
                 assertTrue(v.getStyle().contains("-fx-text-fill: red;"), v.getStyle());
                 assertEquals(1, v.getStyle().split("-fx-font-size", -1).length - 1, v.getStyle());

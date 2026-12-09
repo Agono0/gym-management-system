@@ -11,14 +11,6 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * What the preferences file promises: the stored choice comes back, and anything unusable falls
- * back to the default instead of failing a launch.
- *
- * <p>Each case is one way a real file goes wrong: absent on a first run, damaged by a half
- * finished write, holding an id a newer build wrote, or holding another setting that this save
- * must not throw away.
- */
 class ThemePreferencesTest {
 
     @TempDir

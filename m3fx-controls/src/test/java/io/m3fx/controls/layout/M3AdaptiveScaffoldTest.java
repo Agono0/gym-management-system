@@ -14,7 +14,6 @@ import io.m3fx.controls.nav.M3NavigationRail;
 import java.util.List;
 import javafx.scene.layout.Region;
 
-/** The scaffold picks bar/rail/drawer from its width and keeps the selection in sync. */
 class M3AdaptiveScaffoldTest {
 
     private static List<M3NavDestination> dests() {

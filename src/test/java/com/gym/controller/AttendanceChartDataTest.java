@@ -7,11 +7,6 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The attendance screen's charts: the peak-hours heatmap gets the week's real check-in density
- * (it used to be handed nothing at all), and the occupancy gauge's unit is the safety cap it
- * plots against rather than a percentage.
- */
 class AttendanceChartDataTest {
 
     private static Attendance visit(String date, String checkIn) {
@@ -20,23 +15,22 @@ class AttendanceChartDataTest {
 
     @Test
     void weekDensityCountsCheckInsPerWeekdayAndHour() {
-        // 2026-12-09 is a Wednesday, so the grid's Monday is 2026-12-07.
         LocalDate today = LocalDate.of(2026, 12, 9);
         List<Attendance> records = List.of(
-                visit("2026-12-08", "10:15"),   // Tuesday 10:00
-                visit("2026-12-08", "10:45"),   // Tuesday 10:00 again: the busiest cell
-                visit("2026-12-09", "07:30"),   // Wednesday 07:00
-                visit("2026-12-02", "09:00"),   // previous week: outside the grid
-                visit("2026-12-08", "05:30"),   // before the 06:00 opening hour
-                visit("2026-12-08", "22:10"));  // after the 21:00 closing hour
+                visit("2026-12-08", "10:15"),
+                visit("2026-12-08", "10:45"),
+                visit("2026-12-09", "07:30"),
+                visit("2026-12-02", "09:00"),
+                visit("2026-12-08", "05:30"),
+                visit("2026-12-08", "22:10"));
 
         double[][] density = AttendanceController.weekHourlyDensity(records, today);
 
         assertEquals(7, density.length);
         assertEquals(16, density[0].length);
-        assertEquals(1.0, density[1][4]);   // Tuesday 10:00 holds both check-ins
-        assertEquals(0.5, density[2][1]);   // Wednesday 07:00 is half the peak
-        assertEquals(0.0, density[3][3]);   // nothing on Thursday 09:00
+        assertEquals(1.0, density[1][4]);
+        assertEquals(0.5, density[2][1]);
+        assertEquals(0.0, density[3][3]);
     }
 
     @Test

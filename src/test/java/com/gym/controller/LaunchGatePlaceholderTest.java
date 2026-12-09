@@ -8,19 +8,8 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * The sign-in box must not look pre-filled when it is empty.
- *
- * <p>The gate's username field carried the placeholder "admin" in both languages. A placeholder
- * is drawn inside an empty field, so the screen showed a username nobody had typed, the operator
- * pressed Sign in, and the gate answered "Enter your username to continue." - correct, and
- * impossible to reconcile with what was on screen. Typing over the placeholder worked, which is
- * how it stayed unnoticed. The password field beside it already read "Your password"; the
- * username now matches it.
- */
 class LaunchGatePlaceholderTest {
 
-    /** The accounts the seeders create: a placeholder must never be one of these. */
     private static final List<String> SEEDED_USERNAMES = List.of("admin", "manager", "staff");
 
     @Test

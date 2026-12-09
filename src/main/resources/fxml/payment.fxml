@@ -20,12 +20,6 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- The register is a page, not a wall of controls: one header line, then two cards side by side
-     (the settle form on the left, the ledger on the right). Every row that can hold more than one
-     control is a wrapping container, so nothing is clipped or pushed under a neighbour when the
-     column narrows; the athlete line stacks its name above its balance instead of letting the two
-     labels run into each other. Compact widths stack the two cards (applyBillingLayout swaps the
-     SAME nodes into compactWorkspace). -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -48,8 +42,6 @@
                         <Insets top="12" right="24" bottom="6" left="24"/>
                     </padding>
                     <children>
-                        <!-- The gym's own name, from the admin's settings: the page belongs to a
-                             gym, not to the app. -->
                         <Label fx:id="lblGymName" text="">
                             <styleClass>
                                 <String fx:value="card-subtitle"/>
@@ -131,9 +123,6 @@
                                                                     variant="TONAL"/>
                                                             </children>
                                                         </HBox>
-                                                        <!-- The fields scroll; the money row and the action never do. A cashier who cannot
-                                                             see Record Payment reads the page as broken, so it is pinned to the bottom of the
-                                                             card and the body above it takes the overflow. -->
                                                         <ScrollPane fx:id="registerBodyScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
                                                             <styleClass>
                                                                 <String fx:value="register-body-scroll"/>
@@ -142,7 +131,6 @@
                                                                 <VBox spacing="10">
                                                                     <children>
 
-                                                                        <!-- Who / owes what: name above balance, never side by side. -->
                                                                         <VBox fx:id="balanceCard" spacing="6">
                                                                             <styleClass>
                                                                                 <String fx:value="customer-balance-card"/>
@@ -156,8 +144,6 @@
                                                                                         <String fx:value="label-small"/>
                                                                                     </styleClass>
                                                                                 </Label>
-                                                                                <!-- Name left, money right: two separate labels, so an Arabic name can never push
-                                                                                     the amount or its currency out of order. -->
                                                                                 <HBox alignment="BOTTOM_LEFT" spacing="12">
                                                                                     <children>
                                                                                         <Label fx:id="lblCustomerName" text="%register.athlete.none" wrapText="true" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS">
@@ -184,7 +170,6 @@
                                                                             </children>
                                                                         </VBox>
 
-                                                                        <!-- The settle form: only meaningful with an athlete resolved. -->
                                                                         <VBox fx:id="formSections" spacing="12">
                                                                             <children>
                                                                                 <VBox spacing="8">
@@ -228,10 +213,6 @@
                                                             </content>
                                                         </ScrollPane>
 
-                                                        <!-- The money row and the action are pinned together: nobody scrolls to find the
-                                                             amount field, the quick tender chips or Record Payment. -->
-                                                        <!-- The empty state sits outside the scrolling body: with no athlete there is no
-                                                             form to scroll, and a state that scrolls can leave its own button half cut at the edge. -->
                                                             <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false" maxHeight="-Infinity">
                                                                 <children>
                                                                     <Label text="%payment.empty.title">
@@ -315,9 +296,6 @@
                                                 </M3Card>
                                             </children>
                                         </HBox>
-                                        <!-- Compact counterpart of the two cards: the SAME nodes stacked
-                                             full width. Declared empty so the file carries every container;
-                                             applyBillingLayout fills it on the first compact swap. -->
                                         <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
                                     </children>
                                 </VBox>
@@ -328,7 +306,6 @@
             </center>
         </BorderPane>
 
-        <!-- Compact counterpart of the header row: the SAME title and controls stacked. -->
         <VBox fx:id="topStack" spacing="8" pickOnBounds="false"/>
         <HBox fx:id="topControlsRow" spacing="8" pickOnBounds="false"/>
 

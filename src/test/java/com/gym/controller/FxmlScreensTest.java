@@ -17,12 +17,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * Real-controller FXML load test: every converted screen is created through its normal
- * constructor, which loads {@code /fxml/<key>.fxml} with {@link javafx.fxml.FXMLLoader} and
- * injects the controller. Fails when the FXML does not load, names a different controller than
- * the class loading it, or leaves any {@code @FXML} field unset (a missing or misspelled fx:id).
- */
 class FxmlScreensTest {
 
     @BeforeAll

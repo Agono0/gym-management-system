@@ -29,35 +29,15 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-/**
- * High-density M3 Data Table with instant real-time search filtering, sortable column headers,
- * custom cell formatting (badges, chips, sparklines), and pagination controls.
- *
- * @param <T> data item type
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3DataTable<T> extends VBox {
 
-    /**
-     * Minimum readable column width when a column does not declare one (default for every
-     * {@link Column}): below roughly this width a cell renders as a bare ellipsis, which the
-     * squeezed-table evidence (every cell "…") showed is unreadable.
-     */
     public static final double DEFAULT_MIN_COLUMN_WIDTH = 72.0;
 
-    /** Vertical room the horizontal scrollbar claims inside the squeeze scroller (px). */
     private static final double H_SCROLLBAR_HEADROOM_PX = 18;
 
-    /** Gap between the header row and the rows container inside the squeeze scroller (px). */
     private static final double SCROLL_BODY_SPACING_PX = 8;
 
-    /** Model for a table column. */
     public static class Column<T> {
         private final String header;
         private final Function<T, String> valueExtractor;
@@ -65,66 +45,34 @@ public class M3DataTable<T> extends VBox {
         private double prefWidth = 120.0;
         private double minWidth = DEFAULT_MIN_COLUMN_WIDTH;
 
-        /**
-         * Creates a column with the default 120px preferred width.
-         *
-         * @param header column header text
-         * @param valueExtractor plain-text value used for cells, search and sorting
-         */
         public Column(String header, Function<T, String> valueExtractor) {
             this.header = header;
             this.valueExtractor = valueExtractor;
         }
 
-        /**
-         * Creates a column with a preferred width.
-         *
-         * @param header column header text
-         * @param valueExtractor plain-text value used for cells, search and sorting
-         * @param width preferred column width in px
-         */
         public Column(String header, Function<T, String> valueExtractor, double width) {
             this(header, valueExtractor);
             this.prefWidth = width;
         }
 
-        /**
-         * Builder-style hook for a custom cell renderer (badge, chip, sparkline...).
-         *
-         * @param cellFactory receives the row item and the extracted plain-text value
-         * @return this column, for chaining
-         */
         public Column<T> withCellFactory(BiFunction<T, String, Node> cellFactory) {
             this.cellFactory = cellFactory;
             return this;
         }
 
-        /**
-         * Builder-style hook for the column's minimum readable width. When the viewport is too
-         * narrow for every column's preferred width, columns shrink only down to this width and
-         * the table scrolls horizontally instead of collapsing into ellipsis slivers.
-         *
-         * @param minWidth minimum column width in px
-         * @return this column, for chaining
-         */
         public Column<T> withMinWidth(double minWidth) {
             this.minWidth = minWidth;
             return this;
         }
 
-        /** @return the column header text */
         public String getHeader() { return header; }
 
-        /** @return the plain-text value extractor used for cells, search and sorting */
         public Function<T, String> getValueExtractor() { return valueExtractor; }
 
-        /** @return the custom cell renderer, or {@code null} for a plain label */
         public BiFunction<T, String, Node> getCellFactory() { return cellFactory; }
 
-        /** @return the preferred column width in px */
         public double getPrefWidth() { return prefWidth; }
 
-        /** @return the minimum readable column width in px */
         public double getMinWidth() { return minWidth; }
     }
 
@@ -140,18 +88,14 @@ public class M3DataTable<T> extends VBox {
     private int sortColumnIndex = -1;
     private boolean sortAscending = true;
 
-    /** Locale-aware default search prompt; the embedding app updates it on locale switches. */
     private static String searchPromptDefault = "Search table data...";
-    /** Locale-aware default pagination summary format ({0}..{4} = from,to,total,page,pages). */
     private static String summaryFormatDefault =
             "Showing {0}-{1} of {2} items (Page {3} of {4})";
 
-    /** Sets the default search prompt for every table built afterwards. */
     public static void setSearchPromptDefault(String prompt) {
         searchPromptDefault = prompt == null ? "Search table data..." : prompt;
     }
 
-    /** Sets the default pagination summary format for every table built afterwards. */
     public static void setSummaryFormatDefault(String format) {
         summaryFormatDefault = format == null
                 ? "Showing {0}-{1} of {2} items (Page {3} of {4})" : format;
@@ -159,16 +103,13 @@ public class M3DataTable<T> extends VBox {
 
     private static String emptyDefault = "No items";
     private static String noMatchDefault = "No matching items";
-    /** Per-table override for the empty-data-set placeholder; null uses the locale default. */
     private String emptyText;
 
-    /** Sets the default placeholders ("no data" and "filter removed everything") for tables built afterwards. */
     public static void setEmptyDefaults(String empty, String noMatch) {
         emptyDefault = empty == null ? "No items" : empty;
         noMatchDefault = noMatch == null ? "No matching items" : noMatch;
     }
 
-    /** Overrides the placeholder shown when this table has no data at all (null restores the default). */
     public void setEmptyText(String text) {
         this.emptyText = text;
         rebuildRows();
@@ -181,34 +122,27 @@ public class M3DataTable<T> extends VBox {
     private final M3SearchBar searchBar = new M3SearchBar(searchPromptDefault);
     private final HBox headerRow = new HBox(8);
     private final VBox rowsContainer = new VBox(2);
-    /** Scroll body holding header + rows so squeezed tables scroll instead of collapsing. */
     private final ScrollPane tableScroller = new ScrollPane();
     private final HBox paginationBar = new HBox(12);
     private final Label pageInfoLabel = new Label();
     private final M3IconButton prevBtn = new M3IconButton(M3Icon.symbol("arrow_back"), IconButtonVariant.STANDARD);
     private final M3IconButton nextBtn = new M3IconButton(M3Icon.symbol("arrow_forward"), IconButtonVariant.STANDARD);
 
-    /**
-     * Search debounce in ms: keystrokes schedule one filter/rebuild after this quiet period
-     * instead of rebuilding the full row tree per character (B6). Enter applies at once.
-     */
     static final long SEARCH_DEBOUNCE_MILLIS = 200;
 
     private final javafx.animation.PauseTransition searchDebounce =
             new javafx.animation.PauseTransition(
                     javafx.util.Duration.millis(SEARCH_DEBOUNCE_MILLIS));
     private String pendingQuery = "";
-    /** Row-tree rebuild invocations, counted by the B6 debounce tests (package-private). */
     int rebuildCountForTesting;
 
-    /** Creates an empty data table. */
     public M3DataTable() {
         getStyleClass().add("m3-data-table");
         setSpacing(8);
 
         headerRow.getStyleClass().add("m3-data-table-header");
         headerRow.setPadding(new Insets(10, 16, 10, 16));
-        headerRow.setMinHeight(56); // M3 data-table header row height
+        headerRow.setMinHeight(56);
 
         rowsContainer.getStyleClass().add("m3-data-table-rows");
 
@@ -227,29 +161,13 @@ public class M3DataTable<T> extends VBox {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         paginationBar.getChildren().addAll(pageInfoLabel, spacer, prevBtn, nextBtn);
 
-        // Squeeze behavior: when every column's minimum no longer fits the viewport, the header
-        // and rows keep their readable minimum widths and the table scrolls horizontally
-        // instead of squeezing every column into ellipsis slivers (visual QA evidence).
         tableScroller.getStyleClass().add("m3-data-table-scroller");
         tableScroller.setFitToWidth(true);
         tableScroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        // Wrapped cells (long asset names, taller AR line heights) make a page taller than the
-        // flat 52px-per-row minimum; never hiding vertical overflow keeps the last row's second
-        // line readable instead of clipping it silently (AR equipment row 5).
         tableScroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         VBox scrollBody = new VBox(SCROLL_BODY_SPACING_PX, headerRow, rowsContainer);
         scrollBody.getStyleClass().add("m3-data-table-body");
         tableScroller.setContent(scrollBody);
-        // The scroller must not become a vertical squeeze point either: a ScrollPane's own skin
-        // minimum is tiny (and USE_PREF_SIZE falls back to that skin minimum on a Control), so
-        // a VGrow parent could shrink the whole table to a header sliver. Min height tracks the
-        // body's content minimum (+ h-scrollbar room), restoring the content-driven height the
-        // bare rows container used to guarantee. Computed from the real parts because the
-        // minHeight *property* of a region reads the USE_COMPUTED_SIZE sentinel, not the layout
-        // minimum.
-        // Pref (not min) height: a VBox minimum sums the rows' flat 52px minimums and ignores
-        // rows that wrap to two lines, which let a VGrow parent shrink the body until the last
-        // wrapped line clipped. Pref height sums each row's real wrapped height.
         Runnable updateScrollerMinHeight = () -> tableScroller.setMinHeight(
                 headerRow.getMinHeight() + SCROLL_BODY_SPACING_PX
                         + rowsContainer.prefHeight(-1) + H_SCROLLBAR_HEADROOM_PX);
@@ -258,13 +176,9 @@ public class M3DataTable<T> extends VBox {
         updateScrollerMinHeight.run();
 
         getChildren().addAll(searchBar, tableScroller, paginationBar);
-        // The table itself is usually a VGrow child (ledger pages); its body must absorb that
-        // extra height too, otherwise the VBox hands the scroller only its preferred height and
-        // leaves the grown space unused at the bottom while the rows stay squeezed.
         VBox.setVgrow(tableScroller, Priority.ALWAYS);
 
         searchBar.queryProperty().addListener((obs, o, text) -> scheduleSearch(text));
-        // Enter applies the pending query immediately, cancelling the debounce.
         searchBar.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ENTER) {
                 applySearchNow();
@@ -283,17 +197,14 @@ public class M3DataTable<T> extends VBox {
         onRowAction.addListener((obs, o, n) -> rebuildRows());
     }
 
-    /** The column definitions driving headers, cells, search and sorting. */
     public ObservableList<Column<T>> getColumns() {
         return columns;
     }
 
-    /** The full, unfiltered data model. */
     public ObservableList<T> getItems() {
         return masterItems;
     }
 
-    /** Rows shown per page (min 1 enforced when paginating). */
     public IntegerProperty pageSizeProperty() {
         return pageSize;
     }
@@ -306,7 +217,6 @@ public class M3DataTable<T> extends VBox {
         this.pageSize.set(size);
     }
 
-    /** The zero-based page currently displayed (clamped when rendered). */
     public IntegerProperty currentPageProperty() {
         return currentPage;
     }
@@ -319,13 +229,6 @@ public class M3DataTable<T> extends VBox {
         this.currentPage.set(page);
     }
 
-    /**
-     * Handler invoked with the row's data item when a row is activated (click or Enter/Space on a
-     * focused row). {@code null} (default) leaves rows purely presentational; setting a handler
-     * also switches rows to an interactive hand cursor.
-     *
-     * @return the row-activation handler property
-     */
     public ObjectProperty<Consumer<T>> onRowActionProperty() {
         return onRowAction;
     }
@@ -338,7 +241,6 @@ public class M3DataTable<T> extends VBox {
         this.onRowAction.set(handler);
     }
 
-    /** Advances to the next page when one exists. */
     public void nextPage() {
         int size = Math.max(1, getPageSize());
         int maxPages = Math.max(1, (int) Math.ceil((double) filteredItems.size() / size));
@@ -347,14 +249,12 @@ public class M3DataTable<T> extends VBox {
         }
     }
 
-    /** Returns to the previous page when not on the first page. */
     public void prevPage() {
         if (getCurrentPage() > 0) {
             setCurrentPage(getCurrentPage() - 1);
         }
     }
 
-    /** Brings the current page back into range after the data set or page size shrinks. */
     private void clampCurrentPage() {
         int size = Math.max(1, getPageSize());
         int maxPages = Math.max(1, (int) Math.ceil((double) filteredItems.size() / size));
@@ -363,27 +263,20 @@ public class M3DataTable<T> extends VBox {
         }
     }
 
-    /** The search bar (package-private for the B6 debounce tests). */
     M3SearchBar searchBarForTesting() {
         return searchBar;
     }
 
-    /** Number of items passing the current filter (package-private for the debounce tests). */
     int visibleItemCountForTesting() {
         return filteredItems.size();
     }
 
-    /**
-     * Schedules the query's filter/rebuild after {@link #SEARCH_DEBOUNCE_MILLIS} of quiet,
-     * replacing any still-pending run (only the last query of a burst rebuilds).
-     */
     private void scheduleSearch(String query) {
         pendingQuery = query;
         searchDebounce.setOnFinished(e -> filterItems(pendingQuery));
         searchDebounce.playFromStart();
     }
 
-    /** Applies the pending query immediately, cancelling a pending debounced run. */
     private void applySearchNow() {
         searchDebounce.stop();
         filterItems(pendingQuery);
@@ -415,7 +308,6 @@ public class M3DataTable<T> extends VBox {
         rebuildRows();
     }
 
-    /** Sorts the filtered list by the active sort column, if any. */
     private void applySort() {
         if (sortColumnIndex < 0 || sortColumnIndex >= columns.size()) {
             return;
@@ -444,17 +336,11 @@ public class M3DataTable<T> extends VBox {
             Label lbl = new Label();
             lbl.getStyleClass().add("m3-data-table-header-label");
             lbl.setPrefWidth(col.getPrefWidth());
-            // Header text wraps instead of ending in an ellipsis. The minimum matches the cell
-            // minimum of the same column, so header and cells stay aligned when the table is
-            // squeezed (USE_PREF_SIZE tied the minimum to the column's preferred width, which
-            // clipped long headers even on wide tables).
             lbl.setWrapText(true);
             lbl.setMinWidth(col.getMinWidth());
 
             boolean sortable = col.getValueExtractor() != null;
             if (sortable) {
-                // Click-to-sort header: ascending -> descending -> off (back to data order).
-                // Tab-focusable with Enter/Space so keyboard users reach the same sorting.
                 lbl.getStyleClass().add("sortable");
                 lbl.setCursor(javafx.scene.Cursor.HAND);
                 lbl.setFocusTraversable(true);
@@ -463,7 +349,6 @@ public class M3DataTable<T> extends VBox {
                         if (sortAscending) {
                             sortAscending = false;
                         } else {
-                            // Third activation clears the sort and restores master data order
                             sortColumnIndex = -1;
                             refreshHeaderSortMarks();
                             filterItems(searchBar.getQuery());
@@ -498,10 +383,6 @@ public class M3DataTable<T> extends VBox {
         return col.getHeader();
     }
 
-    /**
-     * Screen-reader description of a sortable header that follows the live sort direction, so a
-     * re-sort is announced rather than only drawn as an arrow glyph.
-     */
     private void updateHeaderAccessibleText(Label lbl, Column<T> col, int colIndex) {
         if (col.getValueExtractor() == null) {
             return;
@@ -528,8 +409,6 @@ public class M3DataTable<T> extends VBox {
         }
     }
 
-    /** Wrapped text height measured with a Text probe (Label.prefHeight(w) consults the label's
-     *  own height properties, so it cannot be used from a row-height measurement). */
     private static double wrappedTextHeight(Label label, double width) {
         javafx.scene.text.Text probe = new javafx.scene.text.Text(label.getText());
         probe.setFont(label.getFont());
@@ -538,9 +417,8 @@ public class M3DataTable<T> extends VBox {
         return probe.getLayoutBounds().getHeight();
     }
 
-    /** Recomputes a row's minimum height from its wrapped cells' real widths. */
     private static void remeasureRowMinHeight(HBox row, javafx.collections.ObservableList<? extends Column<?>> cols) {
-        double min = 52; // M3 data-table minimum row height
+        double min = 52;
         int i = 0;
         for (Node n : row.getChildren()) {
             if (n instanceof Label lbl && lbl.isWrapText() && i < cols.size()) {
@@ -575,15 +453,12 @@ public class M3DataTable<T> extends VBox {
         nextBtn.setDisable(page >= maxPages - 1);
 
         if (total == 0) {
-            // Quiet centered placeholder: "No items" for an empty data set, "No matching items"
-            // when a search filter removed everything. Static (no animation), theme-colored via
-            // the .m3-data-table-empty style class in m3fx.css.
             Label empty = new Label(emptyTextForNow());
             empty.getStyleClass().add("m3-data-table-empty");
             empty.setMaxWidth(Double.MAX_VALUE);
             empty.setAlignment(Pos.CENTER);
-            empty.setMinHeight(52); // matches the M3 data-table minimum row height
-            empty.setPadding(new Insets(8, 16, 8, 16)); // same inset the class used to inline
+            empty.setMinHeight(52);
+            empty.setPadding(new Insets(8, 16, 8, 16));
             rowsContainer.getChildren().add(empty);
             return;
         }
@@ -593,22 +468,16 @@ public class M3DataTable<T> extends VBox {
             HBox row = new HBox(8);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(8, 16, 8, 16));
-            row.setMinHeight(52); // M3 data-table minimum row height
+            row.setMinHeight(52);
             row.getStyleClass().add("m3-data-table-row");
 
-            // Zebra striping alternates by position within the visible page
             if ((i - start(page, size)) % 2 == 1) {
                 row.getStyleClass().add("alt");
             }
 
             String firstValue = null;
-            // Honest row minimum: a wrapped cell's height is only known at a concrete width, and
-            // prefHeight(-1) measures a single line. Measure every cell at its column's preferred
-            // width so the row's minimum matches what it will actually draw (AR equipment row 5).
-            double rowMin = 52; // M3 data-table minimum row height
+            double rowMin = 52;
             for (Column<T> col : columns) {
-                // Cell-factory-only columns (e.g. action buttons) have no extractor: they render
-                // via the factory and contribute nothing to search/sort/accessible text.
                 Function<T, String> extractor = col.getValueExtractor();
                 String valStr = extractor == null ? null : extractor.apply(item);
                 if (firstValue == null && valStr != null && !valStr.isBlank()) {
@@ -621,9 +490,6 @@ public class M3DataTable<T> extends VBox {
                     Label cellLabel = new Label(valStr == null ? "" : valStr);
                     cellLabel.getStyleClass().add("m3-data-table-cell");
                     cellLabel.setWrapText(true);
-                    // A squeezed column is narrower than its preferred width, so a cell can wrap
-                    // even though it measures one line at the preferred width. Once the cell's
-                    // real width is known, remeasure the row's minimum from the wrapped text.
                     cellLabel.widthProperty().addListener((obs, ow, nw) -> remeasureRowMinHeight(row, columns));
                     cellNode = cellLabel;
                 }
@@ -632,8 +498,6 @@ public class M3DataTable<T> extends VBox {
                 }
                 if (cellNode instanceof Region r) {
                     r.setPrefWidth(col.getPrefWidth());
-                    // Cells keep the column's readable minimum; below it the row scrolls
-                    // horizontally instead of shrinking into ellipsis slivers.
                     r.setMinWidth(col.getMinWidth());
                 }
                 row.getChildren().add(cellNode);
@@ -644,21 +508,13 @@ public class M3DataTable<T> extends VBox {
         }
     }
 
-    /** First visible item index of a page (kept as a helper to avoid repeated arithmetic). */
     private static int start(int page, int size) {
         return page * size;
     }
 
-    /**
-     * Wires a row for activation when {@link #onRowActionProperty() onRowAction} is set: hand
-     * cursor, Tab focus, Enter/Space activation and a descriptive accessible text. Without a
-     * handler the row stays presentational (default cursor) instead of promising interactivity.
-     */
     private void makeRowAccessible(HBox row, T item, String firstValue) {
         Consumer<T> action = onRowAction.get();
         if (action == null) {
-            // The stylesheet paints rows with a hand cursor on hover; without an action that is a
-            // false affordance, so reset it to the default cursor.
             row.setCursor(javafx.scene.Cursor.DEFAULT);
             return;
         }

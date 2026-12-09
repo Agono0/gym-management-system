@@ -29,15 +29,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The courtesy half of the permission work: a control the operator may not use is disabled, and the
- * reason it gives is in the operator's own language rather than the English sentence the DAO logs.
- *
- * <p>The reason is not an ordinary tooltip on the control, because a disabled node in JavaFX takes
- * no pointer events and such a tooltip never appears. So the test does what the operator does: it
- * puts the control on a stage, moves the pointer over it, and asks whether the popup is actually
- * showing. Asserting that a tooltip object is attached is what let the invisible version pass.
- */
 class PermissionGateTest {
 
     private static Locale originalLocale;
@@ -73,7 +64,6 @@ class PermissionGateTest {
         return result.get(30, TimeUnit.SECONDS);
     }
 
-    /** A shown window with one button in it, so pointer events and popups are real. */
     private record Screen(Stage stage, StackPane root, Button button) {
     }
 
@@ -89,7 +79,6 @@ class PermissionGateTest {
         });
     }
 
-    /** Moves the pointer to a point inside a node, the way a hand would. */
     private static void movePointerOver(StackPane root, javafx.scene.Node target, double localX,
             double localY) throws Exception {
         fx(() -> {
@@ -102,7 +91,6 @@ class PermissionGateTest {
         });
     }
 
-    /** A refusal as a screen catches it: the exception carries the action and the roles. */
     @Test
     void theRefusalIsReadInTheOperatorsOwnLanguage() {
         PermissionDeniedException refused = new PermissionDeniedException("Only a manager may do it",
@@ -123,18 +111,12 @@ class PermissionGateTest {
         }
     }
 
-    /** Anything that is not a permission refusal is shown as it is, not reshaped into one. */
     @Test
     void anotherFailureIsShownAsItIs() {
         assertEquals("Rule 12: no target",
                 PermissionGate.message(new ValidationException("Rule 12: no target")));
     }
 
-    /**
-     * The reason must appear on screen when the pointer is over a disabled control, and only then.
-     * This is the assertion the old version could not make, because a tooltip attached to a
-     * disabled node never shows.
-     */
     @Test
     void theReasonShowsWhileThePointerIsOverADisabledControl() throws Exception {
         try {
@@ -164,7 +146,6 @@ class PermissionGateTest {
         }
     }
 
-    /** A control the matrix allows gets no reason and stays usable, so the gate is inert there. */
     @Test
     void anAllowedControlIsLeftAlone() throws Exception {
         SessionContext.signedIn("agreement", StaffRole.ADMIN);
@@ -179,7 +160,6 @@ class PermissionGateTest {
         });
     }
 
-    /** The reason speaks the UI's language, not the DAO's. */
     @Test
     void theReasonIsTranslated() throws Exception {
         try {
@@ -201,11 +181,6 @@ class PermissionGateTest {
         }
     }
 
-    /**
-     * The invariant the composition exists for: a screen's own condition may narrow what is
-     * offered, and the matrix is the floor, so a line of screen code that runs later and passes
-     * false cannot hand back an action the matrix forbids.
-     */
     @Test
     void aScreenCannotWidenWhatTheMatrixForbids() throws Exception {
         SessionContext.signedIn("agreement", StaffRole.STAFF);

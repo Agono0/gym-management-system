@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The translator hook replaces derived descriptions; without it English is unchanged. */
 class ChartTextTranslatorTest {
 
     @BeforeAll
@@ -15,7 +14,6 @@ class ChartTextTranslatorTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // already running
         }
     }
 
@@ -52,7 +50,6 @@ class ChartTextTranslatorTest {
                     .map(String::valueOf).toList()) : null;
         });
         assertEquals("T:3|1|3|1|3", onFx(() -> new M3Sparkline(1, 2, 3).getAccessibleText()));
-        // A null answer falls back to English for that key only.
         assertEquals("Trend, no data", onFx(() -> new M3Sparkline().getAccessibleText()));
         assertEquals(true, seen.contains("chart.a11y.trend[3, 1, 3, 1, 3]"));
     }

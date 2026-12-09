@@ -19,19 +19,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
 
-/**
- * Dedicated M3 Circular Progress indicator: authentic Material 3 rotating sweep
- * arc physics in indeterminate mode, and smooth 0-1 progress arc in determinate mode.
- *
- * <p>See <a href="https://m3.material.io/components/progress-indicators/overview">M3 Progress indicators</a>.
- * 4dp stroke thickness, rounded stroke caps, active color {@code -md-sys-color-primary}.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3CircularProgress extends Control {
 
@@ -42,16 +29,10 @@ public class M3CircularProgress extends Control {
     private final BooleanProperty indeterminate =
             new SimpleBooleanProperty(this, "indeterminate", true);
 
-    /** Creates an indeterminate circular progress indicator. */
     public M3CircularProgress() {
         this(INDETERMINATE);
     }
 
-    /**
-     * Creates a circular progress indicator with a progress value.
-     *
-     * @param progress 0.0 to 1.0, or {@link #INDETERMINATE}
-     */
     public M3CircularProgress(double progress) {
         getStyleClass().add("m3-circular-progress");
         setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
@@ -97,15 +78,12 @@ public class M3CircularProgress extends Control {
     }
 
     static final class CircularSkin extends SkinBase<M3CircularProgress> {
-        // Spec values (material-web/progress/internal/_circular-progress.scss, which documents
-        // them as matching current gm3 values): ARCSIZE = 270deg, ARCTIME = 1333ms,
-        // ARCSTARTROT = 216deg, linear-rotate duration = ARCTIME * 360 / 306.
-        private static final double STROKE = 4; // md.comp.circular-progress active-indicator-width
+        private static final double STROKE = 4;
         private static final double SWEEP_MIN = 25;
         private static final double SWEEP_MAX = 270;
-        private static final double ROTATE_DEG_PER_SEC = 306_000.0 / 1333; // 360deg / ~1568ms
+        private static final double ROTATE_DEG_PER_SEC = 306_000.0 / 1333;
         private static final double SWEEP_DEG_PER_SEC =
-                (SWEEP_MAX - SWEEP_MIN) * 1000.0 / 1333; // one sweep leg per ARCTIME
+                (SWEEP_MAX - SWEEP_MIN) * 1000.0 / 1333;
 
         private final Canvas canvas = new Canvas(48, 48);
         private AnimationTimer timer;
@@ -164,14 +142,11 @@ public class M3CircularProgress extends Control {
                         lastTime = now;
                         return;
                     }
-                    // Clamp dt so a long tab-out cannot make the arc jump.
                     double dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.1);
                     lastTime = now;
 
-                    // Base circle rotation: 360deg per linear-rotate duration (~1568ms).
                     rotationAngle = (rotationAngle + dt * ROTATE_DEG_PER_SEC) % 360;
 
-                    // Sweep the arc between SWEEP_MIN and SWEEP_MAX (one leg per ARCTIME).
                     double sweepSpeed = dt * SWEEP_DEG_PER_SEC;
                     if (expanding) {
                         sweepAngle += sweepSpeed;
@@ -218,7 +193,6 @@ public class M3CircularProgress extends Control {
             Color primary = ThemeColors.resolve(c, ColorRole.PRIMARY);
             Color trackColor = ThemeColors.resolve(c, ColorRole.SURFACE_CONTAINER_HIGHEST);
 
-            // md.comp.circular-progress: 48px size, 4px active-indicator width (stroke).
             double strokeWidth = STROKE;
             double pad = strokeWidth + 2;
             double diam = Math.min(w, h) - pad * 2;
@@ -232,11 +206,9 @@ public class M3CircularProgress extends Control {
             gc.setLineCap(StrokeLineCap.ROUND);
             gc.setLineWidth(strokeWidth);
 
-            // Draw background track ring
             gc.setStroke(trackColor);
             gc.strokeOval(x, y, diam, diam);
 
-            // Draw active arc
             gc.setStroke(primary);
             if (c.isIndeterminate()) {
                 double startAngle = (rotationAngle - (expanding ? 0 : (270 - sweepAngle))) % 360;
@@ -244,7 +216,6 @@ public class M3CircularProgress extends Control {
             } else {
                 double frac = Math.max(0.0, Math.min(1.0, c.getProgress()));
                 double extent = frac * 360.0;
-                // Start from top (-90 degrees)
                 gc.strokeArc(x, y, diam, diam, 90, -extent, ArcType.OPEN);
             }
         }

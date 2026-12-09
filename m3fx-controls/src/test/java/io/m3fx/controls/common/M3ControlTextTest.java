@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** Fallback and translator contract of the shared control-copy hook. */
 class M3ControlTextTest {
 
     @AfterEach

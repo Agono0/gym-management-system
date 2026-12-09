@@ -14,11 +14,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * B1 lifecycle fixes: the glass physics {@code AnimationTimer} only runs while the pane is
- * attached to a shown window with a fully visible node tree, and {@code dispose()} always
- * stops it.
- */
 class GlassPaneLifecycleTest {
 
     @BeforeAll
@@ -26,10 +21,7 @@ class GlassPaneLifecycleTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
-        // These tests show and close real stages; without this the close of the last window
-        // would implicitly exit the toolkit and kill the FX thread for every later test.
         Platform.setImplicitExit(false);
     }
 
@@ -45,9 +37,6 @@ class GlassPaneLifecycleTest {
                 latch.countDown();
             }
         });
-        // 30s: the first Stage.show() of the test JVM creates a real native window, which can
-        // block the FX thread far longer than the usual 5s window on a cold machine. While this
-        // task is queued the shared FX thread is busy, so other tests simply wait behind it.
         assertTrue(latch.await(30, TimeUnit.SECONDS), "FX task timed out");
         if (error[0] != null) {
             throw error[0];
@@ -60,7 +49,7 @@ class GlassPaneLifecycleTest {
             M3GlassPane pane = new M3GlassPane();
             StackPane holder = new StackPane(pane);
             Scene scene = new Scene(holder);
-            pane.applyCss(); // skin created with a scene but no window yet
+            pane.applyCss();
             GlassPaneSkin skin = (GlassPaneSkin) pane.getSkin();
             assertNotNull(skin, "the skin is created during applyCss");
             assertFalse(skin.isPhysicsTimerActive(),
@@ -97,13 +86,13 @@ class GlassPaneLifecycleTest {
             try {
                 stage.setScene(scene);
                 stage.show();
-                pane.applyCss(); // skin created while the window is already showing
+                pane.applyCss();
                 GlassPaneSkin skin = (GlassPaneSkin) pane.getSkin();
                 assertTrue(skin.isPhysicsTimerActive(),
                         "a pane created into a shown window runs the physics timer");
 
                 skin.dispose();
-                skin.dispose(); // must be idempotent
+                skin.dispose();
                 assertFalse(skin.isPhysicsTimerActive(), "dispose stops the physics timer");
             } finally {
                 stage.hide();

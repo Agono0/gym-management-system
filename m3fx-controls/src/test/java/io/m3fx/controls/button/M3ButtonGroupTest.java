@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** Layout (connected vs standard) and selection ownership of the Expressive button group. */
 class M3ButtonGroupTest {
 
     @BeforeAll

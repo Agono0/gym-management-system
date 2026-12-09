@@ -13,23 +13,9 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 
-/**
- * M3 Expressive shape morphing node capable of smoothly animating between expressive
- * geometric shapes (Pill, Rounded Rectangle, Clover, Scallop, Diamond, Circle).
- *
- * <p>See <a href="https://m3.material.io/styles/shape/overview">M3 shape spec</a>.
- * Morphing is driven by {@link SpringAnimation} physics and rendered via a high-performance Canvas.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3ShapeMorph extends Region {
 
-    /** M3 Expressive shape presets. */
     public enum ShapeType {
         ROUNDED_RECTANGLE,
         PILL,
@@ -48,16 +34,10 @@ public class M3ShapeMorph extends Region {
     private ShapeType toShape = ShapeType.ROUNDED_RECTANGLE;
     private final Canvas canvas = new Canvas();
 
-    /** Creates a shape morphing node with default rounded rectangle shape. */
     public M3ShapeMorph() {
         this(ShapeType.ROUNDED_RECTANGLE);
     }
 
-    /**
-     * Creates a shape morphing node with an initial shape.
-     *
-     * @param initialShape the initial shape
-     */
     public M3ShapeMorph(ShapeType initialShape) {
         getStyleClass().add("m3-shape-morph");
         getChildren().add(canvas);
@@ -83,37 +63,26 @@ public class M3ShapeMorph extends Region {
         setPrefSize(120, 120);
     }
 
-    /** Returns the shape type property. */
     public ObjectProperty<ShapeType> shapeTypeProperty() {
         return shapeType;
     }
 
-    /** Returns current target shape type. */
     public ShapeType getShapeType() {
         return shapeType.get();
     }
 
-    /** Sets target shape type. */
     public void setShapeType(ShapeType shapeType) {
         this.shapeType.set(shapeType);
     }
 
-    /** Returns the morph progress property (0.0 = fromShape, 1.0 = toShape). */
     public DoubleProperty morphProgressProperty() {
         return morphProgress;
     }
 
-    /** Returns morph progress. */
     public double getMorphProgress() {
         return morphProgress.get();
     }
 
-    /**
-     * Morphs smoothly to a new shape using spring physics.
-     *
-     * @param newShape target shape; {@code null} is ignored
-     * @param params spring tuning
-     */
     public void morphTo(ShapeType newShape, SpringParams params) {
         if (newShape == null) {
             return;
@@ -128,11 +97,6 @@ public class M3ShapeMorph extends Region {
         SpringAnimation.animate(morphProgress, 1.0, params == null ? SpringAnimation.DEFAULT : params, null);
     }
 
-    /**
-     * Morphs smoothly to a new shape using default M3 Expressive bouncy spring.
-     *
-     * @param newShape target shape
-     */
     public void morphTo(ShapeType newShape) {
         morphTo(newShape, SpringAnimation.BOUNCY);
     }
@@ -177,12 +141,9 @@ public class M3ShapeMorph extends Region {
         double diamondTo = to == ShapeType.DIAMOND ? 1.0 : 0.0;
         double dw = diamondFrom + (diamondTo - diamondFrom) * t;
 
-        // Blend the petal counts so a Clover(4) <-> Scallop(8) morph starts and ends on the
-        // correct shape instead of rendering both endpoints with a single lobe count.
         int lobes = (int) Math.round(lobeCount(from) + (lobeCount(to) - lobeCount(from)) * t);
 
         if (pd > 0.02) {
-            // Lobed / Scalloped / Clover shape
             gc.beginPath();
             double angleStep = (2 * Math.PI) / lobes;
             double rBase = maxRadius * (1.0 - pd * 0.35);
@@ -211,7 +172,6 @@ public class M3ShapeMorph extends Region {
         }
 
         if (dw > 0.5) {
-            // Diamond polygon
             gc.beginPath();
             gc.moveTo(cx, padding);
             gc.lineTo(w - padding, cy);
@@ -223,7 +183,6 @@ public class M3ShapeMorph extends Region {
             return;
         }
 
-        // Rounded Rect / Pill / Circle
         double rx = padding;
         double ry = padding;
         double rw = w - padding * 2;

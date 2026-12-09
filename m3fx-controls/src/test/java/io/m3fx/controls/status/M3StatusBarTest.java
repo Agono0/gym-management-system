@@ -20,12 +20,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The status bar's behaviour: one message at a time with a FIFO queue, an auto-dismiss countdown
- * that pauses while the pointer rests on the strip, a hard display cap, a single optional action
- * and a manual dismiss. Also the two layout facts the component exists for: it holds no space
- * while idle, and it never asks for focus.
- */
 class M3StatusBarTest {
 
     @BeforeAll
@@ -63,7 +57,6 @@ class M3StatusBarTest {
         });
     }
 
-    /** A bar in a scene, the way a standalone screen hosts one. */
     private static M3StatusBar barInScene() {
         M3StatusBar bar = new M3StatusBar();
         StackPane root = new StackPane(bar);
@@ -94,13 +87,11 @@ class M3StatusBarTest {
                     (int) bar[0].autoDismissForTesting().getDuration().toMillis(),
                     "a plain message uses the default duration");
 
-            // Simulate the countdown elapsing.
             bar[0].autoDismissForTesting().setDuration(javafx.util.Duration.millis(1));
             bar[0].autoDismissForTesting().playFromStart();
         });
         assertTrue(awaitCondition(() -> !fx(bar[0]::isShowing), 4000),
                 "the message dismisses itself");
-        // The strip fades out before the bar collapses, so the bar goes invisible a beat later.
         assertTrue(awaitCondition(() -> !fx(bar[0]::isVisible), 4000),
                 "an idle bar is invisible");
     }
@@ -213,7 +204,6 @@ class M3StatusBarTest {
     @Test
     void anIdleBarHoldsNoSpaceAndNeverAsksForFocus() throws Exception {
         runOnFx(() -> {
-            // The shell hosts the bar as a BorderPane bottom row, so that is how it is measured.
             M3StatusBar bar = new M3StatusBar();
             BorderPane shell = new BorderPane(new StackPane());
             shell.setBottom(bar);
@@ -225,8 +215,6 @@ class M3StatusBarTest {
             assertFalse(bar.isFocusTraversable(), "the bar is not a tab stop");
 
             bar.show("Saved");
-            // A live scene pulses CSS before layout, which is what gives the new strip its skin;
-            // layout alone would measure it at zero because the skin is not built yet.
             shell.applyCss();
             shell.layout();
             assertTrue(bar.getHeight() > 0, "a showing bar takes its row: height="
@@ -240,7 +228,6 @@ class M3StatusBarTest {
         });
     }
 
-    /** Polls a condition that needs the FX thread until it holds or the timeout elapses. */
     private static boolean awaitCondition(Supplier<Boolean> condition, long timeoutMs) {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         while (System.nanoTime() < deadline) {

@@ -16,17 +16,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Opening a member used to take the whole window down with an IndexOutOfBoundsException inside the
- * JavaFX pulse: the profile replaces the dossier inside its content host while the scene's CSS pass
- * is walking that same children list, and the pass then asks for a child that has just been taken
- * away.
- *
- * <p>The test opens a real member in a real window at the width the app shell leaves, drives the
- * pulse the way a display does, and fails if anything reaches the FX thread's uncaught handler.
- * Nothing here reads a return value: the failure mode is a crash, so the assertion is that no crash
- * happened.
- */
 class CustomerProfileCrashTest {
 
     private static final List<Throwable> UNCAUGHT = Collections.synchronizedList(new ArrayList<>());
@@ -57,7 +46,6 @@ class CustomerProfileCrashTest {
     }
 
 
-    /** Every line of text the screen is showing, so the test can see the load landed. */
     private static String shownText(javafx.scene.Node node) {
         StringBuilder text = new StringBuilder();
         collectText(node, text);
@@ -82,8 +70,6 @@ class CustomerProfileCrashTest {
         ScreenController controller = fx(() -> Screen.byKey("customer-profile").create());
         Parent root = controller.getRoot();
 
-        // 1010 is what the shell leaves for a screen at a 1280 window, which is the width class
-        // that swaps the dossier between the desktop grid and the compact stack.
         Stage stage = fx(() -> {
             Stage window = new Stage();
             window.setScene(new Scene(root, 1010, 820));
@@ -96,8 +82,6 @@ class CustomerProfileCrashTest {
                 ((CustomerProfileController) controller).showMember("Mona Adel", "M-0001");
                 return null;
             });
-            // Drive pulses the way a display does, long enough for the load to land and the
-            // width class to swap the dossier.
             for (int pulse = 0; pulse < 40; pulse++) {
                 Thread.sleep(50);
                 fx(() -> {
@@ -106,7 +90,6 @@ class CustomerProfileCrashTest {
                     return null;
                 });
             }
-            // And once more at a narrower width, so the swap runs again in the other direction.
             fx(() -> {
                 stage.setWidth(760);
                 return null;
@@ -134,11 +117,6 @@ class CustomerProfileCrashTest {
                 "the error state was on screen after the load: " + showing);
     }
 
-    /**
-     * The path a person actually takes: the shell, the roster's row action, and the profile opened
-     * through the rail handoff. The standalone screen above is the same controller, but the shell
-     * is where the dossier is installed into a host that is already on screen and mid-pulse.
-     */
     @Test
     void openingAMemberThroughTheShellSurvivesTheCssPass() throws Exception {
         UNCAUGHT.clear();

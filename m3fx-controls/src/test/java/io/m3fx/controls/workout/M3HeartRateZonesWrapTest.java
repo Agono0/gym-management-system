@@ -16,7 +16,6 @@ import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The heart-rate readout wraps on narrow hosts instead of ending in an ellipsis. */
 class M3HeartRateZonesWrapTest {
 
     @BeforeAll

@@ -31,20 +31,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A payment row with a date the model cannot read does not take the screens down with it.
- *
- * <p>The row mapper used to set every column through the model's own setters, so one
- * {@code payment_date} an import left as text made {@code findAll()} throw from inside the row
- * loop: the register (ledger, today's card, the unpaid card and the receipt number a new payment
- * needs), the dashboard, the agreements screen and the CLI all failed to load, each with a retry
- * that could only fail again. The row is money that was taken; it has to load.
- *
- * <p>It now loads with its column as stored, and every figure reads the day through
- * {@link PaymentDao#dayOf(Payment)}, which answers null for a date it cannot parse. So the two
- * revenue cards skip the row and agree with each other, and the balance still counts the money:
- * a payment whose date is unreadable was still paid.
- */
 class PaymentUnreadableDateTest {
 
     private static final LocalDate TODAY = LocalDate.now();
@@ -130,7 +116,6 @@ class PaymentUnreadableDateTest {
                 "the write path keeps the check the read path now survives");
     }
 
-    /** Writes the column as an imported row arrives: unnormalised, straight into the table. */
     private static void storeRawDate(int paymentId, String storedDate) throws Exception {
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(

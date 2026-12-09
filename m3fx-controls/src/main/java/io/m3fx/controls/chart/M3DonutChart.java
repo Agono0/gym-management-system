@@ -19,23 +19,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
 
-/**
- * M3 Expressive concentric multi-ring radial progress gauge with spring-animated arcs,
- * center telemetry headline, and rounded track caps.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3DonutChart extends StackPane {
 
-    /**
-     * Model for a single radial ring gauge. The ring animates from zero to its target fraction
-     * with the M3 Expressive bouncy spring as soon as it is created.
-     */
     public static class Ring {
         private final String label;
         private final double value;
@@ -43,14 +29,6 @@ public class M3DonutChart extends StackPane {
         private final Color color;
         final DoubleProperty animatedProgress = new SimpleDoubleProperty(0.0);
 
-        /**
-         * Creates a ring.
-         *
-         * @param label metric label
-         * @param value current value
-         * @param maxValue maximum value (100% capacity; values &le; 0 fall back to 100)
-         * @param color accent color
-         */
         public Ring(String label, double value, double maxValue, Color color) {
             this.label = label;
             this.value = value;
@@ -59,16 +37,12 @@ public class M3DonutChart extends StackPane {
             SpringAnimation.animate(animatedProgress, Math.min(1.0, Math.max(0.0, value / this.maxValue)), SpringAnimation.BOUNCY, null);
         }
 
-        /** @return the metric label */
         public String getLabel() { return label; }
 
-        /** @return the current value */
         public double getValue() { return value; }
 
-        /** @return the maximum value (100% capacity) */
         public double getMaxValue() { return maxValue; }
 
-        /** @return the accent color */
         public Color getColor() { return color; }
     }
 
@@ -80,7 +54,6 @@ public class M3DonutChart extends StackPane {
     private final Label headlineLabel = new Label();
     private final Label subtitleLabel = new Label();
 
-    /** Creates an empty donut chart. */
     public M3DonutChart() {
         getStyleClass().add("m3-donut-chart");
 
@@ -101,7 +74,6 @@ public class M3DonutChart extends StackPane {
 
         widthProperty().addListener((obs, o, n) -> render());
         heightProperty().addListener((obs, o, n) -> render());
-        // The center text must re-fit when its content changes ("—" -> "84.8 kg").
         centerHeadlineProperty().addListener((obs, o, n) -> render());
         centerSubtitleProperty().addListener((obs, o, n) -> render());
         ChartThemeSupport.attach(this, this::render);
@@ -133,12 +105,10 @@ public class M3DonutChart extends StackPane {
         setMinSize(140, 140);
     }
 
-    /** @return the observable list of radial rings */
     public ObservableList<Ring> getRings() {
         return rings;
     }
 
-    /** The bold headline shown in the donut center. */
     public StringProperty centerHeadlineProperty() {
         return centerHeadline;
     }
@@ -151,7 +121,6 @@ public class M3DonutChart extends StackPane {
         this.centerHeadline.set(headline);
     }
 
-    /** The supporting line shown under the center headline. */
     public StringProperty centerSubtitleProperty() {
         return centerSubtitle;
     }
@@ -164,14 +133,6 @@ public class M3DonutChart extends StackPane {
         this.centerSubtitle.set(subtitle);
     }
 
-    /**
-     * Adds a ring gauge to the chart.
-     *
-     * @param label metric label
-     * @param value current value
-     * @param maxValue maximum value (100% capacity)
-     * @param color accent color, or {@code null} for theme primary/tertiary/secondary
-     */
     public void addRing(String label, double value, double maxValue, Color color) {
         rings.add(new Ring(label, value, maxValue, color));
     }
@@ -187,13 +148,8 @@ public class M3DonutChart extends StackPane {
         };
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
-    /**
-     * Radius of the innermost hole from the last render (package-private): the visual-QA tests
-     * pin the center text to fit inside it.
-     */
     double innerHoleRadiusForTesting;
 
     private void render() {
@@ -212,9 +168,6 @@ public class M3DonutChart extends StackPane {
         double cy = h / 2.0;
         double maxOuterRadius = Math.min(w, h) / 2.0 - 12.0;
 
-        // Reserve a center hub so the rings never encroach on the hole the headline lives in,
-        // then fit all the ring bands into the radial space between hub and outer edge
-        // (thickness + 0.35 spacing per ring, last band ending exactly at the hub).
         double hubRadius = Math.max(24.0, maxOuterRadius * 0.5);
         double radialSpan = maxOuterRadius - hubRadius;
         double ringThickness = Math.max(6.0, Math.min(18.0,
@@ -226,9 +179,6 @@ public class M3DonutChart extends StackPane {
 
         double innermostInnerEdge = maxOuterRadius;
         for (int i = 0; i < count; i++) {
-            // Band [innerEdge, outerEdge]; outer edges stack inward from maxOuterRadius so
-            // every band stays between the hub and the reserved outer margin, and a thick
-            // segment can no longer cross the inner radius.
             double outerEdge = maxOuterRadius - i * (ringThickness + ringSpacing);
             double innerEdge = outerEdge - ringThickness;
             if (innerEdge <= 1.0) break;
@@ -240,12 +190,10 @@ public class M3DonutChart extends StackPane {
             double arcY = cy - currentRadius;
             double arcDiam = currentRadius * 2.0;
 
-            // Background Track
             gc.setStroke(Color.color(trackColor.getRed(), trackColor.getGreen(), trackColor.getBlue(), 0.35));
             gc.setLineWidth(ringThickness);
             gc.strokeArc(arcX, arcY, arcDiam, arcDiam, 0, 360, ArcType.OPEN);
 
-            // Active Arc
             double progress = ring.animatedProgress.get();
             if (progress > 0.005) {
                 double sweep = progress * 360.0;
@@ -253,8 +201,6 @@ public class M3DonutChart extends StackPane {
                 gc.setStroke(activeColor);
                 gc.setLineWidth(ringThickness);
 
-                // Start from 90° (top, JavaFX angles run counter-clockwise from 3 o'clock)
-                // and sweep clockwise (negative extent)
                 gc.strokeArc(arcX, arcY, arcDiam, arcDiam, 90, -sweep, ArcType.OPEN);
             }
         }
@@ -263,21 +209,14 @@ public class M3DonutChart extends StackPane {
         fitCenterTextToHub();
     }
 
-    /**
-     * Clamps the center headline/subtitle to the hub hole: the labels' CSS sizes are the
-     * maximum, and each label shrinks (via inline style) until its rendered width fits inside
-     * the hole, so "84.8 kg" can no longer collide with the ring on a small donut.
-     */
     private void fitCenterTextToHub() {
         double holeDiameter = innerHoleRadiusForTesting * 2.0;
         fitLabel(headlineLabel, holeDiameter);
         fitLabel(subtitleLabel, holeDiameter);
     }
 
-    /** Smallest font size a center label may shrink to; below this the text stays readable-sized and the hub is left to clip. */
     static final double MIN_CENTER_FONT_PX = 10.0;
 
-    /** Fits one center label inside the hub hole using its own (CSS-resolved) font. */
     private static void fitLabel(Label label, double holeDiameter) {
         String text = label.getText();
         if (text == null || text.isBlank() || holeDiameter <= 0) {
@@ -291,8 +230,6 @@ public class M3DonutChart extends StackPane {
         if (currentSize <= 0 || measuredWidth <= 0 || measuredWidth <= available) {
             return;
         }
-        // Text width scales ~linearly with font size, so the fitted size is independent of
-        // which size the measurement ran at, and re-runs of render() are stable (no drift).
         double fitted = Math.max(MIN_CENTER_FONT_PX, currentSize * available / measuredWidth);
         label.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;", fitted));
     }

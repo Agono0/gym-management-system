@@ -9,7 +9,6 @@ import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Supporting text wraps in a narrow field instead of ellipsizing the hint. */
 class M3TextFieldSupportWrapTest {
 
     @BeforeAll
@@ -17,7 +16,6 @@ class M3TextFieldSupportWrapTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // toolkit already running
         }
     }
 

@@ -14,11 +14,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * B6: the data table used to run a full {@code filterItems} + {@code rebuildRows} per search
- * keystroke. Typing now debounces (at most one rebuild per {@link M3DataTable#SEARCH_DEBOUNCE_MILLIS}
- * quiet period) while Enter still applies immediately.
- */
 class M3DataTableSearchDebounceTest {
 
     @BeforeAll
@@ -26,7 +21,6 @@ class M3DataTableSearchDebounceTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -64,16 +58,14 @@ class M3DataTableSearchDebounceTest {
         runOnFx(() -> {
             M3DataTable<String> table = tableWithRows();
             holder.set(table);
-            new Scene(new StackPane(table)); // attach (no stage needed for the debounce timer)
+            new Scene(new StackPane(table));
             before[0] = table.rebuildCountForTesting;
-            // A rapid keystroke burst: three query changes in one FX turn.
             table.searchBarForTesting().setQuery("s");
             table.searchBarForTesting().setQuery("sa");
             table.searchBarForTesting().setQuery("sar");
             assertEquals(before[0], table.rebuildCountForTesting,
                     "no rebuild may run synchronously during the burst");
         });
-        // The debounced rebuild fires on a later pulse; wait past the 200ms window.
         Thread.sleep(M3DataTable.SEARCH_DEBOUNCE_MILLIS + 250);
         runOnFx(() -> after[0] = holder.get().rebuildCountForTesting);
         assertEquals(before[0] + 1, after[0],
@@ -90,9 +82,8 @@ class M3DataTableSearchDebounceTest {
             holder.set(table);
             new Scene(new StackPane(table));
             before[0] = table.rebuildCountForTesting;
-            table.searchBarForTesting().setQuery("marcus"); // schedules the debounced run
+            table.searchBarForTesting().setQuery("marcus");
             assertEquals(before[0], table.rebuildCountForTesting);
-            // Enter (key press on the search bar) applies at once, cancelling the debounce.
             table.searchBarForTesting().fireEvent(new javafx.scene.input.KeyEvent(
                     javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
                     javafx.scene.input.KeyCode.ENTER, false, false, false, false));

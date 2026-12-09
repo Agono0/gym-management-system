@@ -20,7 +20,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Rendered-layout checks: the text-field icon hit targets and the medium app bar title in a narrow parent. */
 class ControlsLayoutVerifyTest {
 
     private static final String LONG = "Membership renewal payment reminder notice 37";
@@ -55,7 +54,6 @@ class ControlsLayoutVerifyTest {
         }
     }
 
-    /** Lays the control out in a parent of exactly {@code width} px and returns that parent. */
     private static StackPane host(Region control, double width) {
         StackPane parent = new StackPane(control);
         parent.setAlignment(Pos.TOP_LEFT);

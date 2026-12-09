@@ -23,15 +23,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The one place that knows the current theme: it starts on the stored choice, it paints a scene
- * with that theme before the scene is shown, and a later pick repaints the scene that is already
- * up instead of waiting for a restart.
- *
- * <p>The paint check reads the pixels the CSS engine produced, not the stylesheet list: a region
- * styled by {@code theme/app.css} must come out in the theme's surface colour, which only holds
- * when the generated theme stylesheet parsed and its look-ups resolved.
- */
 class ThemeManagerTest {
 
     @TempDir
@@ -137,7 +128,6 @@ class ThemeManagerTest {
         assertTrue(Files.notExists(file), "an unchanged choice is not a change to store");
     }
 
-    /** Polls the preference file until it holds the expected line, or fails after five seconds. */
     private static void awaitFileContaining(Path file, String expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (System.nanoTime() < deadline) {
@@ -153,7 +143,6 @@ class ThemeManagerTest {
                         + Files.readString(file, StandardCharsets.UTF_8));
     }
 
-    /** The resolved background fill of a region, or {@code null} when it paints none. */
     private static Color fillOf(Region region) {
         if (region.getBackground() == null || region.getBackground().getFills().isEmpty()) {
             return null;

@@ -28,16 +28,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A settled payment's member and target are its identity, and how it was taken is a manager's
- * correction rather than a desk write.
- *
- * <p>Before this test, {@code PaymentDao.update} asked the matrix about the amount and the void and
- * about nothing else, so a staff account could move a saved payment onto another member's term, or
- * turn a cash payment into a card one, or renumber the receipt - the ledger rewritten after the
- * fact with no trace and no refusal. What is refused to every role is the link, because the
- * audit-clean route for a wrongly linked payment is rule 19's void plus a replacement.
- */
 class PaymentRelinkTest {
 
     private static Path tempDir;
@@ -59,7 +49,6 @@ class PaymentRelinkTest {
         }
     }
 
-    /** An agreement on the given seeded member, so a payment has something to settle. */
     private static Membership sellAgreement(int customerIndex) throws Exception {
         List<Customer> customers = new CustomerDao().findAll();
         assertTrue(customers.size() > customerIndex, "seeded customers expected");
@@ -68,7 +57,6 @@ class PaymentRelinkTest {
                 LocalDate.now().plusMonths(1).toString(), MembershipStatus.ACTIVE, 0));
     }
 
-    /** A saved cash payment of 120.00 against the agreement. */
     private static Payment savedPayment(Membership agreement, String receiptNo) throws Exception {
         Payment payment = new Payment(0, agreement.getCustomerId(), agreement.getId(), null, null,
                 new BigDecimal("120.00"), PaymentMethod.CASH, LocalDate.now().toString(),
@@ -76,7 +64,6 @@ class PaymentRelinkTest {
         return new PaymentDao().insert(payment);
     }
 
-    /** The row as it is stored, so an edit starts from the database's own copy. */
     private static Payment stored(int id) throws Exception {
         Payment payment = new PaymentDao().findById(id);
         assertTrue(payment != null, "payment #" + id + " should be stored");
@@ -99,8 +86,6 @@ class PaymentRelinkTest {
         assertTrue(refused.getMessage().contains("cannot be moved"), refused.getMessage());
         assertTrue(refused.getMessage().contains("void it and record the new payment"),
                 refused.getMessage());
-        // The row is where it was: a refusal that still wrote half the change would be worse than
-        // the hole it closes.
         Payment after = stored(payment.getId());
         assertEquals(first.getCustomerId(), after.getCustomerId());
         assertEquals(first.getId(), after.getMembershipId());

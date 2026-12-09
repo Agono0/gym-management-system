@@ -18,30 +18,14 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
-/**
- * M3 Expressive Toolbar: contextual floating or docked action container.
- *
- * <p>See <a href="https://m3.material.io/components/toolbars/overview">M3 Toolbars</a>.
- * Supports horizontal and vertical orientations, floating pill and docked bar modes,
- * and standard vs vibrant color schemes.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Toolbar extends Pane {
 
-    /** Toolbar variant: floating above content or docked to an edge. */
     public enum ToolbarVariant {
         FLOATING,
         DOCKED
     }
 
-    /** Color emphasis style: standard (subtle surface), vibrant (accented container), or glass
-     * (translucent liquid glass; styles in glass.css). */
     public enum ToolbarStyle {
         STANDARD,
         VIBRANT,
@@ -58,37 +42,18 @@ public class M3Toolbar extends Pane {
     private final ObservableList<Node> items = FXCollections.observableArrayList();
     private final Pane container;
 
-    /** Creates an empty horizontal floating toolbar. */
     public M3Toolbar() {
         this(ToolbarVariant.FLOATING, ToolbarStyle.STANDARD, Orientation.HORIZONTAL);
     }
 
-    /**
-     * Creates a floating liquid glass toolbar with horizontal orientation.
-     *
-     * @return the glass toolbar
-     */
     public static M3Toolbar glass() {
         return new M3Toolbar(ToolbarVariant.FLOATING, ToolbarStyle.GLASS, Orientation.HORIZONTAL);
     }
 
-    /**
-     * Creates a toolbar with specific variant and style.
-     *
-     * @param variant floating or docked
-     * @param style standard or vibrant
-     */
     public M3Toolbar(ToolbarVariant variant, ToolbarStyle style) {
         this(variant, style, Orientation.HORIZONTAL);
     }
 
-    /**
-     * Creates a toolbar with variant, style, and orientation.
-     *
-     * @param variant floating or docked
-     * @param style standard or vibrant
-     * @param orientation horizontal or vertical
-     */
     public M3Toolbar(ToolbarVariant variant, ToolbarStyle style, Orientation orientation) {
         getStyleClass().add("m3-toolbar");
         setAccessibleRole(javafx.scene.AccessibleRole.TOOL_BAR);
@@ -111,7 +76,6 @@ public class M3Toolbar extends Pane {
         updateStyles();
     }
 
-    /** Lays the item container out across the full toolbar (a plain Pane would not resize it). */
     @Override
     protected void layoutChildren() {
         javafx.geometry.Insets insets = getInsets();
@@ -122,76 +86,42 @@ public class M3Toolbar extends Pane {
         container.resizeRelocate(x, y, w, h);
     }
 
-    /** Returns the observable list of toolbar items. */
     public ObservableList<Node> getItems() {
         return items;
     }
 
-    /**
-     * Returns the variant property (floating or docked container).
-     *
-     * @return the variant property
-     */
     public ObjectProperty<ToolbarVariant> variantProperty() {
         return variant;
     }
 
-    /** Returns the current variant. */
     public ToolbarVariant getVariant() {
         return variant.get();
     }
 
-    /**
-     * Sets the variant; floating toolbars get elevation level 3.
-     *
-     * @param variant the new variant
-     */
     public void setVariant(ToolbarVariant variant) {
         this.variant.set(variant);
     }
 
-    /**
-     * Returns the style property (standard or vibrant emphasis).
-     *
-     * @return the toolbar style property
-     */
     public ObjectProperty<ToolbarStyle> toolbarStyleProperty() {
         return toolbarStyle;
     }
 
-    /** Returns the current style emphasis. */
     public ToolbarStyle getToolbarStyle() {
         return toolbarStyle.get();
     }
 
-    /**
-     * Sets the style emphasis.
-     *
-     * @param style standard or vibrant
-     */
     public void setToolbarStyle(ToolbarStyle style) {
         this.toolbarStyle.set(style);
     }
 
-    /**
-     * Returns the orientation property (horizontal or vertical item layout).
-     *
-     * @return the orientation property
-     */
     public ObjectProperty<Orientation> orientationProperty() {
         return orientation;
     }
 
-    /** Returns the current orientation. */
     public Orientation getOrientation() {
         return orientation.get();
     }
 
-    /**
-     * Sets the orientation and rebuilds the item container.
-     *
-     * @param orientation horizontal or vertical
-     */
     public void setOrientation(Orientation orientation) {
         this.orientation.set(orientation);
     }
@@ -211,8 +141,6 @@ public class M3Toolbar extends Pane {
         }
 
         if (getVariant() == ToolbarVariant.FLOATING) {
-            // Spec: floating toolbar container elevation level 3
-            // (md.comp.toolbar.floating.container.elevation).
             Color shadow = ThemeColors.resolve(this, ColorRole.SHADOW);
             setEffect(ElevationLevel.LEVEL3.toEffect(shadow));
         } else {

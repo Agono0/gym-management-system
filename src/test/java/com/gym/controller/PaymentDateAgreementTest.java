@@ -30,25 +30,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Both screens count a payment on the same day.
- *
- * <p>The Finance card compared the stored {@code payment_date} to today with {@code equals}; the
- * dashboard trimmed the column and parsed it. Two readings of the same column, and on a column
- * that carried padding they give different answers: text equality misses the row, parsing finds
- * it. Both now read the day through {@link PaymentDao#dayOf(Payment)}.
- *
- * <p>This is a hardening, not a repair of a wrong figure: {@code Payment.setDate} runs
- * {@code FieldRules.requireIsoDate} and then stores the value trimmed, so by the time either screen
- * holds a row its date is the canonical {@code yyyy-MM-dd} text and the two old readings agreed on
- * every row the DAO can return. The padded column can only be written from outside the app, and
- * reading it back trims it again. What the test pins is that the two screens agree, and that the
- * padding really does defeat the reading the register used to use, so a future change that makes
- * the two drift again lands on a red test rather than on two revenue figures for the same day.
- *
- * <p>The fixture is two payments dated today: EGP 100.00 saved through the DAO, and EGP 250.00
- * whose column is then padded with spaces the way an imported row arrives.
- */
 class PaymentDateAgreementTest {
 
     private static final LocalDate TODAY = LocalDate.now();
@@ -64,8 +45,6 @@ class PaymentDateAgreementTest {
         SessionContext.signedIn("owner", StaffRole.ADMIN);
 
         PaymentDao payments = new PaymentDao();
-        // The seeded rows are someone else's money: clear them so the day's total under test is
-        // the fixture's own.
         for (Payment seeded : payments.findAll()) {
             payments.delete(seeded.getId());
         }
@@ -100,7 +79,6 @@ class PaymentDateAgreementTest {
                 "the padded column is normalised on the way in, which is why only an outside write"
                         + " produces one");
 
-        // The same rows through the comparison the register used to make on the stored column.
         BigDecimal asTheRegisterCountedIt = BigDecimal.ZERO;
         for (Payment payment : payments) {
             if (!payment.isVoided() && TODAY.toString().equals(payment.getDate())) {
@@ -125,8 +103,6 @@ class PaymentDateAgreementTest {
 
     @Test
     void aPaddedColumnIsWhatUsedToSplitTheTwoScreens() throws Exception {
-        // The raw column, read the two ways the two screens used to read it: the old register
-        // comparison misses the padded row, the dashboard's parse finds it.
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(
                         "SELECT payment_date FROM payments WHERE receipt_no = ?")) {
@@ -144,7 +120,6 @@ class PaymentDateAgreementTest {
         }
     }
 
-    /** Writes the column as an imported row arrives: unnormalised, straight into the table. */
     private static void storeRawDate(int paymentId, String storedDate) throws Exception {
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(

@@ -8,15 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies the additive spec-version exposure: explicit SPEC_2025 / SPEC_2026 requests resolve
- * every role and differ from the default SPEC_2021 path where the newer specs change values, the
- * documented variant fallbacks hold, and the CMF variant resolves end to end.
- *
- * <p>Pinned hex values are regression pins of the vendored engine's output (observed for seed
- * #6750A4), not numbers quoted from m3.material.io; see
- * {@code docs/SPEC_NOTES/color-system-versions.md}.
- */
 class M3ThemeSpecVersionsTest {
 
     private static final Color SEED = Color.web("#6750A4");
@@ -33,9 +24,6 @@ class M3ThemeSpecVersionsTest {
             }
             assertTrue(theme.toCss().contains("-md-sys-color-primary"));
             M3Theme baseline = M3Theme.fromSeed(SEED, ThemeVariant.TONAL_SPOT, dark);
-            // Roles the 2025 spec changes for this seed (observed): primary, its container,
-            // on-surface, on-surface-variant, and the dark surface ramp (lowest container drops
-            // to T0 in dark, where 2021 uses T4). Light surface-container-lowest stays T100.
             assertEquals(dark ? "#cdc0ec" : "#655789", M3Theme.toWeb(theme.get(ColorRole.PRIMARY)));
             assertEquals(
                     dark ? "#574d72" : "#d4c3fd",
@@ -58,8 +46,6 @@ class M3ThemeSpecVersionsTest {
 
     @Test
     void requestingSpec2026ForTonalSpotFallsBackToSpec2025() {
-        // 2026 role definitions are written for the CMF variant only, so TonalSpot keeps the
-        // requested version only up to 2025 (DynamicScheme.maybeFallbackSpecVersion).
         M3Theme theme =
                 M3Theme.fromSeed(SEED, ThemeVariant.TONAL_SPOT, false, M3Theme.CONTRAST_STANDARD,
                         ColorSpecVersion.SPEC_2026);
@@ -109,9 +95,6 @@ class M3ThemeSpecVersionsTest {
 
     @Test
     void legacyOverloadDefaultsCmfToSpec2026() {
-        // CMF has no 2021 resolution, so the pre-A1 overload (no explicit spec version) resolves
-        // it with its only defined spec; callers of the default path (e.g. the gallery's variant
-        // picker) keep working.
         for (boolean dark : new boolean[] {false, true}) {
             M3Theme legacy = M3Theme.fromSeed(SEED, ThemeVariant.CMF, dark);
             assertEquals(ColorSpecVersion.SPEC_2026, legacy.specVersion());
@@ -147,10 +130,8 @@ class M3ThemeSpecVersionsTest {
         M3Theme dark =
                 M3Theme.fromSeed(SEED, ThemeVariant.CMF, true, M3Theme.CONTRAST_STANDARD,
                         ColorSpecVersion.SPEC_2026);
-        // 2026 remaps the *dim roles onto their base roles (primary_dim == primary).
         assertEquals(light.get(ColorRole.PRIMARY), light.get(ColorRole.PRIMARY_DIM));
         assertEquals(dark.get(ColorRole.PRIMARY), dark.get(ColorRole.PRIMARY_DIM));
-        // 2026 surface ramp pins the container tones: dark lowest = T0, light highest = T90.
         assertEquals("#000000", M3Theme.toWeb(dark.get(ColorRole.SURFACE_CONTAINER_LOWEST)));
         assertEquals("#ffffff", M3Theme.toWeb(light.get(ColorRole.SURFACE_CONTAINER_LOWEST)));
     }
@@ -164,7 +145,7 @@ class M3ThemeSpecVersionsTest {
         for (ThemeVariant variant : variants) {
             for (ColorSpecVersion version : versions) {
                 if (variant == ThemeVariant.CMF && version != ColorSpecVersion.SPEC_2026) {
-                    continue; // invalid combo, covered by cmfRequiresSpec2026
+                    continue;
                 }
                 for (double contrast :
                         new double[] {M3Theme.CONTRAST_MEDIUM, M3Theme.CONTRAST_HIGH}) {

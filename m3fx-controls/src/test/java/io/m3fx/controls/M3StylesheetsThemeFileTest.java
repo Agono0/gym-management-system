@@ -21,12 +21,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies the theme temp-file lifecycle: one shared file per theme content, kept while any
- * scene uses it, released when scenes are released or re-themed, and swept on shutdown.
- *
- * <p>File observations are made by listing the temp dir before/after, per the A5 test note.
- */
 class M3StylesheetsThemeFileTest {
 
     private static final Path TEMP_DIR = Path.of(System.getProperty("java.io.tmpdir"));
@@ -37,15 +31,13 @@ class M3StylesheetsThemeFileTest {
         try {
             javafx.application.Platform.startup(latch::countDown);
         } catch (IllegalStateException e) {
-            latch.countDown(); // already started
+            latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
     }
 
     @BeforeEach
     void resetTempDir() throws IOException {
-        // Old runs left m3fx-theme-*.css files behind (the pre-fix leak), so every test starts
-        // from an empty theme-file dir for deterministic counts.
         M3Stylesheets.deleteStragglerThemeFiles();
         try (Stream<Path> files = Files.list(TEMP_DIR)) {
             for (Path file : files.filter(this::isThemeFile).toList()) {
@@ -82,7 +74,6 @@ class M3StylesheetsThemeFileTest {
         }
     }
 
-    /** Returns the file names of the theme temp CSS files currently in the temp dir. */
     private static Set<String> themeFileNames() throws IOException {
         Set<String> names = new HashSet<>();
         try (Stream<Path> files = Files.list(TEMP_DIR)) {
@@ -107,10 +98,8 @@ class M3StylesheetsThemeFileTest {
         assertEquals(1, withTwoScenes.size(),
                 "two scenes sharing one theme must produce exactly one temp file");
 
-        // Releasing one scene must keep the file for the other.
         M3Stylesheets.releaseScene(sceneA.get());
         assertEquals(withTwoScenes, themeFileNames(), "file must survive while scene B lives");
-        // Releasing the last scene deletes the file.
         M3Stylesheets.releaseScene(sceneB.get());
         assertTrue(themeFileNames().isEmpty(), "file must be deleted when unused");
     }

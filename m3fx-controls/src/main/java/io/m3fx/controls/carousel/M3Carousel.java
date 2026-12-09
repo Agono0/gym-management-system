@@ -25,26 +25,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 
-/**
- * M3 Carousel component displaying scrollable cards with dynamic sizing, rounded corners,
- * and spring-driven snapping physics.
- *
- * <p>See <a href="https://m3.material.io/components/carousel/overview">M3 Carousels</a>.
- * Supports Multi-browse and Hero configurations with interactive drag, button scrolling and
- * keyboard navigation (Left/Right move the active item, Home/End jump to the first/last).
- * Uses the pagination accessibility role and announces {@code "Slide <n> of <m>"} so screen
- * readers report the position.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Carousel extends Region {
 
-    /** Carousel layout configurations. */
     public enum CarouselLayout {
         MULTI_BROWSE,
         HERO
@@ -55,26 +38,12 @@ public class M3Carousel extends Region {
     private final IntegerProperty activeIndex =
             new SimpleIntegerProperty(this, "activeIndex", 0);
 
-    /**
-     * Whether the strip has content beyond its left edge. A page that drives this carousel from
-     * its own controls mirrors this instead of leaving an arrow that looks live and moves nothing.
-     */
     private final ReadOnlyBooleanWrapper canScrollPrev =
             new ReadOnlyBooleanWrapper(this, "canScrollPrev", false);
 
-    /**
-     * Whether the strip has content beyond its right edge, the same condition the carousel's own
-     * next arrow uses.
-     */
     private final ReadOnlyBooleanWrapper canScrollNext =
             new ReadOnlyBooleanWrapper(this, "canScrollNext", false);
 
-    /**
-     * Vertical breathing room inside the track. The viewport clip follows the control bounds,
-     * so without this the cards sit flush against the clip and lose their top/bottom borders
-     * and rounded corners. Counted in the computed heights so cards still get their full
-     * preferred height instead of being squeezed by the padding.
-     */
     private static final double TRACK_VERTICAL_PADDING = 8;
 
     private final ObservableList<Node> items = FXCollections.observableArrayList();
@@ -90,16 +59,10 @@ public class M3Carousel extends Region {
     private double dragStartX;
     private double trackStartTranslateX;
 
-    /** Creates an empty carousel with Multi-browse layout. */
     public M3Carousel() {
         this(CarouselLayout.MULTI_BROWSE);
     }
 
-    /**
-     * Creates an empty carousel with a specific layout.
-     *
-     * @param layout layout configuration
-     */
     public M3Carousel(CarouselLayout layout) {
         getStyleClass().add("m3-carousel");
         setLayoutMode(layout);
@@ -129,11 +92,6 @@ public class M3Carousel extends Region {
         items.addListener((ListChangeListener<Node>) c -> {
             track.getChildren().setAll(items);
             updateNavState();
-            // The cards have no measured width until the next layout pass, and getTotalTrackWidth()
-            // falls back to their pref width until then. So the state computed here can report
-            // "nothing to scroll" — both arrows hidden and disabled — while the strip is already
-            // wider than the viewport and a card is clipped at the edge. Recompute once the layout
-            // has run, and again whenever the viewport itself resizes.
             javafx.application.Platform.runLater(this::updateNavState);
             updateCarouselAccessibleText();
         });
@@ -142,9 +100,6 @@ public class M3Carousel extends Region {
         prevButton.setOnAction(e -> scrollPrev());
         nextButton.setOnAction(e -> scrollNext());
 
-        // Keyboard navigation + a11y: the carousel is one focusable group; arrow keys move the
-        // active item like the arrow buttons, Home/End jump to the ends, and the accessible text
-        // announces the position ("Slide 2 of 5") whenever it changes.
         setFocusTraversable(true);
         setAccessibleRole(AccessibleRole.PAGINATION);
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
@@ -169,7 +124,6 @@ public class M3Carousel extends Region {
                     setActiveIndex(items.size() - 1);
                 }
                 default -> {
-                    // other keys are not carousel navigation
                 }
             }
         });
@@ -177,9 +131,6 @@ public class M3Carousel extends Region {
 
         initDragGestures();
 
-        // Height is content-driven: computeMinHeight/computePrefHeight measure the tallest item.
-        // Pinning the properties here (180/260) overrode both and clipped taller cards, which is
-        // how the Arabic membership tier cards lost their title row.
         setPrefWidth(600);
 
         activeIndexProperty().addListener((obs, oldV, newV) -> snapToIndex(newV.intValue()));
@@ -231,7 +182,6 @@ public class M3Carousel extends Region {
         });
     }
 
-    /** Returns the observable list of carousel items. */
     public ObservableList<Node> getItems() {
         return items;
     }
@@ -244,17 +194,6 @@ public class M3Carousel extends Region {
         return layoutMode.get();
     }
 
-    /**
-     * Applies the layout style class: {@code m3-carousel-} plus the layout name, lower-cased and
-     * hyphenated — {@code m3-carousel-multi-browse}, {@code m3-carousel-hero}.
-     *
-     * <p>The underscore form {@code m3-carousel-multi_browse} stays on the control as an alias.
-     * That was the published name while the slug was the raw enum name, so app stylesheets that
-     * target it keep matching; new code should target the hyphenated name. The alias is dropped
-     * and re-added with the layout, so only the active layout's two classes are ever present.
-     *
-     * @param layout layout configuration
-     */
     public void setLayoutMode(CarouselLayout layout) {
         this.layoutMode.set(layout);
         getStyleClass().removeIf(s -> s.startsWith("m3-carousel-"));
@@ -278,40 +217,26 @@ public class M3Carousel extends Region {
         this.activeIndex.set(index);
     }
 
-    /** Scrolls to the previous item. */
     public void scrollPrev() {
         if (getActiveIndex() > 0) {
             setActiveIndex(getActiveIndex() - 1);
         }
     }
 
-    /** Scrolls to the next item. */
     public void scrollNext() {
         if (getActiveIndex() < items.size() - 1) {
             setActiveIndex(getActiveIndex() + 1);
         }
     }
 
-    /**
-     * Reports whether the strip can move back. False when every card fits (or there is only one),
-     * which is the state a page's own prev control should show as disabled.
-     *
-     * @return the can-scroll-back property
-     */
     public ReadOnlyBooleanProperty canScrollPrevProperty() {
         return canScrollPrev.getReadOnlyProperty();
     }
 
-    /**
-     * Reports whether the strip can move forward.
-     *
-     * @return the can-scroll-forward property
-     */
     public ReadOnlyBooleanProperty canScrollNextProperty() {
         return canScrollNext.getReadOnlyProperty();
     }
 
-    /** Announces the carousel position ("Slide <n> of <m>") for screen readers. */
     private void updateCarouselAccessibleText() {
         int count = items.size();
         if (count == 0) {
@@ -416,18 +341,9 @@ public class M3Carousel extends Region {
 
     @Override
     protected double computeMinHeight(double width) {
-        // The track is resized to exactly this height in layoutChildren, so a minimum below the
-        // tallest card clips its content instead of scrolling it. Arabic tier cards wrap one
-        // line taller than the English ones and lost their title row this way.
         return contentHeight(180);
     }
 
-    /**
-     * Tallest item preference plus the track's vertical padding, never below {@code floor}:
-     * the height the cards actually need. The padding is part of the result because the track
-     * is resized to exactly this height, so without it the padding would squeeze the cards
-     * (see {@link #TRACK_VERTICAL_PADDING}).
-     */
     private double contentHeight(double floor) {
         double maxH = floor;
         for (Node node : items) {

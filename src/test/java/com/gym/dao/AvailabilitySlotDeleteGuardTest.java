@@ -23,16 +23,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A slot a member is booked into refuses to be deleted, and says who is booked.
- *
- * The delete used to be a plain {@code DELETE}: the sessions kept their {@code availability_id},
- * pointed at a slot that no longer existed, and every later status change on them failed in
- * {@code SessionDao.requireSlotHasRoom}. Rule 4's shape - a row something else still depends on
- * refuses to go - now covers this too, and the refusal names the sessions so the operator knows
- * what to cancel or move. Cancelling a member's session is not a side effect of editing a coach's
- * hours, so the delete is refused rather than cascaded.
- */
 class AvailabilitySlotDeleteGuardTest {
 
     private static Path tempDir;

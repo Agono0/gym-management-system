@@ -19,11 +19,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
-/**
- * B6: canvas charts resolve their colors at draw time, so a theme change must trigger a repaint.
- * Every chart in the package wires {@link ChartThemeSupport}; this test flips the scene's
- * {@code m3fx.theme} for each chart and asserts the render counter advanced.
- */
 class ChartThemeRepaintTest {
 
     @BeforeAll
@@ -31,7 +26,6 @@ class ChartThemeRepaintTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -58,7 +52,6 @@ class ChartThemeRepaintTest {
         return M3Theme.fromSeed(Color.web("#6750A4"), ThemeVariant.TONAL_SPOT, dark);
     }
 
-    /** One case per chart: a factory plus the package-private render counter accessor. */
     private record ChartCase(String name, Supplier<Region> factory,
                              ToIntFunction<Region> renderCount) {
     }

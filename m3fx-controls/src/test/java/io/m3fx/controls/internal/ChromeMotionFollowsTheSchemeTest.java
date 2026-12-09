@@ -16,17 +16,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The app bar's motion-scheme switch is a control the user can flip, so every transition in the
- * app has to answer it. The chrome used to be the exception: the nav indicator, the launch gate,
- * the glass panes, the sheet morph and the splash handoff were built on the Apple presets
- * ({@code APPLE_SETTLE}, {@code APPLE_PLAYFUL}, {@code appleSheetEase}), which
- * {@link SpringAnimation#resolveForScheme} passes through unchanged. The switch moved page
- * content and left the chrome exactly as it was.
- *
- * <p>These tests hold both halves of the fix: the chrome accessors resolve against the live
- * scheme, and nothing in production code reaches for the Apple presets any more.
- */
 class ChromeMotionFollowsTheSchemeTest {
 
     @AfterEach
@@ -72,11 +61,6 @@ class ChromeMotionFollowsTheSchemeTest {
         assertNotEquals(expressive, standard);
     }
 
-    /**
-     * The class of defect, not one call site: a transition built on an Apple preset keeps that
-     * curve under {@link MotionScheme#STANDARD}, so the scheme switch silently skips it. Only
-     * the two files that declare the constants may name them.
-     */
     @Test
     void noProductionCodeUsesTheApplePresets() throws IOException {
         Set<String> declaringFiles = Set.of("MotionTokens.java", "SpringAnimation.java");

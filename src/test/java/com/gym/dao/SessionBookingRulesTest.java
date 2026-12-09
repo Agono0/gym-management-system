@@ -25,12 +25,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Regression tests for three data-layer rules the GUI could break before this test existed:
- * a slot could be booked past maxCustomers because the cap was only checked in the CLI helper
- * (rule 17), times with seconds were accepted and stored next to HH:mm times (rule 9), and a
- * blank check-out was saved as "" so the row looked checked out (rule 5).
- */
 class SessionBookingRulesTest {
 
     private static Path tempDir;
@@ -83,13 +77,11 @@ class SessionBookingRulesTest {
 
         confirmed(dao, customerAt(0), trainerId, slot);
 
-        // Rule 17: the slot holds one CONFIRMED session, so a second one is refused.
         ValidationException full = assertThrows(ValidationException.class,
                 () -> confirmed(dao, customerAt(1), trainerId, slot));
         assertTrue(full.getMessage().contains("Slot #" + slot.getId() + " is full"),
                 "the refusal names the slot that is full: " + full.getMessage());
 
-        // A request for the same slot is still allowed: only CONFIRMED sessions fill capacity.
         dao.insert(new Session(0, customerAt(1), trainerId, slot.getDate(), slot.getStartTime(),
                 60, SessionStatus.REQUESTED, slot.getId(), null, BigDecimal.ZERO, null, "requested"));
     }
@@ -105,7 +97,6 @@ class SessionBookingRulesTest {
         first.setCancelReason("test cancellation");
         dao.update(first);
 
-        // Rule 17: cancelled sessions no longer count, so the slot has room again.
         confirmed(dao, customerAt(1), trainerId, slot);
     }
 
@@ -128,7 +119,6 @@ class SessionBookingRulesTest {
         TrainerAvailability slot = newSlot(trainerId, 2, 9);
         SessionDao sessions = new SessionDao();
 
-        // Rule 9: HH:mm only. "09:00:30" would be stored and then sort beside "09:00".
         ValidationException sessionTime = assertThrows(ValidationException.class,
                 () -> sessions.insert(new Session(0, customerAt(0), trainerId, slot.getDate(), "09:00:30",
                         60, SessionStatus.REQUESTED, null, null, BigDecimal.ZERO, null, null)));

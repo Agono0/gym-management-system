@@ -11,9 +11,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for Smart Gym Live Workout HUD & Biometric Telemetry Suite.
- */
 class M3WorkoutHUDTest {
 
     @BeforeAll
@@ -62,7 +59,6 @@ class M3WorkoutHUDTest {
             }
             assertEquals(10, counter.getReps());
 
-            // Advance to set 2
             counter.nextSet();
             assertEquals(2, counter.getCurrentSet());
             assertEquals(0, counter.getReps());

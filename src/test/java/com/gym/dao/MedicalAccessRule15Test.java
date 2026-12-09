@@ -30,25 +30,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 15 and rule 16 on the medical profile, read and write. Rule 15 makes
- * {@code Customer.trainerId} authoritative for a member's medical access and the medical screen's
- * own contract (docs/ui/members/MEDICAL_PROFILE_UI.md 6.4) lets an ADMIN or MANAGER operator read
- * any profile; rule 16 restricts deleting one to {@code StaffRole.ADMIN}.
- *
- * <p>Both rules used to live outside the DAO — the read check inside
- * {@code GymRulesHelper.getMedicalProfileForTrainer}, which only the CLI menus call, and the
- * ADMIN-only deletion nowhere at all — so every JavaFX screen read clinical rows with no check
- * and any signed-in operator could create, edit or delete one. These tests pin the answers the
- * DAO gives now: the assigned trainer or an ADMIN/MANAGER operator reads, an ADMIN or MANAGER
- * operator writes, and only an ADMIN deletes.
- *
- * <p>The write and delete answers are not spelled out here as a second copy of the rule. They are
- * the matrix's answers ({@link Permissions#allows}), and the matrix itself is pinned row by row in
- * {@code com.gym.security.PermissionsTest}. A DAO predicate that disagrees with the guard the DAO
- * actually runs is how this defect started, so the predicate is compared with the matrix, and the
- * refusal is checked for the action and role it carries, not just for its wording.
- */
 class MedicalAccessRule15Test {
 
     private static final AtomicInteger PHONES = new AtomicInteger(1);
@@ -64,9 +45,6 @@ class MedicalAccessRule15Test {
         tempDir = Files.createTempDirectory("gym-medical-access-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
-        // The bootstrap writes rows, and the DAO writes ask the matrix first. The admin the other
-        // tests run as is signed in per test, after this method, so without this line the fixture
-        // only built when an earlier test class happened to leave a session behind.
         SessionContext.signedIn("test operator", StaffRole.ADMIN);
         Data.ensureReady();
         List<Trainer> trainers = new TrainerDao().findAll();
@@ -87,7 +65,6 @@ class MedicalAccessRule15Test {
         }
     }
 
-    /** A fresh member with its own phone numbers, so tests never collide on the roster. */
     private static int insertMember(String name, Integer trainerId) throws Exception {
         int serial = PHONES.getAndIncrement();
         String phone = String.format("0100000%04d", serial);
@@ -104,7 +81,6 @@ class MedicalAccessRule15Test {
                 "Cleared for light lifting", LocalDate.now().toString()), caller);
     }
 
-    // ---- rule 15: reads ----
 
     @Test
     void theAssignedTrainerReadsTheProfile() throws Exception {
@@ -173,7 +149,6 @@ class MedicalAccessRule15Test {
                 rules.getMedicalProfileForTrainer(otherTrainerId, memberWithProfile));
     }
 
-    // ---- rule 15: writes ----
 
     @Test
     void writingIsTheSameGateAsReading() throws Exception {
@@ -207,7 +182,6 @@ class MedicalAccessRule15Test {
                 .findByCustomerIdForOperator(member, StaffRole.ADMIN).getBloodType());
     }
 
-    // ---- rule 16: deletion ----
 
     @Test
     void onlyAnAdminDeletesAProfile() throws Exception {
@@ -239,8 +213,6 @@ class MedicalAccessRule15Test {
         assertFalse(MedicalProfileDao.operatorMayRead(StaffRole.STAFF));
         assertFalse(MedicalProfileDao.operatorMayRead(null));
 
-        // Rule 15 and rule 16 answer through the matrix, so this walks the same four callers and
-        // holds each answer to the matrix row rather than to a constant written out again here.
         for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
                 StaffRole.ADMIN}) {
             assertEquals(Permissions.allows(role, Permission.MEDICAL_WRITE),

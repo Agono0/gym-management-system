@@ -20,17 +20,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for medical profiles
 public class MedicalProfileDao {
 
-    /**
-     * Rule 15: records a member's medical profile for a caller the rule lets write it. Seeding and
-     * the standalone tools pass {@link StaffRole#ADMIN} because they run as the system, not as an
-     * operator sitting at a screen.
-     *
-     * @throws ValidationException when the caller may not write medical data, or the row itself
-     *         breaks a DAO rule (rule 3 duplicates included)
-     */
     public MedicalProfile insert(MedicalProfile profile, StaffRole caller)
             throws DatabaseException, ValidationException {
         requireOperatorMayWrite(caller, profile == null ? 0 : profile.getCustomerId());
@@ -69,13 +60,6 @@ public class MedicalProfileDao {
         }
     }
 
-    /**
-     * Rule 15: writes a medical profile for a caller the rule lets write it (same gate as
-     * {@link #insert(MedicalProfile, StaffRole)}).
-     *
-     * @throws ValidationException when the caller may not write medical data, or the row breaks a
-     *         DAO rule
-     */
     public void update(MedicalProfile profile, StaffRole caller)
             throws DatabaseException, ValidationException {
         requireOperatorMayWrite(caller, profile == null ? 0 : profile.getCustomerId());
@@ -108,13 +92,6 @@ public class MedicalProfileDao {
         }
     }
 
-    /**
-     * Rule 16: deleting a medical profile is an ADMIN action — the rule that governs admin
-     * overrides, and the medical screen's own contract (docs/ui/members/MEDICAL_PROFILE_UI.md
-     * 6.4) which restricts the console's Delete Record action to {@link StaffRole#ADMIN}.
-     *
-     * @throws ValidationException when the caller is not an ADMIN
-     */
     public void delete(int id, StaffRole caller) throws DatabaseException, ValidationException {
         requireOperatorMayDelete(caller, id);
         String sql = "DELETE FROM medical_profiles WHERE id = ?";
@@ -130,44 +107,18 @@ public class MedicalProfileDao {
         }
     }
 
-    /**
-     * Rule 15: whether a signed-in operator may read medical profiles at all. The rule makes the
-     * member's assigned trainer the authority for medical access
-     * ({@link #findByCustomerIdForTrainer}), and the medical screen's own contract
-     * (docs/ui/members/MEDICAL_PROFILE_UI.md 6.4) lets an ADMIN or MANAGER operator read any
-     * profile. STAFF, and a session with no operator signed in, read none.
-     */
     public static boolean operatorMayRead(StaffRole role) {
         return role == StaffRole.ADMIN || role == StaffRole.MANAGER;
     }
 
-    /**
-     * Rule 15: whether a caller may write a medical profile. Writing is access to the same record
-     * the read gate protects, so it answers with the same set: an ADMIN or MANAGER operator. No
-     * trainer-facing write path exists in this tree — the trainer's clinical sheet is read-only —
-     * so the assigned-trainer branch has nothing to guard here yet; a caller that adds one has to
-     * answer {@link #findByCustomerIdForTrainer}'s assignment check as well.
-     */
     public static boolean operatorMayWrite(StaffRole role) {
-        // The matrix is the answer, not a second copy of it: a row that nothing reads, disagreeing
-        // with the guard that actually runs, is how an access rule drifts without anyone noticing.
         return Permissions.allows(role, Permission.MEDICAL_WRITE);
     }
 
-    /** Rule 16: only an ADMIN deletes a medical profile. */
     public static boolean operatorMayDelete(StaffRole role) {
         return Permissions.allows(role, Permission.MEDICAL_DELETE);
     }
 
-    /**
-     * Rule 15: one member's medical profile as their assigned trainer may read it — the trainer
-     * the member's {@code trainerId} points at, and nobody else. This is the read the CLI's
-     * {@code GymRulesHelper.getMedicalProfileForTrainer} answers with, so the CLI and the JavaFX
-     * screens go through one check instead of two.
-     *
-     * @throws ValidationException when the member does not exist, or when the trainer is not the
-     *         member's assigned trainer
-     */
     public MedicalProfile findByCustomerIdForTrainer(int customerId, int trainerId)
             throws DatabaseException, ValidationException {
         TrainerAssignment assignment = findTrainerAssignment(customerId);
@@ -181,31 +132,18 @@ public class MedicalProfileDao {
         return findByCustomerId(customerId);
     }
 
-    /**
-     * Rule 15: one member's medical profile as an operator may read it
-     * ({@link #operatorMayRead}).
-     *
-     * @throws ValidationException when the operator's role may not read medical data
-     */
     public MedicalProfile findByCustomerIdForOperator(int customerId, StaffRole role)
             throws DatabaseException, ValidationException {
         requireOperatorMayRead(role, " of customer #" + customerId);
         return findByCustomerId(customerId);
     }
 
-    /**
-     * Rule 15: every medical profile on file, for an operator allowed to read them
-     * ({@link #operatorMayRead}) — the medical console's bulk load.
-     *
-     * @throws ValidationException when the operator's role may not read medical data
-     */
     public List<MedicalProfile> findAllForOperator(StaffRole role)
             throws DatabaseException, ValidationException {
         requireOperatorMayRead(role, "");
         return findAll();
     }
 
-    /** Refuses a read when the signed-in operator's role may not see medical data (rule 15). */
     private static void requireOperatorMayRead(StaffRole role, String subject)
             throws ValidationException {
         if (operatorMayRead(role)) {
@@ -215,11 +153,6 @@ public class MedicalProfileDao {
                 + " may not read the medical profile" + (subject.isEmpty() ? "s" : subject));
     }
 
-    /**
-     * Refuses a write when the caller's role may not write medical data (rule 15). The sentence
-     * stays for logs, the console and the tests; the action and the role travel as fields so the
-     * screen can say the same thing in the operator's own language.
-     */
     private static void requireOperatorMayWrite(StaffRole role, int customerId)
             throws ValidationException {
         if (operatorMayWrite(role)) {
@@ -230,7 +163,6 @@ public class MedicalProfileDao {
                 Permission.MEDICAL_WRITE, Permission.MEDICAL_WRITE.minimumRole(), role);
     }
 
-    /** Refuses a delete when the caller may not delete medical data (rule 16). */
     private static void requireOperatorMayDelete(StaffRole role, int id)
             throws ValidationException {
         if (operatorMayDelete(role)) {
@@ -241,16 +173,13 @@ public class MedicalProfileDao {
                 Permission.MEDICAL_DELETE, Permission.MEDICAL_DELETE.minimumRole(), role);
     }
 
-    /** How a refused caller is named in a rule message. */
     private static String describe(StaffRole role) {
         return role == null ? "no operator is signed in" : "role " + role;
     }
 
-    /** The member's row as rule 15 needs it: whether they exist, and which trainer is assigned. */
     private record TrainerAssignment(boolean exists, Integer trainerId) {
     }
 
-    /** Reads the member's assigned trainer id (rule 15) without loading the whole customer. */
     private TrainerAssignment findTrainerAssignment(int customerId) throws DatabaseException {
         String sql = "SELECT trainer_id FROM customers WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -285,10 +214,6 @@ public class MedicalProfileDao {
         }
     }
 
-    /**
-     * The plain read, with no access check: rule 15's callers use
-     * {@link #findByCustomerIdForTrainer} or {@link #findByCustomerIdForOperator} instead.
-     */
     public MedicalProfile findByCustomerId(int customerId) throws DatabaseException {
         String sql = "SELECT * FROM medical_profiles WHERE customer_id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
@@ -305,10 +230,6 @@ public class MedicalProfileDao {
         }
     }
 
-    /**
-     * The plain bulk read, with no access check: rule 15's callers use
-     * {@link #findAllForOperator} instead.
-     */
     public List<MedicalProfile> findAll() throws DatabaseException {
         List<MedicalProfile> list = new ArrayList<>();
         String sql = "SELECT * FROM medical_profiles ORDER BY id ASC";
@@ -347,9 +268,6 @@ public class MedicalProfileDao {
         if (mp.getCustomerId() <= 0 || !customerExists(mp.getCustomerId())) {
             throw new ValidationException("Customer does not exist with id: " + mp.getCustomerId());
         }
-        // The doctor is optional: a member with a condition but no doctor is a real member, and
-        // requiring the phone meant that member could not have a medical profile at all. The
-        // number is checked when it is there, and left alone when it is not.
         if (mp.getDoctorPhone() != null && !mp.getDoctorPhone().trim().isEmpty()) {
             PhoneUtil.requireValid(mp.getDoctorPhone(), "Doctor phone");
         }

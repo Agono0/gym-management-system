@@ -52,39 +52,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/**
- * Dev-only database seeder for the QA lane: writes a realistic, populated {@code gym.db} so the
- * screen matrix renders with data instead of empty states.
- *
- * <p>Every screen in the app queries the real database through the DAOs (DECISIONS 77/78), so a
- * screenshot run against an empty database can only show empty states. This tool fills all
- * thirteen tables with a month of plausible activity around today: a roster with active, inactive
- * and expiring members, a week of confirmed and completed sessions, a live attendance day,
- * equipment in both states, paid and voided payments, eight weeks of progress records, medical
- * profiles with allergies, trainer subscriptions and next week's availability.
- *
- * <p><strong>Every row is written through its DAO.</strong> The seeder used to insert with raw
- * JDBC, which let the fixture hold states the application forbids: a plan value the enum does not
- * know ({@code ANNUAL}), a session priced while a subscription covers it, {@code 0} where the
- * column means "no link" and the app reads NULL, two confirmed sessions in a slot that holds one.
- * Each of those made a screen show a number that was arithmetically correct for data that could
- * never exist. Going through the DAO layer means the fixture cannot be wrong in a way the app
- * would not also be wrong in, and any row a DAO refuses is printed at the end of the run rather
- * than written anyway.
- *
- * <p>Run it with {@code ./gradlew seedScreens} (registered by the QA init script) or directly:
- * {@code java -cp ... com.gym.tools.SeedGymDb build/screens-seed/gym.db}. The target file is
- * deleted first, so a run always starts from the same state.
- *
- * <p>Not for production: passwords are written with a plain SHA-256 so the staff screen shows
- * real rows, and this tool is never called from the app.
- */
 public final class SeedGymDb {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final Random RANDOM = new Random(20261202L);
 
-    /** Rows a DAO refused, printed at the end. A refusal is evidence about the old fixture. */
     private static final List<String> REFUSALS = new ArrayList<>();
 
     private static final List<Trainer> TRAINERS = new ArrayList<>();
@@ -98,11 +70,6 @@ public final class SeedGymDb {
     }
 
     public static void main(String[] args) throws Exception {
-        // Seeding writes rows before any sign-in exists, so it declares itself an admin here
-        // rather than letting the permission matrix refuse every insert.
-        // More than one test seeds in the same JVM (SeedGymDbTest and SeededAccountsSignInTest), so
-        // the lists have to start empty: a second run used to inherit the first run's trainers and
-        // then hand out a positional trainer id past the rows this run had inserted.
         TRAINERS.clear();
         CUSTOMERS.clear();
         MEMBERSHIPS.clear();
@@ -133,8 +100,6 @@ public final class SeedGymDb {
         medical();
         equipment();
 
-        // A seed that writes no members would let a capture job photograph empty states and call
-        // them a pass, so it fails here instead of at the top of a still nobody questions.
         if (CUSTOMERS.isEmpty() || MEMBERSHIPS.isEmpty()) {
             throw new IllegalStateException("the seed wrote " + CUSTOMERS.size() + " members and "
                     + MEMBERSHIPS.size() + " agreements; an empty database cannot stand in for a "
@@ -152,7 +117,6 @@ public final class SeedGymDb {
         }
     }
 
-    /** Records a refused row instead of letting one bad row abort the whole fixture. */
     private static void refused(String what, Exception e) {
         REFUSALS.add(what + " -> " + e.getMessage());
     }
@@ -192,7 +156,6 @@ public final class SeedGymDb {
         }
     }
 
-    /** Names are the gym's own roster: mostly Arabic, a few Latin, as a Cairo front desk sees them. */
     private static final String[][] CUSTOMER_ROWS = {
         {"Ahmed Mostafa", "01005551001", "ahmed.m@example.com", "MALE", "ACTIVE"},
         {"منة الله سامي", "01005551002", "menna.s@example.com", "FEMALE", "ACTIVE"},
@@ -235,8 +198,6 @@ public final class SeedGymDb {
     }
 
     private static void memberships() throws Exception {
-        // PlanType.YEARLY, not "ANNUAL": the app stores PlanType.name(), and a value it does not
-        // know used to be read as MONTHLY, which inflated the monthly bucket and emptied yearly.
         PlanType[] plans = {PlanType.MONTHLY, PlanType.QUARTERLY, PlanType.YEARLY,
             PlanType.MONTHLY, PlanType.QUARTERLY};
         int[] prices = {850, 2300, 7800, 850, 2300};
@@ -249,14 +210,10 @@ public final class SeedGymDb {
             MembershipStatus status = MembershipStatus.ACTIVE;
             int frozenDays = 0;
             if (i % 11 == 7) {
-                status = MembershipStatus.EXPIRED;                   // lapsed membership
+                status = MembershipStatus.EXPIRED;
             } else if (i % 9 == 4) {
-                end = LocalDate.now().plusDays(3);                   // expiring this week
+                end = LocalDate.now().plusDays(3);
             } else if (i % 13 == 5) {
-                // A pause is only meaningful while the term is still running: rule 7 refuses a
-                // frozen agreement whose end date has passed, and the start date above is old
-                // enough that a monthly term would already be over. Keep the variety, make the
-                // row one the app's own rules allow.
                 status = MembershipStatus.FROZEN;
                 frozenDays = 14;
                 end = LocalDate.now().plusDays(20);
@@ -297,8 +254,6 @@ public final class SeedGymDb {
                 LocalDate day = LocalDate.now().plusDays(d);
                 for (int slot = 0; slot < 4; slot++) {
                     LocalTime start = LocalTime.of(8 + slot * 3, 0);
-                    // No slot is declared FULL here: a slot reads full when sessions fill it, and
-                    // the old fixture set FULL on a slot holding nothing.
                     SLOTS.add(dao.insert(new TrainerAvailability(0, trainer.getId(),
                             day.format(DATE), start.toString(), start.plusHours(1).toString(),
                             1 + (slot % 3), AvailabilityStatus.OPEN)));
@@ -324,10 +279,6 @@ public final class SeedGymDb {
         SessionStatus[] statuses = {SessionStatus.CONFIRMED, SessionStatus.COMPLETED,
             SessionStatus.CONFIRMED, SessionStatus.CANCELLED, SessionStatus.COMPLETED,
             SessionStatus.NO_SHOW};
-        // Rule 17 is enforced by SessionDao on every write; the seeder used to bypass it and could
-        // create a slot holding 2 of 1. Room is tracked per slot, keyed by coach and date: a
-        // session may only take a slot belonging to its own coach on its own day, or the agenda
-        // and the staff cards count it on the wrong date.
         Map<Integer, Integer> slotRoom = new LinkedHashMap<>();
         Map<String, List<TrainerAvailability>> slotsByCoachDay = new LinkedHashMap<>();
         for (TrainerAvailability slot : SLOTS) {
@@ -336,9 +287,6 @@ public final class SeedGymDb {
                     key -> new ArrayList<>()).add(slot);
         }
 
-        // Rule 11: a session may only be covered by a subscription for the same member with the
-        // same coach. The old fixture attached any subscription to any completed session, which
-        // the DAO refuses and which made a covered session look like a paid one.
         Map<String, TrainerSubscription> coverage = new LinkedHashMap<>();
         for (TrainerSubscription sub : SUBSCRIPTIONS) {
             if (sub.getStatus() == SubscriptionStatus.ACTIVE) {
@@ -357,7 +305,6 @@ public final class SeedGymDb {
                 Trainer trainer = TRAINERS.get(n % TRAINERS.size());
                 Customer customer = CUSTOMERS.get((n * 5) % CUSTOMERS.size());
                 Integer slotId = slotFor(status, trainer.getId(), day, slotRoom, slotsByCoachDay);
-                // Rule 11: a session a subscription covers carries no price of its own.
                 TrainerSubscription cover = status == SessionStatus.COMPLETED
                         ? coverage.get(customer.getId() + "|" + trainer.getId()) : null;
                 Integer subscriptionId = cover == null ? null : cover.getId();
@@ -379,16 +326,9 @@ public final class SeedGymDb {
         }
     }
 
-    /**
-     * The slot a session belongs to: a CONFIRMED session takes the first slot with room left and
-     * the room is consumed; anything else, or a day whose slots are all full, is left unattached
-     * rather than overfilling a slot.
-     */
     private static Integer slotFor(SessionStatus status, int trainerId, LocalDate day,
                                    Map<Integer, Integer> slotRoom,
                                    Map<String, List<TrainerAvailability>> slotsByCoachDay) {
-        // A completed session held a slot too, so it carries one; only CONFIRMED consumes room,
-        // because rule 17 counts CONFIRMED when it decides whether a slot is full.
         List<TrainerAvailability> slots = slotsByCoachDay.getOrDefault(
                 trainerId + "|" + day.format(DATE), List.of());
         if (status == SessionStatus.COMPLETED) {
@@ -410,8 +350,6 @@ public final class SeedGymDb {
         AttendanceDao dao = new AttendanceDao();
         LocalDate today = LocalDate.now();
         int i = 0;
-        // Only a member whose membership is active and unexpired can check in (rule 5); the old
-        // fixture checked in members whose membership had already lapsed.
         for (Customer customer : eligibleForCheckIn(today)) {
             if (i >= 11) {
                 break;
@@ -438,7 +376,6 @@ public final class SeedGymDb {
         }
     }
 
-    /** Members the app would let through the door on that date: active, with an unexpired plan. */
     private static List<Customer> eligibleForCheckIn(LocalDate date) {
         List<Customer> eligible = new ArrayList<>();
         for (int i = 0; i < CUSTOMERS.size(); i++) {
@@ -464,16 +401,11 @@ public final class SeedGymDb {
         }
     }
 
-    /** One payable target: exactly one of the three links is set (rule 12). */
     private record Target(int customerId, Integer membershipId, Integer subscriptionId,
                           Integer sessionId, BigDecimal amount) {
     }
 
     private static void payments() throws Exception {
-        // Rule 12: a payment links to exactly one target, and the target has to be payable: the
-        // old fixture gave a payment a membership *and* a session, priced a session that a
-        // subscription already covered, paid for a cancelled session, and paid a subscription
-        // twice. Each of those is refused by the DAO.
         List<Target> targets = new ArrayList<>();
         for (Membership m : MEMBERSHIPS) {
             targets.add(new Target(m.getCustomerId(), m.getId(), null, null, m.getPrice()));

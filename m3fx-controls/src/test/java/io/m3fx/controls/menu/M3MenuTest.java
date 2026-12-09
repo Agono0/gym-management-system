@@ -15,11 +15,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Verifies the menu anchoring fix: {@code showBelow} never drops the menu at the screen origin
- * when the anchor has no screen coordinates yet — it defers until the anchor is laid out (and
- * aborts instead of guessing if the anchor never reaches a window).
- */
 class M3MenuTest {
 
     @BeforeAll
@@ -56,17 +51,14 @@ class M3MenuTest {
         runOnFx(() -> {
             M3Menu menu = new M3Menu();
             menu.item("Action", () -> {});
-            // Anchor in a scene but never laid out and without a window: localToScreen is null.
             Label anchor = new Label("Anchor");
             StackPane root = new StackPane(anchor);
             new Scene(root, 200, 100);
 
             assertDoesNotThrow(() -> menu.showBelow(anchor),
                     "the pre-layout path must not throw");
-            // Without a window the deferred show cannot complete - and it must not have shown
-            // the popup at the screen origin (the old fallback).
             assertFalse(menu.isShowing(), "no screen-origin fallback");
-            menu.hide(); // cancels the deferral and detaches the listeners
+            menu.hide();
             assertFalse(menu.isShowing());
         });
     }
@@ -77,7 +69,6 @@ class M3MenuTest {
             M3Menu menu = new M3Menu();
             menu.item("Action", () -> {});
             Label anchor = new Label("Detached");
-            // Not in a scene at all: localToScreen is null, no window can ever arrive.
             assertDoesNotThrow(() -> menu.showBelow(anchor));
             assertFalse(menu.isShowing(), "no screen-origin fallback");
             menu.hide();

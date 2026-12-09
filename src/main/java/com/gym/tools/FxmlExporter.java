@@ -19,16 +19,6 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
 
-/**
- * Developer tool: serializes a live JavaFX node tree into standard FXML (plain
- * {@code javafx.fxml} constructs, openable in Scene Builder when the m3fx controls are on its
- * custom-library path). It diffs every public bean property against a fresh no-arg instance of
- * the same class, so only values the screen actually set are written. Anything it cannot express
- * (classes without a no-arg constructor, list-valued control state) is collected in
- * {@link #warnings()} instead of being dropped silently.
- *
- * <p>Not used at runtime.
- */
 public final class FxmlExporter {
 
     private static final Set<String> SKIP = Set.of(
@@ -45,10 +35,6 @@ public final class FxmlExporter {
     private final Map<String, String> textKeys;
     private final Set<String> usedFxIds = new TreeSet<>();
 
-    /**
-     * @param controller object whose fields (any Node-valued field) name nodes as fx:id
-     * @param textKeys reverse map from localized text to resource key, or {@code null}
-     */
     public FxmlExporter(Object controller, Map<String, String> textKeys) {
         this.textKeys = textKeys == null ? Map.of() : textKeys;
         if (controller != null) {
@@ -75,7 +61,6 @@ public final class FxmlExporter {
         return warnings;
     }
 
-    /** Field names that were found on the controller and so became fx:ids. */
     public Set<String> fxIds() {
         return usedFxIds;
     }
@@ -92,7 +77,6 @@ public final class FxmlExporter {
         return out.toString();
     }
 
-    // ------------------------------------------------------------------------------------
 
     private void node(Node n, StringBuilder sb, int depth, boolean root, String controllerClass) {
         Class<?> cls = n.getClass();
@@ -100,7 +84,7 @@ public final class FxmlExporter {
         Object defaults = defaultsFor(cls);
         String ind = "    ".repeat(depth);
         List<String> attrs = new ArrayList<>();
-        List<String[]> elements = new ArrayList<>(); // {propertyName, xml}
+        List<String[]> elements = new ArrayList<>();
         Map<String, Object> nodeProps = new LinkedHashMap<>();
 
         if (root) {
@@ -137,13 +121,11 @@ public final class FxmlExporter {
                 }
                 Class<?> type = pd.getPropertyType();
                 if (isBound(n, pd.getName())) {
-                    continue; // derived from another property (for example accessibleText from text)
+                    continue;
                 }
                 Object value = invoke(get, n);
                 Object def = defaults == null ? null : invoke(get, defaults);
                 if (defaults == null) {
-                    // No baseline: only emit properties the node clearly changed from the
-                    // JavaFX/Node-level defaults is impossible; skip and warn once per class.
                     continue;
                 }
                 if (java.util.Objects.equals(value, def)) {
@@ -176,7 +158,6 @@ public final class FxmlExporter {
                     + " for " + cls.getSimpleName() + "." + e.getKey());
         }
 
-        // Layout constraints stored on the node (HBox.hgrow and friends).
         StringBuilder constraintElements = new StringBuilder();
         for (Map.Entry<Object, Object> e : n.getProperties().entrySet()) {
             String key = String.valueOf(e.getKey());
@@ -195,7 +176,6 @@ public final class FxmlExporter {
             }
         }
 
-        // Style classes.
         StringBuilder scs = new StringBuilder();
         if (!n.getStyleClass().isEmpty() && !defaultStyleClasses(defaults).equals(n.getStyleClass())) {
             List<String> extra = new ArrayList<>(n.getStyleClass());
@@ -210,11 +190,10 @@ public final class FxmlExporter {
             }
         }
 
-        // Children of plain panes.
         List<Node> kids = List.of();
         String kidsTag = "children";
         if (n instanceof javafx.scene.layout.BorderPane) {
-            kids = List.of(); // top/left/center/right/bottom are exported as properties
+            kids = List.of();
         } else if (n instanceof javafx.scene.control.SplitPane sp) {
             kids = new ArrayList<>(sp.getItems());
             kidsTag = "items";
@@ -354,7 +333,6 @@ public final class FxmlExporter {
         return d == Math.rint(d) ? Long.toString((long) d) : Double.toString(d);
     }
 
-    /** Maps a node-properties key such as {@code hbox-hgrow} to {@code HBox.hgrow}. */
     private String staticName(String key) {
         int dash = key.indexOf('-');
         if (dash < 0) {
@@ -385,7 +363,6 @@ public final class FxmlExporter {
                 up = false;
             }
         }
-        // JavaFX stores gridpane-column/-row, but FXML's static setters are columnIndex/rowIndex.
         if (owner.equals("GridPane")) {
             if (camel.toString().equals("column")) {
                 camel = new StringBuilder("columnIndex");
@@ -402,7 +379,6 @@ public final class FxmlExporter {
                 .replace("\"", "&quot;").replace("\n", "&#10;");
     }
 
-    /** Builds the reverse text to key map for one locale bundle; ambiguous values are dropped. */
     public static Map<String, String> reverseKeys(java.util.ResourceBundle bundle) {
         Map<String, String> map = new LinkedHashMap<>();
         Set<String> ambiguous = new TreeSet<>();

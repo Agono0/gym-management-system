@@ -19,10 +19,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * B11: the floating label rests INSIDE the container (empty + unfocused) and floats only on
- * focus or non-empty text - the {@code :floated} pseudo-class drives the CSS positions.
- */
 class M3TextFieldRestingLabelTest {
 
     private static final PseudoClass FLOATED = PseudoClass.getPseudoClass("floated");
@@ -32,7 +28,6 @@ class M3TextFieldRestingLabelTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -91,25 +86,18 @@ class M3TextFieldRestingLabelTest {
             holder[0] = field;
         });
         runOnFx(() -> {
-            // The shown stage focuses the input: the focus path floats the label (B11).
             stageHolder[0].requestFocus();
         });
-        // Window focus needs a window manager. A bare Xvfb has none, so the stage never becomes
-        // focused and JavaFX never reports the input as focused. Wait for real focus, and when the
-        // environment cannot provide it, skip loudly (the CI workflow starts a window manager).
         for (int i = 0; i < 50 && !stageFocusedOnFx(stageHolder[0]); i++) {
             Thread.sleep(100);
         }
         org.junit.jupiter.api.Assumptions.assumeTrue(stageFocusedOnFx(stageHolder[0]),
                 "no window manager: stage cannot receive focus, focus-float path not testable here");
-        // The stage reports focus slightly before the input's focus and the label pseudo-class
-        // settle (flaky on CI under openbox); wait for the float instead of asserting at once.
         for (int i = 0; i < 50 && !floatedOnFx(holder[0]); i++) {
             Thread.sleep(100);
         }
         runOnFx(() -> {
             assertTrue(floated(holder[0]), "focus floats the label");
-            // Blur to the focus sink: empty + unfocused -> the label rests inside the container.
             ((javafx.scene.control.Control) ((StackPane) stageHolder[0].getScene().getRoot())
                     .getChildren().get(1)).requestFocus();
         });
@@ -123,20 +111,14 @@ class M3TextFieldRestingLabelTest {
             assertTrue(boxBounds.contains(labelBounds.getMinX(), labelBounds.getCenterY()),
                     "the resting label is vertically inside the container");
             restMinY[0] = labelBounds.getMinY();
-            // The pulse between hops may not have re-applied CSS after the blur; force it
-            // before measuring (same pattern as the floated hop below).
             holder[0].applyCss();
             label = holder[0].lookup(".m3-text-field-label");
             restFontSize[0] = ((javafx.scene.control.Label) label).getFont().getSize();
         });
         runOnFx(() -> {
-            // Text without focus -> floats: the label rises toward the container's top and
-            // shrinks to the 12px floated size (both inside the 56dp container, per spec).
             holder[0].setText("Generator 3");
             assertTrue(floated(holder[0]), "non-empty text floats the label");
         });
-        // The label now GLIDES to the floated position on a spatial spring (M3 Expressive);
-        // poll until it settles before measuring geometry.
         boolean[] settled = {false};
         for (int i = 0; i < 40 && !settled[0]; i++) {
             Thread.sleep(25);

@@ -22,7 +22,6 @@ class M3TabsUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 

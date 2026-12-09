@@ -26,7 +26,6 @@ class M3DialogUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -131,7 +130,6 @@ class M3DialogUxTest {
             dialog.showIn(layer);
             assertTrue(scene.getFocusOwner() != opener, "Focus moved into the dialog");
 
-            // Simulates the scrim click path, which clears the layer without calling hide().
             layer.hideModal();
             assertSame(opener, scene.getFocusOwner(), "Focus returns to the opener after scrim dismissal");
         });

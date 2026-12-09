@@ -26,13 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
-/**
- * Verifies the {@link M3Overlay} facade end to end: each show* call lands in its isolated layer
- * (modal, sheet, transient), dismiss/isShowing semantics hold across combinations, ESC closes
- * dialogs through their own handlers, and status feedback goes to one bar per scene without
- * disturbing the modal layers. The anchoring math of the exposed {@link OverlayHost} is covered in
- * {@link OverlayLayerTest}.
- */
 class M3OverlayFacadeTest {
 
     @BeforeAll
@@ -64,7 +57,6 @@ class M3OverlayFacadeTest {
         }
     }
 
-    /** Polls an FX-thread condition until it holds or the timeout elapses. */
     private static boolean awaitFxCondition(BooleanSupplier condition, long timeoutMs)
             throws Throwable {
         long deadline = System.currentTimeMillis() + timeoutMs;
@@ -109,7 +101,6 @@ class M3OverlayFacadeTest {
             assertTrue(dialog.getScene() != null, "the dialog is adopted into the layer's scene");
             dialog.fireEvent(escape());
         });
-        // hide() fades the dialog out asynchronously; poll until the modal layer clears.
         assertTrue(awaitFxCondition(
                         () -> layerOf(overlayRef.get()).modalCountForTesting() == 0, 3000),
                 "ESC must close the dialog through its own handler");
@@ -152,7 +143,6 @@ class M3OverlayFacadeTest {
             M3StatusBar bar = M3StatusBar.findIn(overlay.getScene());
             assertEquals(1, bar.getChildren().size(), "the bar holds the one visible strip");
 
-            // ESC is delivered to the strip itself (its own key handler), not the dialog.
             bar.getChildren().get(0).fireEvent(escape());
         });
         assertTrue(awaitFxCondition(

@@ -17,19 +17,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
-/**
- * M3 search bar with a suggestions view.
- *
- * <p>See <a href="https://m3.material.io/components/search/overview">M3 search</a>. Collapsed bar
- * 56dp, full shape, surface-container-high; expanded suggestions appear in a popup with matching
- * width. Suggestions filter as the user types.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3SearchBar extends VBox {
 
@@ -42,9 +29,6 @@ public class M3SearchBar extends VBox {
     private final VBox suggestionsPanel = new VBox();
     private final ObjectProperty<OverlayHost> overlay =
             new SimpleObjectProperty<>(this, "overlay");
-    // Dismissal grace after the input loses focus: clicking a suggestion first moves focus
-    // (popup window or list view), and an immediate hide would swallow the click before the
-    // selection handler runs.
     private final javafx.animation.AnimationTimer popupTracker =
             new javafx.animation.AnimationTimer() {
                 @Override
@@ -55,16 +39,10 @@ public class M3SearchBar extends VBox {
     private final PauseTransition focusLostHide =
             new PauseTransition(javafx.util.Duration.millis(MotionTokens.DURATION_SHORT_2));
 
-    /** Creates an empty search bar. */
     public M3SearchBar() {
         this("Search");
     }
 
-    /**
-     * Creates a search bar.
-     *
-     * @param prompt prompt text
-     */
     public M3SearchBar(String prompt) {
         getStyleClass().add("m3-search-bar");
         bar.getStyleClass().add("m3-search-field");
@@ -77,8 +55,6 @@ public class M3SearchBar extends VBox {
         getChildren().add(bar);
         suggestionsView.getStyleClass().add("m3-search-suggestions");
         suggestionsView.setPrefHeight(240);
-        // Keep keyboard focus in the input when the user clicks a suggestion in the overlay
-        // path, so the focus-lost dismissal never races the click handler.
         suggestionsView.setFocusTraversable(false);
         suggestionsPanel.getStyleClass().add("m3-search-panel");
         suggestionsPanel.getChildren().add(suggestionsView);
@@ -125,69 +101,44 @@ public class M3SearchBar extends VBox {
         setFocusTraversable(false);
     }
 
-    /** Returns the overlay host property (anchored suggestions with scrim when set). */
     public ObjectProperty<OverlayHost> overlayProperty() {
         return overlay;
     }
 
-    /** Returns the overlay host, or {@code null} for popup suggestions. */
     public OverlayHost getOverlay() {
         return overlay.get();
     }
 
-    /**
-     * Sets the overlay host used to show suggestions anchored under the bar with a scrim, typically
-     * {@link io.m3fx.controls.overlay.M3Overlay#getLayer()}. When {@code null} (default), a plain
-     * popup is used instead.
-     *
-     * @param overlay the overlay host, may be {@code null}
-     */
     public void setOverlay(OverlayHost overlay) {
         this.overlay.set(overlay);
     }
 
-    /** Returns the query text property. */
     public javafx.beans.property.StringProperty queryProperty() {
         return input.textProperty();
     }
 
-    /** Returns the query text. */
     public String getQuery() {
         return input.getText();
     }
 
-    /**
-     * Sets the query text.
-     *
-     * @param query query text
-     */
     public void setQuery(String query) {
         input.setText(query);
     }
 
-    /** Returns the editable master suggestions list. */
     public ObservableList<String> getSuggestions() {
         return masterSuggestions;
     }
 
-    /** Trailing node property (FXML-settable). */
     private final ObjectProperty<Node> trailing = new SimpleObjectProperty<>(this, "trailing");
 
-    /** Returns the trailing node property. */
     public ObjectProperty<Node> trailingProperty() {
         return trailing;
     }
 
-    /** Returns the trailing node, may be {@code null}. */
     public Node getTrailing() {
         return trailing.get();
     }
 
-    /**
-     * Sets the trailing node (avatar, close button, filter icon).
-     *
-     * @param trailing trailing node, may be {@code null}
-     */
     public void setTrailing(Node trailing) {
         this.trailing.set(trailing);
         bar.getChildren().removeIf(n -> "m3-search-trailing".equals(n.getId()));
@@ -216,9 +167,6 @@ public class M3SearchBar extends VBox {
             displayedSuggestions.setAll(masterSuggestions);
         }
         if (getOverlay() != null) {
-            // Already anchored? Just refresh the filtered rows above. Otherwise anchor the
-            // panel; showAnchored focuses the panel, which blurs the input, so take keyboard
-            // focus back so typing and the focus-lost dismissal keep working.
             if (suggestionsPanel.getScene() == null) {
                 getOverlay().showAnchored(bar, suggestionsPanel, null);
                 input.requestFocus();

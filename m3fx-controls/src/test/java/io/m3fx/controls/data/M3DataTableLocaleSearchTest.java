@@ -13,11 +13,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Search has to match regardless of the JVM's default locale. Lower-casing without a locale
- * follows it: under Turkish, "INFO" lowers to "ınfo" with a dotless i while a typed "info" stays
- * "info", so the row the user is looking at stops matching its own name.
- */
 class M3DataTableLocaleSearchTest {
 
     @BeforeAll

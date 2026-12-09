@@ -27,7 +27,6 @@ class M3LinearProgressTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -56,10 +55,10 @@ class M3LinearProgressTest {
     @Test
     void indeterminateBarsAreVisibleOnceTheSkinIsCreatedInAScene() throws Throwable {
         runOnFx(() -> {
-            M3LinearProgress bar = new M3LinearProgress(); // indeterminate
+            M3LinearProgress bar = new M3LinearProgress();
             StackPane holder = new StackPane(bar);
             new Scene(holder);
-            bar.applyCss(); // the skin is created here, i.e. after the scene attach
+            bar.applyCss();
             long visibleActive = bar.lookupAll(".m3-linear-active").stream()
                     .filter(Node::isVisible)
                     .count();
@@ -79,7 +78,7 @@ class M3LinearProgressTest {
             StackPane holder = new StackPane(bar);
             new Scene(holder);
             bar.applyCss();
-            bar.resize(160, 4); // first real width starts the loop
+            bar.resize(160, 4);
             M3LinearProgress.LinearSkin skin = skinOf(bar);
             Timeline loop = skin.indeterminateLoopForTesting();
             assertNotNull(loop, "the indeterminate loop runs once the control has a width");
@@ -128,7 +127,7 @@ class M3LinearProgressTest {
             bar.resize(160, 4);
             M3LinearProgress.LinearSkin skin = skinOf(bar);
             skin.dispose();
-            skin.dispose(); // must be idempotent
+            skin.dispose();
             assertNull(skin.indeterminateLoopForTesting(), "dispose stops the loop");
         });
     }
@@ -146,7 +145,6 @@ class M3LinearProgressTest {
 
     @Test
     void overshootSplineKeepsEndpointsAndOvershootsLikeTheWebBezier() {
-        // sW3 from material-web _linear-progress.scss: y1 dips below 0, y2 overshoots above 1.
         OvershootSpline sW3 =
                 new OvershootSpline(0.257759, -0.003163, 0.211762, 1.38179);
         assertEquals(0.0, sW3.interpolate(0.0, 1.0, 0.0), 1e-9, "starts at 0");

@@ -20,11 +20,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The focus state layer is a keyboard-only indicator: a mouse click focuses a control but leaves
- * the layer at 0, keyboard traversal shows the 10% focus layer. Uses real input through
- * {@link Robot} so the pointer-vs-keyboard focus decision is made by JavaFX itself.
- */
 class StateLayerFocusVisibleTest {
 
     @BeforeAll
@@ -94,7 +89,6 @@ class StateLayerFocusVisibleTest {
             return null;
         });
         waitUntil(first::isFocused, "the click focuses the button");
-        // Move the pointer away so hover does not mask the focus layer, then let any fade finish.
         fx(() -> {
             robot[0].mouseMove(center[0] + 400, center[1] + 400);
             return null;
@@ -103,7 +97,6 @@ class StateLayerFocusVisibleTest {
         assertEquals(false, fx(first::isFocusVisible), "pointer focus is not focus-visible");
         assertEquals(0.0, fx(firstLayer::getOpacity), 1e-6, "no focus layer after a mouse click");
 
-        // Keyboard traversal away and back: the focus layer appears.
         fx(() -> {
             robot[0].keyType(KeyCode.TAB);
             return null;

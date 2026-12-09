@@ -23,7 +23,6 @@ class M3ButtonTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -101,7 +100,6 @@ class M3ButtonTest {
             M3Button button = M3Button.filled("Dispose");
             StackPane holder = new StackPane(button);
             new Scene(holder);
-            // Force skin creation (dispose() runs when the skin is replaced/removed).
             button.applyCss();
             assertNotNull(button.getSkin(), "Default skin created");
 

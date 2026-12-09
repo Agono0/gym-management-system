@@ -15,16 +15,6 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 
-/**
- * Futuristic HUD Telemetry Scanline overlay with corner sci-fi bracket markers,
- * horizontal rolling scan sweep, and crosshair reticle.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Scanline extends Region {
 
@@ -35,11 +25,9 @@ public class M3Scanline extends Region {
     private double scanlineY = 0;
     private AnimationTimer loop;
 
-    // Cached per attach; rebuilt on scene change. ThemeColors must never be resolved per frame.
     private Color cachedPrimary;
     private LinearGradient beamGradient;
 
-    /** Creates a scanline overlay. */
     public M3Scanline() {
         getStyleClass().add("m3-scanline");
         setMouseTransparent(true);
@@ -63,7 +51,6 @@ public class M3Scanline extends Region {
         updateAnimation(isAnimated());
     }
 
-    /** True when the sweep should currently be animating. */
     private boolean shouldRun() {
         return getScene() != null && isVisible() && !isDisable();
     }
@@ -101,7 +88,6 @@ public class M3Scanline extends Region {
                 @Override
                 public void handle(long now) {
                     if (last > 0) {
-                        // Clamp dt so a long frame stall cannot fling the sweep.
                         double dt = Math.min((now - last) / 1_000_000_000.0, 0.1);
                         double h = getHeight();
                         if (h > 0) {
@@ -142,29 +128,23 @@ public class M3Scanline extends Region {
         Color primary = cachedPrimary;
         Color bracketColor = Color.color(primary.getRed(), primary.getGreen(), primary.getBlue(), 0.7);
 
-        // Draw 4 Sci-Fi Corner Brackets
         double blen = 16.0;
         double pad = 6.0;
         gc.setStroke(bracketColor);
         gc.setLineWidth(1.5);
 
-        // Top-Left
         gc.strokeLine(pad, pad, pad + blen, pad);
         gc.strokeLine(pad, pad, pad, pad + blen);
 
-        // Top-Right
         gc.strokeLine(w - pad, pad, w - pad - blen, pad);
         gc.strokeLine(w - pad, pad, w - pad, pad + blen);
 
-        // Bottom-Left
         gc.strokeLine(pad, h - pad, pad + blen, h - pad);
         gc.strokeLine(pad, h - pad, pad, h - pad - blen);
 
-        // Bottom-Right
         gc.strokeLine(w - pad, h - pad, w - pad - blen, h - pad);
         gc.strokeLine(w - pad, h - pad, w - pad, h - pad - blen);
 
-        // Horizontal Rolling Scan Sweep
         if (isAnimated() && scanlineY <= h) {
             double sy = scanlineY;
             double scanH = 28.0;
@@ -172,7 +152,6 @@ public class M3Scanline extends Region {
             gc.setFill(beamGradient);
             gc.fillRect(0, Math.max(0, sy - scanH), w, Math.min(scanH, sy));
 
-            // Sharp line
             gc.setStroke(Color.color(primary.getRed(), primary.getGreen(), primary.getBlue(), 0.8));
             gc.setLineWidth(1.0);
             gc.strokeLine(0, sy, w, sy);

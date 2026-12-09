@@ -4,11 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * The agenda chip's compact name. Latin names abbreviate to an initial; Arabic names keep their
- * first word instead, because a lone Arabic letter is not a readable abbreviation and an alef
- * initial ("حسام الدين علي") drew as a bare vertical stroke that read as a stray bar in the grid.
- */
 class ScheduleCompactNameTest {
 
     @Test

@@ -13,16 +13,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Smoke test for the exported {@link M3WorkoutHUD} / {@link M3RepCounter} package: the HUD
- * constructs with its telemetry panels wired and the rep counter's key state transitions hold.
- * (Heart-rate zone and interval-timer coverage lives in {@link M3WorkoutHUDTest}.)
- *
- * <p>Note on "set reps clamps": {@code M3RepCounter.setReps(int)} is a plain property setter —
- * the current API does NOT clamp the value (the clamp lives in the arc rendering and in the
- * last-set guard of {@code nextSet()}). This smoke test asserts the transitions the real API
- * provides: set/count, the last-set guard, and reset.</p>
- */
 class M3WorkoutHUDSmokeTest {
 
     @BeforeAll
@@ -78,7 +68,6 @@ class M3WorkoutHUDSmokeTest {
             assertEquals(1, counter.getCurrentSet(), "a fresh counter starts on set 1");
             assertEquals(4, counter.getTotalSets(), "standard plan is 4 sets");
 
-            // setReps is an unclamped property setter: the value round-trips exactly.
             counter.setReps(7);
             assertEquals(7, counter.getReps());
             counter.setReps(0);
@@ -88,7 +77,6 @@ class M3WorkoutHUDSmokeTest {
             counter.countRep();
             assertEquals(2, counter.getReps(), "countRep registers one rep per call");
 
-            // Last-set guard: nextSet() never advances past the final set.
             counter.setCurrentSet(counter.getTotalSets());
             counter.nextSet();
             assertEquals(counter.getTotalSets(), counter.getCurrentSet(),

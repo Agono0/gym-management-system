@@ -24,12 +24,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The price of a sale comes from the plan, not from the last agreement sold on it.
- *
- * <p>A comped month or a discounted row is a fact about one sale. Reading it back as the price of
- * the next one gave the plan away to everybody who came after it.
- */
 class SalePriceFromPlanTest {
 
     private static Path tempDir;
@@ -58,14 +52,12 @@ class SalePriceFromPlanTest {
             try {
                 new PaymentDao().delete(payment.getId());
             } catch (Exception ignored) {
-                // a row this test did not write is not worth failing the test over
             }
         });
         new MembershipDao().findAll().forEach(membership -> {
             try {
                 new MembershipDao().delete(membership.getId());
             } catch (Exception ignored) {
-                // same
             }
         });
     }

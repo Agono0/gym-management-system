@@ -5,44 +5,16 @@ import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
-/**
- * The Liquid Glass fragment shader and displacement map generator, ported line-for-line from the
- * liquidGL engine ({@code liquidGL-main/scripts/liquidGL.js}, main {@code fs}) and the nikdelvin
- * engine ({@code liquid-glass-main/src/utils/liquidGlass.ts}).
- *
- * <pre>
- *   d        = -udRoundBox(p, b, r)                                   signed distance, px
- *   edge     = 1 - smoothstep(0, bevelWidth*min(boxW,boxH), d)         1 at rim, 0 inward
- *   offset   = edge*refraction + edge^10 * bevelDepth                  UV units
- *   centre   = smoothstep(0.15, 0.45, |p| / boxH)                      flat centre, live rim
- *   dir      = cornerNormal(p, b, r, normalize(p+eps))                 rim-aware outward normal
- *   uv       = mapped + dir*offset*centre - tiltOffset                 refracted sample
- *   frost    = 16 random taps in a frost*4-texel radius (else a 5-tap cross)
- *   aberr    = R sampled at uv-chroma, B at uv+chroma, chroma = offset*aberration
- * </pre>
- *
- * <p>Both the hardware-accelerated {@link javafx.scene.effect.DisplacementMap} {@link FloatMap}
- * generation and the software CPU rasterizer {@link #render} are implemented with full fidelity.
- */
 public final class GlassRefraction {
 
     private GlassRefraction() {
     }
 
-    /** Fluid-interaction state (liquidGL {@code u_interaction}), pointer in pane UV units. */
     public record Interaction(double pointerX, double pointerY, double deltaX, double deltaY,
                               double radius) {
-        /** No interaction: the identity deformation. */
         public static final Interaction NONE = new Interaction(0.5, 0.5, 0.0, 0.0, 0.0);
     }
 
-    /**
-     * Shader uniform bundle for one render pass (all values in pane pixels unless noted).
-     * {@code veil} is a translucent color composited over the rendered glass after refraction
-     * and tint (a true over blend, unlike the multiplicative {@code tint}); light themes use
-     * it for the light-surface veil because it lives inside the rendered image and therefore
-     * survives CSS passes that reset layer backgrounds (Q7).
-     */
     public record ShaderParams(double boxW, double boxH, double radius, double refraction,
                                double bevelDepth, double bevelWidth, double frost,
                                double aberration, double magnify, Color tint,
@@ -65,27 +37,20 @@ public final class GlassRefraction {
         }
     }
 
-    /** liquidGL defaults (engine {@code defaults} block). */
     public static final double DEFAULT_REFRACTION = 0.01;
     public static final double DEFAULT_BEVEL_DEPTH = 0.08;
     public static final double DEFAULT_BEVEL_WIDTH = 0.15;
     public static final double DEFAULT_MAGNIFY = 1.0;
-    /** nikdelvin defaults ({@code LiquidGlass.astro}). */
     public static final double DEFAULT_NIKDELVIN_DEPTH = 10.0;
     public static final double DEFAULT_NIKDELVIN_STRENGTH = 100.0;
 
-    /** A built displacement map plus the per-axis scales that decode it into pixel offsets. */
     public record DisplacementField(FloatMap map, double scaleX, double scaleY) {
     }
 
     private static final double SDF_EPS = 0.0001;
     private static final int FROST_SAMPLES = 16;
 
-    // ------------------------------------------------------------------
-    // liquidGL primitives (exact ports)
-    // ------------------------------------------------------------------
 
-    /** Exact port of liquidGL's {@code udRoundBox}: signed distance to a rounded box (px). */
     public static double sdfRoundBox(double px, double py, double halfW, double halfH, double r) {
         double qx = Math.abs(px) - halfW + r;
         double qy = Math.abs(py) - halfH + r;
@@ -94,10 +59,6 @@ public final class GlassRefraction {
         return Math.hypot(mx, my) + Math.min(Math.max(qx, qy), 0.0) - r;
     }
 
-    /**
-     * Exact port of liquidGL's {@code cornerNormal}: rim-aware outward normal, blending the
-     * fallback radial direction toward the corner direction across the straight segments.
-     */
     public static double[] cornerNormal(double px, double py, double halfW, double halfH,
                                         double r, double fallbackX, double fallbackY) {
         double qx = Math.abs(px) - halfW + r;
@@ -125,7 +86,6 @@ public final class GlassRefraction {
         return new double[] {mixX / mixLen, mixY / mixLen};
     }
 
-    /** Standard smoothstep, guarded against a zero-wide edge. */
     public static double smoothstep(double edge0, double edge1, double x) {
         if (edge1 == edge0) {
             return x < edge0 ? 0.0 : 1.0;
@@ -134,10 +94,6 @@ public final class GlassRefraction {
         return t * t * (3.0 - 2.0 * t);
     }
 
-    /**
-     * Exact port of liquidGL's {@code deformPoint}: pulls surface points with the pointer's
-     * viscous displacement, fading with a smoothstep over the interaction radius.
-     */
     public static double[] deformPoint(double px, double py, double boxW, double boxH,
                                        Interaction interaction) {
         if (interaction == null || interaction.radius() <= 0.0) {
@@ -153,10 +109,6 @@ public final class GlassRefraction {
         return new double[] {px - dx, py - dy};
     }
 
-    /**
-     * Exact port of liquidGL's {@code edgeFactor}: 1 at the shape border, easing to 0 at
-     * {@code bevelWidth * min(boxW, boxH)} inward.
-     */
     public static double edgeFactor(double px, double py, double halfW, double halfH, double r,
                                     double bevelWidth, double boxW, double boxH) {
         double d = -sdfRoundBox(px, py, halfW, halfH, r);
@@ -164,10 +116,6 @@ public final class GlassRefraction {
         return 1.0 - smoothstep(0.0, bevelPx, d);
     }
 
-    /**
-     * The shader's refraction offset at one surface point: the UV displacement
-     * {@code dir * offsetAmt * centreBlend} (exactly the shader's {@code offset} vector).
-     */
     public static double[] refractionOffset(double pPx, double pPy, double originalX,
                                             double originalY, double boxW, double boxH,
                                             double radius, double refraction, double bevelDepth,
@@ -206,10 +154,6 @@ public final class GlassRefraction {
         return new double[] {dir[0] * offsetAmt * centreBlend, dir[1] * offsetAmt * centreBlend};
     }
 
-    /**
-     * Computes raw liquidGL displacement channels (U, V offsets and shape mask) in UV units.
-     * Exposed package-private so tests can assert the field geometry directly.
-     */
     static double[][][] liquidGLChannels(double width, double height,
                                          double radius, double refraction,
                                          double bevelDepth, double bevelWidth,
@@ -284,11 +228,6 @@ public final class GlassRefraction {
         return new double[][][] {uField, vField, maskField};
     }
 
-    /**
-     * Builds the liquidGL displacement field into a JavaFX {@link FloatMap}: SDF rim refraction
-     * with flat centre, directional corner normals, optical 3D tilt offset and viscous fluid
-     * deformation. Output is normalized in UV units (where 1.0 represents the full dimension).
-     */
     public static DisplacementField buildLiquidGLField(double width, double height,
                                                        double radius, double refraction,
                                                        double bevelDepth, double bevelWidth,
@@ -310,7 +249,6 @@ public final class GlassRefraction {
         return new DisplacementField(map, 1.0, 1.0);
     }
 
-    /** Convenience overload for {@link #buildLiquidGLField} without tilt. */
     public static DisplacementField buildLiquidGLField(double width, double height,
                                                        double radius, double refraction,
                                                        double bevelDepth, double bevelWidth,
@@ -318,23 +256,11 @@ public final class GlassRefraction {
         return buildLiquidGLField(width, height, radius, refraction, bevelDepth, bevelWidth, 0.0, 0.0, interaction);
     }
 
-    /**
-     * liquidGL's {@code random}: the deterministic hash the frost taps use, ported so renders
-     * are reproducible.
-     */
     public static double random(double sx, double sy) {
         return Math.abs(Math.sin(sx * 12.9898 + sy * 78.233) * 43758.5453123) % 1.0;
     }
 
-    // ------------------------------------------------------------------
-    // The shaded render pass (main() port over the captured backdrop)
-    // ------------------------------------------------------------------
 
-    /**
-     * Renders the refracted pane into {@code out} from the captured backdrop, per pixel, exactly
-     * the liquidGL fragment shader: shape mask, rim refraction with the flat centre, frost,
-     * chromatic aberration, magnification, the tint mix and the in-shape alpha mask.
-     */
     public static void render(WritableImage backdrop, WritableImage out,
                               double offsetX, double offsetY, ShaderParams params,
                               Interaction interaction) {
@@ -470,8 +396,6 @@ public final class GlassRefraction {
                 }
                 double a = refrCol.getOpacity();
                 if (veilA > 0.0) {
-                    // Over blend (unlike the multiplicative tint above): light themes wash
-                    // refracted neighbor content into a light-surface veil (Q7).
                     r = r * (1.0 - veilA) + veil.getRed() * veilA;
                     g = g * (1.0 - veilA) + veil.getGreen() * veilA;
                     b = b * (1.0 - veilA) + veil.getBlue() * veilA;
@@ -484,7 +408,6 @@ public final class GlassRefraction {
         }
     }
 
-    /** Clamped bilinear sample of the backdrop capture (shader texture2D semantics). */
     private static Color sampleClamped(PixelReader reader, WritableImage image,
                                        double x, double y) {
         double maxX = image.getWidth() - 1.0;
@@ -512,14 +435,7 @@ public final class GlassRefraction {
         return a + (b - a) * t;
     }
 
-    // ------------------------------------------------------------------
-    // Nikdelvin SVG-map port (liquid-glass-main/src/utils/liquidGlass.ts)
-    // ------------------------------------------------------------------
 
-    /**
-     * Builds the nikdelvin displacement field: navy base, screen-blended linear
-     * gradients, and the gray rounded rect inset by {@code depth}.
-     */
     public static DisplacementField buildNikdelvinField(double width, double height,
                                                         double radius, double depth,
                                                         double strength) {
@@ -543,9 +459,6 @@ public final class GlassRefraction {
         return new DisplacementField(map, 1.0, 1.0);
     }
 
-    /**
-     * The raw nikdelvin displacement channels (R = x field, G = y field), values in [0,1].
-     */
     static double[][][] nikdelvinChannels(double width, double height, double radius,
                                           double depth) {
         int w = Math.max(1, (int) Math.ceil(width));
@@ -592,7 +505,6 @@ public final class GlassRefraction {
         return new double[][][] {rMasked, gMasked};
     }
 
-    /** Separable box blur over a per-pixel channel field (approximates the SVG blur chain). */
     private static double[][] boxBlur(double[][] field, int radius) {
         int h = field.length;
         int w = field.length > 0 ? field[0].length : 0;
@@ -628,9 +540,6 @@ public final class GlassRefraction {
         return out;
     }
 
-    /**
-     * Returns the shape's effective corner radius in px, clamped to half the smaller side.
-     */
     public static double effectiveRadius(GlassShape shape, double cornerRadius, double width,
                                          double height) {
         double halfMin = Math.max(0.0, Math.min(width, height) / 2.0);

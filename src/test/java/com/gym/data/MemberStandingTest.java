@@ -11,13 +11,6 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The standing one member has today, read from the member row and the agreements.
- *
- * <p>These cases are the whole reason the class exists: the Members list used to read the member
- * row alone, so a frozen or cancelled agreement never showed there, and a suspended member read
- * "Suspended" whatever the desk did to the plan. Each case below is a member the desk can see.
- */
 class MemberStandingTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 9);
@@ -81,9 +74,6 @@ class MemberStandingTest {
     @Test
     void aCancelledAgreementFollowedByANewSaleReadsActive() {
         assertEquals(MemberStanding.ACTIVE, MemberStanding.of(CustomerStatus.ACTIVE,
-                // The cancelled agreement ended 20 days ago; the fixture's start is 30 days ago, so
-                // an end date further back than that is a membership that ends before it begins,
-                // which the Membership constructor refuses (InvalidFieldException, correctly).
                 List.of(agreement(1, MembershipStatus.CANCELLED, TODAY.minusDays(20)),
                         agreement(2, MembershipStatus.ACTIVE, TODAY.plusDays(40))), TODAY));
     }

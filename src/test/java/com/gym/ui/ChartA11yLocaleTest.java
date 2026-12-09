@@ -13,7 +13,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Chart accessible text follows the app language and every chart key exists in both bundles. */
 class ChartA11yLocaleTest {
 
     @BeforeAll
@@ -21,7 +20,6 @@ class ChartA11yLocaleTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // already running
         }
     }
 

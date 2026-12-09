@@ -24,11 +24,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The Settings screen is the user's way into the theme catalogue: it shows the theme in force,
- * a pick changes the theme for the whole app, and the same screen follows a change made
- * anywhere else (the shell's quick switch) instead of keeping its own answer.
- */
 class SettingsControllerTest {
 
     @TempDir
@@ -79,13 +74,11 @@ class SettingsControllerTest {
             assertEquals(I18n.tr("settings.appearance.current", AppTheme.LIGHT.displayName()),
                     state.getText());
 
-            // The click path: selecting a radio is the only thing this screen does to change it.
             dark.setSelected(true);
             assertEquals(AppTheme.DARK, ThemeManager.current());
             assertEquals(I18n.tr("settings.appearance.current", AppTheme.DARK.displayName()),
                     state.getText());
 
-            // The other path: the shell's quick switch changes the theme, this screen follows.
             ThemeManager.select(AppTheme.LIGHT);
             assertTrue(light.isSelected(), "the screen follows a change made outside it");
             assertFalse(dark.isSelected());
@@ -112,11 +105,6 @@ class SettingsControllerTest {
         });
     }
 
-    /**
-     * The radio button the screen injected into the named {@code @FXML} field. Read through the
-     * controller rather than searched for by id: a ScrollPane keeps its content out of its own
-     * children list, so a tree walk stops at the viewport and never reaches the radios.
-     */
     private static M3RadioButton radio(SettingsController controller, String name) {
         Object found = field(controller, name);
         assertNotNull(found, "settings.fxml injected no " + name);
@@ -124,7 +112,6 @@ class SettingsControllerTest {
         return (M3RadioButton) found;
     }
 
-    /** The value of one {@code @FXML} field, as the loader injected it. */
     private static Object field(Object target, String name) {
         try {
             Field field = target.getClass().getDeclaredField(name);
@@ -135,7 +122,6 @@ class SettingsControllerTest {
         }
     }
 
-    /** Polls the preference file until it holds the expected line, or fails after five seconds. */
     private static void awaitFileContaining(Path file, String expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (System.nanoTime() < deadline) {

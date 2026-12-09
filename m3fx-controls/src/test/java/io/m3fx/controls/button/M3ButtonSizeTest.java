@@ -14,12 +14,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies the button's Expressive size and shape steps: the style class follows the step, the
- * geometry follows the token table, and an {@link M3Icon} graphic is laid out at the step's icon
- * size. The defaults are the button this library shipped before the scale, so an existing screen
- * keeps its layout.
- */
 class M3ButtonSizeTest {
 
     @BeforeAll
@@ -27,7 +21,6 @@ class M3ButtonSizeTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 

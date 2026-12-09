@@ -21,22 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/**
- * The theme catalogue's contract: every theme defines every token the app's stylesheets look up,
- * every theme keeps its text readable, and the two themes are genuinely two.
- *
- * <p>The completeness check is the one that matters most. A theme is only token values, so the
- * failure mode is not a second stylesheet that disagrees with the first: it is a role that one
- * theme never defines, which leaves every component naming that role unstyled and silently
- * transparent. The token list is read from the stylesheets themselves, not from a copy, so a
- * component that starts using a new role is covered the moment it is written.
- */
 class AppThemeTest {
 
-    /** A looked-up colour token as the stylesheets spell it. */
     private static final Pattern COLOUR_TOKEN = Pattern.compile("-md-sys-color-[a-z0-9-]+");
 
-    /** The stylesheets that paint the app and its components. */
     private static final List<String> STYLESHEETS =
             List.of("/theme/app.css", "/io/m3fx/css/m3fx.css", "/io/m3fx/css/glass.css");
 
@@ -123,7 +111,6 @@ class AppThemeTest {
         }
     }
 
-    /** Asserts one role reaches {@code minimum} WCAG contrast against another. */
     private static void assertContrast(double minimum, M3Theme theme, ColorRole text,
             ColorRole background, AppTheme label) {
         double ratio = contrastRatio(theme.get(text), theme.get(background));
@@ -132,7 +119,6 @@ class AppThemeTest {
                 + minimum + ":1");
     }
 
-    /** WCAG relative-contrast ratio of two opaque colours. */
     static double contrastRatio(Color first, Color second) {
         double a = relativeLuminance(first);
         double b = relativeLuminance(second);
@@ -141,19 +127,16 @@ class AppThemeTest {
         return (lighter + 0.05) / (darker + 0.05);
     }
 
-    /** WCAG relative luminance of an sRGB colour. */
     static double relativeLuminance(Color color) {
         return 0.2126 * linear(color.getRed())
                 + 0.7152 * linear(color.getGreen())
                 + 0.0722 * linear(color.getBlue());
     }
 
-    /** One sRGB channel, linearised for luminance. */
     private static double linear(double channel) {
         return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
-    /** Every {@code -md-sys-color-*} name the shipped stylesheets reference. */
     private static Set<String> tokensTheStylesheetsName() {
         Set<String> tokens = new LinkedHashSet<>();
         for (String path : STYLESHEETS) {
@@ -161,7 +144,6 @@ class AppThemeTest {
             Matcher matcher = COLOUR_TOKEN.matcher(css);
             while (matcher.find()) {
                 String token = matcher.group();
-                // The stylesheets also write the bare prefix in prose ("a -md-sys-color-* name").
                 if (!token.equals("-md-sys-color-")) {
                     tokens.add(token);
                 }
@@ -170,7 +152,6 @@ class AppThemeTest {
         return tokens;
     }
 
-    /** Reads one classpath stylesheet. */
     private static String read(String path) {
         try (InputStream stream = AppThemeTest.class.getResourceAsStream(path)) {
             assertNotNull(stream, "missing stylesheet " + path);

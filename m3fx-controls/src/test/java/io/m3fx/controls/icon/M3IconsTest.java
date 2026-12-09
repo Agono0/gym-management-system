@@ -8,13 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Catalog integrity for {@link M3Icons} (path strings only — no FX toolkit needed). */
 class M3IconsTest {
 
-    /** Upper bound for a single 24px glyph path; the largest bundled entry is ~1500 chars. */
     private static final int MAX_PATH_LENGTH = 4000;
 
-    /** Path-data grammar: Google glyph paths use plain decimals and the SVG command letters. */
     private static final String PATH_GRAMMAR = "[MmZzLlHhVvCcSsQqTtAa0-9 ,.\\- ]+";
 
     @Test
@@ -40,11 +37,6 @@ class M3IconsTest {
         }
     }
 
-    /**
-     * Every catalog entry resolves to well-formed path data: starts with a move command, uses
-     * only SVG path-grammar characters, has no stray whitespace, and stays within a sane length
-     * bound (a hand-invented or truncated path fails here).
-     */
     @Test
     void everyNameResolvesToWellFormedPathData() {
         for (String name : M3Icons.names()) {
@@ -62,21 +54,14 @@ class M3IconsTest {
         }
     }
 
-    /**
-     * Pins every icon name the app audit (task B3) found in
-     * {@code grep -rn "M3Icon.symbol(" src/main/java} plus the gym/common set, so the
-     * app-critical names can never regress to placeholder rings again.
-     */
     @Test
     void requiredAppAndGymIconNamesResolve() {
         String[] required = {
-            // Names the gym app / gallery already pass to M3Icon.symbol(...):
             "fitness", "pan_tool", "play_arrow", "water_drop", "3d_rotation",
             "home", "person", "group", "check", "close", "add", "remove",
             "arrow_back", "arrow_forward", "arrow_drop_down", "chevron_left", "chevron_right",
             "menu", "refresh", "settings", "search", "star", "favorite", "delete", "edit",
             "stats", "info", "money", "dark", "light", "calendar", "bolt", "back",
-            // Gym / common set (login eye toggle and lock replace raw SVG constants):
             "visibility", "visibility_off", "lock",
             "pause", "stop", "stop_circle", "timer",
             "monitor_heart", "scale", "monitor_weight",
@@ -89,8 +74,6 @@ class M3IconsTest {
 
     @Test
     void fitnessAliasRendersTheFitnessCenterGlyph() {
-        // "fitness" is not a Material icon name; the catalog maps it to fitness_center so the
-        // gallery/shell request renders the dumbbell instead of a placeholder ring.
         assertEquals(M3Icons.pathFor("fitness_center"), M3Icons.pathFor("fitness"));
     }
 }

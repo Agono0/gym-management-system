@@ -16,42 +16,17 @@ import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 
-/**
- * M3 Expressive button group: related buttons laid out as a connected set (2dp gap, only the
- * outer corners rounded) or as a standard set with a wider gap between buttons.
- *
- * <p>See <a href="https://m3.material.io/components/button-groups/overview">M3 button
- * groups</a> and {@code docs/SPEC_NOTES/button-group.md}. The group owns selection when
- * {@link SelectionMode} is not {@link SelectionMode#NONE}, so a screen does not have to wire a
- * {@link ToggleGroup} itself. Selection state rides on the buttons' own {@code :selected}
- * pseudo-class (see {@code PressableControl}), not on an extra style class.
- *
- * <p>Connected corner rounding is not mirrored for right-to-left layouts: JavaFX CSS cannot
- * flip per-corner radii, so an RTL screen should use the standard (non-connected) layout.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass()) - final, but javac does
-// not honor ACC_FINAL for symbols from another module. This class's own overridable
-// methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3ButtonGroup extends HBox {
 
-    /** How the group treats selection; a group with {@code NONE} never marks a button. */
     public enum SelectionMode {
-        /** Buttons act as plain actions; no button is ever marked selected. */
         NONE,
-        /** Exactly one button is selected at a time. */
         SINGLE,
-        /** Any number of buttons may be selected. */
         MULTI
     }
 
-    /** Gap between buttons in the standard (non-connected) layout. */
     private static final double STANDARD_GAP = 8.0;
 
-    /** Gap between buttons in the connected layout (M3 connected button group). */
     private static final double CONNECTED_GAP = 2.0;
 
     private final BooleanProperty connected = new SimpleBooleanProperty(this, "connected", true);
@@ -69,16 +44,10 @@ public class M3ButtonGroup extends HBox {
         applyMode();
     };
 
-    /** Creates an empty connected group. */
     public M3ButtonGroup() {
         this(new Node[0]);
     }
 
-    /**
-     * Creates a group holding the given buttons.
-     *
-     * @param items buttons (or any nodes) laid out in order
-     */
     public M3ButtonGroup(Node... items) {
         getStyleClass().add("m3-button-group");
         setAlignment(Pos.CENTER_LEFT);
@@ -98,18 +67,11 @@ public class M3ButtonGroup extends HBox {
         applyLayout();
     }
 
-    /**
-     * Adds a button to the end of the group.
-     *
-     * @param button button to add
-     * @return this group, for chaining
-     */
     public M3ButtonGroup addButton(M3Button button) {
         getChildren().add(button);
         return this;
     }
 
-    /** The buttons currently in the group, in order. */
     public List<M3Button> getButtons() {
         List<M3Button> buttons = new ArrayList<>();
         for (Node child : getChildren()) {
@@ -120,7 +82,6 @@ public class M3ButtonGroup extends HBox {
         return List.copyOf(buttons);
     }
 
-    /** The buttons currently marked selected, in group order. */
     public List<M3Button> getSelectedButtons() {
         List<M3Button> selected = new ArrayList<>();
         for (M3Button button : getButtons()) {
@@ -131,51 +92,38 @@ public class M3ButtonGroup extends HBox {
         return List.copyOf(selected);
     }
 
-    /** Whether the buttons share one connected outline (default true). */
     public BooleanProperty connectedProperty() {
         return connected;
     }
 
-    /** Whether the buttons share one connected outline. */
     public boolean isConnected() {
         return connected.get();
     }
 
-    /** Sets whether the buttons share one connected outline. */
     public void setConnected(boolean value) {
         this.connected.set(value);
     }
 
-    /** How the group treats selection. */
     public ObjectProperty<SelectionMode> selectionModeProperty() {
         return selectionMode;
     }
 
-    /** How the group treats selection. */
     public SelectionMode getSelectionMode() {
         return selectionMode.get();
     }
 
-    /** Sets how the group treats selection. */
     public void setSelectionMode(SelectionMode mode) {
         this.selectionMode.set(mode == null ? SelectionMode.NONE : mode);
     }
 
-    /** Index of the selected button (the most recent one in {@code MULTI}), or -1. */
     public IntegerProperty selectedIndexProperty() {
         return selectedIndex;
     }
 
-    /** Index of the selected button, or -1 when none is selected. */
     public int getSelectedIndex() {
         return selectedIndex.get();
     }
 
-    /**
-     * Selects the button at {@code index}; -1 clears the selection.
-     *
-     * @param index index within {@link #getButtons()}, or -1
-     */
     public void setSelectedIndex(int index) {
         List<M3Button> buttons = getButtons();
         int clamped = index < 0 || index >= buttons.size() ? -1 : index;
@@ -205,7 +153,6 @@ public class M3ButtonGroup extends HBox {
         }
     }
 
-    /** Keeps {@link #getSelectedIndex()} honest for the modes the toggle group does not own. */
     private void onButtonActivated(M3Button button) {
         if (getSelectionMode() == SelectionMode.MULTI) {
             selectedIndex.set(getButtons().indexOf(button));
@@ -225,7 +172,6 @@ public class M3ButtonGroup extends HBox {
         refreshEdges();
     }
 
-    /** Pushes the selection mode onto every button and resets any stale selection. */
     private void applyMode() {
         SelectionMode mode = getSelectionMode();
         for (M3Button button : getButtons()) {
@@ -254,7 +200,6 @@ public class M3ButtonGroup extends HBox {
         }
     }
 
-    /** Marks the outer corners of the first and last button so the connected outline closes. */
     private void refreshEdges() {
         List<Node> items = getChildren();
         boolean connectedLayout = isConnected() && items.size() > 1;

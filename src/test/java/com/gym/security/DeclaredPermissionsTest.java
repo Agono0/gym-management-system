@@ -30,19 +30,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The two permissions the matrix declared and nothing asked for.
- *
- * <p>{@code BOOKING_OVERRIDE} and {@code SETTINGS_WRITE} were in the matrix, in the role editor and
- * in both message bundles, and no write consulted either: a settings write was decided by a
- * comparison written inside {@code SettingsService}, and a booking rule was refused to everybody
- * with no way to override one at all. A permission nobody asks for cannot be wrong, which is what
- * makes it decoration rather than a rule.
- *
- * <p>Both now answer through the matrix. The booking override is an explicit act with a reason, so
- * an admin never breaks capacity by accident; a settings write needs both the role the caller names
- * and the operator actually signed in.
- */
 class DeclaredPermissionsTest {
 
     private static Path tempDir;
@@ -64,12 +51,7 @@ class DeclaredPermissionsTest {
         }
     }
 
-    // ---------------------------------------------------------------- settings
 
-    /**
-     * A staff operator cannot write a setting by naming an admin: before this, the role argument was
-     * the only thing the service looked at, so the caller's claim was the whole decision.
-     */
     @Test
     void aSettingsWriteNeedsTheSignedInOperatorAndNotTheCallersClaim() {
         String before = SettingsService.get().currencyCode();
@@ -82,7 +64,6 @@ class DeclaredPermissionsTest {
                 "a staff operator changed a setting by claiming to be an admin");
     }
 
-    /** Every role, signed in as itself, gets the matrix's answer for SETTINGS_WRITE. */
     @Test
     void everyRoleWritesSettingsExactlyWhenTheMatrixAllowsIt() {
         for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
@@ -100,9 +81,7 @@ class DeclaredPermissionsTest {
         }
     }
 
-    // ---------------------------------------------------------------- booking overrides
 
-    /** A published slot for one member, far enough out that no other fixture can collide. */
     private static TrainerAvailability oneMemberSlot(int daysAhead) {
         TrainerAvailability slot = new TrainerAvailability();
         slot.setTrainerId(1);
@@ -129,10 +108,6 @@ class DeclaredPermissionsTest {
         return customers;
     }
 
-    /**
-     * Rule 17 refuses the second booking in a one-member slot to everyone; the override is how an
-     * admin accepts it anyway, and the reason is what makes that an act rather than an accident.
-     */
     @Test
     void aFullSlotIsRefusedUntilAnAdminSaysWhyItIsNot() throws Exception {
         List<Customer> customers = customers();
@@ -140,7 +115,6 @@ class DeclaredPermissionsTest {
         int slotId = new TrainerAvailabilityDao().insert(oneMemberSlot(300)).getId();
         new SessionDao().insert(inSlot(slotId, customers.get(0).getId(), 300));
 
-        // The desk cannot book past the cap, with or without a reason.
         SessionContext.signedIn("desk", StaffRole.STAFF);
         ValidationException full = assertThrows(ValidationException.class,
                 () -> new SessionDao().insert(inSlot(slotId, customers.get(1).getId(), 300)));
@@ -152,14 +126,12 @@ class DeclaredPermissionsTest {
         assertEquals(Permission.BOOKING_OVERRIDE, refused.permission());
         assertTrue(refused.getMessage().contains("override a booking rule"), refused.getMessage());
 
-        // An admin may, and the booking lands.
         SessionContext.signedIn("owner", StaffRole.ADMIN);
         Session accepted = new SessionDao().insert(inSlot(slotId, customers.get(1).getId(), 300),
                 "member asked twice and the slot was kept open");
         assertTrue(accepted.getId() > 0, "the admin override is saved");
     }
 
-    /** Rule 20 is the other rule the permission names: one coach, one place at a time. */
     @Test
     void aCoachAlreadyBookedIsOnlyOverriddenByAnAdmin() throws Exception {
         List<Customer> customers = customers();
@@ -178,7 +150,6 @@ class DeclaredPermissionsTest {
         assertTrue(accepted.getId() > 0, "the admin override is saved");
     }
 
-    /** A booking with no override asked for is still refused by the rule itself. */
     @Test
     void aClashWithNoOverrideIsStillRefusedForAnAdmin() throws Exception {
         List<Customer> customers = customers();
@@ -191,7 +162,6 @@ class DeclaredPermissionsTest {
                 clash.getMessage());
     }
 
-    /** Runs a write and reports whether it was allowed, without failing on a refusal. */
     private static Object attempt(org.junit.jupiter.api.function.Executable write) {
         try {
             write.execute();

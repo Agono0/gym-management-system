@@ -15,15 +15,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The settings table has to be invisible until somebody uses it.
- *
- * <p>The first test is the whole safety of the change: with an empty table every accessor, the
- * money format and the receipt numbering must answer exactly what the app's hard-coded constants
- * answered before this table existed. If that test fails, a gym that never opens the settings
- * screen is running on different values than it did yesterday, which is the one outcome this
- * feature must never have.
- */
 class SettingsServiceTest {
 
     private Path databaseFile;
@@ -49,7 +40,6 @@ class SettingsServiceTest {
         assertEquals(SettingsRegistry.DEFAULT_CURRENCY, SettingsService.get().currencyCode());
         assertEquals(SettingsRegistry.DEFAULT_RECEIPT_PREFIX, SettingsService.get().receiptPrefix());
 
-        // The two readers that make the setting real, not just stored.
         assertEquals("EGP", Money.currency());
         assertEquals("EGP 1,234.50", Money.format(1234.5));
         assertEquals("REC-1001", PaymentDao.nextReceiptNumber(List.of()));

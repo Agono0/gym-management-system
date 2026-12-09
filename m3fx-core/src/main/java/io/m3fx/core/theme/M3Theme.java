@@ -18,31 +18,12 @@ import java.util.EnumMap;
 import java.util.Map;
 import javafx.scene.paint.Color;
 
-/**
- * An M3 dynamic-color theme generated from a seed color.
- *
- * <p>See <a href="https://m3.material.io/styles/color/dynamic">M3 dynamic color</a>. Wraps the
- * ported {@code material-color-utilities} schemes (Google, Apache 2.0) in a JavaFX-friendly API:
- * every {@link ColorRole} resolves to a {@link Color}, and {@link #toCss()} emits the
- * {@code -md-sys-color-*} looked-up colors that all control stylesheets reference, so switching
- * themes restyles every control at once.
- *
- * <p>Schemes resolve with the {@link ColorSpecVersion#SPEC_2021} color spec unless a newer
- * version is requested explicitly via
- * {@link #fromSeed(Color, ThemeVariant, boolean, double, ColorSpecVersion)}; see that method
- * and {@code docs/SPEC_NOTES/color-system-versions.md} for the variant × spec compatibility
- * table.
- */
 public final class M3Theme {
 
-    /** Standard contrast. */
     public static final double CONTRAST_STANDARD = 0.0;
-    /** Medium contrast. */
     public static final double CONTRAST_MEDIUM = 0.5;
-    /** High contrast. */
     public static final double CONTRAST_HIGH = 1.0;
 
-    /** Platform every m3fx scheme is built for; watch-specific spec branches are unused. */
     private static final DynamicScheme.Platform PLATFORM = DynamicScheme.Platform.PHONE;
 
     private final Color seed;
@@ -64,18 +45,6 @@ public final class M3Theme {
         this.colors = resolve(scheme);
     }
 
-    /**
-     * Creates a theme from a seed color, resolved with the variant's default spec version:
-     * {@link ColorSpecVersion#SPEC_2021} — keeping today's rendered colors — except
-     * {@link ThemeVariant#CMF}, which is only defined for {@link ColorSpecVersion#SPEC_2026}.
-     *
-     * @param seed source color the palettes are derived from
-     * @param variant dynamic-color variant
-     * @param dark {@code true} for the dark scheme
-     * @param contrast contrast level, one of {@link #CONTRAST_STANDARD}, {@link #CONTRAST_MEDIUM},
-     *     {@link #CONTRAST_HIGH}
-     * @return the resolved theme
-     */
     public static M3Theme fromSeed(Color seed, ThemeVariant variant, boolean dark, double contrast) {
         return fromSeed(
                 seed, variant, dark, contrast,
@@ -84,22 +53,6 @@ public final class M3Theme {
                         : ColorSpecVersion.SPEC_2021);
     }
 
-    /**
-     * Creates a theme from a seed color, resolved with an explicit color-spec version.
-     *
-     * <p>Spec versions the variant does not support fall back per the table documented on
-     * {@link ColorSpecVersion} — {@link #specVersion()} returns the effective version. The
-     * {@link ThemeVariant#CMF} variant rejects every requested version other than
-     * {@link ColorSpecVersion#SPEC_2026} with an {@link IllegalArgumentException}.
-     *
-     * @param seed source color the palettes are derived from
-     * @param variant dynamic-color variant
-     * @param dark {@code true} for the dark scheme
-     * @param contrast contrast level, one of {@link #CONTRAST_STANDARD}, {@link #CONTRAST_MEDIUM},
-     *     {@link #CONTRAST_HIGH}
-     * @param specVersion color-spec version to resolve roles with
-     * @return the resolved theme
-     */
     public static M3Theme fromSeed(
             Color seed, ThemeVariant variant, boolean dark, double contrast,
             ColorSpecVersion specVersion) {
@@ -115,79 +68,38 @@ public final class M3Theme {
         return new M3Theme(seed, variant, dark, contrast, specVersion);
     }
 
-    /**
-     * Creates a theme with standard contrast.
-     *
-     * @param seed source color
-     * @param variant dynamic-color variant
-     * @param dark {@code true} for dark
-     * @return the resolved theme
-     */
     public static M3Theme fromSeed(Color seed, ThemeVariant variant, boolean dark) {
         return fromSeed(seed, variant, dark, CONTRAST_STANDARD);
     }
 
-    /**
-     * Creates the baseline M3 theme (TonalSpot, seed #6750A4) used by the spec examples.
-     *
-     * @param dark {@code true} for dark
-     * @return the baseline theme
-     */
     public static M3Theme baseline(boolean dark) {
         return fromSeed(Color.web("#6750A4"), ThemeVariant.TONAL_SPOT, dark, CONTRAST_STANDARD);
     }
 
-    /** Returns the seed color. */
     public Color seed() {
         return seed;
     }
 
-    /** Returns the variant. */
     public ThemeVariant variant() {
         return variant;
     }
 
-    /** Returns {@code true} for the dark scheme. */
     public boolean dark() {
         return dark;
     }
 
-    /** Returns the contrast level. */
     public double contrast() {
         return contrast;
     }
 
-    /**
-     * Returns the effective color-spec version the roles were resolved with — the requested
-     * version after the variant fallbacks documented on {@link ColorSpecVersion}.
-     */
     public ColorSpecVersion specVersion() {
         return specVersion;
     }
 
-    /**
-     * Returns the resolved color for a role.
-     *
-     * @param role the color role
-     * @return the JavaFX color
-     */
     public Color get(ColorRole role) {
         return colors.get(role);
     }
 
-    /**
-     * Generates the theme stylesheet body: one {@code .root} block defining every
-     * {@code -md-sys-color-*} looked-up color.
-     *
-     * <p>For every role, translucent state variants are also emitted
-     * ({@code -md-sys-color-<role>-a08/-a10/-a12/-a15/-a16/-a18/-a20/-a22/-a25/-a38}) at
-     * alphas 8-38%: the low alphas back hover/pressed/dragged state layers, the higher ones
-     * disabled content and elevation shadows. Because they are computed from the resolved theme
-     * colors, layered state backgrounds stay correct in dark and high-contrast themes.
-     *
-     * @return CSS text to add to a scene (via {@code scene.getStylesheets()} data URL or a
-     *     generated file)
-     */
     public String toCss() {
         StringBuilder sb = new StringBuilder(8192);
         sb.append(".root {\n");
@@ -209,12 +121,6 @@ public final class M3Theme {
         return sb.toString();
     }
 
-    /**
-     * Formats a color as a CSS hex string.
-     *
-     * @param color the color
-     * @return {@code #rrggbb} text
-     */
     public static String toWeb(Color color) {
         int r = (int) Math.round(color.getRed() * 255);
         int g = (int) Math.round(color.getGreen() * 255);
@@ -222,13 +128,6 @@ public final class M3Theme {
         return String.format("#%02x%02x%02x", r, g, b);
     }
 
-    /**
-     * Formats a color as a CSS rgba string.
-     *
-     * @param color the color
-     * @param alpha alpha 0-1
-     * @return {@code rgba(r, g, b, a)} text
-     */
     public static String toRgba(Color color, double alpha) {
         int r = (int) Math.round(color.getRed() * 255);
         int g = (int) Math.round(color.getGreen() * 255);
@@ -236,12 +135,6 @@ public final class M3Theme {
         return String.format("rgba(%d, %d, %d, %.2f)", r, g, b, alpha);
     }
 
-    /**
-     * Converts a JavaFX color to the ARGB int used by material-color-utilities.
-     *
-     * @param color the color
-     * @return ARGB int
-     */
     public static int toArgb(Color color) {
         int a = (int) Math.round(color.getOpacity() * 255);
         int r = (int) Math.round(color.getRed() * 255);
@@ -250,12 +143,6 @@ public final class M3Theme {
         return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
-    /**
-     * Converts an ARGB int from material-color-utilities to a JavaFX color.
-     *
-     * @param argb ARGB int
-     * @return the JavaFX color
-     */
     public static Color fromArgb(int argb) {
         int a = (argb >> 24) & 0xFF;
         int r = (argb >> 16) & 0xFF;
@@ -264,11 +151,6 @@ public final class M3Theme {
         return Color.rgb(r, g, b, a / 255.0);
     }
 
-    /**
-     * Builds the material-color-utilities scheme for the requested variant and spec version,
-     * phone platform. Spec-version fallbacks (and the CMF rejection) happen here or inside
-     * {@code DynamicScheme}.
-     */
     private static DynamicScheme buildScheme(
             Color seed, ThemeVariant variant, boolean dark, double contrast,
             ColorSpecVersion requestedSpecVersion) {
@@ -292,7 +174,6 @@ public final class M3Theme {
         };
     }
 
-    /** Maps the public spec-version enum onto the vendored engine's enum. */
     private static ColorSpec.SpecVersion internalSpecVersion(ColorSpecVersion specVersion) {
         return switch (specVersion) {
             case SPEC_2021 -> ColorSpec.SpecVersion.SPEC_2021;
@@ -301,7 +182,6 @@ public final class M3Theme {
         };
     }
 
-    /** Maps the engine's (post-fallback) spec version back onto the public enum. */
     private static ColorSpecVersion effectiveSpecVersion(ColorSpec.SpecVersion specVersion) {
         return switch (specVersion) {
             case SPEC_2021 -> ColorSpecVersion.SPEC_2021;

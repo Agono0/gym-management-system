@@ -34,8 +34,6 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Testing only: no fx:controller, no onAction handlers. Load it with plain
-     FXMLLoader.load(...) to eyeball every component. -->
 <M3Tabs xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" variant="PRIMARY">
   <tabs>
     <Tab text="Members" closable="false">

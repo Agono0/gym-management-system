@@ -8,10 +8,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The availability density heatmap aggregates every slot that shares a weekday-hour cell: two
- * coaches publishing a slot in the same hour must add up, not overwrite each other.
- */
 class AvailabilityDensityTest {
 
     private static TrainerAvailability slot(int id, String date, String start, int maxCustomers,
@@ -22,7 +18,6 @@ class AvailabilityDensityTest {
 
     @Test
     void heatmapCellAddsEverySlotInTheHour() {
-        // 2026-12-07 is a Monday.
         List<TrainerAvailability> slots = List.of(
                 slot(1, "2026-12-07", "10:00", 2, AvailabilityStatus.OPEN),
                 slot(2, "2026-12-07", "10:00", 2, AvailabilityStatus.OPEN),
@@ -32,10 +27,7 @@ class AvailabilityDensityTest {
         AvailabilityController.DensityGrid grid =
                 AvailabilityController.slotDensity(slots, confirmed);
 
-        // Two slots in one hour: 2 booked out of 4 places. Writing the cells slot by slot used
-        // to leave whichever slot came last (50%), and the peak read the same way.
         assertEquals(0.5, grid.intensity()[0][4]);
-        // The closed slot contributes no capacity and no confirmed occupancy.
         assertEquals(2, grid.confirmed());
         assertEquals(4, grid.capacity());
         assertEquals(0, grid.peakRow());

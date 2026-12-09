@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Minimal CSS text reader for spec assertions on m3fx.css (no JavaFX toolkit needed). */
 final class CssBlocks {
     private static final String CSS = load();
 
@@ -23,7 +22,6 @@ final class CssBlocks {
         }
     }
 
-    /** Declaration bodies of every rule whose comma-separated selector list contains selector. */
     static List<String> blocks(String selector) {
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(CSS);
@@ -37,7 +35,6 @@ final class CssBlocks {
         return out;
     }
 
-    /** Every selector in the sheet, one per entry of a comma-separated selector list. */
     static List<String> selectors() {
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(CSS);
@@ -52,7 +49,6 @@ final class CssBlocks {
         return out;
     }
 
-    /** Value of the last declaration of prop in the last rule for selector, or null. */
     static String value(String selector, String prop) {
         List<String> bs = blocks(selector);
         for (int i = bs.size() - 1; i >= 0; i--) {

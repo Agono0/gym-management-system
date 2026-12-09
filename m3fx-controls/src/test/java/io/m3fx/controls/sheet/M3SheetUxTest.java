@@ -22,7 +22,6 @@ class M3SheetUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -61,7 +60,6 @@ class M3SheetUxTest {
             sheet.showIn(layer);
             assertSame(inside, scene.getFocusOwner(), "Focus moves to the first content control");
 
-            // Simulates the scrim click path, which clears the layer without calling hide().
             layer.hideSheet();
             assertSame(opener, scene.getFocusOwner(), "Focus returns to the opener");
         });

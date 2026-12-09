@@ -18,13 +18,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The scatter plot's quadrant captions and tooltip prefixes, and the activity calendar's
- * tooltip count/date lines, must route through {@link M3ChartText} like the funnel and heatmap
- * already do, and the calendar's tooltip date must honor the chart locale instead of the JVM
- * default. Installs a capturing translator, renders each tooltip path, and asserts every
- * library-owned string asks for its key.
- */
 class M3ScatterActivityI18nTest {
 
     private final List<String> requestedKeys = new CopyOnWriteArrayList<>();
@@ -34,7 +27,6 @@ class M3ScatterActivityI18nTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -75,7 +67,7 @@ class M3ScatterActivityI18nTest {
     void scatterStringsRouteThroughTranslator() throws Exception {
         M3ChartText.setTranslator((key, args) -> {
             requestedKeys.add(key);
-            return null; // null -> built-in English fallback, rendering continues
+            return null;
         });
         runOnFx(() -> {
             M3ScatterPlot plot = new M3ScatterPlot();
@@ -83,7 +75,7 @@ class M3ScatterActivityI18nTest {
             M3ScatterSeries series = new M3ScatterSeries("Squat");
             M3ScatterPoint point = new M3ScatterPoint("Set 1", 0.5, 0.5, 4.0, "felt heavy");
             series.getPoints().add(point);
-            plot.getSeriesList().add(series); // triggers render(): quadrant captions
+            plot.getSeriesList().add(series);
             try {
                 Method draw = M3ScatterPlot.class.getDeclaredMethod(
                         "drawTooltip", GraphicsContext.class, double.class, double.class,
@@ -142,8 +134,6 @@ class M3ScatterActivityI18nTest {
 
     @Test
     void activityTooltipDateUsesChartLocaleNotJvmDefault() {
-        // French day/month names only appear when the chart locale is applied; the bare
-        // pattern formatter falls back to the JVM default (English in CI).
         M3ChartText.setLocale(Locale.FRENCH);
         LocalDate date = LocalDate.of(2026, 12, 1);
         String rendered = M3ActivityCalendar.tooltipDateText(date);
@@ -155,8 +145,6 @@ class M3ScatterActivityI18nTest {
 
     @Test
     void scatterTooltipGrowsToFitLongNote() {
-        // The old fixed 150x58 box clipped translations and drew the note over the X line;
-        // the box must be measured from its content and tall enough for the note's own row.
         javafx.scene.text.Font titleFont = javafx.scene.text.Font.font(
                 "System", javafx.scene.text.FontWeight.BOLD, 10);
         javafx.scene.text.Font lineFont = javafx.scene.text.Font.font(

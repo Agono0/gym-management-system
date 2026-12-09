@@ -12,9 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for Phase 2 3D Hardware-Accelerated & Holographic System.
- */
 class M3Scene3DTest {
 
     @BeforeAll
@@ -59,12 +56,10 @@ class M3Scene3DTest {
             assertNotNull(card.getContentContainer());
             assertTrue(card.getContentContainer().getChildren().contains(label));
 
-            // Verify bounds stay 2D RectBounds
             card.resize(280, 180);
             javafx.geometry.Bounds bounds = card.getBoundsInParent();
             assertTrue(bounds.getDepth() <= 0.0001, "TiltCard must remain in 2D bounds to prevent Prism BoxBounds crash");
 
-            // Simulate mouse moved
             javafx.scene.input.MouseEvent moveEvent = new javafx.scene.input.MouseEvent(
                     javafx.scene.input.MouseEvent.MOUSE_MOVED,
                     180, 120, 180, 120,
@@ -73,7 +68,6 @@ class M3Scene3DTest {
             );
             assertDoesNotThrow(() -> card.fireEvent(moveEvent));
 
-            // Simulate mouse exited
             javafx.scene.input.MouseEvent exitEvent = new javafx.scene.input.MouseEvent(
                     javafx.scene.input.MouseEvent.MOUSE_EXITED,
                     0, 0, 0, 0,

@@ -18,17 +18,8 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Press feedback is a state layer, not geometry: M3 has no squash on press, so a control that is
- * pressed must keep its scale and must not carry a press-scale spring.
- *
- * <p>The CSS side of the layer is already pinned by the stylesheet tests; this pins the other
- * half, that no press-scale handler is installed on the FAB or on a clickable card. Both used to
- * shrink to 0.97 on press, which shrank the icon and the card content with them.
- */
 class PressFeedbackTest {
 
-    /** The property {@code MotionUtil} stores its installed handlers under. */
     private static final String PRESS_SCALE_HANDLERS = "m3fx.press-scale-handlers";
 
     @BeforeAll
@@ -36,7 +27,6 @@ class PressFeedbackTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 

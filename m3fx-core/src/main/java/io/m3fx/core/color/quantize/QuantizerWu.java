@@ -22,12 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * An image quantizer that divides the image's pixels into clusters by recursively cutting an RGB
- * cube, based on the weight of pixels in each area of the cube.
- *
- * <p>The algorithm was described by Xiaolin Wu in Graphic Gems II, published in 1991.
- */
 public final class QuantizerWu implements Quantizer {
   int[] weights;
   int[] momentsR;
@@ -36,13 +30,9 @@ public final class QuantizerWu implements Quantizer {
   double[] moments;
   Box[] cubes;
 
-  // A histogram of all the input colors is constructed. It has the shape of a
-  // cube. The cube would be too large if it contained all 16 million colors:
-  // historical best practice is to use 5 bits  of the 8 in each channel,
-  // reducing the histogram to a volume of ~32,000.
   private static final int INDEX_BITS = 5;
-  private static final int INDEX_COUNT = 33; // ((1 << INDEX_BITS) + 1)
-  private static final int TOTAL_SIZE = 35937; // INDEX_COUNT * INDEX_COUNT * INDEX_COUNT
+  private static final int INDEX_COUNT = 33;
+  private static final int TOTAL_SIZE = 35937;
 
   @Override
   public QuantizerResult quantize(int[] pixels, int colorCount) {
@@ -84,7 +74,6 @@ public final class QuantizerWu implements Quantizer {
       momentsR[index] += (red * count);
       momentsG[index] += (green * count);
       momentsB[index] += (blue * count);
-      // The product can be larger than an int, so it is computed in double, as in Kotlin.
       moments[index] += ((double) count * ((red * red) + (green * green) + (blue * blue)));
     }
   }
@@ -198,7 +187,6 @@ public final class QuantizerWu implements Quantizer {
             + moments[getIndex(cube.r0, cube.g0, cube.b1)]
             - moments[getIndex(cube.r0, cube.g0, cube.b0)];
 
-    // The products can be larger than an int, so they are computed in double.
     double hypotenuse = (double) dr * dr + (double) dg * dg + (double) db * db;
     int volume = volume(cube, weights);
     return xx - hypotenuse / ((double) volume);
@@ -292,8 +280,6 @@ public final class QuantizerWu implements Quantizer {
         continue;
       }
 
-      // The products can be larger than an int, so they are computed in double, as in the other
-      // MCU libraries.
       double tempNumerator = (double) halfR * halfR + (double) halfG * halfG + (double) halfB * halfB;
       double tempDenominator = halfW;
       double temp = tempNumerator / tempDenominator;
@@ -376,7 +362,6 @@ public final class QuantizerWu implements Quantizer {
   }
 
   private static final class MaximizeResult {
-    // < 0 if cut impossible
     int cutLocation;
     double maximum;
 

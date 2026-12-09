@@ -16,16 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * The palette catalogue's contract: every quick theme derives every colour role in both modes, the
- * presets are genuinely different colours, and the pick - a quick theme or the user's own seed -
- * comes back after a relaunch.
- *
- * <p>The role check is the one that matters. A palette is only a seed, so the failure mode is not
- * a second stylesheet disagreeing with the first: it is a seed whose derivation leaves a role
- * undefined, which would leave every component naming that role unstyled. The role list is the
- * library's own, and the stylesheet the app ships is checked against it by {@link AppThemeTest}.
- */
 class ThemePaletteTest {
 
     @TempDir
@@ -95,7 +85,6 @@ class ThemePaletteTest {
         assertTrue(reloaded.isCustom(), "a custom seed comes back as a custom seed");
         assertEquals(custom.seedHex(), reloaded.seedHex(), "and as the same colour");
 
-        // The base mode lives in the same file and neither save may drop the other.
         assertTrue(store.save(AppTheme.DARK));
         assertEquals(AppTheme.DARK, new ThemePreferences(store.file()).load());
         assertEquals(custom.seedHex(), new ThemePreferences(store.file()).loadPalette().seedHex());

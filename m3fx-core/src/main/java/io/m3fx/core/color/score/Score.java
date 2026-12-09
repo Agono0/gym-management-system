@@ -24,15 +24,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Given a large set of colors, remove colors that are unsuitable for a UI theme, and rank the rest
- * based on suitability.
- *
- * <p>Enables use of a high cluster count for image quantization, thus ensuring colors aren't
- * muddied, while curating the high cluster count to a much smaller number of appropriate choices.
- */
 public final class Score {
-  private static final double TARGET_CHROMA = 48.; // A1 Chroma
+  private static final double TARGET_CHROMA = 48.;
   private static final double WEIGHT_PROPORTION = 0.7;
   private static final double WEIGHT_CHROMA_ABOVE = 0.3;
   private static final double WEIGHT_CHROMA_BELOW = 0.1;
@@ -42,7 +35,6 @@ public final class Score {
   private Score() {}
 
   public static List<Integer> score(Map<Integer, Integer> colorsToPopulation) {
-    // Fallback color is Google Blue.
     return score(colorsToPopulation, 4, 0xff4285f4, true);
   }
 
@@ -55,28 +47,12 @@ public final class Score {
     return score(colorsToPopulation, desired, fallbackColorArgb, true);
   }
 
-  /**
-   * Given a map with keys of colors and values of how often the color appears, rank the colors
-   * based on suitability for being used for a UI theme.
-   *
-   * @param colorsToPopulation map with keys of colors and values of how often the color appears,
-   *     usually from a source image.
-   * @param desired max count of colors to be returned in the list.
-   * @param fallbackColorArgb color to be returned if no other options available.
-   * @param filter whether to filter out undesireable combinations.
-   * @return Colors sorted by suitability for a UI theme. The most suitable color is the first item,
-   *     the least suitable is the last. There will always be at least one color returned. If all
-   *     the input colors were not suitable for a theme, a default fallback color will be provided,
-   *     Google Blue.
-   */
   public static List<Integer> score(
       Map<Integer, Integer> colorsToPopulation,
       int desired,
       int fallbackColorArgb,
       boolean filter) {
 
-    // Get the HCT color for each Argb value, while finding the per hue count and
-    // total count.
     List<Hct> colorsHct = new ArrayList<>();
     int[] huePopulation = new int[360];
     double populationSum = 0.;
@@ -88,7 +64,6 @@ public final class Score {
       populationSum += entry.getValue();
     }
 
-    // Hues with more usage in neighboring 30 degree slice get a larger number.
     double[] hueExcitedProportions = new double[360];
     for (int hue = 0; hue < 360; hue++) {
       double proportion = huePopulation[hue] / populationSum;
@@ -98,8 +73,6 @@ public final class Score {
       }
     }
 
-    // Scores each HCT color based on usage and chroma, while optionally
-    // filtering out values that do not have enough chroma or usage.
     List<ScoredHCT> scoredHcts = new ArrayList<>();
     for (Hct hct : colorsHct) {
       int hue = MathUtils.sanitizeDegreesInt((int) Math.round(hct.getHue()));
@@ -115,13 +88,8 @@ public final class Score {
       double score = proportionScore + chromaScore;
       scoredHcts.add(new ScoredHCT(hct, score));
     }
-    // Sorted so that colors with higher scores come first.
     Collections.sort(scoredHcts, new ScoredComparator());
 
-    // Iterates through potential hue differences in degrees in order to select
-    // the colors with the largest distribution of hues possible. Starting at
-    // 90 degrees(maximum difference for 4 colors) then decreasing down to a
-    // 15 degree minimum.
     List<Hct> chosenColors = new ArrayList<>();
     for (int differenceDegrees = 90; differenceDegrees >= 15; differenceDegrees--) {
       chosenColors.clear();

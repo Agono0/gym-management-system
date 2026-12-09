@@ -15,18 +15,8 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/**
- * The snackbar is gone and must not come back.
- *
- * <p>Every screen answers an action through the overlay's status methods, which land on the
- * shell's inline status strip ({@code M3StatusBar}). The strip owns a row of the layout instead of
- * sitting over the screen, so a message cannot cover a control or take a click, a scroll or a key
- * press from the screen underneath it. A screen that reaches for a snackbar again would bring back
- * exactly the defect this replaced, so the rule is a test and not a comment.
- */
 class NoSnackbarComponentTest {
 
-    /** The app's own sources; Gradle runs tests from the module directory. */
     private static final Path SOURCES = Path.of("src/main/java");
 
     @Test

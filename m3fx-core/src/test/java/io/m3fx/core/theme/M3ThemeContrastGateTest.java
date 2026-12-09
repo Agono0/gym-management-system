@@ -7,35 +7,15 @@ import io.m3fx.core.color.hct.Hct;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
-/**
- * Text-contrast gate: every on-* text role must reach WCAG 4.5:1 against its background role at
- * standard contrast, in light AND dark, for the default SPEC_2021 path, the explicit SPEC_2025
- * path and the CMF (SPEC_2026) path.
- *
- * <p>Ratios are computed with the vendored {@link Contrast} engine from the HCT tones of the
- * resolved sRGB colors: {@code ratioOfTones} = {@code (Y1 + 5) / (Y2 + 5)} on the 0–100
- * luminance scale, which is exactly WCAG's {@code (L1 + 0.05) / (L2 + 0.05)}.
- *
- * <p>Background pairings follow the roles the definitions actually resolve against:
- * {@code onSurface}/{@code onSurfaceVariant} sit on the highest surface (surface-dim in light,
- * surface-bright in dark), container text on its container, and fixed roles on the fixed role
- * (fixed and fixed-dim share the same tone). Note the 2021 spec's own contrast curves put
- * several of these pairs at a 3.0 minimum (onBackground, onSurfaceVariant, the on*Container and
- * on*FixedVariant roles); the resolved colors exceed 4.5:1 for this seed anyway, so the gate
- * holds 4.5:1 unconditionally — any failure would be a real regression to report, not a
- * threshold to tune.
- */
 class M3ThemeContrastGateTest {
 
     private static final Color SEED = Color.web("#6750A4");
 
-    /** Text role paired with the background role it is actually resolved against. */
     private record Gate(ColorRole text, ColorRole background) {}
 
     @Test
     void allTextRolesMeetWcag45AtStandardContrast() {
         for (boolean dark : new boolean[] {false, true}) {
-            // Backgrounds that follow the highest-surface convention.
             ColorRole highestSurface = dark ? ColorRole.SURFACE_BRIGHT : ColorRole.SURFACE_DIM;
             Gate[] gates = {
                 new Gate(ColorRole.ON_SURFACE, highestSurface),

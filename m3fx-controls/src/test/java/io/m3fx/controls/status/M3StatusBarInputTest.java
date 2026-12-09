@@ -23,17 +23,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The invariant this component exists for: a feedback surface never takes input away from the
- * screen. Clicks go through {@link Robot} so JavaFX itself decides what a click at a given point
- * hits, instead of a test asserting a shape it built itself.
- *
- * <p>The second test is the regression for the surface this replaced. A snackbar was shown by
- * handing a wrapper to the overlay's transient layer; the layer stretched that wrapper to the
- * whole scene and the wrapper was pick-on-bounds, so every click in the window landed on the
- * snackbar while it was visible. The layer now bounds and un-picks any transient node, so the
- * same shape cannot block anything again.
- */
 class M3StatusBarInputTest {
 
     @BeforeAll
@@ -75,7 +64,6 @@ class M3StatusBarInputTest {
         assertTrue(condition.get(), message);
     }
 
-    /** Clicks the centre of {@code node} with the real pointer. */
     private static void click(Robot robot, javafx.scene.Node node) {
         fx(() -> {
             Bounds bounds = node.localToScreen(node.getBoundsInLocal());
@@ -156,8 +144,6 @@ class M3StatusBarInputTest {
             window.show();
             window.toFront();
             stage[0] = window;
-            // The old snackbar shape: a wrapper handed to the transient layer, with nothing
-            // bounding it and pick-on-bounds left at its default.
             wrapper[0] = new VBox(new Label("legacy snackbar"));
             overlay[0].getLayer().showTransient(wrapper[0]);
             return null;

@@ -146,11 +146,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Flagship Material Design 3 and M3 Expressive showcase application for m3fx.
- * Demonstrates all components, variants, states, physical spring animations,
- * dynamic color derivation, and responsive adaptation.
- */
 public class MainApp extends Application {
 
     private M3Theme theme = M3Theme.baseline(false);
@@ -163,7 +158,6 @@ public class MainApp extends Application {
     private M3CommandPalette commandPalette;
     private M3ModelViewer3D globalModelViewer;
 
-    // Palette seed presets (purple seed is shared with GymApp.SEED_PURPLE)
     private static final Color SEED_TEAL   = Color.web("#006A6A");
     private static final Color SEED_CORAL  = Color.web("#B3261E");
     private static final Color SEED_AZURE  = Color.web("#0061A4");
@@ -175,11 +169,9 @@ public class MainApp extends Application {
         overlay = new M3Overlay();
         BorderPane root = new BorderPane();
 
-        // Top App Bar + Theme Control Strip
         VBox topArea = buildTopArea();
         root.setTop(topArea);
 
-        // Sidebar navigation with 16 destination categories
         pageNames = List.of(
                 "Overview & Tokens",
                 "Buttons & FABs",
@@ -234,7 +226,6 @@ public class MainApp extends Application {
             centerScroll.setVvalue(0);
         });
 
-        // Initial page: Overview
         centerScroll.setContent(buildPage(pageNames.get(0)));
 
         commandPalette = new M3CommandPalette();
@@ -267,7 +258,6 @@ public class MainApp extends Application {
     private void initCommandPaletteActions() {
         commandPalette.registerAction("Equipment", "View Gym Floorplan & Occupancy", "Interactive map with live equipment pins", "home", () -> navigateTo("Gym Floorplan Map"));
 
-        // All 12 Procedural 3D Gym Equipment Models
         for (ModelType mt : ModelType.values()) {
             String label = mt.name().replace('_', ' ');
             commandPalette.registerAction("Equipment 3D", "Inspect " + label + " in 3D", "Interactive procedural hardware-accelerated 3D mesh", "settings", () -> {
@@ -318,7 +308,6 @@ public class MainApp extends Application {
         Label seedLabel = new Label("Seed:");
         seedLabel.setStyle("-fx-font-family: \"Roboto Bold\";");
 
-        // Seed preset color dots
         HBox seedSwatches = new HBox(6);
         seedSwatches.setAlignment(Pos.CENTER_LEFT);
         for (Color c : List.of(GymApp.SEED_PURPLE, SEED_TEAL, SEED_CORAL, SEED_AZURE, SEED_GREEN, SEED_AMBER)) {
@@ -367,8 +356,6 @@ public class MainApp extends Application {
         M3Switch physicsSwitch = new M3Switch(true);
         physicsSwitch.setShowIcon(true);
         Label physicsLabel = new Label("Expressive Physics");
-        // The switch is the global motion setting the motion lab also exposes: it used to write a
-        // field nothing read, so flipping it changed nothing on screen.
         physicsSwitch.selectedProperty().addListener((obs, oldV, isExp) ->
                 MotionTokens.setMotionScheme(isExp ? MotionScheme.EXPRESSIVE : MotionScheme.STANDARD));
 
@@ -409,16 +396,12 @@ public class MainApp extends Application {
         };
     }
 
-    // ==========================================
-    // 1. Overview & Tokens
-    // ==========================================
     private VBox overviewPage() {
         Label intro = new Label("Welcome to m3fx — Pure Material Design 3 and M3 Expressive library for JavaFX.\n"
                 + "Every control is driven by dynamic M3 color tokens, real mass-spring-damper physics, and standard typography.");
         intro.setWrapText(true);
         intro.setStyle("-fx-font-size: 15px; -fx-padding: 0 0 8 0;");
 
-        // Color role swatches
         FlowPane swatches = new FlowPane(8, 8);
         swatches.getChildren().addAll(
                 colorSwatch("Primary", ColorRole.PRIMARY, ColorRole.ON_PRIMARY),
@@ -433,7 +416,6 @@ public class MainApp extends Application {
                 colorSwatch("Error", ColorRole.ERROR, ColorRole.ON_ERROR)
         );
 
-        // Typography scale preview
         VBox typeBox = new VBox(6);
         Label headlineLarge = new Label("Headline Large (32px, .headline-large)");
         headlineLarge.getStyleClass().add("headline-large");
@@ -450,7 +432,6 @@ public class MainApp extends Application {
                 styledLabel("Label Large (14px medium)", 14, true)
         );
 
-        // Elevation scale
         HBox elevBox = new HBox(16);
         elevBox.setAlignment(Pos.CENTER_LEFT);
         for (int i = 0; i <= 5; i++) {
@@ -486,11 +467,7 @@ public class MainApp extends Application {
         return l;
     }
 
-    // ==========================================
-    // 2. Buttons & FABs
-    // ==========================================
     private VBox buttonsPage() {
-        // Variants
         M3Button filled = M3Button.filled("Filled").withIcon(M3Icon.symbol("check"));
         M3Button tonal = M3Button.tonal("Tonal").withIcon(M3Icon.symbol("favorite"));
         M3Button outlined = M3Button.outlined("Outlined");
@@ -504,7 +481,6 @@ public class MainApp extends Application {
         HBox buttonsRow = new HBox(12, filled, tonal, outlined, elevated, textBtn, toggleBtn, disabledBtn);
         buttonsRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Icon buttons
         M3IconButton ibStandard = M3IconButton.standard(M3Icon.symbol("search"));
         M3IconButton ibFilled = M3IconButton.filled(M3Icon.symbol("favorite"));
         M3IconButton ibTonal = M3IconButton.tonal(M3Icon.symbol("settings"));
@@ -515,7 +491,6 @@ public class MainApp extends Application {
         HBox iconButtonsRow = new HBox(12, ibStandard, ibFilled, ibTonal, ibOutlined, ibToggle);
         iconButtonsRow.setAlignment(Pos.CENTER_LEFT);
 
-        // FABs
         M3Fab fabSmall = new M3Fab(M3Icon.symbol("add"), FabSize.SMALL);
         M3Fab fabMedium = new M3Fab(M3Icon.symbol("add"), FabSize.MEDIUM);
         M3Fab fabLarge = new M3Fab(M3Icon.symbol("add"), FabSize.LARGE);
@@ -524,7 +499,6 @@ public class MainApp extends Application {
         HBox fabsRow = new HBox(16, fabSmall, fabMedium, fabLarge, fabExtended);
         fabsRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Interactive FAB Menu
         M3FabMenu fabMenu = new M3FabMenu();
         fabMenu.addAction("Add Member", "person", () -> overlay.showStatus("Add member clicked"));
         fabMenu.addAction("Book Session", "edit", () -> overlay.showStatus("Book session clicked"));
@@ -538,9 +512,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 3. Split Buttons & Toolbars (M3 Expressive)
-    // ==========================================
     private VBox splitButtonsAndToolbarsPage() {
         M3Menu actionMenu = new M3Menu()
                 .item("Share with Trainer", M3Icon.symbol("person"), () -> overlay.showStatus("Shared with trainer"))
@@ -558,7 +529,6 @@ public class MainApp extends Application {
         HBox splitRow = new HBox(16, splitFilled, splitTonal, splitOutlined, splitElevated);
         splitRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Horizontal Floating Toolbar (Standard & Vibrant)
         M3Toolbar floatingStandard = new M3Toolbar(ToolbarVariant.FLOATING, ToolbarStyle.STANDARD);
         floatingStandard.getItems().addAll(
                 M3IconButton.standard(M3Icon.symbol("home")),
@@ -578,7 +548,6 @@ public class MainApp extends Application {
         HBox toolbarsRow = new HBox(24, floatingStandard, floatingVibrant);
         toolbarsRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Vertical Toolbar
         M3Toolbar verticalToolbar = new M3Toolbar(ToolbarVariant.FLOATING, ToolbarStyle.STANDARD, Orientation.VERTICAL);
         verticalToolbar.getItems().addAll(
                 M3IconButton.standard(M3Icon.symbol("person")),
@@ -593,11 +562,7 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 4. Selection & Inputs
-    // ==========================================
     private VBox inputsPage() {
-        // Switches
         M3Switch swOff = new M3Switch(false);
         M3Switch swOn = new M3Switch(true);
         M3Switch swIcon = new M3Switch(true);
@@ -612,7 +577,6 @@ public class MainApp extends Application {
                 new Label("Disabled:"), swDisabled);
         switchRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Checkboxes & Radio
         M3CheckBox cb1 = new M3CheckBox("Active Membership");
         cb1.setSelected(true);
         M3CheckBox cb2 = new M3CheckBox("Indeterminate State");
@@ -630,7 +594,6 @@ public class MainApp extends Application {
         HBox selectRow = new HBox(20, cb1, cb2, cbDisabled, new M3Divider(Orientation.VERTICAL), rb1, rb2);
         selectRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Text Fields
         M3TextField tfFilled = new M3TextField("Full Name", TextFieldVariant.FILLED);
         tfFilled.setSupportingText("Required for registration");
         tfFilled.setLeadingIcon(M3Icon.symbol("person"));
@@ -648,7 +611,6 @@ public class MainApp extends Application {
 
         HBox fieldsRow = new HBox(16, tfFilled, tfOutlined, tfError, tfCounter);
 
-        // Search Bar
         M3SearchBar searchBar = new M3SearchBar("Search members or workouts…");
         searchBar.setOverlay(overlay.getLayer());
         searchBar.getSuggestions().addAll(
@@ -662,9 +624,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 5. Chips & Badges
-    // ==========================================
     private VBox chipsAndBadgesPage() {
         M3Chip assist = new M3Chip("Assist Chip", ChipVariant.ASSIST);
         assist.setGraphic(M3Icon.symbol("star"));
@@ -684,7 +643,6 @@ public class MainApp extends Application {
         });
         input.setOnAction(e -> overlay.showStatus("Input chip clicked"));
 
-        // Badges
         M3Badge dotBadge = new M3Badge();
         M3Badge countBadge = new M3Badge(5);
         M3Badge largeBadge = new M3Badge(99);
@@ -695,7 +653,6 @@ public class MainApp extends Application {
                 new Label("Large Badge:"), largeBadge);
         badgesRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Select Menu
         M3Select<String> select = new M3Select<>();
         select.setPromptText("Select Training Tier");
         select.getItems().addAll("Standard Access", "Pro Tier (Includes Spa)", "VIP All-Inclusive");
@@ -707,9 +664,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 6. Cards & Lists
-    // ==========================================
     private VBox cardsAndListsPage() {
         M3Card elevated = M3Card.of(CardVariant.ELEVATED, new Label("Elevated Card (Level 1 → 2 on Hover)"));
         elevated.setClickable(true);
@@ -725,7 +679,6 @@ public class MainApp extends Application {
 
         HBox cardsRow = new HBox(16, elevated, filled, outlined);
 
-        // List Items
         M3ListItem item1 = new M3ListItem("John Doe", "Active Member · Premium Tier", M3ListItem.TWO_LINES);
         item1.setLeading(M3Icon.symbol("person"));
         item1.setTrailing(new M3CheckBox(true));
@@ -743,23 +696,17 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 7. Progress & Sliders
-    // ==========================================
     private VBox progressAndSlidersPage() {
         M3Slider continuous = new M3Slider(0, 100, 65);
         M3Slider discrete = M3Slider.discrete(0, 10, 4, 1);
         M3RangeSlider range = new M3RangeSlider(0, 100, 20, 80);
 
-        // Linear Progress
         M3LinearProgress linDet = new M3LinearProgress(0.70);
         M3LinearProgress linIndet = new M3LinearProgress();
 
-        // Expressive Wavy Progress
         M3WavyProgress wavyDet = new M3WavyProgress(0.60);
         M3WavyProgress wavyIndet = new M3WavyProgress();
 
-        // Dedicated Canvas M3 Circular Progress
         M3CircularProgress circDet = new M3CircularProgress(0.75);
         M3CircularProgress circIndet = new M3CircularProgress();
 
@@ -779,9 +726,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 8. Carousels (M3 Expressive)
-    // ==========================================
     private VBox carouselsPage() {
         M3Carousel carousel = new M3Carousel(M3Carousel.CarouselLayout.MULTI_BROWSE);
 
@@ -804,9 +748,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 9. Overlays & Dialogs
-    // ==========================================
     private VBox overlaysPage() {
         M3Button openDialog = M3Button.filled("Open Confirmation Dialog");
         openDialog.setOnAction(e -> {
@@ -874,22 +815,17 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 10. Motion & Physics Playground
-    // ==========================================
     private VBox physicsPlaygroundPage() {
         Label desc = new Label("Interactive Mass-Spring-Damper sandbox. Tap or drag the interactive elements to experience"
                 + " real-time physical momentum, continuous velocity preservation on interruptions, and expressive shape morphing.");
         desc.setWrapText(true);
 
-        // Bouncy Interactive Box
         StackPane bouncyBox = new StackPane(new Label("Click Me!"));
         bouncyBox.setMinSize(120, 80);
         bouncyBox.setPrefSize(120, 80);
         bouncyBox.setStyle("-fx-background-color: -md-sys-color-primary; -fx-background-radius: 16px; -fx-text-fill: -md-sys-color-on-primary; -fx-cursor: hand;");
         bouncyBox.getChildren().get(0).setStyle("-fx-text-fill: -md-sys-color-on-primary; -fx-font-family: \"Roboto Bold\";");
 
-        // Live spring sliders
         M3Slider stiffnessSlider = new M3Slider(100, 1000, 450);
         Label stiffnessLabel = new Label("Stiffness: 450");
         stiffnessSlider.valueProperty().addListener((o, ov, nv) -> stiffnessLabel.setText("Stiffness: " + nv.intValue()));
@@ -910,7 +846,6 @@ public class MainApp extends Application {
                 new VBox(6, stiffnessLabel, stiffnessSlider),
                 new VBox(6, dampingLabel, dampingSlider));
 
-        // Shape morphing demo
         M3ShapeMorph morphNode = new M3ShapeMorph(ShapeType.ROUNDED_RECTANGLE);
         morphNode.setPrefSize(120, 120);
 
@@ -927,7 +862,6 @@ public class MainApp extends Application {
                 morphButtons,
                 new StackPane(morphNode));
 
-        // B7 motion-scheme + reduced-motion switches (global MotionTokens state).
         M3Switch reducedMotionSwitch = new M3Switch(false);
         reducedMotionSwitch.selectedProperty().addListener((o, ov, reduced) -> {
             MotionTokens.setReducedMotion(reduced);
@@ -965,22 +899,15 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 11. Cyber Analytics & Charts
-    // ==========================================
     private VBox chartsPage() {
         return com.gym.ui.AnalyticsPage.build();
     }
 
-    // ==========================================
-    // 12. 3D Hologram & Viewports
-    // ==========================================
     private VBox scene3DPage() {
         Label desc = new Label("Hardware-accelerated JavaFX 3D viewports with orbit cameras, specular lighting, procedural 3D gym models, targeted human muscle visualizer, and holographic tilt parallax cards.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-        // 3D Tilt Card (Holographic VIP Member Card)
         VBox vipCardContent = new VBox(10);
         vipCardContent.setAlignment(Pos.CENTER_LEFT);
         vipCardContent.setPadding(new Insets(20));
@@ -1006,7 +933,6 @@ public class MainApp extends Application {
         M3TiltCard3D tiltCard = new M3TiltCard3D(vipCardContent);
         tiltCard.setPrefSize(340, 200);
 
-        // Gyro Rings 3D
         M3GyroRing3D gyroRing = new M3GyroRing3D();
         VBox gyroBox = new VBox(8, new Label("3D Gyroscope Hologram"), gyroRing);
         gyroBox.setAlignment(Pos.CENTER);
@@ -1016,7 +942,6 @@ public class MainApp extends Application {
                 gyroBox);
         tiltAndGyroRow.setAlignment(Pos.CENTER_LEFT);
 
-        // 3D Gym Equipment Inspector
         globalModelViewer = new M3ModelViewer3D(ModelType.DUMBBELL);
         M3ModelViewer3D modelViewer = globalModelViewer;
         modelViewer.setPrefSize(500, 320);
@@ -1043,7 +968,6 @@ public class MainApp extends Application {
                 modelButtons,
                 modelViewer);
 
-        // 3D Human Anatomy Viewer
         M3AnatomyViewer3D anatomyViewer = new M3AnatomyViewer3D();
         anatomyViewer.setPrefSize(500, 340);
 
@@ -1068,15 +992,11 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 13. Futuristic Visual Effects & Shaders
-    // ==========================================
     private VBox effectsPage() {
         Label desc = new Label("Atmospheric visual effects: frosted glassmorphism containers, neon glow elevation accents, kinetic ambient particle physics, and futuristic HUD scanline overlays.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-        // Glassmorphism Pane
         VBox glassContent = new VBox(12);
         glassContent.setAlignment(Pos.CENTER_LEFT);
         Label glassTitle = new Label("Cyber-Glass Translucent Pane");
@@ -1091,7 +1011,6 @@ public class MainApp extends Application {
         io.m3fx.controls.effect.M3GlassPane glassPane = new io.m3fx.controls.effect.M3GlassPane(glassContent);
         glassPane.setPrefSize(420, 180);
 
-        // Neon Glow Elevation
         M3Button glowBtn1 = M3Button.filled("Primary Neon Glow");
         M3GlowShadow.apply(glowBtn1, ColorRole.PRIMARY, 18.0, 0.4);
 
@@ -1104,7 +1023,6 @@ public class MainApp extends Application {
         HBox glowRow = new HBox(20, glowBtn1, glowBtn2, pulsingBtn);
         glowRow.setAlignment(Pos.CENTER_LEFT);
 
-        // Kinetic Particle Canvas
         M3ParticleCanvas particleCanvas = new M3ParticleCanvas();
         particleCanvas.setPrefSize(600, 240);
 
@@ -1112,7 +1030,6 @@ public class MainApp extends Application {
                 new Label("Hover cursor over the particle field to repel nodes — click anywhere to trigger a shockwave spring ripple:"),
                 particleCanvas);
 
-        // Telemetry Scanline
         StackPane scanContainer = new StackPane();
         Label hudLabel = new Label("TELEMETRY VIEWPORT [SCANNING SECTOR 04]\nSTATUS: ACTIVE ONLINE (ALL SYSTEMS NOMINAL)");
         hudLabel.setStyle("-fx-font-size: 13px; -fx-font-family: monospace; -fx-text-fill: -md-sys-color-primary; -fx-padding: 30;");
@@ -1121,7 +1038,6 @@ public class MainApp extends Application {
         scanContainer.setStyle("-fx-background-color: -md-sys-color-surface-container-high; -fx-background-radius: 12px;");
         scanContainer.setPrefHeight(120);
 
-        // M3Hologram Cyber Frame Showcase
         VBox holoContent = new VBox(8);
         holoContent.getChildren().addAll(
                 new Label("BIOMETRIC SCANNER HUB"),
@@ -1134,7 +1050,6 @@ public class MainApp extends Application {
         hologram.setTitle("TELEMETRY MATRIX // REAL-TIME SYNC");
         hologram.setPrefSize(440, 190);
 
-        // M3PulseBeacon Status Showcase
         HBox beaconRow = new HBox(28,
                 new M3PulseBeacon(BeaconStatus.ONLINE, "Core Cloud Engine"),
                 new M3PulseBeacon(BeaconStatus.SYNCING, "Real-Time Sensor Bus"),
@@ -1155,9 +1070,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 13b. Liquid Glass (Apple iOS 26 / liquidGL & nikdelvin)
-    // ==========================================
     private static Image loadGlassWallpaper(String fileName) {
         try {
             URL res = MainApp.class.getResource("/images/glass/" + fileName);
@@ -1183,7 +1095,6 @@ public class MainApp extends Application {
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 13px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-        // ---- 1. Wallpaper & Stage Setup ----------------------------------------------------
         StackPane stage = new StackPane();
         stage.getStyleClass().addAll("glass-stage", "glass-backdrop");
         stage.setPrefSize(920, 480);
@@ -1212,7 +1123,6 @@ public class MainApp extends Application {
 
         stage.getChildren().addAll(wallpaperView, scrim, showcaseHost);
 
-        // ---- Live Tuning Controls (Tuning Dock) ---------------------------------------------
         M3Slider refractionSlider = new M3Slider(0.00, 0.08, 0.025);
         M3Slider bevelDepthSlider = new M3Slider(0.00, 0.22, 0.08);
         M3Slider frostSlider = new M3Slider(0.0, 4.0, 0.0);
@@ -1238,7 +1148,6 @@ public class MainApp extends Application {
             activeGlassPanes.add(pane);
         };
 
-        // ---- Showcase 1: Apple Hero (liquid-glass-main) -------------------------------------
         VBox heroContent = new VBox(14);
         heroContent.setAlignment(Pos.CENTER);
 
@@ -1284,7 +1193,6 @@ public class MainApp extends Application {
         appleButtons.getChildren().addAll(btnGetStarted, btnExplore, btnPlay);
         heroContent.getChildren().addAll(titlePill, subtitlePill, appleButtons);
 
-        // ---- Showcase 2: Fluid Viewport (liquidGL fluid-interaction.html) -------------------
         StackPane fluidLayout = new StackPane();
         fluidLayout.setPrefSize(920, 480);
 
@@ -1356,7 +1264,6 @@ public class MainApp extends Application {
 
         fluidLayout.getChildren().addAll(hudTop, fluidLens, hudBottom);
 
-        // ---- Showcase 3: 3D Perspective Tilt -----------------------------------------------
         VBox tiltLayout = new VBox(12);
         tiltLayout.setAlignment(Pos.CENTER);
 
@@ -1378,7 +1285,6 @@ public class MainApp extends Application {
         tiltLens.setContent(tiltInner);
         tiltLayout.getChildren().add(tiltLens);
 
-        // ---- Showcase 4: Draggable Lens Studio ---------------------------------------------
         Pane dragStage = new Pane();
         dragStage.setPrefSize(920, 480);
 
@@ -1403,7 +1309,6 @@ public class MainApp extends Application {
         draggableLens.setContent(dragContent);
         dragStage.getChildren().add(draggableLens);
 
-        // ---- Showcase 5: Stacked Optical Hierarchy -----------------------------------------
         Pane stackedStage = new Pane();
         stackedStage.setPrefSize(920, 480);
 
@@ -1445,10 +1350,8 @@ public class MainApp extends Application {
 
         stackedStage.getChildren().addAll(parentLens, childLens1, childLens2);
 
-        // ---- Set Initial Showcase ----------------------------------------------------------
         showcaseHost.getChildren().setAll(heroContent);
 
-        // ---- 2. Top Bar: Wallpaper Switcher & Mode Switcher --------------------------------
         HBox topToolbar = new HBox(12);
         topToolbar.setAlignment(Pos.CENTER_LEFT);
 
@@ -1485,7 +1388,6 @@ public class MainApp extends Application {
 
         topToolbar.getChildren().addAll(wpLabel, wpBar);
 
-        // Mode Switcher
         HBox modeBar = new HBox(8);
         modeBar.setAlignment(Pos.CENTER_LEFT);
         Label modeLabel = new Label("Showcase Mode:");
@@ -1533,7 +1435,6 @@ public class MainApp extends Application {
 
         modeBar.getChildren().addAll(modeLabel, m1, m2, m3, m4, m5);
 
-        // ---- 3. Floating Glass Tuning Dock (Below Stage) -----------------------------------
         HBox tuningDock = new HBox(18);
         tuningDock.setAlignment(Pos.CENTER);
         tuningDock.setPadding(new Insets(12, 20, 12, 20));
@@ -1555,7 +1456,6 @@ public class MainApp extends Application {
 
         tuningDock.getChildren().addAll(k1, k2, k3, k4, k5, k6);
 
-        // ---- 4. Shape Merging (Effect Container) ------------------------------------------
         StackPane mergeBackdrop = new StackPane();
         mergeBackdrop.getStyleClass().addAll("glass-stage", "glass-backdrop");
         mergeBackdrop.setPrefSize(920, 160);
@@ -1609,7 +1509,6 @@ public class MainApp extends Application {
         VBox mergeBox = new VBox(10, mergeBackdrop, gapRow);
         updateMergeReadout.run();
 
-        // Delay 1 frame after layout to ensure wallpaper is rendered before initial capture
         Platform.runLater(() -> activeGlassPanes.forEach(M3GlassPane::invalidateBackdrop));
 
         return new VBox(18,
@@ -1623,7 +1522,6 @@ public class MainApp extends Application {
         );
     }
 
-    /** Colorful demo backdrop for the liquid glass page: layered gradients + color blobs. */
     private static StackPane colorfulBackdrop(double width, double height) {
         StackPane backdrop = new StackPane();
         backdrop.setPrefSize(width, height);
@@ -1638,15 +1536,11 @@ public class MainApp extends Application {
         return backdrop;
     }
 
-    // ==========================================
-    // 14. Enterprise Data & Telemetry
-    // ==========================================
     private VBox telemetryPage() {
         Label desc = new Label("High-density enterprise telemetry components: KPI stat tiles with trend sparklines, real-time searchable data grid with pagination, activity timeline, stepper wizard, and radial speed dial. Every figure and every row on this page is sample data for the component demonstration - none of it is read from the database.");
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-        // 4 KPI Stat Cards with Sparklines
         M3StatCard card1 = new M3StatCard("Total Monthly Revenue", "$128,450", "+18.4%");
         card1.setSparkline(42, 55, 68, 72, 85, 96, 110, 128);
 
@@ -1654,13 +1548,10 @@ public class MainApp extends Application {
         card2.setSparkline(180, 210, 205, 230, 250, 270, 284);
 
         M3StatCard card3 = new M3StatCard("Maintenance Alerts", "4 Pending", "-15.0%");
-        card3.setDeltaPositive(true); // lower maintenance is positive
+        card3.setDeltaPositive(true);
         card3.setSparkline(12, 10, 8, 9, 6, 5, 4);
 
         M3StatCard card4 = new M3StatCard("Facility Capacity", "91.5%", "+5.8%");
-        // B10 badge contract: a delta that cannot fit beside the title hides entirely (the
-        // tooltip carries "title — delta") instead of truncating mid-word. Narrow the host to
-        // force the case.
         M3StatCard cardNarrow = new M3StatCard("Peak Hour Utilization",
                 "94.2%", "Long weekend surge +22.8% versus baseline");
         StackPane narrowHost = new StackPane(cardNarrow);
@@ -1674,7 +1565,6 @@ public class MainApp extends Application {
         HBox kpiRow = new HBox(16, card1, card2, card3, card4, narrowHost);
         kpiRow.setAlignment(Pos.CENTER_LEFT);
 
-        // High-Density Data Table
         record MemberData(String name, String tier, String status, double[] visits) {}
         M3DataTable<MemberData> table = new M3DataTable<>();
         table.getColumns().add(new M3DataTable.Column<>("Member Name", MemberData::name, 160));
@@ -1710,14 +1600,12 @@ public class MainApp extends Application {
                 new MemberData("Noah Martinez", "VIP Diamond", "Active", new double[]{5, 6, 5, 7, 6, 7, 8})
         );
 
-        // Activity Timeline
         M3Timeline timeline = new M3Timeline();
         timeline.addItem("06:00 AM", "Gym Facility Opened", "Automated biometric turnstiles unlocked; HVAC set to 21°C.", Status.COMPLETED);
         timeline.addItem("08:30 AM", "Morning HIIT Power Session", "Trainer Marcus - 24 participants in Studio A.", Status.COMPLETED);
         timeline.addItem("11:45 AM", "Hydro-Massage Sanitation", "Scheduled ozone filtration check in Progress.", Status.ACTIVE);
         timeline.addItem("05:30 PM", "Sunset Powerlifting Meet", "Platform 3 booked for team qualifier.", Status.PENDING);
 
-        // Stepper Wizard & Radial Speed Dial
         M3Stepper stepper = new M3Stepper("Member Profile", "Select Plan", "Payment Method", "Access Card Issued");
         stepper.setPrefWidth(550);
 
@@ -1743,9 +1631,6 @@ public class MainApp extends Application {
                 new VBox(10, new Label("Radial Speed Dial Wheel"), speedDial));
         stepperAndDialRow.setAlignment(Pos.CENTER_LEFT);
 
-        // The members below are invented rows that show what the grid does, not gym records, so
-        // the table says so on the page rather than in a comment nobody reads (same pattern as the
-        // VBT scatter badge in AnalyticsPage).
         Label sampleDataBadge = new Label("SAMPLE DATA - invented members and activity for the control demonstration, not gym records");
         sampleDataBadge.setFont(javafx.scene.text.Font.font("Roboto", javafx.scene.text.FontWeight.BOLD, 12));
         sampleDataBadge.setStyle("-fx-text-fill: -md-sys-color-on-tertiary-container;"
@@ -1761,9 +1646,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 15. Interactive Gym Floorplan Map
-    // ==========================================
     private VBox floorplanPage() {
         Label desc = new Label("Interactive 2D/2.5D Gym Facility Blueprint & Equipment Occupancy Map. Displays live equipment availability pins (Available, In Use, Maintenance). Click any equipment pin to inspect real-time specs or seamlessly jump into the 3D procedural model inspector!");
         desc.setWrapText(true);
@@ -1777,7 +1659,6 @@ public class MainApp extends Application {
             }
         });
 
-        // B16 layer visibility switches (drawn layers: pins + zone boundaries).
         M3Switch pinsSwitch = new M3Switch(true);
         pinsSwitch.selectedProperty().addListener((o, ov, visible) ->
                 floorMap.setPinsVisible(visible));
@@ -1798,9 +1679,6 @@ public class MainApp extends Application {
         );
     }
 
-    // ==========================================
-    // 16. Gym App Screens (18 FXML Screen Viewer)
-    // ==========================================
     private VBox gymAppScreensPage() {
         Label desc = new Label("Live interactive viewer for all 18 production-grade Material Design 3 GYM screens. Every screen is an FXML-backed controller view (the com.gym.controller.Screen registry): each controller loads its own .fxml through FxmlSupport. Select any screen below to preview its layout, widgets, and controller in real-time.");
         desc.setWrapText(true);
@@ -1893,7 +1771,6 @@ public class MainApp extends Application {
             }
         });
 
-        // Load initial screen (login)
         loadScreenIntoViewport.accept(com.gym.controller.Screen.LOGIN);
 
         return new VBox(16,

@@ -8,7 +8,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Rep/set bookkeeping and the cadence reset rules. */
 class M3RepCounterTest {
 
     @Test

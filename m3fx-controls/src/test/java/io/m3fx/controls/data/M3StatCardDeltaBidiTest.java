@@ -15,13 +15,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The trend arrow must stay on the logical start of the delta badge in both orientations.
- *
- * <p>Regression: the badge was one string, {@code "▲ " + delta}, so the bidi-neutral arrow was
- * reordered into the Arabic run and rendered against the number ("حد السالمة 200▲"). The arrow
- * and the text are now two nodes inside the pill, which JavaFX mirrors as layout.
- */
 class M3StatCardDeltaBidiTest {
 
     @BeforeAll
@@ -54,7 +47,6 @@ class M3StatCardDeltaBidiTest {
         }
     }
 
-    /** Lays the card out in a real scene so CSS and layout both run. */
     private static void layout(M3StatCard card, StackPane root, Scene scene) {
         card.setPrefWidth(420);
         if (root.getChildren().isEmpty()) {
@@ -114,8 +106,6 @@ class M3StatCardDeltaBidiTest {
 
             Label arrow = (Label) card.lookup(".m3-stat-delta-arrow");
             Label text = (Label) card.lookup(".m3-stat-delta-text");
-            // Node orientation mirrors the pair as layout, so the logical order is unchanged and
-            // the scene-space position is what the reader sees.
             double ax = arrow.localToScene(arrow.getBoundsInLocal()).getMinX();
             double tx = text.localToScene(text.getBoundsInLocal()).getMinX();
             assertTrue(ax > tx, "RTL: the arrow must lead the text from the right (arrow x=" + ax

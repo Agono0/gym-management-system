@@ -12,13 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 
-/**
- * Render-level catalog check: every bundled name must render its own glyph (accessible text is
- * the name, never "unknown icon: ...") and produce parseable SVGPath geometry. Complements
- * {@link M3IconsTest}, which checks the path strings without the FX toolkit. Also pins the B14
- * property contract: {@link M3Icon#symbol(String)} routes through {@code symbolNameProperty} so
- * property-based consumers observe the name.
- */
 class M3IconRenderTest {
 
     @BeforeAll
@@ -26,7 +19,6 @@ class M3IconRenderTest {
         try {
             javafx.application.Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -42,7 +34,6 @@ class M3IconRenderTest {
                     "'" + name + "' must not announce as an unknown icon");
             SVGPath svg = (SVGPath) icon.getChildren().get(0);
             assertEquals(M3Icons.pathFor(name), svg.getContent());
-            // Forces SVGPath to parse the content into geometry; malformed path data fails here.
             assertNotNull(svg.getBoundsInLocal(), "'" + name + "' produced no geometry");
             assertTrue(svg.getBoundsInLocal().getWidth() > 0 && svg.getBoundsInLocal().getHeight() > 0,
                     "'" + name + "' rendered an empty glyph");
@@ -86,7 +77,6 @@ class M3IconRenderTest {
             assertEquals("unknown icon: " + unknown, icon.getAccessibleText());
             assertEquals(M3Icon.placeholderPathForTesting(), svgContent(icon),
                     "unknown names render the neutral ring placeholder");
-            // A second icon with the same unknown name must not warn again.
             M3Icon second = M3Icon.symbol(unknown);
             assertEquals("unknown icon: " + unknown, second.getAccessibleText());
         } finally {

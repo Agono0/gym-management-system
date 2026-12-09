@@ -26,7 +26,6 @@ class M3SwitchUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -67,8 +66,6 @@ class M3SwitchUxTest {
             javafx.scene.layout.StackPane holder = new javafx.scene.layout.StackPane(toggle);
             javafx.scene.Scene scene = new javafx.scene.Scene(holder);
             holder.applyCss();
-            // fireEvent() retargets per node, so consumption is observed on the control itself:
-            // this handler runs after the skin's (registration order) on the same dispatcher.
             AtomicReference<Boolean> consumed = new AtomicReference<>(false);
             toggle.addEventHandler(KeyEvent.KEY_PRESSED, e -> consumed.set(e.isConsumed()));
 
@@ -110,8 +107,6 @@ class M3SwitchUxTest {
             StackPane holder = new StackPane(toggle);
             new Scene(holder);
             toggle.applyCss();
-            // The framework disposes the default skin and installs ours; the disposed skin's
-            // MOUSE_CLICKED/KEY_PRESSED handlers must be gone with it.
             toggle.setSkin(new M3Switch.SwitchSkin(toggle));
 
             toggle.fireEvent(click());
@@ -136,7 +131,7 @@ class M3SwitchUxTest {
             M3Switch.SwitchSkin skin = new M3Switch.SwitchSkin(toggle);
             toggle.setSkin(skin);
             skin.dispose();
-            skin.dispose(); // must be idempotent
+            skin.dispose();
 
             boolean before = toggle.isSelected();
             toggle.fireEvent(click());

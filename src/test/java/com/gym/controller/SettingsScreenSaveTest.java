@@ -27,15 +27,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The settings screen's save path, driven the way an admin drives it.
- *
- * <p>A screen whose Save has never been pressed is a screen, not a feature. This test types into
- * the same field an admin types into and activates the same button, then reads the result two ways:
- * the row in {@code app_setting} with the operator recorded on it, and the app's own reader - the
- * receipt number the register would issue next - changing to match. The value is put back before
- * the test ends, so nothing downstream can inherit it.
- */
 class SettingsScreenSaveTest {
 
     private Path databaseFile;
@@ -81,8 +72,6 @@ class SettingsScreenSaveTest {
             return null;
         });
 
-        // The save runs on Data.submit's background thread, so the press returns before the row
-        // is written: wait for the write itself, then read it.
         awaitStoredValue(SettingsRegistry.RECEIPT_PREFIX, "INV");
         assertEquals("INV", storedValue(SettingsRegistry.RECEIPT_PREFIX),
                 "the row must carry the value the admin typed");
@@ -91,7 +80,6 @@ class SettingsScreenSaveTest {
         assertEquals("INV-1001", PaymentDao.nextReceiptNumber(List.of()),
                 "the register must number with the new prefix, not the old one");
 
-        // Put it back the way the app shipped, so a later reader cannot inherit a test value.
         SettingsService.get().set(SettingsRegistry.RECEIPT_PREFIX,
                 SettingsRegistry.DEFAULT_RECEIPT_PREFIX, StaffRole.ADMIN);
         assertEquals("REC-1001", PaymentDao.nextReceiptNumber(List.of()));
@@ -123,10 +111,6 @@ class SettingsScreenSaveTest {
         return result.get(30, TimeUnit.SECONDS);
     }
 
-    /**
-     * The row's field, once the screen's background read has drawn the rows. The rows are built
-     * from values read off the FX thread, so they arrive a moment after the controller exists.
-     */
     private static M3TextField awaitField(SettingsController screen, String key) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < deadline) {
@@ -139,7 +123,6 @@ class SettingsScreenSaveTest {
         throw new AssertionError("the row for " + key + " never appeared on the settings screen");
     }
 
-    /** Polls the row until it holds the expected value, or fails after ten seconds. */
     private static void awaitStoredValue(String key, String expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < deadline) {

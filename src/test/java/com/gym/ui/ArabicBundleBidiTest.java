@@ -15,28 +15,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/**
- * Bundle-wide bidi and Arabic-copy rule for the Arabic strings (DECISIONS 92).
- *
- * <p>The JavaFX text stack used by the app reorders RTL runs but does not mirror bracket
- * glyphs, it draws bidi control characters (RLM, LRI/RLI/PDI, ...) as tofu boxes, and
- * neutral separators such as the middot travel with the Latin digit run and land in the
- * wrong place, and a "+" next to Arabic wording detaches and reorders whole segments
- * (verified on the populated medical screen). Arabic values therefore must not contain "(",
- * ")", "[", "]", "\"", "|", a straight quote, "?" or any bidi control character, nor a
- * bullet or a slash glued to an Arabic letter, nor a "+" unless it sits inside a Latin token
- * ("Ctrl+K", "Ctrl + K"), nor an ASCII comparison or arrow next to Arabic wording; use an
- * Arabic comma, a dash or plain wording instead (model: {@code membership.tier.stats} uses
- * "،" with the same placeholder order as English).
- *
- * <p>Two further rules keep the translation itself honest: every English key has an Arabic
- * value with the same MessageFormat placeholders, and an Arabic value is not just the
- * English one copied across, except for the language-neutral keys listed in
- * {@link #NEUTRAL_KEYS}.
- *
- * <p>Every visually found Arabic defect becomes a banned class here, so the guard, not a
- * reader's attention, is what keeps the bundle correct.
- */
 class ArabicBundleBidiTest {
 
     private static ResourceBundle arabic() throws Exception {
@@ -56,7 +34,6 @@ class ArabicBundleBidiTest {
         }
     }
 
-    /** A single character that must never appear in an Arabic value. */
     private static boolean banned(int cp) {
         return cp == '(' || cp == ')' || cp == '[' || cp == ']'
                 || cp == '"' || cp == '\'' || cp == '?'
@@ -67,15 +44,12 @@ class ArabicBundleBidiTest {
                 || (cp >= 0x2066 && cp <= 0x2069);
     }
 
-    /** Slash glued to an Arabic letter (no surrounding space): the run splitter reverses it. */
     private static final Pattern UNSPACED_ARABIC_SLASH =
             Pattern.compile("[\u0600-\u06FF\u0750-\u077F]/|/[\u0600-\u06FF\u0750-\u077F]");
 
-    /** ASCII arrows and double colons: both are neutral glyphs with no Arabic reading. */
     private static final Pattern ASCII_SEPARATOR =
             Pattern.compile("::|->|=>");
 
-    /** Whitespace where Arabic punctuation belongs immediately after the word. */
     private static final Pattern SPACE_BEFORE_PUNCTUATION =
             Pattern.compile("\\s[.،:!؟]");
 
@@ -119,10 +93,6 @@ class ArabicBundleBidiTest {
         assertTrue(bad.isEmpty(), "AR values with banned characters: " + bad);
     }
 
-    /**
-     * A "+" is neutral: next to Arabic wording it detaches and reorders whole segments.
-     * It survives only inside a Latin token (Latin/digit as the nearest non-space on both sides).
-     */
     private static boolean hasUnsafePlus(String v) {
         for (int i = 0; i < v.length(); i++) {
             if (v.charAt(i) == '+' && !(latinBefore(v, i) && latinAfter(v, i))) {
@@ -159,11 +129,6 @@ class ArabicBundleBidiTest {
                 "AR values with '::', '->' or '=>' (use an Arabic comma, a dash or wording): " + bad);
     }
 
-    /**
-     * A comparison sign is neutral too. It is legal inside a Latin code token
-     * ("startTime &lt; endTime" is quoted from the rule text), and wrong the moment Arabic
-     * wording sits on either side of it.
-     */
     @Test
     void noArabicValueHasAnAsciiComparisonNextToArabicWording() throws Exception {
         ResourceBundle ar = arabic();
@@ -231,34 +196,28 @@ class ArabicBundleBidiTest {
                 "AR values with different MessageFormat placeholders than English: " + mismatched);
     }
 
-    /**
-     * Keys whose value is the same in both languages on purpose: brand strings, field tokens
-     * (dates, keyboard keys), demo credentials, the empty-value dash and pure format patterns.
-     * A key belongs here only when there is nothing to translate, never because the Arabic
-     * translation is missing.
-     */
     private static final Set<String> NEUTRAL_KEYS = Set.of(
-            "attendance.report.line",      // "{0}: {1}" format only
-            "shell.help.keys.palette",     // "Ctrl + K"
-            "shell.status.language.ar",  // already Arabic in both bundles
-            "shell.telemetry.db",          // "DB: WAL ONLINE"
-            "shell.title.long",            // "GYM // ENTERPRISE 2026"
-            "shell.title.short",           // "GYM"
-            "floor.inspect.emptyStatus",   // "—"
-            "floor.inspect.emptyMaintenance", // "—"
-            "gate.field.usernamePrompt",   // "admin"
-            "gate.splash.title",           // "GYM"
-            "login.telemetry.badge",       // "TLS 1.3 / WAL ACTIVE"
-            "progress.field.entryDateHint", // "YYYY-MM-DD"
-            "progress.value.percent",      // "{0} %"
-            "ui.value.percent",            // "{0} %"
-            "schedule.dialog.dateHint",    // "YYYY-MM-DD"
-            "trainers.domain.hiit",        // "HIIT"
-            "trainers.stat.slotsValue",    // "{0} / {1}"
-            "chart.a11y.funnel.stage",    // "{0} {1}"
-            "payment.tender.20",           // "$20" quick-tender amount
-            "payment.tender.50",           // "$50" quick-tender amount
-            "payment.tender.100");         // "$100" quick-tender amount
+            "attendance.report.line",
+            "shell.help.keys.palette",
+            "shell.status.language.ar",
+            "shell.telemetry.db",
+            "shell.title.long",
+            "shell.title.short",
+            "floor.inspect.emptyStatus",
+            "floor.inspect.emptyMaintenance",
+            "gate.field.usernamePrompt",
+            "gate.splash.title",
+            "login.telemetry.badge",
+            "progress.field.entryDateHint",
+            "progress.value.percent",
+            "ui.value.percent",
+            "schedule.dialog.dateHint",
+            "trainers.domain.hiit",
+            "trainers.stat.slotsValue",
+            "chart.a11y.funnel.stage",
+            "payment.tender.20",
+            "payment.tender.50",
+            "payment.tender.100");
 
     @Test
     void arabicValuesAreTranslatedUnlessTheyAreNeutralTokens() throws Exception {

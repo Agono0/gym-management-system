@@ -10,14 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for the immutable {@link GlassEffectParams} bundle: the documented defaults, the
- * fluent builder (each method returns a NEW bundle and never mutates the receiver), and the
- * documented null handling.
- *
- * <p>Expectations come from the class Javadoc ("Creates the default bundle: regular variant, no
- * tint, not interactive, capsule, radius 16") and {@code docs/SPEC_NOTES/liquid-glass.md}.
- */
 class GlassEffectParamsTest {
 
     private static final double EPS = 1e-9;

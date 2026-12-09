@@ -24,14 +24,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 19: a voided payment is history. The correction is the void fields plus a replacement
- * payment, so an un-void or an amount edit on a voided row would be a second route to the same end
- * and would leave two audit trails that disagree.
- *
- * Before this test, PaymentDao.update allowed both, so a receipt could be made live again or
- * rewritten after it had been voided.
- */
 class PaymentVoidHistoryTest {
 
     private static Path tempDir;
@@ -89,7 +81,6 @@ class PaymentVoidHistoryTest {
                 refused.getMessage(),
                 "the refusal is the sentence an operator reads, not a spec reference");
 
-        // The row on disk is still voided: the refusal did not half-apply.
         assertTrue(dao.findById(live.getId()).isVoided());
     }
 
@@ -117,8 +108,6 @@ class PaymentVoidHistoryTest {
         Payment live = dao.insert(paymentFor(membership, "75.00", "R-VOID-3"));
         Payment voided = voided(dao, live);
 
-        // Reading a voided row and saving it back untouched must not explode, or every screen
-        // that touches payments would start failing on historic rows.
         voided.setVoidReason("entered twice (corrected note)");
         dao.update(voided);
 

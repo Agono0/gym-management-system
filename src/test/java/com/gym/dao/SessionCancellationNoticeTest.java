@@ -11,15 +11,6 @@ import com.gym.model.SessionStatus;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 10, in one place: a cancellation at least two hours before the start is free, and a later
- * one is still a cancellation with its reason recorded.
- *
- * The same arithmetic lives inline in {@code GymRulesHelper.cancelSession} and in
- * {@code ScheduleController.onCancel}, so the rule is computed in two entry points and tested in
- * neither. These cases pin the boundary so either caller can be checked against it, and they pin
- * the day boundary, which is where a copy of this sum goes wrong first.
- */
 class SessionCancellationNoticeTest {
 
     private static final LocalDateTime NOON = LocalDateTime.of(2026, 12, 10, 12, 0);
@@ -67,7 +58,6 @@ class SessionCancellationNoticeTest {
     @Test
     void tomorrowMorningCrossesTheDayBoundaryCorrectly() throws Exception {
         SessionDao dao = new SessionDao();
-        // 09:00 tomorrow is 21 hours after noon today, so the day change must not reset the clock.
         Session session = at("2026-12-11", "09:00");
 
         assertEquals(21 * 60, dao.cancelNoticeMinutes(session, NOON));
@@ -76,8 +66,6 @@ class SessionCancellationNoticeTest {
 
     @Test
     void aMalformedStartIsRefusedRatherThanGuessed() {
-        // A start that is not HH:mm, and a date that is not a real day, are both refused when the
-        // session is built, so no caller can measure a notice against a guessed instant.
         assertThrows(InvalidFieldException.class, () -> at("2026-12-10", "9am"));
         assertThrows(InvalidFieldException.class, () -> at("2026-02-31", "09:00"));
     }

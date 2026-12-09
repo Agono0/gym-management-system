@@ -24,9 +24,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Unit tests for Phase 4 Advanced Enterprise & Telemetry Components.
- */
 class M3DataComponentsTest {
 
     @BeforeAll
@@ -79,8 +76,6 @@ class M3DataComponentsTest {
         AtomicReference<M3StatCard> squeezed = new AtomicReference<>();
         AtomicReference<M3StatCard> roomy = new AtomicReference<>();
         runOnFx(() -> {
-            // The dashboard/customer-list squeeze: a long title plus a long delta badge in a
-            // 240px card (B10). CSS and layout must run before measuring (C3 lesson).
             M3StatCard card = new M3StatCard(
                     "TOTAL ACTIVE MEMBERS ON ROSTER", "142", "of 20 members on roster");
             card.resize(240, 100);
@@ -110,8 +105,6 @@ class M3DataComponentsTest {
             System.out.println("PROBE cardW=" + card.getWidth() + " badgePref=" + badge.prefWidth(-1)
                     + " visible=" + badge.isVisible() + " managed=" + badge.isManaged()
                     + " parent=" + badge.getParent());
-            // The long badge cannot fit beside the title minimum: it hides whole instead of
-            // cutting mid-word, and the title tooltip carries the full delta.
             assertTrue(badge.isVisible(), "a badge that cannot fit truncates instead of hiding");
             assertNotNull(title.getTooltip());
             assertTrue(title.getTooltip().getText().contains("of 20 members on roster"),
@@ -150,7 +143,6 @@ class M3DataComponentsTest {
             table.prevPage();
             assertEquals(0, table.getCurrentPage());
 
-            // Pagination arrows announce pages and carry tooltips (B2).
             javafx.scene.Parent content =
                     (javafx.scene.Parent) table.getChildren().get(table.getChildren().size() - 1);
             javafx.scene.control.Tooltip prevTip = null;
@@ -189,19 +181,16 @@ class M3DataComponentsTest {
             javafx.scene.layout.HBox headerRow = headerRowOf(table);
             javafx.scene.layout.VBox rows = rowsOf(table);
 
-            // Click the "Name" header -> ascending
             javafx.scene.control.Label header = (javafx.scene.control.Label) headerRow.getChildren().get(0);
             header.fireEvent(mouseClick());
             assertTrue(header.getText().contains("\u25B2"), "Ascending sort arrow shown");
             assertEquals("Alice", firstCellText(rows));
             assertEquals("Cara", cellText(rows, 2));
 
-            // Second click -> descending
             header.fireEvent(mouseClick());
             assertTrue(header.getText().contains("\u25BC"), "Descending sort arrow shown");
             assertEquals("Cara", firstCellText(rows));
 
-            // Third click -> sort cleared, back to insertion order
             header.fireEvent(mouseClick());
             assertEquals("Name", header.getText());
             assertEquals("Cara", firstCellText(rows));
@@ -221,15 +210,12 @@ class M3DataComponentsTest {
             }
 
             javafx.scene.layout.VBox rows = rowsOf(table);
-            // Page 1: rows at positions 0..4 -> second and fourth rows striped
-            // (StyleClassList prints space-separated, so assert membership instead of toString)
             assertTrue(rows.getChildren().get(1).getStyleClass().contains("alt"),
                     "Second visible row must be striped");
             assertTrue(rows.getChildren().get(3).getStyleClass().contains("alt"),
                     "Fourth visible row must be striped");
             assertFalse(rows.getChildren().get(0).getStyleClass().contains("alt"));
 
-            // Page 2 (single row): striping restarts at unstriped regardless of absolute index
             table.nextPage();
             rows = rowsOf(table);
             assertFalse(rows.getChildren().get(0).getStyleClass().contains("alt"));
@@ -242,17 +228,14 @@ class M3DataComponentsTest {
                 false, false, false, false, false, true, false, false, false, false, null);
     }
 
-    /** The header row (it lives inside the horizontal scroller's content body). */
     private static HBox headerRowOf(M3DataTable<?> table) {
         return (HBox) scrollBodyOf(table).getChildren().get(0);
     }
 
-    /** The rows container (it lives inside the horizontal scroller's content body). */
     private static VBox rowsOf(M3DataTable<?> table) {
         return (VBox) scrollBodyOf(table).getChildren().get(1);
     }
 
-    /** The scroll body VBox: header + rows (kept deterministic without a CSS pulse). */
     private static VBox scrollBodyOf(M3DataTable<?> table) {
         javafx.scene.control.ScrollPane scroller =
                 (javafx.scene.control.ScrollPane) table.getChildren().get(1);
@@ -280,7 +263,6 @@ class M3DataComponentsTest {
             assertEquals(3, timeline.getItems().size());
             assertEquals(3, timeline.getChildren().size());
 
-            // The connector below a completed entry is colored as completed
             javafx.scene.layout.HBox firstRow = (javafx.scene.layout.HBox) timeline.getChildren().get(0);
             javafx.scene.layout.VBox nodeCol = (javafx.scene.layout.VBox) firstRow.getChildren().get(0);
             javafx.scene.layout.Region line = (javafx.scene.layout.Region) nodeCol.getChildren().get(1);
@@ -302,7 +284,6 @@ class M3DataComponentsTest {
             stepper.nextStep();
             assertEquals(3, stepper.getCurrentStep());
 
-            // Check upper bound clamp
             stepper.nextStep();
             assertEquals(3, stepper.getCurrentStep());
 
@@ -317,21 +298,17 @@ class M3DataComponentsTest {
             M3Stepper stepper = new M3Stepper("Profile", "Plan", "Payment", "Confirm");
             stepper.setCurrentStep(2);
 
-            // 4 steps + 3 connector bands
             assertEquals(7, stepper.getChildren().size());
 
             stepper.getErrorSteps().add(1);
-            assertEquals(7, stepper.getChildren().size()); // same structure, rebuilt
+            assertEquals(7, stepper.getChildren().size());
 
-            // Children alternate [stepBox, connectorBand, stepBox, ...]; step 1 is index 2.
-            // Errored step: the styled disc is the inner Circle (fx-fill); clickability is on the wrapper.
             javafx.scene.layout.VBox stepBox = (javafx.scene.layout.VBox) stepper.getChildren().get(2);
             javafx.scene.layout.StackPane circle = (javafx.scene.layout.StackPane) stepBox.getChildren().get(0);
             javafx.scene.shape.Circle disc = (javafx.scene.shape.Circle) circle.getChildren().get(0);
             assertTrue(disc.getStyleClass().contains("m3-stepper-circle-error"));
             assertTrue(circle.getStyleClass().contains("m3-stepper-clickable"));
 
-            // Connector after the errored step (index 3) is not "completed"-colored
             javafx.scene.layout.StackPane band = (javafx.scene.layout.StackPane) stepper.getChildren().get(3);
             javafx.scene.layout.Region line = (javafx.scene.layout.Region) band.getChildren().get(0);
             assertFalse(line.getStyleClass().contains("completed"));
@@ -356,9 +333,6 @@ class M3DataComponentsTest {
         });
     }
 
-    // =========================================================================
-    // UX polish: empty states, pagination clamping, row actions, header sort a11y
-    // =========================================================================
 
     @Test
     void dataTableEmptyStateShowsQuietPlaceholderAndClearsWhenItemsArrive() throws Throwable {
@@ -404,8 +378,6 @@ class M3DataComponentsTest {
             table.getColumns().add(new M3DataTable.Column<>("Status", String::toString, 90));
             table.getItems().addAll("R-0001", "Omar Hassan", "0121110001",
                     "omar.h@mail.com", "Active");
-            // A scene carries CSS; one pulse laid out at 240px (far narrower than the ~590px
-            // the columns want) is enough to observe the squeeze behavior.
             javafx.scene.Scene scene =
                     new javafx.scene.Scene(new StackPane(table), 240, 300);
             io.m3fx.controls.M3Stylesheets.applyTo(scene,
@@ -417,9 +389,6 @@ class M3DataComponentsTest {
             javafx.scene.control.ScrollPane scroller =
                     (javafx.scene.control.ScrollPane) table.getChildren().get(1);
             assertNotNull(scroller, "the squeeze wrapper exists");
-            // The squeeze wrapper keeps the body at its minimum width, which exceeds the
-            // viewport: the body scrolls horizontally (whether the platform paints a visible
-            // scrollbar is touch-dependent JavaFX behavior, so we pin the widths instead).
             double viewport = scroller.getViewportBounds().getWidth();
             double bodyWidth = scroller.getContent().getBoundsInParent().getWidth();
             assertTrue(bodyWidth > viewport,
@@ -432,8 +401,6 @@ class M3DataComponentsTest {
             assertTrue(headerTotal > viewport,
                     "content is wider than the viewport (scrollable), header total=" + headerTotal);
             for (javafx.scene.Node node : headerRow.getChildren()) {
-                // Header text never collapses: every header keeps at least its own text width
-                // (its min is USE_PREF_SIZE; a bare "…" sliver is what the evidence showed).
                 assertTrue(node.getBoundsInParent().getWidth() >= node.minWidth(-1) - 0.01,
                         "header label never shrinks below its full text width");
             }
@@ -447,8 +414,6 @@ class M3DataComponentsTest {
 
     @Test
     void dataTableFilteredEmptyStateSaysNoMatchingItems() throws Throwable {
-        // B6: search filtering is debounced (SEARCH_DEBOUNCE_MILLIS), so the rows settle on a
-        // later pulse after each query change.
         AtomicReference<M3DataTable<String>> tableRef = new AtomicReference<>();
         AtomicReference<M3SearchBar> searchRef = new AtomicReference<>();
         runOnFx(() -> {
@@ -488,8 +453,6 @@ class M3DataComponentsTest {
             table.nextPage();
             assertEquals(2, table.getCurrentPage(), "Last page of three reached");
 
-            // Shrinking the page set (5 items / 4 per page = 2 pages) must pull the page back
-            // in range instead of rendering a stale out-of-range page.
             table.setPageSize(4);
             assertEquals(1, table.getCurrentPage(), "currentPage clamped to the new last page");
 
@@ -505,7 +468,6 @@ class M3DataComponentsTest {
             table.getColumns().add(new M3DataTable.Column<>("Name", String::toString, 140));
             table.getItems().addAll("Alice", "Bob");
 
-            // Without a handler rows are presentational: default cursor, no Tab focus.
             VBox rows = rowsOf(table);
             HBox passiveRow = (HBox) rows.getChildren().get(0);
             assertEquals(Cursor.DEFAULT, passiveRow.getCursor(),
@@ -559,9 +521,8 @@ class M3DataComponentsTest {
     void stepperOnlyClickableStepsAdvertiseTheButtonRole() throws Throwable {
         runOnFx(() -> {
             M3Stepper stepper = new M3Stepper("Profile", "Plan", "Payment", "Confirm");
-            stepper.setCurrentStep(2); // steps 0,1 completed (clickable); 2 active; 3 pending
+            stepper.setCurrentStep(2);
 
-            // Children alternate [stepBox, connectorBand, stepBox, ...]
             javafx.scene.layout.StackPane circle0 =
                     circleOf((VBox) stepper.getChildren().get(0));
             javafx.scene.layout.StackPane circle2 =
@@ -592,7 +553,6 @@ class M3DataComponentsTest {
             dial.addAction("Add Member", M3Icon.symbol("person"), () -> firstRun.set(true));
             dial.addAction("Add Workout", M3Icon.symbol("star"), () -> secondRun.set(true));
 
-            // dial children: [dialPane, triggerButton]; dial items live in the pane
             javafx.scene.layout.Pane dialPane = (javafx.scene.layout.Pane) dial.getChildren().get(0);
             javafx.scene.Node firstItem = dialPane.getChildren().get(0);
             assertFalse(firstItem.isDisabled(), "Actions start enabled");
@@ -629,7 +589,6 @@ class M3DataComponentsTest {
             dial.fireEvent(keyPress(KeyCode.ESCAPE));
             assertFalse(dial.isExpanded(), "ESC must collapse an expanded dial");
 
-            // ESC on a collapsed dial is a no-op that does not consume the event.
             KeyEvent second = keyPress(KeyCode.ESCAPE);
             dial.fireEvent(second);
             assertFalse(dial.isExpanded());

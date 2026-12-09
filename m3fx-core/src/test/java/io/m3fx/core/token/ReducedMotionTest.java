@@ -8,14 +8,6 @@ import javafx.beans.value.ChangeListener;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the reduced-motion flag semantics: system-property initialization, default off, listener
- * delivery on change, and the fade-cap constant consumed by the reduced-motion contract (see
- * {@code docs/SPEC_NOTES/reduced-motion.md}).
- *
- * <p>The flag is global static state, so every test sets its precondition explicitly and
- * {@link #reset()} restores the off state afterwards.
- */
 class ReducedMotionTest {
 
     @AfterEach
@@ -25,7 +17,6 @@ class ReducedMotionTest {
 
     @Test
     void flagStartsOffAndIsMutable() {
-        // Initialization path: with the property unset (Gradle test JVM), the flag starts off.
         assertFalse(MotionTokens.fromSystemProperty(), "property unset must default to false");
         MotionTokens.setReducedMotion(false);
         assertFalse(MotionTokens.isReducedMotion());

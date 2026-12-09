@@ -45,27 +45,6 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Rotate;
 
-/**
- * Rendering pipeline & physics engine for {@link M3GlassPane}.
- *
- * <p>Implements authentic Apple Liquid Glass optics, viscous fluid simulation, 3D perspective
- * tilt, and draggable lens mechanics ported from {@code liquidGL-main} and {@code liquid-glass-main}:
- * <ol>
- *   <li><b>Hardware DisplacementMap</b> &mdash; JavaFX GPU Prism shader displacement pipeline
- *       providing 60 FPS live refraction for both {@code LIQUIDGL} SDF physics and {@code SVG_DISPLACEMENT}
- *       nikdelvin gradient-screen constructions.</li>
- *   <li><b>Viscous Fluid Physics</b> &mdash; continuous differential simulation tracking pointer velocity
- *       and stepping viscous decay ({@code follow} &amp; {@code settle} exponential decay) so ripples
- *       viscously oscillate and settle to rest over time even after interaction stops.</li>
- *   <li><b>3D Perspective Tilt</b> &mdash; 3D perspective rotation around center axes ({@link Rotate})
- *       with cubic ease-out, coupled with optical refraction tilt offset opposite to the angle.</li>
- *   <li><b>Draggable Lenses</b> &mdash; dynamic mouse dragging with shadow elevation springs and live
- *       backdrop refraction updates as the lens moves.</li>
- *   <li><b>Apple Button Ergonomics</b> &mdash; hover scale (1.05x), press squish (0.96x), and inset
- *       specular rim highlights.</li>
- *   <li><b>Specular Lights</b> &mdash; directional rim gradient plus two time-animated Lissajous light orbs.</li>
- * </ol>
- */
 class GlassPaneSkin extends SkinBase<M3GlassPane> {
 
     private static final double PRESS_FLATTEN = 0.40;
@@ -105,7 +84,6 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
     private boolean renderDirty = true;
     private double baseSpecularAngle = 110.0;
 
-    // Fluid simulation state
     private boolean fluidInside;
     private double fluidPointerX = 0.5;
     private double fluidPointerY = 0.5;
@@ -118,13 +96,11 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
     private double lastPointerTimeMs;
     private boolean hasLastPointer;
 
-    // 3D tilt state
     private double targetTiltX;
     private double targetTiltY;
     private double currentTiltX;
     private double currentTiltY;
 
-    // Dragging state
     private boolean isDragging;
     private double dragStartSceneX;
     private double dragStartSceneY;
@@ -136,20 +112,15 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
     private javafx.stage.Window currentWindow;
     private long lastStepNanos;
     private long animationStartNanos;
-    /** Frozen specular-orbit time while the pane is idle (hover stopped the orbit). */
     private double lastSpecularTime;
     private boolean specularLightsIdle;
-    /** Per-pane re-render budget: ~30 fps for the CPU refraction pipeline. */
     private long lastRenderNanos;
     private boolean renderPending;
-    /** Specular gradient cache, rebuilt only when the intensity changes. */
     private double cachedLightIntensity = Double.NaN;
     private Background cachedLight1Background;
     private Background cachedLight2Background;
 
-    /** Guard against starving the backdrop capture in ever-dirty scenes. */
     private static final int MAX_CAPTURE_DEFERALS = 60;
-    /** Minimum spacing between CPU refraction renders (~30 fps budget). */
     private static final long RENDER_MIN_INTERVAL_NANOS = 33_000_000L;
     private boolean captureScheduled;
     private int deferredCaptureAttempts;
@@ -211,21 +182,18 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
         root.getChildren().addAll(glassLayers, content);
         getChildren().add(root);
 
-        // Hardware DisplacementMap effect chain: DisplacementMap -> ColorAdjust
         displacementMap.setWrap(false);
         displacementMap.setScaleX(1.0);
         displacementMap.setScaleY(1.0);
         saturationAdjust.setInput(displacementMap);
         backdropView.setEffect(saturationAdjust);
 
-        // 3D perspective tilt transforms
         control.getTransforms().addAll(rotateX, rotateY);
         rotateX.pivotXProperty().bind(control.widthProperty().divide(2.0));
         rotateX.pivotYProperty().bind(control.heightProperty().divide(2.0));
         rotateY.pivotXProperty().bind(control.widthProperty().divide(2.0));
         rotateY.pivotYProperty().bind(control.heightProperty().divide(2.0));
 
-        // Time-animated specular lights
         specularLight1.setMouseTransparent(true);
         specularLight2.setMouseTransparent(true);
         specularLight1.setManaged(false);
@@ -233,7 +201,6 @@ class GlassPaneSkin extends SkinBase<M3GlassPane> {
         specularLight1.setVisible(false);
 specularLight2.setVisible(false);
 
-        // Unified continuous physics loop (Fluid Dynamics + 3D Tilt + Specular Orbs)
         physicsTimer = new AnimationTimer() {
             @Override
             public void handle(long now) {
@@ -257,7 +224,6 @@ specularLight2.setVisible(false);
         windowListener = (obs, o, n) -> attachWindow(n);
         showingListener = (obs, o, n) -> updatePhysicsTimer();
         visibleListener = (obs, o, visible) -> {
-            // An off-screen pane skipped its capture and paint; coming back on screen owes both.
             if (Boolean.TRUE.equals(visible)) {
                 invalidateAll();
             }
@@ -368,14 +334,12 @@ specularLight2.setVisible(false);
             hasLastPointer = true;
             fluidInside = true;
 
-            // 3D Perspective Tilt calculation
             if (c.isTilt()) {
                 double maxTilt = c.getTiltFactor();
                 targetTiltY = ((e.getX() - w / 2.0) / (w / 2.0)) * maxTilt;
                 targetTiltX = -((e.getY() - h / 2.0) / (h / 2.0)) * maxTilt;
             }
 
-            // Specular highlight direction tracking
             if (c.isInteractive() && c.isHover()) {
                 double ux = e.getX() - w / 2.0;
                 double uy = e.getY() - h / 2.0;
@@ -446,21 +410,9 @@ specularLight2.setVisible(false);
         attachSceneListeners(control.getScene());
 
         paintLayers();
-        // Start the physics timer only if the pane is shown right now; attachSceneListeners /
-        // attachWindow keep it in sync with the shown/visible state from here on.
         updatePhysicsTimer();
     }
 
-    /**
-     * Whether this pane can be seen at all: it must be attached to a scene whose window is
-     * showing, and the whole node tree must be visible. Everything the skin does per pulse — the
-     * physics loop, the backdrop capture and the CPU refraction render — is gated on this, so an
-     * off-screen pane costs nothing. A hidden pane used to keep capturing the scene and
-     * re-rendering its refraction on every layout pass, which is what made the POS register's
-     * drawer stutter: the rail spring re-lays out the page each frame, and the receipt drawer's
-     * hidden glass pane did a full backdrop snapshot plus a pixel render inside every one of
-     * those passes.
-     */
     private boolean isOnScreen() {
         M3GlassPane control = getSkinnable();
         if (control == null || !control.isVisible() || control.getScene() == null) {
@@ -470,7 +422,6 @@ specularLight2.setVisible(false);
         if (window == null || !window.isShowing()) {
             return false;
         }
-        // isVisible() is the per-node flag, so confirm every ancestor renders too.
         for (Node n = control; n != null; n = n.getParent()) {
             if (!n.isVisible()) {
                 return false;
@@ -479,7 +430,6 @@ specularLight2.setVisible(false);
         return true;
     }
 
-    /** Starts/stops the physics timer to match the shown/visible state (idempotent). */
     private void updatePhysicsTimer() {
         if (isOnScreen()) {
             if (!physicsTimerActive) {
@@ -503,7 +453,6 @@ specularLight2.setVisible(false);
 
         boolean needUpdate = false;
 
-        // 1. Viscous Fluid Mechanics (liquidGL equations)
         if (control.isFluidInteraction()) {
             double viscosity = control.getInteractionViscosity();
             double follow = 1.0 - Math.exp(-dt / (25.0 + viscosity * 180.0));
@@ -542,7 +491,6 @@ specularLight2.setVisible(false);
             }
         }
 
-        // 2. 3D Perspective Tilt Physics
         if (control.isTilt()) {
             double easeFactor = 1.0 - Math.exp(-dt / Math.max(10.0, control.getTiltEase() * 0.25));
             double prevTiltX = currentTiltX;
@@ -559,10 +507,6 @@ specularLight2.setVisible(false);
             rotateY.setAngle(0);
         }
 
-        // 3. Animated Specular Lights — orbit only while the pointer is on the pane. The
-        // ambient per-pulse orbit allocated gradients + relocated nodes every frame, which
-        // dirtied the scene graph 60x/s per pane and starved the render loop (the Q-lag
-        // finding); an idle pane freezes its highlight in place instead.
         if (control.getSpecular() > 0.0) {
             if (control.isHover()) {
                 placeSpecularLights(tSec);
@@ -619,8 +563,6 @@ specularLight2.setVisible(false);
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         M3GlassPane control = getSkinnable();
-        // Only a pane that can be seen owes this pass any work: the dirty flags survive, so the
-        // first layout after it becomes visible again captures and paints as usual.
         if (control != null && isOnScreen()) {
             if (backdropDirty) {
                 scheduleCapture();
@@ -636,13 +578,6 @@ specularLight2.setVisible(false);
         super.layoutChildren(x, y, w, h);
     }
 
-    /**
-     * Backdrop captures run OUTSIDE the layout pass. A synchronous capture inside
-     * {@code layoutChildren} photographs the capture ancestor mid-pass, so siblings laid out
-     * after the pane (or re-styled by a later CSS pass) get baked at stale positions - the
-     * second half of the B12 ghost-text mechanism (the first half, occluding siblings, is
-     * handled by the hide-and-restore inside the capture itself).
-     */
     private void scheduleCapture() {
         if (captureScheduled) {
             return;
@@ -661,8 +596,6 @@ specularLight2.setVisible(false);
         if (source == null) {
             return;
         }
-        // Wait for settled layout so the snapshot photographs final sibling positions; the
-        // attempt cap keeps pathological ever-dirty scenes from starving the capture.
         boolean sourceNeedsLayout = source instanceof Parent parent && parent.isNeedsLayout();
         if (deferredCaptureAttempts < MAX_CAPTURE_DEFERALS
                 && (sourceNeedsLayout || control.isNeedsLayout())) {
@@ -679,7 +612,6 @@ specularLight2.setVisible(false);
         renderDirty = true;
     }
 
-    /** Best ancestor to snapshot: one with background/wallpaper, else the direct parent. */
     private Node findCaptureSource() {
         M3GlassPane control = getSkinnable();
         if (control == null) {
@@ -718,12 +650,6 @@ specularLight2.setVisible(false);
 
         double[] offsets = new double[2];
         WritableImage image = captureFrom(captureSource, control, offsets);
-        // A capture can come back fully transparent when the chosen ancestor paints nothing
-        // inside the pane's viewport: a ScrollPane viewport is a Region with a background, so it
-        // wins findCaptureSource, and a snapshot of it yields an empty image while the page
-        // surface is painted by the scene root. An empty backdrop is not cosmetic - the veil then
-        // sits on transparency and the pane reads as a flat grey slab, and nothing is refracted.
-        // Retry once against the scene root, the node that actually paints the page.
         if (image != null && isEmptyCapture(image)) {
             Node sceneRoot = control.getScene() == null ? null : control.getScene().getRoot();
             if (sceneRoot != null && sceneRoot != captureSource) {
@@ -750,14 +676,6 @@ specularLight2.setVisible(false);
         placeBackdropViews();
     }
 
-    /**
-     * Snapshots the padded region behind the pane from one capture source.
-     *
-     * @param captureSource the node to snapshot
-     * @param control the glass pane
-     * @param offsets receives the capture offset x/y (pane origin inside the image)
-     * @return the captured image, or {@code null} when the region is too large to capture
-     */
     private WritableImage captureFrom(Node captureSource, M3GlassPane control, double[] offsets) {
         double maxPullPx = (Math.max(0.0, control.getRefraction())
                 + Math.max(0.0, control.getBevelDepth()))
@@ -766,10 +684,6 @@ specularLight2.setVisible(false);
 
         Bounds b;
         if (captureSource.getScene() != null) {
-            // The pane's TRUE rectangle: layout bounds mapped through transforms. getBoundsInLocal
-            // would include the pane's effect bleed (its drop shadow), which inflated the pane
-            // rectangle over adjacent UI above it - that UI was then kept as "backdrop" and the
-            // rim displacement pulled it into view as ghost text (B12).
             b = captureSource.sceneToLocal(control.localToScene(control.getLayoutBounds()));
         } else {
             b = control.getBoundsInParent();
@@ -788,10 +702,6 @@ specularLight2.setVisible(false);
         WritableImage image = new WritableImage(iw, ih);
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.TRANSPARENT);
-        // A snapshot renders the node in its own (unmirrored) local space, while an RTL node is
-        // painted mirrored inside that space: the viewport x has to be mirrored too, or the
-        // backdrop is captured from the wrong side and the pane paints a displaced copy of its
-        // own content (the ghost cards on the Arabic HUD).
         double captureX = vx;
         if (captureSource.getEffectiveNodeOrientation()
                 == javafx.geometry.NodeOrientation.RIGHT_TO_LEFT) {
@@ -801,11 +711,6 @@ specularLight2.setVisible(false);
 
         double previousSkinOpacity = root.getOpacity();
         root.setOpacity(0.0);
-        // B12 ghost-text fix: the flat ancestor snapshot bakes every sibling that paints ABOVE
-        // this pane (app-bar titles, overlay labels, scanline overlays...) into the backdrop,
-        // and the refraction pass draws those baked pixels back displaced - text renders twice.
-        // Hide everything painting after the pane that reaches into the padded capture region,
-        // snapshot, then restore. Content genuinely behind the pane stays captured.
         List<Runnable> occluderRestores = new ArrayList<>();
         try {
             hideOccluders(captureSource, captureSource, control, b,
@@ -823,13 +728,6 @@ specularLight2.setVisible(false);
         return image;
     }
 
-    /**
-     * True when nothing painted in the capture. Sampled on a coarse grid rather than every pixel:
-     * a backdrop that is empty is empty everywhere, and this runs on every capture.
-     *
-     * @param image the captured image
-     * @return whether every sampled pixel is fully transparent
-     */
     private static boolean isEmptyCapture(WritableImage image) {
         int w = (int) image.getWidth();
         int h = (int) image.getHeight();
@@ -845,29 +743,11 @@ specularLight2.setVisible(false);
         return true;
     }
 
-    /**
-     * Pre-order walk of the capture subtree. JavaFX paints parents before children and children
-     * in child order, so everything visited after the pane paints above it. Capture rules per
-     * node (both tests are against the capture-source-space bounds):
-     * <ul>
-     *   <li>paints after the pane and intersects the padded capture region &rarr; occluding UI,
-     *       hide it (it would otherwise be baked and drawn back refracted - the B12 ghost
-     *       text);</li>
-     *   <li>paints before the pane, intersects the pane's own bounds &rarr; the pane's genuine
-     *       backdrop, keep it (frost and rim must still refract it, also beyond the pane edges
-     *       where it continues into the capture pad);</li>
-     *   <li>paints before the pane, pad-only (adjacent UI such as an app bar next to a strip)
-     *       &rarr; hide it too: the rim displacement pulls pad pixels inward, and adjacent UI
-     *       pulled into the rim reads as duplicated text.</li>
-     * </ul>
-     * Hidden nodes are restored by the caller (they were visible when collected). The pane's
-     * own subtree is pruned - it is already hidden via the skin root opacity.
-     */
     private void hideOccluders(Node node, Node captureSource, M3GlassPane pane, Bounds paneBounds,
             Bounds captureRegion, boolean[] paneVisited, List<Runnable> restores) {
         if (node == pane) {
             paneVisited[0] = true;
-            return; // prune: nothing inside the pane may be hidden by its own backdrop capture
+            return;
         }
         if (node.isVisible() && node.getOpacity() > 0.0) {
             Bounds inSource = captureSource.sceneToLocal(
@@ -888,12 +768,6 @@ specularLight2.setVisible(false);
         }
     }
 
-    /**
-     * Hides one occluder for the duration of the snapshot and returns the restore action, or
-     * null when the node cannot be hidden: some controls bind their {@code visible} property
-     * (M3StatCard's delta badge, nav rail items), where {@code setVisible} throws, and opacity
-     * can be bound too - those nodes stay in the capture rather than breaking the layout pulse.
-     */
     private Runnable hideForCapture(Node node) {
         try {
             node.setVisible(false);
@@ -939,9 +813,6 @@ specularLight2.setVisible(false);
         if (!renderDirty && refractedImage != null) {
             return;
         }
-        // CPU refraction budget: during interaction the physics loop marks this dirty every
-        // pulse; a snapshot + full-image displacement render per frame starves the FX render
-        // loop, so cap the pipeline at ~30 fps and defer the overflow to a later pulse.
         long now = System.nanoTime();
         if (now - lastRenderNanos < RENDER_MIN_INTERVAL_NANOS) {
             renderPending = true;
@@ -989,10 +860,6 @@ specularLight2.setVisible(false);
         placeBackdropViews();
     }
 
-    /**
-     * True when the control's scene theme is light (surface luminance >= 0.5). The glass
-     * veil is dark-first by design; light themes need a light-surface veil instead (Q7).
-     */
     private boolean isLightTheme() {
         M3GlassPane control = getSkinnable();
         if (control == null) {
@@ -1002,16 +869,10 @@ specularLight2.setVisible(false);
         if (surface == null) {
             return false;
         }
-        // WCAG-style relative luminance (0.2126 R + 0.7152 G + 0.0722 B).
         return 0.2126 * surface.getRed() + 0.7152 * surface.getGreen()
                 + 0.0722 * surface.getBlue() >= 0.5;
     }
 
-    /**
-     * The tint passed to the refraction render. Dark mode keeps the control's tint (null =
-     * untinted); light mode pulls the mix toward the scene's surface color so the glass reads
-     * as a light-surface veil instead of refracting adjacent UI into pink pills (Q7).
-     */
     private Color refractionTint() {
         Color custom = getSkinnable() == null ? null : getSkinnable().getTint();
         if (custom != null || !isLightTheme()) {
@@ -1020,12 +881,6 @@ specularLight2.setVisible(false);
         return themeSurfaceVeil(0.88);
     }
 
-    /**
-     * The light-glass veil baked into the refracted image (light theme, no explicit app
-     * tint; null otherwise, so dark mode is untouched). Baked rather than painted on the
-     * tint layer because the {@code .glass-tint} CSS rule resets that layer's background to
-     * transparent on every CSS pass, while the refracted image is not CSS-styled (Q7).
-     */
     private Color imageVeil() {
         M3GlassPane control = getSkinnable();
         if (control == null || !isLightTheme()) {
@@ -1044,7 +899,6 @@ specularLight2.setVisible(false);
         return themeSurfaceVeil(Math.min(0.92, Math.max(0.85, control.getGlassOpacity())));
     }
 
-    /** The scene theme's surface color at the given alpha (the light-glass veil). */
     private Color themeSurfaceVeil(double alpha) {
         Color surface = io.m3fx.controls.internal.ThemeColors.resolve(
                 getSkinnable(), ColorRole.SURFACE);
@@ -1058,12 +912,6 @@ specularLight2.setVisible(false);
         if (customTint != null && customTint.getOpacity() > 0.0) {
             fill = customTint;
         } else if (isLightTheme()) {
-            // Q7: light glass = a light-surface veil (the iOS light-material frosted-white
-            // look). The white-veil fill below is dark-first: over light pages the
-            // refraction samples adjacent UI (capture pads reach neighboring content - the
-            // HUD's zone bar, pink buttons) and reads as opaque pink pills. The veil must
-            // dominate (>= 85%) for readability; it is also baked into the refracted image
-            // (imageVeil) because CSS resets this layer's background between passes.
             fill = imageVeil();
         } else if (control.isButtonMode()) {
             fill = Color.color(1.0, 1.0, 1.0, 0.12);
@@ -1107,9 +955,6 @@ specularLight2.setVisible(false);
         double saturation = effectiveSaturation();
         Color customTint = control.getTint();
         if (isLightTheme() && !(customTint != null && customTint.getOpacity() > 0.0)) {
-            // Q7: the light glass is a calm light-surface veil (baked in the refracted image);
-            // the ColorAdjust saturation boost amplifies the veil's residual chroma back into
-            // the pink pills, so light glass renders unsaturated. Dark keeps the boost.
             saturation = 0.0;
         }
         saturationAdjust.setSaturation(saturation);
@@ -1148,7 +993,6 @@ specularLight2.setVisible(false);
         specularLight1.setVisible(true);
         specularLight2.setVisible(true);
 
-        // Exact Lissajous orbit paths from liquidGL fragment shader
         double l1x = (Math.sin(t * 0.2) * 0.6 + 0.5) * w;
         double l1y = (Math.cos(t * 0.3) * 0.6 + 0.5) * h;
         double l2x = (Math.sin(t * -0.4 + 1.5) * 0.6 + 0.5) * w;
@@ -1156,8 +1000,6 @@ specularLight2.setVisible(false);
         double r1 = 0.4 * Math.min(w, h);
         double r2 = 0.5 * Math.min(w, h);
 
-        // The gradients are hoisted: rebuilding two RadialGradients + Backgrounds per frame
-        // per pane churned allocations while the orbit moved (hover-time jank).
         if (cachedLightIntensity != intensity || cachedLight1Background == null) {
             cachedLightIntensity = intensity;
             cachedLight1Background = new Background(new BackgroundFill(
@@ -1191,12 +1033,10 @@ specularLight2.setVisible(false);
         return Math.max(0.0, Math.min(1.0, v));
     }
 
-    /** Whether the physics timer is currently animating (package-private for tests). */
     boolean isPhysicsTimerActive() {
         return physicsTimerActive;
     }
 
-    /** The raw captured backdrop image (pre-refraction), or null (package-private for tests). */
     javafx.scene.image.WritableImage backdropImageForTesting() {
         return backdropImage;
     }

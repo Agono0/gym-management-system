@@ -19,22 +19,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-/**
- * M3 chip: assist, filter, input and suggestion variants with icon support and selection state.
- *
- * <p>See <a href="https://m3.material.io/components/chips/overview">M3 chips</a> and the
- * <a href="https://m3.material.io/components/chips/accessibility">chips accessibility table</a>.
- * Height 32dp, small shape (8dp), label-large type. Filter chips toggle selection; input chips
- * expose a close action; all variants meet the 48dp touch target via padding. Keyboard:
- * Space/Enter activate (and select/deselect) the focused chip, Delete/Backspace removes a
- * closable one.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Chip extends ToggleButton {
 
@@ -44,17 +28,10 @@ public class M3Chip extends ToggleButton {
     private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
     private final ObjectProperty<Runnable> onClose = new SimpleObjectProperty<>(this, "onClose");
 
-    /** Creates an assist chip. */
     public M3Chip() {
         this("", ChipVariant.ASSIST);
     }
 
-    /**
-     * Creates a chip with text and variant.
-     *
-     * @param text label text
-     * @param variant chip variant
-     */
     public M3Chip(String text, ChipVariant variant) {
         super(text == null ? "" : text);
         getStyleClass().add("m3-chip");
@@ -72,11 +49,6 @@ public class M3Chip extends ToggleButton {
             }
         });
         setFocusTraversable(true);
-        // Keyboard parity per the M3 chips keyboard table: Space/Enter activate, select or
-        // deselect the focused chip (the custom SkinBase skin has no ButtonBehavior, so the
-        // firing that ToggleButton skins normally install must be done here). Filter chips
-        // toggle via fire(); assist/suggestion/input fire action and the ACTION handler below
-        // resets the selection.
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             if (isDisabled()) {
                 return;
@@ -86,7 +58,6 @@ public class M3Chip extends ToggleButton {
                 fire();
             }
         });
-        // Keyboard parity with the X affordance: Delete/Backspace removes a closable chip.
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             if (isDisabled() || !isClosable()) {
                 return;
@@ -106,10 +77,6 @@ public class M3Chip extends ToggleButton {
         updateAccessibleText();
     }
 
-    /**
-     * Keeps the announced text in sync with chip state: selected filter chips announce
-     * {@code "selected"} and closable chips advertise the Delete-key removal.
-     */
     private void updateAccessibleText() {
         StringBuilder announced = new StringBuilder(getText());
         if (getVariant() == ChipVariant.FILTER && isSelected()) {
@@ -121,74 +88,37 @@ public class M3Chip extends ToggleButton {
         setAccessibleText(announced.toString());
     }
 
-    /**
-     * Creates an assist chip.
-     *
-     * @param text label text
-     * @return the chip
-     */
     public static M3Chip assist(String text) {
         return new M3Chip(text, ChipVariant.ASSIST);
     }
 
-    /**
-     * Creates a filter chip.
-     *
-     * @param text label text
-     * @return the chip
-     */
     public static M3Chip filter(String text) {
         return new M3Chip(text, ChipVariant.FILTER);
     }
 
-    /**
-     * Creates an input chip.
-     *
-     * @param text label text
-     * @return the chip
-     */
     public static M3Chip input(String text) {
         M3Chip chip = new M3Chip(text, ChipVariant.INPUT);
         chip.setClosable(true);
         return chip;
     }
 
-    /**
-     * Creates a suggestion chip.
-     *
-     * @param text label text
-     * @return the chip
-     */
     public static M3Chip suggestion(String text) {
         return new M3Chip(text, ChipVariant.SUGGESTION);
     }
 
-    /**
-     * Sets the leading icon graphic.
-     *
-     * @param icon icon node
-     * @return this chip, for chaining
-     */
     public M3Chip withIcon(Node icon) {
         setGraphic(icon);
         return this;
     }
 
-    /** Returns the variant property. */
     public ObjectProperty<ChipVariant> variantProperty() {
         return variant;
     }
 
-    /** Returns the variant. */
     public ChipVariant getVariant() {
         return variant.get();
     }
 
-    /**
-     * Sets the variant.
-     *
-     * @param variant the new variant
-     */
     public void setVariant(ChipVariant variant) {
         ChipVariant old = this.variant.get();
         this.variant.set(variant == null ? ChipVariant.ASSIST : variant);
@@ -198,69 +128,38 @@ public class M3Chip extends ToggleButton {
         updateStyleClass(old, this.variant.get());
     }
 
-    /**
-     * Returns the wrapLabel property. When {@code true} the label may wrap onto several lines and
-     * the chip can shrink below its single-line width. Default {@code false} (min width equals
-     * the preferred width, label never wraps).
-     *
-     * @return the wrapLabel property
-     */
     public BooleanProperty wrapLabelProperty() {
         return wrapLabel;
     }
 
-    /**
-     * Returns whether the label may wrap.
-     *
-     * @return {@code true} if wrapping is enabled
-     */
     public boolean isWrapLabel() {
         return wrapLabel.get();
     }
 
-    /**
-     * Sets whether the label may wrap onto several lines (opt-in, default {@code false}).
-     *
-     * @param wrapLabel {@code true} to allow wrapping and shrinking
-     */
     public void setWrapLabel(boolean wrapLabel) {
         this.wrapLabel.set(wrapLabel);
     }
 
-    /** Returns the closable property (input chips show a close affordance). */
     public BooleanProperty closableProperty() {
         return closable;
     }
 
-    /** Returns whether the chip is closable. */
     public boolean isClosable() {
         return closable.get();
     }
 
-    /**
-     * Sets whether the chip shows a close affordance.
-     *
-     * @param closable {@code true} for closable
-     */
     public void setClosable(boolean closable) {
         this.closable.set(closable);
     }
 
-    /** Returns the on-close callback property. */
     public ObjectProperty<Runnable> onCloseProperty() {
         return onClose;
     }
 
-    /** Returns the on-close callback. */
     public Runnable getOnClose() {
         return onClose.get();
     }
 
-    /**
-     * Sets the on-close callback run when the close affordance is clicked.
-     *
-     * @param onClose the callback
-     */
     public void setOnClose(Runnable onClose) {
         this.onClose.set(onClose);
     }
@@ -279,9 +178,7 @@ public class M3Chip extends ToggleButton {
         }
     }
 
-    /** Skin laying out leading icon, chip label and trailing close affordance. */
     static final class ChipSkin extends SkinBase<M3Chip> {
-        /** Focus indicator drawn outside the container: secondary, 3dp, 2dp offset. */
         private final Region focusRing = new Region();
         private final HBox root = new HBox(6);
         private final StackPane leadingSlot = new StackPane();
@@ -355,7 +252,6 @@ public class M3Chip extends ToggleButton {
         @Override
         protected void layoutChildren(double x, double y, double w, double h) {
             super.layoutChildren(x, y, w, h);
-            // Ring sits 2dp off the container edge with a 3dp line: 5dp outside the control bounds.
             focusRing.resizeRelocate(-5, -5, getSkinnable().getWidth() + 10, getSkinnable().getHeight() + 10);
         }
 
@@ -384,18 +280,12 @@ public class M3Chip extends ToggleButton {
         }
 
         private void updateSlots(M3Chip chip) {
-            // The close slot is settled FIRST: the selected branch below returns early, and when it
-            // ran before this line a chip that was already selected when its skin was built kept
-            // the close slot at its default (visible) and showed a stray X beside the checkmark.
             boolean isClose = chip.isClosable();
             closeSlot.setVisible(isClose);
             closeSlot.setManaged(isClose);
-            // Selected filter chips replace any leading icon with the spec checkmark (18px box).
             boolean showCheck = chip.getVariant() == ChipVariant.FILTER && chip.isSelected();
             if (showCheck) {
                 M3Icon check = M3Icon.symbol("check");
-                // setSize scales the glyph as well as the box. Setting only min/pref/max left a
-                // 24px checkmark inside an 18px slot, which reads as a cropped mark.
                 check.setSize(18);
                 check.setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
                 leadingSlot.getChildren().setAll(check);

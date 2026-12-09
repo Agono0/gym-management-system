@@ -20,33 +20,16 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * M3 52-Week Workout Consistency Punch Card Heatmap.
- * Renders a 7 rows (Mon-Sun) × 53 columns (weeks of year) matrix with a
- * 4-level color intensity ramp, month and day labels, streak calculations,
- * and date-precise hover inspection tooltips.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3ActivityCalendar extends Region {
 
     private static final int WEEKS = 53;
     private static final int DAYS_IN_WEEK = 7;
 
-    /** Fixed right-aligned span of the "Less → More" legend block on the footer line. */
     private static final double FOOTER_LEGEND_SPAN = 100.0;
-    /** Minimum gap between the stats text and the legend block on a shared footer line. */
     private static final double FOOTER_SEGMENT_GAP = 8.0;
-    /** Bottom padding when the footer segments stack (stats line + legend line). */
     private static final double FOOTER_STACKED_BOTTOM = 42.0;
-    /** Baseline-to-baseline distance between wrapped footer stat lines. */
     private static final double FOOTER_LINE_HEIGHT = 14.0;
-    /** English weekday labels drawn beside the grid (Monday, Wednesday, Friday rows). */
     private static final String FALLBACK_MON = "Mon";
     private static final String FALLBACK_WED = "Wed";
     private static final String FALLBACK_FRI = "Fri";
@@ -69,7 +52,6 @@ public class M3ActivityCalendar extends Region {
 
     private static final DateTimeFormatter TOOLTIP_DATE_FMT = DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy");
 
-    /** Creates a calendar for the current year with all labels and the stats footer shown. */
     public M3ActivityCalendar() {
         getStyleClass().add("m3-activity-calendar");
         getChildren().add(canvas);
@@ -93,11 +75,6 @@ public class M3ActivityCalendar extends Region {
         setMinSize(420, 140);
     }
 
-    /**
-     * Creates a calendar for the given year.
-     *
-     * @param year calendar year to display
-     */
     public M3ActivityCalendar(int year) {
         this();
         setYear(year);
@@ -121,12 +98,6 @@ public class M3ActivityCalendar extends Region {
         });
     }
 
-    /**
-     * Records (or replaces) the workout count for one date.
-     *
-     * @param date calendar date (ignored when {@code null})
-     * @param count workout count (negative values clamped to 0)
-     */
     public void setActivity(LocalDate date, int count) {
         if (date != null) {
             activityMap.put(date, Math.max(0, count));
@@ -134,46 +105,30 @@ public class M3ActivityCalendar extends Region {
         }
     }
 
-    /**
-     * Reads the recorded workout count for one date.
-     *
-     * @param date calendar date
-     * @return the stored count, or 0 when no activity was recorded
-     */
     public int getActivity(LocalDate date) {
         return activityMap.getOrDefault(date, 0);
     }
 
-    /** Alias for {@link #setActivity(LocalDate, int)}. */
     public void setCount(LocalDate date, int count) {
         setActivity(date, count);
     }
 
-    /** Alias for {@link #getActivity(LocalDate)}. */
     public int getCount(LocalDate date) {
         return getActivity(date);
     }
 
-    /** Alias for {@link #getTotalWorkouts()}. */
     public int calculateTotalCount() {
         return getTotalWorkouts();
     }
 
-    /** Alias for {@link #getCurrentStreak()}. */
     public int calculateCurrentStreak() {
         return getCurrentStreak();
     }
 
-    /** Alias for {@link #getLongestStreak()}. */
     public int calculateLongestStreak() {
         return getLongestStreak();
     }
 
-    /**
-     * Replaces the whole activity map.
-     *
-     * @param activities date-to-count map, or {@code null} to clear
-     */
     public void setActivities(Map<LocalDate, Integer> activities) {
         activityMap.clear();
         if (activities != null) {
@@ -182,88 +137,71 @@ public class M3ActivityCalendar extends Region {
         render();
     }
 
-    /** Clears all recorded activity. */
     public void clearActivities() {
         activityMap.clear();
         render();
     }
 
-    /** The calendar year being displayed. */
     public IntegerProperty yearProperty() {
         return year;
     }
 
-    /** Gets the calendar year being displayed. */
     public int getYear() {
         return year.get();
     }
 
-    /** Sets the calendar year to display. */
     public final void setYear(int year) {
         this.year.set(year);
     }
 
-    /** Custom accent color for the intensity ramp, or {@code null} for theme primary. */
     public ObjectProperty<Color> accentColorProperty() {
         return accentColor;
     }
 
-    /** Gets the custom accent color, or {@code null} for theme primary. */
     public Color getAccentColor() {
         return accentColor.get();
     }
 
-    /** Sets the custom accent color; {@code null} restores the theme primary ramp. */
     public void setAccentColor(Color color) {
         this.accentColor.set(color);
     }
 
-    /** Whether the Mon/Wed/Fri day labels are drawn on the left. */
     public BooleanProperty showDayLabelsProperty() {
         return showDayLabels;
     }
 
-    /** Whether the Mon/Wed/Fri day labels are currently drawn on the left. */
     public boolean isShowDayLabels() {
         return showDayLabels.get();
     }
 
-    /** Sets whether the Mon/Wed/Fri day labels are drawn on the left. */
     public void setShowDayLabels(boolean show) {
         this.showDayLabels.set(show);
     }
 
-    /** Whether the month labels are drawn across the top. */
     public BooleanProperty showMonthLabelsProperty() {
         return showMonthLabels;
     }
 
-    /** Whether the month labels are currently drawn across the top. */
     public boolean isShowMonthLabels() {
         return showMonthLabels.get();
     }
 
-    /** Sets whether the month labels are drawn across the top. */
     public void setShowMonthLabels(boolean show) {
         this.showMonthLabels.set(show);
     }
 
-    /** Whether the totals/streaks footer and Less–More legend are drawn. */
     public BooleanProperty showStatsFooterProperty() {
         return showStatsFooter;
     }
 
-    /** Whether the totals/streaks footer and legend are currently drawn. */
     public boolean isShowStatsFooter() {
         return showStatsFooter.get();
     }
 
-    /** Sets whether the totals/streaks footer and legend are drawn. */
     public void setShowStatsFooter(boolean show) {
         this.showStatsFooter.set(show);
     }
 
-    /** Total workout count recorded for the displayed year. */
     public int getTotalWorkouts() {
         int sum = 0;
         int targetYear = getYear();
@@ -275,12 +213,6 @@ public class M3ActivityCalendar extends Region {
         return sum;
     }
 
-    /**
-     * Consecutive active days ending today (or ending December 31 when viewing a past year).
-     * The walk never crosses below January 1 of the displayed year.
-     *
-     * @return current streak length in days
-     */
     public int getCurrentStreak() {
         LocalDate current = LocalDate.now();
         if (current.getYear() != getYear()) {
@@ -295,11 +227,6 @@ public class M3ActivityCalendar extends Region {
         return streak;
     }
 
-    /**
-     * Longest run of consecutive active days anywhere in the displayed year.
-     *
-     * @return longest streak length in days
-     */
     public int getLongestStreak() {
         LocalDate date = LocalDate.of(getYear(), 1, 1);
         LocalDate end = LocalDate.of(getYear(), 12, 31);
@@ -333,21 +260,10 @@ public class M3ActivityCalendar extends Region {
         }
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
-    /** Whether the last render stacked the stats/legend footer (package-private for tests). */
     boolean footerStacked;
 
-    /**
-     * Localized weekday label drawn beside the grid. English keeps the caller's three-letter
-     * form; every other locale uses the CLDR short name, because NARROW collapses Arabic
-     * weekdays to one ambiguous letter (ن/ث/ر) that a reader cannot tell apart.
-     *
-     * @param day weekday to name
-     * @param fallback English label used when the locale has no display name
-     * @return the label to draw
-     */
     private static String dayName(java.time.DayOfWeek day, String fallback) {
         java.util.Locale locale = M3ChartText.locale();
         if ("en".equals(locale.getLanguage())) {
@@ -357,13 +273,6 @@ public class M3ActivityCalendar extends Region {
         return shortName.isBlank() ? fallback : shortName;
     }
 
-    /**
-     * Gutter reserved for the weekday labels: wide enough for the widest of the three drawn
-     * names plus breathing room, so a long localized name never runs into the grid.
-     *
-     * @param font font the labels are drawn with
-     * @return gutter width in pixels
-     */
     private static double dayLabelGutter(Font font) {
         double widest = Math.max(
                 textWidth(font, dayName(java.time.DayOfWeek.MONDAY, FALLBACK_MON)),
@@ -372,12 +281,6 @@ public class M3ActivityCalendar extends Region {
         return Math.max(32.0, widest + 12.0);
     }
 
-    /**
-     * Width of {@code text} under {@code font} via an off-scene {@link javafx.scene.text.Text}.
-     * Falls back to a character-count estimate when the FX toolkit is not running (headless
-     * unit tests call render through the public setters); the estimate only shifts the
-     * ~600px stack crossover, it never widens the drawn line.
-     */
 
     static double textWidth(Font font, String text) {
         try {
@@ -389,7 +292,6 @@ public class M3ActivityCalendar extends Region {
         }
     }
 
-    /** Truncates {@code text} with an ellipsis so it fits {@code maxWidth} under {@code font}. */
     static String ellipsize(Font font, String text, double maxWidth) {
         if (textWidth(font, text) <= maxWidth) {
             return text;
@@ -401,16 +303,6 @@ public class M3ActivityCalendar extends Region {
         return t.stripTrailing() + "…";
     }
 
-    /**
-     * Splits the stats sentence at its bullet separators and packs the segments into as many
-     * lines as {@code maxWidth} needs, so a narrow card shows every stat instead of cutting the
-     * last one off. A single segment wider than {@code maxWidth} is still ellipsized.
-     *
-     * @param font font the footer is drawn with
-     * @param stats the full localized stats sentence
-     * @param maxWidth width available to the footer copy
-     * @return one or more lines, each fitting {@code maxWidth}
-     */
     static java.util.List<String> footerLines(Font font, String stats, double maxWidth) {
         java.util.List<String> lines = new java.util.ArrayList<>();
         if (maxWidth <= 0) {
@@ -438,13 +330,6 @@ public class M3ActivityCalendar extends Region {
         return lines;
     }
 
-    /**
-     * Footer stats layout as separately positioned segments: a single mixed-direction fillText
-     * lets digit runs hop across the neutral bullet separators in RTL, pairing numbers with the
-     * wrong labels. Each segment (and each bullet) is drawn as its own run, anchored left for
-     * LTR and from the right edge in logical order for RTL. Returns one {@code [x, width]} per
-     * drawn item, segments and separators interleaved, for tests.
-     */
     static double[][] statsSegmentLayout(Font font, String line, boolean rtl,
                                          double leftX, double rightX) {
         java.util.List<String> items = new java.util.ArrayList<>();
@@ -475,7 +360,6 @@ public class M3ActivityCalendar extends Region {
         return layout;
     }
 
-    /** Draws the stats line per {@link #statsSegmentLayout}; each item is one fillText run. */
     static void drawStatsSegments(GraphicsContext gc, Font font, String line, boolean rtl,
                                   double leftX, double rightX, double baselineY) {
         java.util.List<String> items = new java.util.ArrayList<>();
@@ -504,16 +388,12 @@ public class M3ActivityCalendar extends Region {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
 
-        // Day labels: 9px mapped to M3 label-small (11sp), the nearest type role.
         Font dayLabelFont = M3Fonts.face(this, FontWeight.NORMAL,
                 TypeScale.LABEL_SMALL.size());
         double padLeft = isShowDayLabels() ? dayLabelGutter(dayLabelFont) : 12.0;
         double padTop = isShowMonthLabels() ? 22.0 : 10.0;
         double padRight = 12.0;
 
-        // Footer layout is measured, not assumed: below ~600px the stats line and the
-        // legend no longer fit side by side (the Q7 overlap), so they stack and the stats
-        // copy ellipsizes. The full string stays on accessibleText either way.
         Font footerFont = M3Fonts.face(this, FontWeight.NORMAL,
                 TypeScale.LABEL_SMALL.size());
         String statsStr = M3ChartText.text("activity.stats",
@@ -524,8 +404,6 @@ public class M3ActivityCalendar extends Region {
         double gridW = w - padLeft - padRight;
         footerStacked = isShowStatsFooter()
                 && statsWidth > gridW - FOOTER_LEGEND_SPAN - FOOTER_SEGMENT_GAP;
-        // The stats copy wraps at its bullet separators rather than ellipsizing: a narrow card
-        // used to cut "Longest streak: N days" off the end of the single footer line.
         java.util.List<String> statsLines = isShowStatsFooter()
                 ? footerLines(footerFont, statsStr, footerStacked
                         ? gridW : gridW - FOOTER_LEGEND_SPAN - FOOTER_SEGMENT_GAP)
@@ -538,10 +416,6 @@ public class M3ActivityCalendar extends Region {
         double gridH = h - padTop - padBottom;
         if (gridW <= 0 || gridH <= 0) return;
 
-        // The cell size is solved from the space the grid actually has, gaps included, so the
-        // 53-week year always ends inside its card. The old formula floored the cell at 4px,
-        // which made the grid 344px wide in a ~350px card: the last columns and the December
-        // label were drawn past the card edge and clipped.
         double gap = 2.5;
         double cellSize = Math.min(
                 (gridW - (WEEKS - 1) * gap) / WEEKS,
@@ -549,11 +423,8 @@ public class M3ActivityCalendar extends Region {
         if (cellSize < 2.0) cellSize = 2.0;
 
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
-        // Right-to-left locales mirror the grid: the first week sits at the right edge, the day
-        // labels on the right, and month labels run right-aligned from their column.
         boolean rtl = M3ChartText.locale().getLanguage().equals("ar");
 
-        // Day Labels (Mon, Wed, Fri)
         if (isShowDayLabels()) {
             gc.setFill(textColor);
             gc.setFont(dayLabelFont);
@@ -569,9 +440,8 @@ public class M3ActivityCalendar extends Region {
                     padTop + 4 * (cellSize + gap) + cellSize * 0.8);
         }
 
-        // Calendar Date Setup
         LocalDate jan1 = LocalDate.of(getYear(), 1, 1);
-        int jan1Dow = jan1.getDayOfWeek().getValue(); // 1 = Mon, 7 = Sun
+        int jan1Dow = jan1.getDayOfWeek().getValue();
         LocalDate startDate = jan1.minusDays(jan1Dow - 1);
 
         hoveredDate = null;
@@ -582,7 +452,6 @@ public class M3ActivityCalendar extends Region {
         double lastMonthLabelEnd = 0.0;
         double lastMonthLabelLeft = Double.MAX_VALUE;
 
-        // Draw 53 Columns × 7 Rows
         for (int col = 0; col < WEEKS; col++) {
             double cellX = rtl
                     ? w - padLeft - cellSize - col * (cellSize + gap)
@@ -592,18 +461,14 @@ public class M3ActivityCalendar extends Region {
                 LocalDate date = startDate.plusDays((long) col * DAYS_IN_WEEK + row);
                 double cellY = padTop + row * (cellSize + gap);
 
-                // Month Label across top
                 if (isShowMonthLabels() && row == 0 && date.getYear() == getYear()) {
                     int m = date.getMonthValue();
                     if (m != prevMonth && col < WEEKS - 2) {
                         prevMonth = m;
                         String monthName = date.getMonth().getDisplayName(TextStyle.SHORT, M3ChartText.locale());
                         gc.setFill(textColor);
-                        // Month labels: 9px mapped to M3 label-small (11sp), the nearest type role.
                         Font monthFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
                         gc.setFont(monthFont);
-                        // Longer month names (for example Arabic) would run into the next label:
-                        // outside English, skip a label that does not fit after the previous one.
                         double labelW = textWidth(monthFont, monthName);
                         if (rtl) {
                             double right = cellX + cellSize;
@@ -618,7 +483,6 @@ public class M3ActivityCalendar extends Region {
                     }
                 }
 
-                // If outside the active year, render dimmed placeholder
                 if (date.getYear() != getYear()) {
                     gc.setFill(Color.color(
                             textColor.getRed(), textColor.getGreen(), textColor.getBlue(), 0.08));
@@ -628,7 +492,6 @@ public class M3ActivityCalendar extends Region {
 
                 int count = activityMap.getOrDefault(date, 0);
 
-                // Check hover
                 boolean isCellHovered = isHovering
                         && hoverMouseX >= cellX && hoverMouseX <= cellX + cellSize
                         && hoverMouseY >= cellY && hoverMouseY <= cellY + cellSize;
@@ -654,7 +517,6 @@ public class M3ActivityCalendar extends Region {
             }
         }
 
-        // Stats Footer & Legend
         if (isShowStatsFooter()) {
             double footerY = padTop + DAYS_IN_WEEK * (cellSize + gap) + 16.0;
 
@@ -667,7 +529,6 @@ public class M3ActivityCalendar extends Region {
                 statsLineY += FOOTER_LINE_HEIGHT;
             }
 
-            // Legend on right (Less -> More); on its own row when stacked
             double legendY = footerY + (footerStacked ? FOOTER_LINE_HEIGHT * statsLines.size() : 0.0);
             double legendX = rtl ? padRight + 28.0 : w - padRight - FOOTER_LEGEND_SPAN;
             gc.fillText(M3ChartText.text("activity.less", "Less"), legendX - 26, legendY);
@@ -679,13 +540,11 @@ public class M3ActivityCalendar extends Region {
             gc.fillText(M3ChartText.text("activity.more", "More"), legendX + 52.0, legendY);
         }
 
-        // Tooltip
         if (hoveredDate != null) {
             drawTooltip(gc, hoveredCellX, hoveredCellY, hoveredDate, hoveredWorkoutCount);
         }
     }
 
-    /** Tooltip date in the chart locale: the shared pattern carries no locale, so apply it here. */
     static String tooltipDateText(LocalDate date) {
         return date.format(TOOLTIP_DATE_FMT.withLocale(M3ChartText.locale()));
     }
@@ -708,7 +567,6 @@ public class M3ActivityCalendar extends Region {
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, cellX - tipW - 12);
         double tipY = Math.max(8, Math.min(getHeight() - tipH - 8, cellY - tipH / 2.0));
 
-        // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
         Color bg = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color text = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
         Color textVariant = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);

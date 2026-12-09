@@ -16,14 +16,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The standing button says which of the three actions it will run for the member on screen.
- *
- * <p>It is the only control on the profile whose label is decided after the member loads, and the
- * label is what a capture or a person reads to know whether the click suspends, unsuspends or
- * reinstates. A button that reads nothing tells nobody anything, so this opens a real member in a
- * real window and reads the control.
- */
 class CustomerProfileStandingTest {
 
     @BeforeAll
@@ -77,7 +69,6 @@ class CustomerProfileStandingTest {
             assertNotNull(button, "the standing button is on screen");
             assertTrue(button.isVisible() && !button.isDisabled(),
                     "an operator may suspend the seeded member");
-            // The seeded member this test opens is active, so the button offers to suspend them.
             assertEquals(I18n.tr("profile.action.suspend"), button.getText(),
                     "the standing button names the action it will run, it reads: "
                             + button.getText());

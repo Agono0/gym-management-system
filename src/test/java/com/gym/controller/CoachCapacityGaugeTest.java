@@ -8,10 +8,6 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The coach capacity gauge measures the places still published from today to the end of this week
- * (the window the roster screen's saturation uses), not every slot the coach has ever published.
- */
 class CoachCapacityGaugeTest {
 
     private static TrainerAvailability slot(int id, String date, int maxCustomers,
@@ -21,15 +17,14 @@ class CoachCapacityGaugeTest {
 
     @Test
     void capacityIsTheRestOfThisWeeksPublishedPlaces() {
-        // 2026-12-09 is a Wednesday, so the week runs 2026-12-07 to 2026-12-13.
         LocalDate today = LocalDate.of(2026, 12, 9);
         List<TrainerAvailability> slots = List.of(
-                slot(1, "2026-12-07", 4, AvailabilityStatus.OPEN),      // already gone
-                slot(2, "2026-12-09", 8, AvailabilityStatus.CLOSED),    // closed
+                slot(1, "2026-12-07", 4, AvailabilityStatus.OPEN),
+                slot(2, "2026-12-09", 8, AvailabilityStatus.CLOSED),
                 slot(3, "2026-12-10", 3, AvailabilityStatus.OPEN),
-                slot(4, "2026-12-13", 2, AvailabilityStatus.OPEN),      // Sunday, still this week
-                slot(5, "2026-11-30", 6, AvailabilityStatus.OPEN),      // last week
-                slot(6, "2026-12-14", 5, AvailabilityStatus.OPEN));     // next week
+                slot(4, "2026-12-13", 2, AvailabilityStatus.OPEN),
+                slot(5, "2026-11-30", 6, AvailabilityStatus.OPEN),
+                slot(6, "2026-12-14", 5, AvailabilityStatus.OPEN));
 
         assertEquals(5, TrainerProfileController.weeklyCapacity(slots, today));
     }

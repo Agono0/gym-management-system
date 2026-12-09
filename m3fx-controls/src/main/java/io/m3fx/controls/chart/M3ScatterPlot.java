@@ -19,17 +19,6 @@ import javafx.scene.text.FontWeight;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * M3 Scatter and Bubble Plot for Load-Velocity Profiling, VBT Analytics, and Biometric Distributions.
- * Features auto-scaling, dashed gridlines, 4-quadrant crosshairs, OLS regression trendlines,
- * and interactive floating tooltips.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3ScatterPlot extends Region {
 
@@ -53,7 +42,6 @@ public class M3ScatterPlot extends Region {
     private double hoverMouseY = -1;
     private boolean isHovering = false;
 
-    /** Creates an empty scatter plot with default VBT-style axis titles. */
     public M3ScatterPlot() {
         getStyleClass().add("m3-scatter-plot");
         getChildren().add(canvas);
@@ -122,187 +110,150 @@ public class M3ScatterPlot extends Region {
         });
     }
 
-    /** The data model: one entry per series of scatter/bubble points. */
     public ObservableList<M3ScatterSeries> getSeriesList() {
         return seriesList;
     }
 
-    /** Whether dashed gridlines and axis tick labels are drawn. */
     public BooleanProperty showGridProperty() {
         return showGrid;
     }
 
-    /** Whether dashed gridlines and axis tick labels are drawn. */
     public boolean isShowGrid() {
         return showGrid.get();
     }
 
-    /** Sets whether dashed gridlines and axis tick labels are drawn. */
     public void setShowGrid(boolean show) {
         this.showGrid.set(show);
     }
 
-    /** Whether the dashed quadrant crosshair lines and quadrant captions are drawn. */
     public BooleanProperty showQuadrantsProperty() {
         return showQuadrants;
     }
 
-    /** Whether the dashed quadrant crosshair lines and quadrant captions are drawn. */
     public boolean isShowQuadrants() {
         return showQuadrants.get();
     }
 
-    /** Sets whether the dashed quadrant crosshair lines and quadrant captions are drawn. */
     public void setShowQuadrants(boolean show) {
         this.showQuadrants.set(show);
     }
 
-    /** Vertical crosshair position in data units, or {@link Double#NaN} for the plot midpoint. */
     public DoubleProperty quadrantXProperty() {
         return quadrantX;
     }
 
-    /** Gets the vertical crosshair position in data units. */
     public double getQuadrantX() {
         return quadrantX.get();
     }
 
-    /** Sets the vertical crosshair position in data units; {@link Double#NaN} uses the midpoint. */
     public void setQuadrantX(double qx) {
         this.quadrantX.set(qx);
     }
 
-    /** Horizontal crosshair position in data units, or {@link Double#NaN} for the plot midpoint. */
     public DoubleProperty quadrantYProperty() {
         return quadrantY;
     }
 
-    /** Gets the horizontal crosshair position in data units. */
     public double getQuadrantY() {
         return quadrantY.get();
     }
 
-    /** Sets the horizontal crosshair position in data units; {@link Double#NaN} uses the midpoint. */
     public void setQuadrantY(double qy) {
         this.quadrantY.set(qy);
     }
 
-    /** Whether per-series OLS regression trendlines are drawn. */
     public BooleanProperty showTrendlineProperty() {
         return showTrendline;
     }
 
-    /** Whether per-series OLS regression trendlines are drawn. */
     public boolean isShowTrendline() {
         return showTrendline.get();
     }
 
-    /** Sets whether per-series OLS regression trendlines are drawn. */
     public void setShowTrendline(boolean show) {
         this.showTrendline.set(show);
     }
 
-    /** Whether the regression equation/R² badge is drawn in the plot corner. */
     public BooleanProperty showTrendlineStatsProperty() {
         return showTrendlineStats;
     }
 
-    /** Whether the regression equation/R² badge is drawn in the plot corner. */
     public boolean isShowTrendlineStats() {
         return showTrendlineStats.get();
     }
 
-    /** Sets whether the regression equation/R² badge is drawn in the plot corner. */
     public void setShowTrendlineStats(boolean show) {
         this.showTrendlineStats.set(show);
     }
 
-    /** Alias for {@link #setShowTrendline(boolean)}. */
     public void setShowRegression(boolean show) {
         setShowTrendline(show);
     }
 
-    /** Alias for {@link #isShowTrendline()}. */
     public boolean isShowRegression() {
         return isShowTrendline();
     }
 
-    /** Alias for {@link #showTrendlineProperty()}. */
     public BooleanProperty showRegressionProperty() {
         return showTrendlineProperty();
     }
 
-    /** Alias for {@link #setShowQuadrants(boolean)}. */
     public void setCrosshairEnabled(boolean enabled) {
         setShowQuadrants(enabled);
     }
 
-    /** Alias for {@link #isShowQuadrants()}. */
     public boolean isCrosshairEnabled() {
         return isShowQuadrants();
     }
 
-    /** Alias for {@link #showQuadrantsProperty()}. */
     public BooleanProperty crosshairEnabledProperty() {
         return showQuadrantsProperty();
     }
 
-    /** Label rendered under the X axis. */
     public StringProperty xAxisTitleProperty() {
         return xAxisTitle;
     }
 
-    /** Gets the label rendered under the X axis. */
     public String getXAxisTitle() {
         return xAxisTitle.get();
     }
 
-    /** Sets the label rendered under the X axis. */
     public void setXAxisTitle(String title) {
         this.xAxisTitle.set(title);
     }
 
-    /** Label rendered (rotated) beside the Y axis. */
     public StringProperty yAxisTitleProperty() {
         return yAxisTitle;
     }
 
-    /** Gets the label rendered (rotated) beside the Y axis. */
     public String getYAxisTitle() {
         return yAxisTitle.get();
     }
 
-    /** Sets the label rendered (rotated) beside the Y axis. */
     public void setYAxisTitle(String title) {
         this.yAxisTitle.set(title);
     }
 
-    /** Unit suffix appended to X values in tooltips and tick labels. */
     public StringProperty xUnitProperty() {
         return xUnit;
     }
 
-    /** Gets the unit suffix appended to X values. */
     public String getXUnit() {
         return xUnit.get();
     }
 
-    /** Sets the unit suffix appended to X values. */
     public void setXUnit(String unit) {
         this.xUnit.set(unit);
     }
 
-    /** Unit suffix appended to Y values in tooltips and tick labels. */
     public StringProperty yUnitProperty() {
         return yUnit;
     }
 
-    /** Gets the unit suffix appended to Y values. */
     public String getYUnit() {
         return yUnit.get();
     }
 
-    /** Sets the unit suffix appended to Y values. */
     public void setYUnit(String unit) {
         this.yUnit.set(unit);
     }
@@ -317,7 +268,6 @@ public class M3ScatterPlot extends Region {
         };
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
     private Runnable a11yRefresh = () -> { };
@@ -341,7 +291,6 @@ public class M3ScatterPlot extends Region {
         double plotH = h - padTop - padBottom;
         if (plotW <= 0 || plotH <= 0 || seriesList.isEmpty()) return;
 
-        // Compute global data bounds
         double minX = Double.MAX_VALUE, maxX = -Double.MAX_VALUE;
         double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         int totalPoints = 0;
@@ -366,8 +315,6 @@ public class M3ScatterPlot extends Region {
         if (spanY <= 1e-6) { minY -= 5; maxY += 5; spanY = 10; }
         else { minY -= spanY * 0.08; maxY += spanY * 0.08; spanY = maxY - minY; }
 
-        // Snap both axes to nice tick bounds so the labels are distinct and evenly spaced
-        // (a fixed format per division degenerates into duplicate labels on tight ranges).
         double[] xTicks = ChartTicks.compute(minX, maxX, 5);
         double[] yTicks = ChartTicks.compute(minY, maxY, 5);
         minX = xTicks[0];
@@ -380,7 +327,6 @@ public class M3ScatterPlot extends Region {
         Color gridColor = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 
-        // Dashed grid lines
         if (isShowGrid()) {
             gc.setStroke(Color.color(gridColor.getRed(), gridColor.getGreen(), gridColor.getBlue(), 0.35));
             gc.setLineWidth(1.0);
@@ -390,7 +336,7 @@ public class M3ScatterPlot extends Region {
 
             int lastYTick = yTicks.length - 1;
             for (int i = 0; i <= lastYTick; i++) {
-                double val = yTicks[lastYTick - i]; // top of the plot carries the largest tick
+                double val = yTicks[lastYTick - i];
                 double y = padTop + i / (double) lastYTick * plotH;
                 gc.strokeLine(padLeft, y, padLeft + plotW, y);
                 gc.fillText(ChartTicks.label(val), 10, y + 4);
@@ -398,7 +344,7 @@ public class M3ScatterPlot extends Region {
 
             int lastXTick = xTicks.length - 1;
             for (int i = 0; i <= lastXTick; i++) {
-                double val = xTicks[i]; // left to right
+                double val = xTicks[i];
                 double x = padLeft + i / (double) lastXTick * plotW;
                 gc.strokeLine(x, padTop, x, padTop + plotH);
                 gc.fillText(ChartTicks.label(val), x - 12, padTop + plotH + 16);
@@ -406,7 +352,6 @@ public class M3ScatterPlot extends Region {
             gc.setLineDashes(null);
         }
 
-        // Axis Titles
         gc.setFill(textColor);
         gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 11));
         gc.fillText(getXAxisTitle(), padLeft + plotW / 2.0 - 40, padTop + plotH + 34);
@@ -417,7 +362,6 @@ public class M3ScatterPlot extends Region {
         gc.fillText(getYAxisTitle(), 0, 0);
         gc.restore();
 
-        // Quadrant Crosshairs
         double effQuadX = Double.isNaN(getQuadrantX()) ? (minX + spanX * 0.5) : getQuadrantX();
         double effQuadY = Double.isNaN(getQuadrantY()) ? (minY + spanY * 0.5) : getQuadrantY();
 
@@ -451,7 +395,6 @@ public class M3ScatterPlot extends Region {
             gc.fillText(q4, padLeft + plotW - 6 - measureText(q4, captionFont), padTop + plotH - 8);
         }
 
-        // Draw Points, Regression Line, and Hover Proximity
         M3ScatterPoint nearestPoint = null;
         M3ScatterSeries nearestSeries = null;
         double nearestDistSq = Double.MAX_VALUE;
@@ -501,7 +444,6 @@ public class M3ScatterPlot extends Region {
                 sumY2 += pt.getY() * pt.getY();
             }
 
-            // OLS Linear Regression Trendline
             if (isShowTrendline() && series.isShowTrendline() && n >= 2) {
                 double denom = n * sumX2 - sumX * sumX;
                 if (Math.abs(denom) > 1e-9) {
@@ -523,7 +465,6 @@ public class M3ScatterPlot extends Region {
                     double sy2 = padTop + (1.0 - (y2 - minY) / spanY) * plotH;
 
                     gc.save();
-                    // Clip the extrapolated line to the plot area so it never paints over axes
                     gc.beginPath();
                     gc.rect(padLeft, padTop, plotW, plotH);
                     gc.clip();
@@ -539,7 +480,6 @@ public class M3ScatterPlot extends Region {
             }
         }
 
-        // Draw Trendline Equation Badge
         if (isShowTrendlineStats() && !trendlineStatsList.isEmpty()) {
             double badgeW = 210.0;
             double badgeH = 14.0 + trendlineStatsList.size() * 14.0;
@@ -561,7 +501,6 @@ public class M3ScatterPlot extends Region {
             }
         }
 
-        // Highlight nearest hovered point
         if (nearestPoint != null && nearestSeries != null) {
             Color sColor = nearestSeries.getColor() != null ? nearestSeries.getColor() : ThemeColors.resolve(this, ColorRole.PRIMARY);
             double r = Math.max(3.0, nearestPoint.getRadius());
@@ -594,7 +533,6 @@ public class M3ScatterPlot extends Region {
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, px - tipW - 12);
         double tipY = Math.max(10, Math.min(getHeight() - tipH - 10, py - tipH / 2.0));
 
-        // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
         Color bg = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color text = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
         Color textVariant = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
@@ -616,10 +554,6 @@ public class M3ScatterPlot extends Region {
         }
     }
 
-    /**
-     * Tooltip box size measured from its content: the widest line plus padding, and one more
-     * line of height when a note is present (the note draws on its own row).
-     */
     static double[] tooltipBoxSize(String title, String xLine, String yLine, String note,
                                    Font titleFont, Font lineFont) {
         double contentW = measureText(title, titleFont);
@@ -629,7 +563,6 @@ public class M3ScatterPlot extends Region {
         return new double[] { contentW + 16.0, note.isEmpty() ? 58.0 : 74.0 };
     }
 
-    /** Measured width of a string in the given font, for laying out canvas text. */
     private static double measureText(String text, Font font) {
         try {
             javafx.scene.text.Text probe = new javafx.scene.text.Text(text);

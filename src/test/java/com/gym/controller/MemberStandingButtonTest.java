@@ -16,16 +16,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The standing button carries an action in its label, so it must never be offered before its
- * standing is known.
- *
- * <p>The id used to be set inside the standing lookup's callback, which meant the control did not
- * exist under its selector until a background read returned, and until then it showed the FXML
- * default: "Suspend member" on a member who was already suspended. This test pins the two halves
- * of the fix: the control resolves by selector from the first pulse, and it stays disabled until
- * the standing lands and label and action are set together.
- */
 class MemberStandingButtonTest {
 
     @BeforeAll
@@ -63,7 +53,6 @@ class MemberStandingButtonTest {
             return window;
         });
         try {
-            // Before any member is opened: the selector resolves, and the control offers nothing.
             Node button = fx(() -> root.lookup("#btnMemberStanding"));
             assertNotNull(button, "the standing button does not resolve by id before the load");
             assertTrue(button.isDisabled(),
@@ -85,8 +74,6 @@ class MemberStandingButtonTest {
             Node loaded = fx(() -> root.lookup("#btnMemberStanding"));
             assertNotNull(loaded, "the standing button lost its id after the load");
             var m3 = (io.m3fx.controls.button.M3Button) loaded;
-            // The invariant the fix buys: the control is never enabled without an action, so a
-            // press can only ever run a standing that was actually read.
             assertTrue(m3.isDisabled() || m3.getOnAction() != null,
                     "the standing button is enabled with no action to run");
             if (m3.getOnAction() != null) {

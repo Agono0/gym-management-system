@@ -12,9 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for Phase 3 Futuristic Visual Effects & Shaders.
- */
 class M3EffectsTest {
 
     @BeforeAll
@@ -54,7 +51,6 @@ class M3EffectsTest {
 
             assertEquals(16.0, glass.getBlurRadius());
             assertEquals(16.0, glass.getCornerRadius());
-            // Preset B: the Liquid Glass pipeline tinted to 0.45, not the old acrylic 0.65.
             assertEquals(io.m3fx.controls.glass.GlassStyles.LIQUID_LAYER_TINT_ALPHA,
                     glass.getGlassOpacity());
 
@@ -156,8 +152,6 @@ class M3EffectsTest {
             new javafx.scene.Scene(new javafx.scene.layout.StackPane(holo), 320, 200);
             holo.resize(300, 180);
 
-            // Paint one frame with the beam at mid-height, then stop scanning: the frozen
-            // beam must be re-rendered away, not left on the overlay.
             try {
                 java.lang.reflect.Field scanYField = M3Hologram.class.getDeclaredField("scanY");
                 scanYField.setAccessible(true);
@@ -168,7 +162,6 @@ class M3EffectsTest {
                 canvasField.setAccessible(true);
                 javafx.scene.canvas.Canvas overlay = (javafx.scene.canvas.Canvas) canvasField.get(holo);
                 render.invoke(holo);
-                // snapshot() composites over white; the beam shows as a primary-tinted pixel.
                 int beamPixel = overlay.snapshot(null, null).getPixelReader().getArgb(20, 90);
                 assertTrue(beamPixel != 0xffffffff,
                         "beam painted while scanning, argb=" + Integer.toHexString(beamPixel));

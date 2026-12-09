@@ -23,14 +23,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * B12 ghost-text root cause: {@link GlassPaneSkin#captureBackdrop()} used to snapshot the
- * capture ancestor flat, so sibling content that paints ABOVE the glass pane (app-bar titles,
- * overlay labels, scanline overlays) was baked into the backdrop image and drawn back
- * refracted — text appeared twice with a slight offset. The backdrop must only contain what is
- * actually behind the pane, photographed at settled layout (the capture is therefore deferred
- * out of the layout pass).
- */
 class GlassBackdropOcclusionTest {
 
     private static final Color BACKDROP_COLOR = Color.web("#203040");
@@ -43,7 +35,6 @@ class GlassBackdropOcclusionTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -66,10 +57,6 @@ class GlassBackdropOcclusionTest {
         }
     }
 
-    /**
-     * The capture is deferred until layout settles (B12), so poll until the backdrop image
-     * exists; each hop is one runLater, i.e. at least one further pulse attempt.
-     */
     private static WritableImage awaitBackdropCapture(GlassPaneSkin skin) throws Throwable {
         WritableImage[] holder = new WritableImage[1];
         for (int i = 0; i < 100; i++) {
@@ -87,14 +74,13 @@ class GlassBackdropOcclusionTest {
         GlassPaneSkin[] skinHolder = new GlassPaneSkin[1];
         runOnFx(() -> {
             StackPane root = new StackPane();
-            root.getStyleClass().add("glass-backdrop"); // makes it the backdrop capture source
+            root.getStyleClass().add("glass-backdrop");
             Region backdrop = new Region();
             backdrop.setBackground(new Background(new BackgroundFill(
                     BACKDROP_COLOR, CornerRadii.EMPTY, null)));
             M3GlassPane pane = new M3GlassPane();
             pane.setPrefSize(200, 120);
             pane.setMaxSize(200, 120);
-            // A sibling text painted AFTER the pane: it must never land in the backdrop image.
             Text ghost = new Text("GHOST TEXT");
             ghost.setFont(Font.font(20));
             ghost.setFill(Color.WHITE);
@@ -106,8 +92,6 @@ class GlassBackdropOcclusionTest {
             skinHolder[0] = (GlassPaneSkin) pane.getSkin();
         });
         try {
-            // The skin is created on the first pulse; if it was still null in the first hop,
-            // fetch it again now.
             if (skinHolder[0] == null) {
                 runOnFx(() -> skinHolder[0] = (GlassPaneSkin) paneOf(stageHolder[0]).getSkin());
             }
@@ -144,7 +128,6 @@ class GlassBackdropOcclusionTest {
             Region backdrop = new Region();
             backdrop.setBackground(new Background(new BackgroundFill(
                     BACKDROP_COLOR, CornerRadii.EMPTY, null)));
-            // A marker painted BEFORE the pane: genuinely behind, must stay in the backdrop.
             javafx.scene.shape.Rectangle marker =
                     new javafx.scene.shape.Rectangle(60, 40, MARKER_COLOR);
             M3GlassPane pane = new M3GlassPane();

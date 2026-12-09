@@ -42,40 +42,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Controller for Workout Routine Builder screen.
- *
- * <p>Data contract (DECISIONS.md 77/78, task C8): programs are real {@code WorkoutProgramDao}
- * rows — Save inserts the next version for the selected customer (rule 11: the DAO owns the
- * version-uniqueness and trainer checks), History &amp; Versions lists the real version history
- * per customer + program name, Duplicate copies the loaded version as the next draft version,
- * Delete confirms and removes the loaded version, and Reassign moves the loaded program to
- * another customer via {@code WorkoutProgramDao.update}. The exercise library is a labeled UI
- * catalog (not database data); the pipeline stages the exercises the coach picked and persists
- * exactly those into the program record — the screen never invents a set/rep/RPE prescription
- * nobody entered. Every DAO {@code ValidationException} surfaces verbatim in a status message or
- * dialog.
- *
- * <p>Identity never comes from displayed text: both customer selectors carry their
- * {@link Customer} by row index into {@link #customerRoster}, and the catalog filters match a
- * stable catalog id, so switching the app language cannot change which athlete or which
- * exercises the screen acts on. Display labels are translated independently.
- *
- * <p>The node tree is declared in {@code workout.fxml} and loaded by {@link FxmlSupport}:
- * program metadata header, 3-column bento arena, action dock.
- */
 public class WorkoutController implements ScreenController {
 
-    /**
-     * One stageable exercise: a stable id that never changes with the language, the English
-     * name a program record stores, the i18n key of its display label, the filter chip it
-     * belongs to and the muscle group it trains.
-     */
     private record CatalogItem(String id, String storedName, String labelKey, String filter,
                                MuscleGroup muscle) {
     }
 
-    /** The exercise library catalog (a UI preset list, not database rows). */
     private static final List<CatalogItem> CATALOG = List.of(
             new CatalogItem("squat", "Barbell Back Squat", "workout.library.squat", "squat",
                     MuscleGroup.LEGS),
@@ -110,12 +82,6 @@ public class WorkoutController implements ScreenController {
             new CatalogItem("bicepsCurl", "Biceps Curl", "workout.library.bicepsCurl", "curl",
                     MuscleGroup.ARMS));
 
-    /**
-     * A program template: the title it saves under and the catalog exercises it stages. A
-     * preset is a starting pipeline, not a different kind of record — its exercises go through
-     * the same staging path a coach uses, one card each, so the builder shows exactly what the
-     * insert writes and the stored pipeline loads back card for card.
-     */
     private record Preset(String name, List<CatalogItem> exercises) {
     }
 
@@ -125,7 +91,6 @@ public class WorkoutController implements ScreenController {
     private static final Preset PRESET_UPPER_LOWER = preset("Upper-Lower Heavy",
             "squat", "bench", "row", "overheadPress");
 
-    /** Resolves a preset's catalog ids once, so a wrong id fails at load instead of staging nothing. */
     private static Preset preset(String name, String... ids) {
         List<CatalogItem> exercises = new ArrayList<>();
         for (String id : ids) {
@@ -138,7 +103,6 @@ public class WorkoutController implements ScreenController {
         return new Preset(name, List.copyOf(exercises));
     }
 
-    // ---- View fields (injected from workout.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private M3Chip versionBadgeChip;
     @FXML private ComboBox<String> customerSelectorComboBox;
@@ -164,52 +128,28 @@ public class WorkoutController implements ScreenController {
     @FXML private M3Chip chipPull;
     @FXML private M3Chip chipCurl;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
     private M3Overlay feedback;
 
-    /** Content host around the arena: swaps loading/error/empty states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The arena node, restored after loading/error states. */
     private Node arenaView;
 
-    // ---- Responsive layout (width-class reflow, shared nodes — see applyWorkoutLayout) ----
-    /** Desktop arena split: catalog / staging pipeline / telemetry rails side by side. */
     @FXML private SplitPane arenaSplit;
-    /** Compact counterpart of the arena: the SAME rails stacked full-width. Starts EMPTY. */
     @FXML private VBox compactRails;
-    /** The shared rails, moved between the split and the compact stack. */
     @FXML private VBox catalogRail;
     @FXML private VBox stagingArena;
     @FXML private VBox telemetryRail;
-    /** Current window width class driving the arena swap. */
     private WindowSizeClass workoutWidthClass = WindowSizeClass.EXPANDED;
-    /** The workout program currently loaded into the builder (source of the version badge). */
     private WorkoutProgram loadedProgram;
-    /** The real customer roster for both selectors, refreshed with every snapshot. */
     private final List<Customer> customerRoster = new ArrayList<>();
-    /** The catalog rows the list view is showing, index-aligned with its items. */
     private final List<CatalogItem> visibleCatalog = new ArrayList<>();
-    /** The filter chip in effect ("all" or a {@link CatalogItem#filter()} id). */
     private String activeFilter = "all";
-    /** True while the controller sets a selector itself, so the listener can tell a
-     *  programmatic selection from the user switching athlete. */
     private boolean applyingSelection;
-    /** Staged pipeline entries: the stored exercise name plus any set/detail text the record
-     *  itself carries ({@code [name, sets, detail]}); new entries carry no prescription. */
     private final List<String[]> pipelineItems = new ArrayList<>();
 
-    /**
-     * Builds the complete Workout Routine Builder view and initializes all behavior. Loads
-     * the FXML (which injects every {@code @FXML} field) before the behavior is wired.
-     */
     public WorkoutController() {
         viewRoot = FxmlSupport.load(this, "workout");
         wireView();
 
-        // Width-class listener (library breakpoints, same pattern as the dashboard's
-        // applyDashboardLayout): swaps the arena between the desktop split and the compact
-        // full-width stack. Deferred with Platform.runLater so the children lists are never
-        // mutated re-entrantly mid-layout.
         viewRoot.widthProperty().addListener((obs, oldWidth, width) -> {
             double w = width.doubleValue();
             if (w <= 0) {
@@ -228,10 +168,6 @@ public class WorkoutController implements ScreenController {
         loadPrograms();
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code workout.fxml}: handlers, the catalog
-     * list contents and the compact-rail stack the arena swaps to below expanded width.
-     */
     private void wireView() {
         customerSelectorComboBox.valueProperty().addListener((obs, oldValue, value) -> {
             if (applyingSelection) {
@@ -283,7 +219,6 @@ public class WorkoutController implements ScreenController {
         btnReassign.setOnAction(e -> onReassign());
         btnDelete.setOnAction(e -> onDelete());
         btnDuplicate.setOnAction(e -> onDuplicate());
-        // Building, duplicating, reassigning, deleting and versioning a programme all write one.
         for (javafx.scene.Node control : new javafx.scene.Node[] {saveSplitButton, btnDuplicate,
                 btnReassign, btnDelete, btnHistory}) {
             com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.WORKOUT_WRITE);
@@ -293,19 +228,10 @@ public class WorkoutController implements ScreenController {
         applyCatalogFilter("all");
     }
 
-    /**
-     * Applies the current width class to the arena by swapping the SAME three rails between
-     * the desktop 25/48/27 split and the compact full-width stack (a squeezed rail slivers
-     * its captions, so narrow windows stack instead). Idempotent fills, so repeated swaps
-     * are safe; a loading, error or empty state in the content host is left alone.
-     */
     private void applyWorkoutLayout() {
         if (!isArenaShowing()) {
             return;
         }
-        // Compact covers COMPACT and MEDIUM: the desktop 25/48/27 split gives the catalog
-        // rail ~165px at 700dp — captions and preset buttons sliver there, so everything
-        // below EXPANDED stacks the rails full-width.
         boolean compact = workoutWidthClass != WindowSizeClass.EXPANDED;
         if (compact) {
             if (compactRails.getChildren().isEmpty()) {
@@ -321,7 +247,6 @@ public class WorkoutController implements ScreenController {
         contentHost.getChildren().set(0, arenaView);
     }
 
-    /** True while the content host shows the builder itself (not a loading/error/empty state). */
     private boolean isArenaShowing() {
         if (contentHost.getChildren().isEmpty()) {
             return false;
@@ -330,7 +255,6 @@ public class WorkoutController implements ScreenController {
         return first == arenaView || first == compactRails;
     }
 
-    /** The arena node for the current width class. */
     private Node arenaForWidth() {
         return workoutWidthClass == WindowSizeClass.EXPANDED ? arenaView : compactRails;
     }
@@ -340,43 +264,31 @@ public class WorkoutController implements ScreenController {
         return viewRoot;
     }
 
-    // ---- Customer selectors: identity by roster row, never by display text ----
 
-    /**
-     * The customer label shown in the selectors ("FullName (M-0006)"). Display only: nothing
-     * reads an id back out of it. The number is pinned to {@link Locale#ROOT} so an ar-EG
-     * machine keeps Latin digits, and isolated so the Latin run cannot reorder against the
-     * Arabic copy around it.
-     */
     private static String customerLabel(Customer customer) {
         return I18n.tr("workout.customer.label", customer.getFullName(),
                 isolated(String.format(Locale.ROOT, "%04d", customer.getId())));
     }
 
-    /** A Latin run (an id, a version, a date) isolated for RTL copy; blank stays blank. */
     private static String isolated(String latin) {
         return latin == null || latin.isBlank() ? "" : I18n.isolate(latin);
     }
 
-    /** The athlete picked in the header, or null when nothing is selected. */
     private Customer selectedCustomer() {
         int index = customerSelectorComboBox.getSelectionModel().getSelectedIndex();
         return index >= 0 && index < customerRoster.size() ? customerRoster.get(index) : null;
     }
 
-    /** The athlete picked in the transfer box, or null when nothing is selected. */
     private Customer selectedReassignCustomer() {
         int index = reassignCustomerComboBox.getSelectionModel().getSelectedIndex();
         return index >= 0 && index < customerRoster.size() ? customerRoster.get(index) : null;
     }
 
-    /** The selected customer id from the header combo, or -1. */
     private int selectedCustomerId() {
         Customer customer = selectedCustomer();
         return customer == null ? -1 : customer.getId();
     }
 
-    /** The display label for a customer id, or a fallback when the roster lacks it. */
     private String customerLabelById(int customerId) {
         int row = rosterIndex(customerId);
         return row >= 0
@@ -384,7 +296,6 @@ public class WorkoutController implements ScreenController {
                 : I18n.tr("workout.customer.fallback", isolated(String.valueOf(customerId)));
     }
 
-    /** The roster row holding a customer id, or -1 when the roster no longer has it. */
     private int rosterIndex(int customerId) {
         for (int i = 0; i < customerRoster.size(); i++) {
             if (customerRoster.get(i).getId() == customerId) {
@@ -394,16 +305,11 @@ public class WorkoutController implements ScreenController {
         return -1;
     }
 
-    /** Wires the exercise search + chips to filter the catalog list live. */
     private void wireLibraryFiltering() {
         exerciseSearchField.getInput().textProperty().addListener((obs, oldText, text) ->
                 refreshCatalog());
     }
 
-    /**
-     * Applies one filter chip and re-lists the catalog. The chip carries a stable catalog id,
-     * so the same chip selects the same exercises in every language.
-     */
     private void applyCatalogFilter(String filterId) {
         activeFilter = filterId;
         chipAll.setSelected("all".equals(filterId));
@@ -414,7 +320,6 @@ public class WorkoutController implements ScreenController {
         refreshCatalog();
     }
 
-    /** Re-lists the catalog for the active chip and the current search text. */
     private void refreshCatalog() {
         String query = exerciseSearchField.getText() == null
                 ? "" : exerciseSearchField.getText().trim().toLowerCase(Locale.ROOT);
@@ -436,7 +341,6 @@ public class WorkoutController implements ScreenController {
         exerciseCatalogListView.getItems().setAll(labels);
     }
 
-    /** Stages the exercise the coach double-clicked in the catalog. */
     private void stageSelectedExercise() {
         int index = exerciseCatalogListView.getSelectionModel().getSelectedIndex();
         if (index >= 0 && index < visibleCatalog.size()) {
@@ -444,17 +348,11 @@ public class WorkoutController implements ScreenController {
         }
     }
 
-    /**
-     * Stages one catalog exercise under its stored English name, with no prescription: sets,
-     * reps and RPE are the coach's call and this screen has no control to enter them, so it
-     * records nothing it did not receive.
-     */
     private void stageExercise(CatalogItem item) {
         pipelineItems.add(new String[] {item.storedName(), "", ""});
         rebuildPipeline();
     }
 
-    /** The catalog row with a stable id, or null. */
     private static CatalogItem catalogById(String id) {
         for (CatalogItem item : CATALOG) {
             if (item.id().equals(id)) {
@@ -464,7 +362,6 @@ public class WorkoutController implements ScreenController {
         return null;
     }
 
-    /** The catalog row a stored program entry refers to, or null for a name we do not know. */
     private static CatalogItem catalogItem(String storedName) {
         for (CatalogItem item : CATALOG) {
             if (item.storedName().equalsIgnoreCase(storedName)) {
@@ -474,13 +371,11 @@ public class WorkoutController implements ScreenController {
         return null;
     }
 
-    /** The localized label for a stored exercise name (unknown names stay as stored). */
     private static String displayName(String storedName) {
         CatalogItem item = catalogItem(storedName);
         return item == null ? storedName : I18n.tr(item.labelKey());
     }
 
-    /** Rebuilds the pipeline cards from the staged items and refreshes the staged metric. */
     private void rebuildPipeline() {
         pipelineContainer.getChildren().clear();
         for (String[] item : pipelineItems) {
@@ -514,10 +409,6 @@ public class WorkoutController implements ScreenController {
         refreshAnatomy();
     }
 
-    /**
-     * Points the anatomy viewer at the muscle group of the most recently staged exercise, so
-     * the panel reflects the routine instead of always showing the viewer's own default.
-     */
     private void refreshAnatomy() {
         MuscleGroup group = null;
         for (String[] item : pipelineItems) {
@@ -531,7 +422,6 @@ public class WorkoutController implements ScreenController {
         }
     }
 
-    /** The staged routine serialized into the program record's exercise field. */
     private String stagedExercises() {
         StringBuilder sb = new StringBuilder();
         for (String[] item : pipelineItems) {
@@ -549,7 +439,6 @@ public class WorkoutController implements ScreenController {
         return sb.toString();
     }
 
-    /** Parses a program's exercise list back into staged pipeline items. */
     private void stageFromProgram(WorkoutProgram program) {
         pipelineItems.clear();
         String exercises = program.getExercises() == null ? "" : program.getExercises();
@@ -568,21 +457,12 @@ public class WorkoutController implements ScreenController {
                     continue;
                 }
             }
-            // An entry with no "(sets, reps)" tail is still a real exercise: keep the title
-            // and leave the detail empty, rather than staging a "- · -" placeholder as if it
-            // were information.
             pipelineItems.add(new String[] {entry, "", ""});
         }
         rebuildPipeline();
     }
 
 
-    /**
-     * Loads the builder context on a background task: the customer roster for both selectors
-     * and the latest program version for the first athlete. An empty roster becomes a real
-     * empty state (with a retry), and a failed load a retryable error state, instead of a
-     * builder that silently has nothing to work on.
-     */
     private void loadPrograms() {
         Data.loadAsync(contentHost,
             () -> {
@@ -635,10 +515,6 @@ public class WorkoutController implements ScreenController {
                     this::loadPrograms)));
     }
 
-    /**
-     * Loads one real program version into the builder (fields, pipeline, version badge) and
-     * points the header at the athlete the record belongs to.
-     */
     private void loadProgramIntoBuilder(WorkoutProgram program) {
         loadedProgram = program;
         programNameField.setText(program.getName());
@@ -656,7 +532,6 @@ public class WorkoutController implements ScreenController {
         refreshCreatorLabel();
     }
 
-    /** Clears the builder to a fresh draft for the selected athlete. */
     private void clearBuilder() {
         loadedProgram = null;
         programNameField.setText("");
@@ -665,7 +540,6 @@ public class WorkoutController implements ScreenController {
         rebuildPipeline();
     }
 
-    /** Writes the version badge and keeps its accessible name in step with what it says. */
     private void setBadge(String text) {
         versionBadgeChip.setText(text);
         versionBadgeChip.setAccessibleText(text);
@@ -675,10 +549,6 @@ public class WorkoutController implements ScreenController {
         trainerSignatureLabel.setText(text);
     }
 
-    /**
-     * Shows the coach the selected athlete actually has — the same rule-15 coach a save would
-     * record — instead of a coach borrowed from another row of the roster.
-     */
     private void refreshCreatorLabel() {
         Customer customer = selectedCustomer();
         if (customer == null) {
@@ -708,14 +578,6 @@ public class WorkoutController implements ScreenController {
                 });
     }
 
-    /**
-     * The creator coach's id for the selected athlete (rule 15), read from the roster the screen
-     * already holds, or a refusal naming what is missing.
-     *
-     * <p>No DAO here on purpose: this is called from the Save button's handler on the FX thread,
-     * where a JDBC read blocks the window. The check that the coach still exists runs inside the
-     * save task instead.
-     */
     private int resolveCreatorId() throws Exception {
         Customer customer = selectedCustomer();
         if (customer == null) {
@@ -729,7 +591,6 @@ public class WorkoutController implements ScreenController {
         return customer.getTrainerId();
     }
 
-    /** Guards shared by save/duplicate: a customer, a title and at least one staged exercise. */
     private String[] validateBuilder() throws Exception {
         int customerId = selectedCustomerId();
         if (customerId <= 0) {
@@ -750,15 +611,6 @@ public class WorkoutController implements ScreenController {
         return new String[] {String.valueOf(customerId), name, String.valueOf(creatorId)};
     }
 
-    /** The next version number for a customer + program name (rule 11 sequence). */
-    /**
-     * The next version number for this member's programmes. The counter is per member, not per
-     * programme: {@code WorkoutProgramDao.validate} refuses a version that already exists for the
-     * customer, so counting only the loaded programme's own versions handed the DAO a number it
-     * always rejects once the member has a second programme ("Strength v1" + "Mobility v2" made
-     * the next "Strength" v2, and the save failed). The console's version counter already counts
-     * the member's programmes; this now matches it and the schema.
-     */
     static int nextVersion(int customerId) throws Exception {
         int max = 0;
         for (WorkoutProgram program : new WorkoutProgramDao().findByCustomerId(customerId)) {
@@ -767,12 +619,6 @@ public class WorkoutController implements ScreenController {
         return max + 1;
     }
 
-    /**
-     * Save Routine: inserts the staged routine as the next version for the selected athlete
-     * through {@code WorkoutProgramDao.insert} (the DAO owns the version-uniqueness check and
-     * the creator-trainer validation; rule 11 session pricing is session-level and stays with
-     * the schedule screen).
-     */
     public void onBuild() {
         try {
             String[] guard = validateBuilder();
@@ -781,8 +627,6 @@ public class WorkoutController implements ScreenController {
             int creatorId = Integer.parseInt(guard[2]);
             Data.submit(
                     () -> {
-                        // The coach is resolved here, off the FX thread: reading it in the button's
-                        // handler put a JDBC round trip in front of the window on every save.
                         if (new TrainerDao().findById(creatorId) == null) {
                             throw new com.gym.exception.ValidationException(
                                     I18n.tr("workout.error.coachGone"));
@@ -806,10 +650,6 @@ public class WorkoutController implements ScreenController {
         }
     }
 
-    /**
-     * History &amp; Versions: lists the real versions for the selected athlete and loads the
-     * chosen one into the builder.
-     */
     public void onNewVersion() {
         int customerId = selectedCustomerId();
         if (customerId <= 0) {
@@ -833,18 +673,12 @@ public class WorkoutController implements ScreenController {
                     }
                     feedback.showStatus(I18n.tr("workout.status.versionsAvailable",
                             String.valueOf(programs.size())));
-                    // The menu anchors under the History button's parent card region.
                     menu.showBelow(versionBadgeChip);
                 },
                 error -> feedback.showStatus(
                         I18n.tr("workout.status.versionsFailed", error.getMessage())));
     }
 
-    /**
-     * Duplicate as Next Version: copies the loaded version — its title and its stored exercise
-     * list, unchanged — into a new version for the same athlete through
-     * {@code WorkoutProgramDao.insert}. The loaded record itself is untouched.
-     */
     public void onDuplicate() {
         if (loadedProgram == null) {
             feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
@@ -868,11 +702,6 @@ public class WorkoutController implements ScreenController {
                         I18n.tr("workout.status.duplicateFailed", error.getMessage())));
     }
 
-    /**
-     * Reassign: moves the LOADED program to another customer through
-     * {@code WorkoutProgramDao.update} (the version-uniqueness check excludes the program's
-     * own id, so the transfer keeps its version number).
-     */
     public void onReassign() {
         if (loadedProgram == null) {
             feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
@@ -920,10 +749,6 @@ public class WorkoutController implements ScreenController {
                         I18n.tr("workout.status.reassignFailed", error.getMessage())));
     }
 
-    /**
-     * Delete: confirms first, then removes the LOADED version through
-     * {@code WorkoutProgramDao.delete} (a scoped delete of that one version row).
-     */
     public void onDelete() {
         if (loadedProgram == null) {
             feedback.showStatus(I18n.tr("workout.status.noProgramLoaded"));
@@ -959,13 +784,6 @@ public class WorkoutController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /**
-     * Template button: stages the preset's exercises as the same per-exercise cards a coach
-     * builds by hand, then saves them through the same path as Save Routine, so the DAO still
-     * owns the version sequence and the creator check. Nothing is written that the builder is
-     * not showing, and the exercise names stay in their stable stored form while the cards show
-     * the active language.
-     */
     public void onTemplate(Preset preset) {
         if (selectedCustomerId() <= 0) {
             feedback.showStatus(I18n.tr("workout.error.selectAthlete"));

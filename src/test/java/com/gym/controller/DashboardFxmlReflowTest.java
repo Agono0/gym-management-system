@@ -13,7 +13,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The FXML-loaded dashboard keeps its width-class reflow: wide uses rows, compact stacks. */
 class DashboardFxmlReflowTest {
 
     @BeforeAll
@@ -71,8 +70,6 @@ class DashboardFxmlReflowTest {
             stage[0].show();
             return null;
         });
-        // Data.loadAsync swaps the content host to a loading state while the database loads;
-        // wait for the bento grid to be mounted again (slow on CI) instead of a fixed sleep.
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         Node found = null;
         while (found == null && System.nanoTime() < deadline) {
@@ -103,17 +100,6 @@ class DashboardFxmlReflowTest {
         });
     }
 
-    /**
-     * Nothing above the page may take a click.
-     *
-     * <p>The dashboard root is a StackPane, and its compact layout containers (heroColumn,
-     * kpiGrid, vizStack, diagnosticsStack) live there as empty siblings of the content host. A
-     * StackPane stretches a resizable child to its own size, so an empty VBox left in the stack
-     * covered the whole page and swallowed every click on it - the defect reported as "the whole
-     * dashboard is unclickable", the same class as the #189 snackbar layer. This walks the layers
-     * above the content host and fails if any of them can take a pick, in the wide layout and
-     * again after a compact round trip (which is what manages and unmanages the containers).
-     */
     @Test
     void noLayerAboveThePageTakesAClick() throws Exception {
         Stage[] stage = new Stage[1];
@@ -141,8 +127,6 @@ class DashboardFxmlReflowTest {
             found = fx(() -> dash[0].getRoot().lookup("#bentoGrid"));
         }
         assertNotNull(found, "bentoGrid is the FXML fx:id");
-        // The lookup result is assigned in the poll loop above, so it is not effectively final:
-        // the assertions below run on a copy, which is final.
         final Node grid = found;
         await(() -> "kpiRow".equals(((javafx.scene.layout.VBox) grid).getChildren().get(1).getId()),
                 "wide layout starts with the KPI row");
@@ -168,7 +152,6 @@ class DashboardFxmlReflowTest {
         });
     }
 
-    /** Fails if any visible, managed layer above the content host can take a mouse pick. */
     private static void assertLayersAboveThePageAreTransparent(DashboardController dashboard) {
         javafx.scene.layout.StackPane root = (javafx.scene.layout.StackPane) dashboard.getRoot();
         Node contentHost = root.lookup("#contentHost");

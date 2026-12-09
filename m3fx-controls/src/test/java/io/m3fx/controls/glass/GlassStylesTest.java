@@ -10,13 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Locks the two glass treatments in {@link GlassStyles} so the A/B choice cannot drift after it is
- * made: option A must stay free of every optical distortion term, and option B must keep the
- * Liquid Glass pipeline.
- *
- * <p>Expectations come from the {@link GlassStyles} Javadoc and the constants it publishes.
- */
 class GlassStylesTest {
 
     private static final double EPS = 1e-9;

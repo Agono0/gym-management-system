@@ -7,16 +7,6 @@ import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the full 15-role M3 type scale: completeness of {@link TypeScale#ALL}, spec-unique role
- * names, {@code forName} round-trips with the {@code body-medium} default, and the exact
- * size/line-height/tracking/weight values.
- *
- * <p>Values are the M3 type-scale table (display-large 57/64/-0.25/400 … body-small 12/16/0.4/400)
- * and were cross-checked against the generated material-web v34.0.21 type-scale tokens
- * ({@code _md-sys-typescale.scss}: display-large size 3.5625rem = 57sp, line-height 4rem = 64sp,
- * tracking -0.015625rem = -0.25sp, wght 400).
- */
 class TypeScaleTest {
 
     @Test
@@ -40,7 +30,6 @@ class TypeScaleTest {
         for (TypeRole role : TypeScale.ALL) {
             assertTrue(names.add(role.name()), "duplicate name " + role.name());
         }
-        // Spot-check the kebab-case spec names.
         assertEquals("display-large", TypeScale.DISPLAY_LARGE.name());
         assertEquals("title-medium", TypeScale.TITLE_MEDIUM.name());
         assertEquals("label-small", TypeScale.LABEL_SMALL.name());
@@ -58,12 +47,6 @@ class TypeScaleTest {
                 "lookup is case-sensitive by design, unknown names fall back");
     }
 
-    /**
-     * Every value of the 30 roles, transcribed from TypeScaleTokens.kt in the
-     * androidx.compose.material3:material3:1.5.0 sources jar (the newest stable release). The
-     * three baseline tracking values that differ from androidx-main (display-large -0.2,
-     * title-medium 0.2, body-medium 0.2) follow the release.
-     */
     @Test
     void rolesCarryTheMaterial3Release150Values() {
         check("display-large", 57, 64, -0.2, 400, TypeScale.forName("display-large"));
@@ -107,7 +90,6 @@ class TypeScaleTest {
             assertEquals(TypeScale.ALL[i].lineHeight(), TypeScale.ALL_EMPHASIZED[i].lineHeight(), 1e-9);
             assertEquals(TypeScale.ALL_EMPHASIZED[i], TypeScale.forName(TypeScale.ALL_EMPHASIZED[i].name()));
         }
-        // Label roles and title-medium/small emphasize to Bold (700); the rest to Medium (500).
         assertEquals(700, TypeScale.LABEL_LARGE_EMPHASIZED.weight());
         assertEquals(700, TypeScale.TITLE_MEDIUM_EMPHASIZED.weight());
         assertEquals(500, TypeScale.TITLE_LARGE_EMPHASIZED.weight());
@@ -116,7 +98,6 @@ class TypeScaleTest {
 
     @Test
     void lineHeightAndTrackingSanityAcrossTheScale() {
-        // Line height always exceeds the font size and tracking stays within the M3 range.
         for (TypeRole role : TypeScale.ALL) {
             assertTrue(role.lineHeight() > role.size(),
                     role.name() + " line height must exceed the font size");

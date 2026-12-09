@@ -21,13 +21,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Rule 7's freeze window is 1 - 365 days, and the freeze dialog only says so in the supporting
- * text under the box. A trial operator typed 400 and the app took it, because nothing on the
- * write path checked: the dialog's range was copy, not a rule. These pin the rule where every
- * write goes, so the console and a hand-written row hit it too, and pin that the refusal names
- * the range it broke rather than leaving a red outline with no sentence.
- */
 class MembershipFreezeRangeTest {
 
     private static Path tempDir;
@@ -57,8 +50,6 @@ class MembershipFreezeRangeTest {
         ValidationException tooLong = assertThrows(ValidationException.class,
                 () -> new MembershipDao().update(membership),
                 "a 400-day freeze is outside the window the dialog offers");
-        // The exact sentence, not a substring: a second cap with its own message once sat in front
-        // of this one, and a looser assertion passed on it while this sentence was unreachable.
         assertEquals(I18n.tr("membership.error.freezeRange", 400, MembershipDao.MAX_FROZEN_DAYS),
                 tooLong.getMessage(),
                 "the refusal has to be the sentence that names the range");
@@ -71,7 +62,6 @@ class MembershipFreezeRangeTest {
         assertThrows(ValidationException.class, () -> new MembershipDao().update(membership),
                 "one day past the window is past the window");
 
-        // The stored row is untouched by the refusals.
         assertEquals(MembershipStatus.ACTIVE, new MembershipDao().findById(membership.getId()).getStatus(),
                 "a refused freeze leaves the agreement as it was");
     }

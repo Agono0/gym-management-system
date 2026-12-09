@@ -14,10 +14,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Programmatic focus on the OUTER M3TextField must reach the inner input (caret, floated label),
- * also when the field is not the scene's initial focus owner.
- */
 class M3TextFieldRequestFocusTest {
 
     private static final PseudoClass FLOATED = PseudoClass.getPseudoClass("floated");
@@ -63,13 +59,12 @@ class M3TextFieldRequestFocusTest {
             stage[0] = new Stage();
             stage[0].setScene(new Scene(new VBox(other[0], field[0]), 320, 200));
             stage[0].show();
-            other[0].requestFocus(); // the field is explicitly NOT the focus owner
+            other[0].requestFocus();
         });
         try {
             runOnFx(() -> {
                 field[0].requestFocus();
             });
-            // Scene focus moves on the pulse after the request; wait for it.
             Thread.sleep(300);
             runOnFx(() -> {
                 assertSame(field[0].getInput(), stage[0].getScene().getFocusOwner(),

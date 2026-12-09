@@ -18,9 +18,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
-/**
- * Unit tests for Global Spotlight Command Palette.
- */
 class M3CommandPaletteTest {
 
     @BeforeAll
@@ -52,7 +49,6 @@ class M3CommandPaletteTest {
         }
     }
 
-    /** Polls an FX-thread condition until it holds or the timeout elapses. */
     private static void awaitFx(BooleanSupplier condition, String message)
             throws InterruptedException {
         long deadline = System.currentTimeMillis() + 3000;
@@ -77,12 +73,6 @@ class M3CommandPaletteTest {
                 false, false, false, false);
     }
 
-    /**
-     * Results container: the card holds the search row and the results region, and the region holds
-     * the scroll pane (with the fade drawn over it) plus the rows. The rows are read from the real
-     * ScrollPane, found by type and checked by its style class, so a wrapper added around it does
-     * not change what these tests assert about scrolling.
-     */
     private static VBox resultsOf(M3CommandPalette palette) {
         ScrollPane scroll = resultsScroll(palette);
         return (VBox) scroll.getContent();
@@ -111,13 +101,12 @@ class M3CommandPaletteTest {
         return null;
     }
 
-    /** Zero-based index of the row carrying the "selected" style class, or -1. */
     private static int selectedRowIndex(M3CommandPalette palette) {
         int index = -1;
         int rowCount = 0;
         for (Node child : resultsOf(palette).getChildren()) {
             if (child.getStyleClass().contains("m3-command-palette-cat-header")) {
-                continue; // category headers are not selectable rows
+                continue;
             }
             if (child.getStyleClass().contains("selected")) {
                 index = rowCount;
@@ -168,7 +157,6 @@ class M3CommandPaletteTest {
             search.fireEvent(keyPress(KeyCode.DOWN));
             assertEquals(2, selectedRowIndex(palette), "Arrow keys move the selection");
 
-            // A new filter resets the selection to the top of the fresh result list.
             search.setText("refund");
             assertEquals(0, selectedRowIndex(palette), "Filter change resets selection to 0");
             assertEquals(1, selectableRowCount(palette), "Only matching rows show");
@@ -225,8 +213,6 @@ class M3CommandPaletteTest {
         });
 
         runOnFx(() -> {
-            // Close hides it in the same pulse - there is no fade to wait out - and a re-open in
-            // the same pulse shows it again.
             ref.get().close();
             assertFalse(ref.get().isVisible(), "Close hides the palette at once, with no fade");
             ref.get().show();

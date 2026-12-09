@@ -5,28 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.m3fx.core.token.TypeScale;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pins the {@link ButtonSize} table to the M3 Expressive button token sets.
- *
- * <p>The numbers are the generated androidx.compose.material3 values
- * ({@code ButtonXSmallTokens}, {@code ButtonSmallTokens}, {@code ButtonMediumTokens},
- * {@code ButtonLargeTokens}, {@code ButtonXLargeTokens}, material3 1.5.0) transcribed into
- * {@code docs/SPEC_NOTES/button-sizes.md}. They are restated here so a change to the enum has to
- * be a deliberate spec change, not a quiet edit.
- */
 class ButtonSizeTest {
 
-    /** height, icon, leading, trailing, icon-label gap, label size, square corner, pressed corner, outline. */
     private static final double[][] SPEC = {
-        // xs
         {32, 20, 12, 12, 4, 14, 12, 8, 1},
-        // s
         {40, 20, 16, 16, 8, 14, 12, 8, 1},
-        // m
         {56, 24, 24, 24, 8, 16, 16, 12, 1},
-        // l
         {96, 32, 48, 48, 12, 24, 28, 16, 2},
-        // xl
         {136, 40, 64, 64, 16, 32, 28, 16, 3}
     };
 

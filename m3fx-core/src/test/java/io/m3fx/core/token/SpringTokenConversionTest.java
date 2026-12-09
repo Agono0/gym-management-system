@@ -7,19 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import javafx.animation.Interpolator;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the physics of the {@link MotionTokens.SpringToken#toInterpolator()} bridge: underdamped
- * spatial tokens overshoot the target during the settle, critically damped effects tokens never
- * do, every converted interpolator converges to the target by t = 1, damping monotonically tames
- * the overshoot, and the conversion stays stable across the whole parameter grid.
- *
- * <p>All assertions sample through the public {@code interpolate(0, 1, t)} (house pattern, see
- * {@link MotionTokensTest}); the omega = sqrt(stiffness) mapping is copied verbatim from androidx
- * {@code SpringSimulation} — see {@code docs/SPEC_NOTES/spring-bridge.md}.
- */
 class SpringTokenConversionTest {
 
-    /** Sampling resolution for overshoot detection (peak width ~0.1 in normalized time). */
     private static final int SAMPLES = 2000;
 
     private static MotionTokens.SpringToken[] spatialTokens() {
@@ -34,7 +23,6 @@ class SpringTokenConversionTest {
         };
     }
 
-    /** Returns the maximum progress over the sampled normalized time. */
     private static double maxProgress(Interpolator interpolator) {
         double max = 0;
         for (int i = 0; i <= SAMPLES; i++) {
@@ -88,7 +76,6 @@ class SpringTokenConversionTest {
                     "overshoot must not grow with damping at " + dampingRatio);
             previous = overshoot;
         }
-        // The final token is critically damped: settled, no overshoot at all.
         assertTrue(previous <= 1.0, "critically damped spring must not overshoot");
     }
 
@@ -112,12 +99,10 @@ class SpringTokenConversionTest {
 
     @Test
     void rejectsNonPositiveStiffnessAndNonSettlingDamping() {
-        // androidx: "Spring stiffness constant must be positive."
         assertThrows(IllegalArgumentException.class,
                 () -> new MotionTokens.SpringToken(0, 0.65).toInterpolator());
         assertThrows(IllegalArgumentException.class,
                 () -> new MotionTokens.SpringToken(-100, 0.65).toInterpolator());
-        // The interpolator cannot render a spring that never settles.
         assertThrows(IllegalArgumentException.class,
                 () -> new MotionTokens.SpringToken(380, 0).toInterpolator());
     }

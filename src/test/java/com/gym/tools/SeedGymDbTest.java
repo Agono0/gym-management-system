@@ -21,28 +21,11 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The seeder is the database every capture runs against, so "it compiles and the suite is green"
- * says nothing about it: the seed can write a row the app's own rules forbid, or write nothing at
- * all, and both only show up when a run tries to photograph the screens.
- *
- * <p>This runs the real seeder against a database of its own and asserts the two things a capture
- * job depends on: the run completes, and it leaves members in every standing the seed claims to
- * provide. The frozen standing is the one that broke: the seed paused an agreement whose term had
- * already run out, rule 7 refuses that row, and the seed died on it.
- */
 class SeedGymDbTest {
 
     @TempDir
     Path temp;
 
-    /**
-     * Two seeds in one JVM, the way two capture runs happen: the second must not inherit the
-     * first one's rows, and every member it writes must point at a coach that exists in its own
-     * database. The seed used to take the trainer id as {@code 1 + index} and keep its collected
-     * rows in static lists, so the second run in a process pointed members at ids that only the
-     * first database had ("Assigned trainer does not exist with id: 7").
-     */
     @Test
     void aSecondSeedInTheSameJvmStillPointsMembersAtItsOwnTrainers() throws Exception {
         Path first = temp.resolve("first.db");
@@ -54,7 +37,6 @@ class SeedGymDbTest {
         assertEveryMemberHasARealCoach("a second run in the same JVM");
     }
 
-    /** Every member's assigned coach is a row in this database, and there is at least one. */
     private static void assertEveryMemberHasARealCoach(String what) throws Exception {
         try (Connection conn = DatabaseConnection.getConnection()) {
             try (PreparedStatement orphans = conn.prepareStatement(
@@ -99,8 +81,6 @@ class SeedGymDbTest {
                         "the seed claims a " + standing + " agreement and left none: " + standings);
             }
         } finally {
-            // The URL is global: leaving it pointed at the temp file would make every later test
-            // read a database this test owns and deletes.
             DatabaseConnection.resetDbUrl();
         }
     }

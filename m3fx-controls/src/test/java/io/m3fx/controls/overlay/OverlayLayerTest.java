@@ -18,11 +18,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Verifies the anchored-panel behavior: the panel tracks its anchor while shown (window moves
- * and resizes recompute the translation), the reposition watchers attach on show and detach on
- * hide, and dismissal runs exactly once.
- */
 class OverlayLayerTest {
 
     @BeforeAll
@@ -34,8 +29,6 @@ class OverlayLayerTest {
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
-        // Closing the last test stage must not shut the toolkit down for the tests that follow
-        // (implicit exit made later FX tasks in this JVM time out, depending on test order).
         Platform.setImplicitExit(false);
     }
 
@@ -57,7 +50,6 @@ class OverlayLayerTest {
         }
     }
 
-    /** Polls the stage position until it stops changing for several consecutive reads. */
     private static double[] awaitStablePosition(Stage stage) throws Throwable {
         double[] last = {Double.NaN, Double.NaN};
         int stable = 0;
@@ -108,23 +100,15 @@ class OverlayLayerTest {
                 panelRef.set(panel);
                 layerRef.set(layer);
             });
-            // A real window manager (openbox on CI) may place or re-place the window after
-            // show(); wait for the position to settle, then take the baseline.
             double[] settled = awaitStablePosition(stageRef.get());
             runOnFx(() -> {
                 Stage stage = stageRef.get();
                 stage.setX(settled[0] + 120);
                 stage.setY(settled[1] + 60);
             });
-            // The window manager may grant the move late, or adjust it. Wait for it to settle,
-            // then assert the panel followed the move that actually happened.
             double[] moved = awaitStablePosition(stageRef.get());
             assertTrue(Math.abs(moved[0] - settled[0]) > 0 || Math.abs(moved[1] - settled[1]) > 0,
                     "the window manager moved the stage");
-            // The panel lives in the window's scene, so it moves with its anchor: after the window
-            // moved it must still sit directly below the anchor on screen (4px gap). Polled,
-            // because node screen coordinates settle a few pulses after a window manager moved
-            // the window.
             double[] off = new double[2];
             boolean ok = false;
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
@@ -145,8 +129,6 @@ class OverlayLayerTest {
                     + (moved[0] - settled[0]) + "," + (moved[1] - settled[1])
                     + "; offset from anchor slot " + off[0] + "," + off[1] + ")");
         } finally {
-            // A failed assertion must not leave the stage open: the FX thread would keep the
-            // test JVM alive and hang Gradle.
             try {
                 runOnFx(() -> {
                     if (stageRef.get() != null) {
@@ -154,7 +136,6 @@ class OverlayLayerTest {
                     }
                 });
             } catch (Throwable cleanupFailure) {
-                // best effort
             }
         }
     }

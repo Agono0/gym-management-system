@@ -32,25 +32,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Saving a setting must never hold the FX thread: the window has to keep answering while the
- * write waits, and a write that fails has to say so.
- *
- * <p>The save used to run on the FX thread itself ({@code SettingsController.store} called
- * {@link SettingsService#set} directly), so a database that was locked - a second copy of the app,
- * a backup, an antivirus scan - froze the whole window for as long as the write waited and then
- * for SQLite's own busy timeout. This test holds the database's write lock from another connection,
- * presses the row's own Save button the way an admin presses it, and times the click.
- *
- * <p>What it proves: the click returns while the write is still waiting for the lock, the FX thread
- * answers a round trip in the meantime, and the value lands once the lock is released.
- */
 class SettingsSaveResponsivenessTest {
 
-    /** How long another connection holds the write lock: long enough to measure, short enough to wait out. */
     private static final long LOCK_HOLD_MS = 1200;
 
-    /** A click that blocks longer than this held the window: a healthy submit returns in a few ms. */
     private static final long FX_BLOCK_LIMIT_MS = 400;
 
     private Path databaseFile;
@@ -91,8 +76,6 @@ class SettingsSaveResponsivenessTest {
         M3Button save = onFx(() -> screen.saveButtonFor(SettingsRegistry.RECEIPT_PREFIX));
         assertNotNull(save, "an admin gets a save button on the receipt prefix row");
 
-        // Another connection takes the database's write lock and holds it, the way a second
-        // writer does. The settings write has to wait for it, which is the whole point.
         CountDownLatch locked = new CountDownLatch(1);
         AtomicReference<Exception> holderFailure = new AtomicReference<>();
         Thread holder = new Thread(() -> {
@@ -113,7 +96,6 @@ class SettingsSaveResponsivenessTest {
         holder.start();
         assertTrue(locked.await(10, TimeUnit.SECONDS), "the lock holder never took the lock");
 
-        // The click, timed. This is the operator's experience of pressing Save.
         long clickStart = System.nanoTime();
         onFx(() -> {
             field.setText("INV");
@@ -122,7 +104,6 @@ class SettingsSaveResponsivenessTest {
         });
         long clickMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - clickStart);
 
-        // Still holding the lock: the window must answer a plain round trip right now.
         long heartbeatStart = System.nanoTime();
         onFx(() -> null);
         long heartbeatMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - heartbeatStart);
@@ -140,7 +121,6 @@ class SettingsSaveResponsivenessTest {
         assertTrue(heartbeatMs < FX_BLOCK_LIMIT_MS,
                 "the FX thread took " + heartbeatMs + " ms to answer while a save was in flight");
 
-        // And the save itself still lands once the lock is gone.
         awaitTrue(() -> {
             try {
                 return "INV".equals(storedValue(SettingsRegistry.RECEIPT_PREFIX));
@@ -157,7 +137,6 @@ class SettingsSaveResponsivenessTest {
         M3TextField field = awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
         M3Button save = onFx(() -> screen.saveButtonFor(SettingsRegistry.RECEIPT_PREFIX));
 
-        // A write that cannot succeed: the table the setting lives in is gone.
         try (Connection conn = DatabaseConnection.getConnection();
                 Statement drop = conn.createStatement()) {
             drop.executeUpdate("DROP TABLE app_setting");
@@ -173,9 +152,6 @@ class SettingsSaveResponsivenessTest {
         assertTrue(clickMs < FX_BLOCK_LIMIT_MS,
                 "a failing save held the FX thread for " + clickMs + " ms");
 
-        // The refusal is answered on the screen's feedback surface. With no shell in this test
-        // that is the overlay's own bounded toast inside the page, so the strip is looked up after
-        // the press: the bar does not exist until it has something to say.
         awaitTrue(() -> {
             try {
                 io.m3fx.controls.status.M3StatusStrip strip = onFx(
@@ -193,8 +169,6 @@ class SettingsSaveResponsivenessTest {
 
     @Test
     void openingTheScreenDoesNotWaitOnALockedDatabase() throws Exception {
-        // A write transaction that has taken the database's exclusive lock: another copy of the
-        // app committing a batch, or a backup tool. Nothing can read while it holds it.
         CountDownLatch locked = new CountDownLatch(1);
         AtomicReference<Exception> holderFailure = new AtomicReference<>();
         Thread holder = new Thread(() -> {
@@ -217,8 +191,6 @@ class SettingsSaveResponsivenessTest {
         holder.start();
         assertTrue(locked.await(10, TimeUnit.SECONDS), "the lock holder never took the lock");
 
-        // Opening the screen: the rows read stored values, and a read that waits must not wait
-        // here. This used to run on the FX thread inside the controller's constructor.
         long openStart = System.nanoTime();
         SettingsController screen = onFx(SettingsController::new);
         long openMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - openStart);
@@ -234,7 +206,6 @@ class SettingsSaveResponsivenessTest {
         awaitField(screen, SettingsRegistry.RECEIPT_PREFIX);
     }
 
-    /** The value field of a row, once the screen's background read has drawn the rows. */
     private static M3TextField awaitField(SettingsController screen, String key) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (System.nanoTime() < deadline) {
@@ -258,7 +229,6 @@ class SettingsSaveResponsivenessTest {
         }
     }
 
-    /** Polls a condition on the FX thread until it holds, or fails after the given seconds. */
     private static void awaitTrue(BooleanSupplier condition, int seconds, String message)
             throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds);

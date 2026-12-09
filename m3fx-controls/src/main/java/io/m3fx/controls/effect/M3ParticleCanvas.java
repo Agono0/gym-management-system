@@ -17,16 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * High-performance kinetic ambient particle network reacting to cursor proximity
- * and emitting shockwave spring ripples on click.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3ParticleCanvas extends Region {
 
@@ -47,7 +37,6 @@ public class M3ParticleCanvas extends Region {
     private final IntegerProperty particleCount = new SimpleIntegerProperty(this, "particleCount", 48);
     private final BooleanProperty interactive = new SimpleBooleanProperty(this, "interactive", true);
 
-    /** Upper bound on live particles — keeps the O(n^2) connection pass bounded. */
     private static final int MAX_PARTICLES = 2000;
 
     private final Canvas canvas = new Canvas();
@@ -55,7 +44,6 @@ public class M3ParticleCanvas extends Region {
     private final List<Shockwave> shockwaves = new ArrayList<>();
     private final Random random = new Random(42);
 
-    // Cached per attach; ThemeColors must never be resolved per animation frame.
     private Color cachedPrimary;
 
     private double mouseX = -1000;
@@ -64,7 +52,6 @@ public class M3ParticleCanvas extends Region {
 
     private AnimationTimer loop;
 
-    /** Creates an ambient particle canvas. */
     public M3ParticleCanvas() {
         getStyleClass().add("m3-particle-canvas");
         getChildren().add(canvas);
@@ -132,7 +119,6 @@ public class M3ParticleCanvas extends Region {
         }
     }
 
-    /** True when the simulation should currently be stepping. */
     private boolean shouldRun() {
         return getScene() != null && isVisible() && !isDisable();
     }
@@ -177,7 +163,6 @@ public class M3ParticleCanvas extends Region {
         Color primary = cachedPrimary;
         double maxConnDist = 85.0;
 
-        // Update shockwaves
         for (int i = shockwaves.size() - 1; i >= 0; i--) {
             Shockwave sw = shockwaves.get(i);
             sw.radius += dt * 180.0;
@@ -192,22 +177,18 @@ public class M3ParticleCanvas extends Region {
             }
         }
 
-        // Update & Render Particles
         int n = particles.size();
         for (int i = 0; i < n; i++) {
             Particle p = particles.get(i);
 
-            // Drift
             p.x += p.vx * dt;
             p.y += p.vy * dt;
 
-            // Bounce on borders
             if (p.x < 0) { p.x = 0; p.vx = -p.vx; }
             if (p.x > w) { p.x = w; p.vx = -p.vx; }
             if (p.y < 0) { p.y = 0; p.vy = -p.vy; }
             if (p.y > h) { p.y = h; p.vy = -p.vy; }
 
-            // Mouse Repulsion
             if (isMouseIn) {
                 double dx = p.x - mouseX;
                 double dy = p.y - mouseY;
@@ -219,7 +200,6 @@ public class M3ParticleCanvas extends Region {
                 }
             }
 
-            // Shockwave impulse
             for (Shockwave sw : shockwaves) {
                 double dx = p.x - sw.x;
                 double dy = p.y - sw.y;
@@ -232,11 +212,9 @@ public class M3ParticleCanvas extends Region {
                 }
             }
 
-            // Draw particle
             gc.setFill(Color.color(primary.getRed(), primary.getGreen(), primary.getBlue(), p.alpha));
             gc.fillOval(p.x - p.radius, p.y - p.radius, p.radius * 2, p.radius * 2);
 
-            // Connect nearby particles
             for (int j = i + 1; j < n; j++) {
                 Particle p2 = particles.get(j);
                 double dx = p.x - p2.x;

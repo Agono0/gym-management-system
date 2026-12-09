@@ -29,13 +29,6 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The launch gate's FXML contract. The gate is an overlay, not a {@link Screen}, so
- * {@link FxmlScreensTest} and {@link SceneBuilderContractTest} never reach its file: this class
- * holds the same checks for the one file — it loads through the real controller, every
- * {@code @FXML} field is injected, the editor can build the controller on its own, every
- * {@code %key} exists, and the file keeps to what Scene Builder can round-trip.
- */
 class LaunchGateFxmlTest {
 
     private static final String KEY = "launch-gate";
@@ -85,7 +78,6 @@ class LaunchGateFxmlTest {
         }
         assertEquals(List.of(), unset, "@FXML fields left unset (missing or misspelled fx:id)");
 
-        // The scrim and the card layer, in paint order. There is no splash layer any more.
         assertEquals(2, ((StackPane) root).getChildren().size(),
                 "the overlay holds the scrim and the sign-in card layer");
         assertFalse(xml().contains("fx:id=\"splash"),

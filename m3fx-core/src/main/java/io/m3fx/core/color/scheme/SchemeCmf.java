@@ -25,7 +25,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/** A Dynamic Color theme with 2 source colors. */
 public class SchemeCmf extends DynamicScheme {
 
   public SchemeCmf(Hct sourceColorHct, boolean isDark, double contrastLevel) {

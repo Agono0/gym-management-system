@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
 
-/** The bundled Roboto faces must be on the classpath and loadable. */
 class M3FontsTest {
 
     @Test

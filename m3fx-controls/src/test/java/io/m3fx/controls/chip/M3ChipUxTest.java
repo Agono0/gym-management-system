@@ -28,7 +28,6 @@ class M3ChipUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -79,8 +78,6 @@ class M3ChipUxTest {
     @Test
     void spaceAndEnterFireActionPerVariant() throws Throwable {
         runOnFx(() -> {
-            // Assist chips fire ACTION without staying selected (M3 keyboard table:
-            // "Space or Enter activates, selects, or deselects the focused chip").
             M3Chip assist = M3Chip.assist("Add");
             AtomicInteger fired = new AtomicInteger();
             assist.setOnAction(e -> fired.incrementAndGet());
@@ -90,7 +87,6 @@ class M3ChipUxTest {
             assist.fireEvent(keyPressed(KeyCode.ENTER));
             assertEquals(2, fired.get(), "Enter fires the action too");
 
-            // Suggestion chips behave like assist chips.
             M3Chip suggestion = M3Chip.suggestion("Try");
             suggestion.setOnAction(e -> fired.incrementAndGet());
             suggestion.fireEvent(keyPressed(KeyCode.SPACE));
@@ -148,15 +144,11 @@ class M3ChipUxTest {
 
     @Test
     void disabledChipContrastIsTheM3StateTokenWithoutStackedOpacity() throws Throwable {
-        // Visual QA: disabled layer chips on the floor map rendered ~6% effective alpha. The
-        // a38 token was correct, but modena's user-agent rules stack -fx-opacity 0.4 on the
-        // disabled toggle button AND on the disabled inner label (0.4 * 0.4 * 0.38). The chip
-        // stylesheet must neutralize both so the 38% token is the only dimming.
         runOnFx(() -> {
             M3Chip chip = M3Chip.filter("IoT Sensors");
             chip.setDisable(true);
             Scene scene = new Scene(new StackPane(chip), 300, 80);
-            M3Stylesheets.applyTo(scene, M3Theme.baseline(false)); // light theme, as evidenced
+            M3Stylesheets.applyTo(scene, M3Theme.baseline(false));
             chip.applyCss();
             chip.layout();
 

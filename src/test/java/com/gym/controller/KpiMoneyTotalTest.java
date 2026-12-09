@@ -29,24 +29,11 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A KPI total is the ledger's total.
- *
- * <p>The dashboard added the day's payments with {@code double}, and the plans screen averaged plan
- * prices the same way, so a total that is exactly EGP 30,600.00 came out as 30,600.000000000007 -
- * a figure that agrees with the rows it was added from only after a formatter hides the drift, and
- * that a comparison, a delta badge or an export reads as a different number.
- *
- * <p>The fixture is 20 payments of 849.95 plus one of 13,601.00: exactly 30,600.00, and a double
- * sum of 30,600.000000000007. The first assertion proves the fixture really drifts, so the second
- * one is not passing on a case that could never have failed.
- */
 class KpiMoneyTotalTest {
 
     private static final String[] AMOUNTS = amounts();
     private static Path tempDir;
 
-    /** Twenty 849.95 payments and one 13,601.00 payment: exactly 30,600.00. */
     private static String[] amounts() {
         List<String> values = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
@@ -58,17 +45,11 @@ class KpiMoneyTotalTest {
 
     @BeforeAll
     static void bootstrapSeededDatabase() throws Exception {
-        // The fixture clears the seeded payments, which the matrix only lets a manager or an
-        // admin do. The class signs itself in instead of leaning on whoever the previous test
-        // left signed in: SessionContext is one per JVM, so a test that relies on that passes
-        // or fails depending on which class the runner happened to pick first.
         SessionContext.signedIn("kpi fixture", StaffRole.ADMIN);
         tempDir = Files.createTempDirectory("gym-kpi-money-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
         Data.ensureReady();
-        // The seeded rows are someone else's money: clear them so the total under test is the
-        // fixture's own, and a seeded payment cannot make an inexact sum look exact.
         PaymentDao payments = new PaymentDao();
         for (Payment seeded : payments.findAll()) {
             payments.delete(seeded.getId());
@@ -107,8 +88,6 @@ class KpiMoneyTotalTest {
                 DashboardController.revenue(payments, LocalDate.now(), 14);
         BigDecimal exact = new BigDecimal("30600.00");
 
-        // The same rows added the way the dashboard used to add them, so the fixture is shown to
-        // be one the old code got wrong.
         double asDouble = 0;
         for (Payment payment : payments) {
             asDouble += payment.getAmount().doubleValue();

@@ -46,15 +46,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 
-/**
- * Repeatable sample dataset for an empty database: 4 administrators, 3 trainers, 5 customers and one
- * row set per remaining table, every insert through its DAO so the fixture passes the same validation
- * the app does ({@code DECISIONS.md} 78).
- *
- * <p>Shared by both entry points: {@code com.gym.ui.DemoSeeder} extends it for the GUI and
- * {@code com.gym.cli.GymCliApp} seeds through it, which is why it lives in {@code com.gym.data} and
- * not in the console package ({@code DECISIONS.md} 100).
- */
 public class SampleDataSeeder {
 
     private SampleDataSeeder() {
@@ -95,7 +86,6 @@ public class SampleDataSeeder {
         String nextMonth = LocalDate.now().plusDays(30).toString();
         String nextYear = LocalDate.now().plusDays(365).toString();
 
-        // 1. Staff and administrators (includes active + inactive accounts for Rule 16)
         AdministratorDao adminDao = new AdministratorDao();
         adminDao.insert(new Administrator(0, "Alex Carter", "admin", com.gym.util.Passwords.hash("admin123".toCharArray()),
                 StaffRole.ADMIN, "01012345678", "admin@gymos.local", true, monthAgo));
@@ -106,7 +96,6 @@ public class SampleDataSeeder {
         adminDao.insert(new Administrator(0, "Inactive Ex-Staff", "oldstaff", com.gym.util.Passwords.hash("old123".toCharArray()),
                 StaffRole.STAFF, "01045678901", "old@gymos.local", false, monthAgo));
 
-        // 2. Trainers
         TrainerDao trainerDao = new TrainerDao();
         Trainer t1 = trainerDao.insert(new Trainer(0, "Coach Rami Nassar", "01111112222",
                 "rami@gymos.local", "Strength & Conditioning", 7, "NSCA-CSCS, CPR",
@@ -118,7 +107,6 @@ public class SampleDataSeeder {
                 "omar.f@gymos.local", "Olympic Lifting", 9, "USA-W L2",
                 "2022-06-10", new BigDecimal("60.00")));
 
-        // 3. Customers across statuses (ACTIVE, SUSPENDED, INACTIVE)
         CustomerDao customerDao = new CustomerDao();
         Customer c1 = customerDao.insert(new Customer(0, "Omar Hassan", "01211110001",
                 "omar.h@mail.com", "Nasr City, Cairo", "1998-04-12", "Male",
@@ -136,7 +124,6 @@ public class SampleDataSeeder {
                 "tarek.n@mail.com", "Dokki, Giza", "1995-07-30", "Male",
                 "Nabil Saad", "01299990005", CustomerStatus.INACTIVE, monthAgo, null));
 
-        // 4. Memberships (ACTIVE, EXPIRED, FROZEN, CANCELLED)
         MembershipDao memDao = new MembershipDao();
         Membership m1 = memDao.insert(new Membership(0, c1.getId(), PlanType.YEARLY,
                 new BigDecimal("500.00"), monthAgo, nextYear, MembershipStatus.ACTIVE, 0));
@@ -144,20 +131,18 @@ public class SampleDataSeeder {
                 new BigDecimal("60.00"), today, nextMonth, MembershipStatus.ACTIVE, 0));
         memDao.insert(new Membership(0, c3.getId(), PlanType.MONTHLY,
                 new BigDecimal("60.00"), LocalDate.now().minusDays(60).toString(),
-                yesterday, MembershipStatus.ACTIVE, 0)); // past endDate -> expired on check-in/derived EXPIRED
+                yesterday, MembershipStatus.ACTIVE, 0));
         memDao.insert(new Membership(0, c4.getId(), PlanType.QUARTERLY,
                 new BigDecimal("150.00"), monthAgo, nextMonth, MembershipStatus.FROZEN, 10));
         memDao.insert(new Membership(0, c5.getId(), PlanType.MONTHLY,
                 new BigDecimal("60.00"), monthAgo, yesterday, MembershipStatus.CANCELLED, 0));
 
-        // 5. Medical Profile (on-demand for c1; others have none yet per Rule 3)
         MedicalProfileDao medDao = new MedicalProfileDao();
         medDao.insert(new MedicalProfile(0, c1.getId(), "O+", "None",
                 "Penicillin", "None", "Mild right shoulder strain (2024)",
                 "Dr. Sherif Kamel", "01055556666", "Cleared for heavy compound lifts", today),
                 StaffRole.ADMIN);
 
-        // 6. Progress Records
         ProgressRecordDao progDao = new ProgressRecordDao();
         progDao.insert(new ProgressRecord(0, c1.getId(), monthAgo, 84.5, 19.2,
                 "Chest 102cm, Waist 86cm", 78.0, "Baseline assessment"));
@@ -166,14 +151,12 @@ public class SampleDataSeeder {
         progDao.insert(new ProgressRecord(0, c2.getId(), today, 61.0, 22.0,
                 "Waist 70cm", 58.0, "Core endurance improving"));
 
-        // 7. Workout Programs (v1 and v2 for c1)
         WorkoutProgramDao wpDao = new WorkoutProgramDao();
         wpDao.insert(new WorkoutProgram(0, c1.getId(), t1.getId(), "Strength Foundation",
                 "Squat 4x8, Bench Press 4x8, Barbell Row 4x10", 1, monthAgo));
         wpDao.insert(new WorkoutProgram(0, c1.getId(), t1.getId(), "Hypertrophy Split",
                 "Incline DB Press 4x10, Pull-Ups 4x8, RDL 3x10, Plank 3x60s", 2, today));
 
-        // 8. Trainer Availability Slots
         TrainerAvailabilityDao availDao = new TrainerAvailabilityDao();
         TrainerAvailability slot1 = availDao.insert(new TrainerAvailability(0, t1.getId(), tomorrow,
                 "10:00", "11:00", 2, AvailabilityStatus.OPEN));
@@ -182,12 +165,10 @@ public class SampleDataSeeder {
         availDao.insert(new TrainerAvailability(0, t2.getId(), tomorrow,
                 "14:00", "15:00", 3, AvailabilityStatus.OPEN));
 
-        // 9. Trainer Subscriptions (matches c1.trainerId == t1.getId() per Rule 11)
         TrainerSubscriptionDao subDao = new TrainerSubscriptionDao();
         TrainerSubscription sub1 = subDao.insert(new TrainerSubscription(0, c1.getId(), t1.getId(),
                 today, nextMonth, new BigDecimal("120.00"), SubscriptionStatus.ACTIVE));
 
-        // 10. Sessions (CONFIRMED covered by sub price=0, REQUESTED ad-hoc, COMPLETED, NO_SHOW)
         SessionDao sesDao = new SessionDao();
         sesDao.insert(new Session(0, c1.getId(), t1.getId(), tomorrow, "10:00", 60,
                 SessionStatus.CONFIRMED, slot1.getId(), sub1.getId(), BigDecimal.ZERO,
@@ -202,7 +183,6 @@ public class SampleDataSeeder {
                 SessionStatus.NO_SHOW, null, null, new BigDecimal("40.00"),
                 null, "Member did not arrive (for Rule 2 & 6 demo)"));
 
-        // 11. Equipment
         EquipmentDao eqDao = new EquipmentDao();
         eqDao.insert(new Equipment(0, "TechnoGym Treadmill T1", "CARDIO", "2024-01-10",
                 EquipmentCondition.GOOD, EquipmentStatus.AVAILABLE, monthAgo));
@@ -217,12 +197,10 @@ public class SampleDataSeeder {
         eqDao.insert(new Equipment(0, "Mobility & Foam Zone", "RECOVERY", "2024-06-01",
                 EquipmentCondition.NEW, EquipmentStatus.AVAILABLE, today));
 
-        // 12. Attendance (c1 open today check-in; c2 yesterday visit)
         AttendanceDao attDao = new AttendanceDao();
         attDao.insert(new Attendance(0, c1.getId(), today, "08:30", null));
         attDao.insert(new Attendance(0, c2.getId(), yesterday, "17:15", "18:45"));
 
-        // 13. Payments (includes a voided + replacement pair per Rule 19, and leaves c2 ad-hoc sessions unpaid for Rule 6)
         PaymentDao payDao = new PaymentDao();
         Payment voidedPay = new Payment(0, c1.getId(), m1.getId(), null, null,
                 new BigDecimal("450.00"), PaymentMethod.CARD, monthAgo, "REC-1001", true);

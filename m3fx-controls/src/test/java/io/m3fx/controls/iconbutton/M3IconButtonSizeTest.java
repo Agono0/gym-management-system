@@ -14,11 +14,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies the icon button's Expressive size, width and shape steps: the container follows the
- * token table, the 48dp touch target is a floor rather than a fixed size, and an
- * {@link M3Icon} graphic is laid out at the step's icon size.
- */
 class M3IconButtonSizeTest {
 
     @BeforeAll
@@ -26,7 +21,6 @@ class M3IconButtonSizeTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 

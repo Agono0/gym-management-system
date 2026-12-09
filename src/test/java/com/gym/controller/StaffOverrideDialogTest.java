@@ -29,19 +29,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The two halves of the staff override that an operator meets before anything is written: what the
- * sheet refuses, and what the confirm says.
- *
- * <p>A trial operator typed "abc" into both password boxes, pressed Execute, and was asked to
- * confirm the change; the refusal only arrived after the confirm was accepted, and it arrived as
- * two messages on two identical values - the length rule on the first box and a stale mismatch on
- * the second. And the confirm itself said only "Apply this change?", naming neither the person, nor
- * the field, nor what it becomes, on a screen whose Delete dialog already names its subject.
- *
- * <p>Both are driven the way the operator drives them: the real controller, the real sheet, the
- * real button.
- */
 class StaffOverrideDialogTest {
 
     private Path databaseFile;
@@ -139,7 +126,6 @@ class StaffOverrideDialogTest {
                 "a rule number is an internal reference the operator has never seen: " + intro);
     }
 
-    // --- helpers -------------------------------------------------------
 
     private static <T> T onFx(Callable<T> work) throws Exception {
         AtomicReference<T> result = new AtomicReference<>();
@@ -168,7 +154,6 @@ class StaffOverrideDialogTest {
         });
     }
 
-    /** Every dialog node standing in the screen's overlay right now. */
     private static List<Node> dialogsIn(StaffController screen) {
         List<Node> found = new ArrayList<>();
         collectDialogs(screen.feedbackForTest(), found);
@@ -187,7 +172,6 @@ class StaffOverrideDialogTest {
         }
     }
 
-    /** Every word drawn inside one node, so a test can read what the operator reads. */
     private static String allText(Node node) {
         StringBuilder words = new StringBuilder();
         if (node instanceof Label label && label.getText() != null) {

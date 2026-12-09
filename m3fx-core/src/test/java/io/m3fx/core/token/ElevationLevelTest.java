@@ -8,13 +8,6 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the M3 elevation shadow mapping: levels 0-5 with their offset/blur/opacity values,
- * clamped {@code of()} lookup, and the {@link DropShadow} geometry produced by {@code toEffect}.
- *
- * <p>Values are the M3 elevation shadow tokens (level 1: y 1 / blur 3 … level 5: y 8 / blur 16)
- * quoted in the {@link ElevationLevel} constants.
- */
 class ElevationLevelTest {
 
     @Test
@@ -45,7 +38,6 @@ class ElevationLevelTest {
         assertEquals(4, shadow.getOffsetY(), 1e-9, "level 3 offset y");
         assertEquals(8, shadow.getRadius(), 1e-9, "level 3 blur radius");
         assertEquals(0, shadow.getSpread(), 1e-9);
-        // DropShadow stores the color channels as floats, so compare with a float-safe delta.
         assertEquals(0.16, shadow.getColor().getOpacity(), 1e-6, "level 3 shadow opacity");
         assertEquals(Color.web("#010101").getRed(), shadow.getColor().getRed(), 1e-6,
                 "shadow keeps the given color hue with the token alpha");
@@ -60,7 +52,6 @@ class ElevationLevelTest {
 
     @Test
     void shadowDeepensWithElevation() {
-        // Level order must deepen offset and blur monotonically (level 0 casts no shadow).
         assertEquals(0, ElevationLevel.LEVEL0.toEffect(Color.BLACK).getRadius(), 1e-9);
         for (int i = 1; i < ElevationLevel.values().length; i++) {
             DropShadow lower = ElevationLevel.values()[i - 1].toEffect(Color.BLACK);

@@ -16,23 +16,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * The two sentences on the dangerous-settings path, which is the one place the copy is part of the
- * guard rather than decoration.
- *
- * <p>The first: the confirm dialog tells the admin which word to type. A trial operator was told
- * "Type (0) to confirm" while the box below said "Type CODE", because the sentence carries an
- * apostrophe ("Yesterday's 850") and the bundle is read through {@link java.text.MessageFormat},
- * where a single quote opens a literal run and the placeholder inside it is printed rather than
- * substituted.
- *
- * <p>The second: the field refuses a code that is not three capitals, but it refused with "That
- * value does not match the format this setting needs" on a row whose own helper says "Three
- * capital letters". The operator was told something was wrong and never what.
- *
- * <p>Both assertions are on the rendered sentence, not the bundle line, so the escaping and the
- * wording cannot quietly regress.
- */
 class SettingsDangerousConfirmCopyTest {
 
     private Path databaseFile;
@@ -81,10 +64,6 @@ class SettingsDangerousConfirmCopyTest {
                 "the apostrophe is escaped for MessageFormat, not doubled on screen: " + body);
     }
 
-    /**
-     * The screen shows a refusal by translating the key the service threw, so this is the sentence
-     * the operator reads when a lowercase or digit-bearing code is refused. Nothing is written.
-     */
     @Test
     void aRefusedCurrencyCodeIsRefusedWithTheRuleItBroke() {
         ValidationException refused = assertThrows(ValidationException.class,

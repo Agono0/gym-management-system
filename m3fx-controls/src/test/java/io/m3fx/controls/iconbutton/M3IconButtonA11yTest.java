@@ -12,11 +12,6 @@ import javafx.scene.control.Tooltip;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Verifies the icon button accessibility behavior: the announced text is derived from the
- * {@link M3Icon} graphic's symbol name (caller-written text always wins) and the tooltip with the
- * announced text is installed automatically unless the caller already installed one.
- */
 class M3IconButtonA11yTest {
 
     @BeforeAll
@@ -24,7 +19,6 @@ class M3IconButtonA11yTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already started
         }
     }
 
@@ -67,7 +61,6 @@ class M3IconButtonA11yTest {
         assertEquals("Remove item", button.getAccessibleText(),
                 "the caller label must not be overwritten by derivation");
 
-        // A later icon change must not clobber the caller label either.
         button.setGraphic(M3Icon.symbol("close"));
         assertEquals("Remove item", button.getAccessibleText());
     }
@@ -90,7 +83,6 @@ class M3IconButtonA11yTest {
         M3IconButton button = M3IconButton.standard(M3Icon.symbol("delete"));
         Tooltip callerTooltip = M3Tooltip.plain("Custom tip");
         button.setTooltip(callerTooltip);
-        // Trigger a re-derive cycle (icon rename) - the caller tooltip must survive untouched.
         button.setGraphic(M3Icon.symbol("close"));
         assertSame(callerTooltip, button.getTooltip(), "no double tooltips");
         assertEquals("Custom tip", button.getTooltip().getText());

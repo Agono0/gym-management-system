@@ -13,11 +13,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The strip mirrors with the language: in Arabic the message starts at the right edge, the action
- * and the dismiss button follow it to the left. JavaFX mirrors an HBox from the node orientation,
- * so the strip inherits it from the screen root instead of carrying direction rules of its own.
- */
 class M3StatusBarRtlTest {
 
     @BeforeAll
@@ -48,12 +43,10 @@ class M3StatusBarRtlTest {
         }
     }
 
-    /** The left edge of a node as the reader sees it, mirroring included. */
     private static double sceneMinX(javafx.scene.Node node) {
         return node.localToScene(node.getBoundsInLocal()).getMinX();
     }
 
-    /** Builds a laid-out strip at the given orientation and returns it. */
     private static M3StatusStrip laidOutStrip(NodeOrientation orientation) {
         M3StatusStrip strip = new M3StatusStrip();
         strip.setMessage(orientation == NodeOrientation.RIGHT_TO_LEFT ? "تم حفظ العضو" : "Member saved");
@@ -70,8 +63,6 @@ class M3StatusBarRtlTest {
     void inRtlTheMessageStartsAtTheRightAndTheControlsFollowToTheLeft() {
         fx(() -> {
             M3StatusStrip strip = laidOutStrip(NodeOrientation.RIGHT_TO_LEFT);
-            // Node orientation mirrors the strip as layout, so the logical child order is
-            // unchanged and the scene-space position is what the reader sees.
             double message = sceneMinX(strip.messageLabelForTesting());
             double action = sceneMinX(strip.actionButtonForTesting());
             double close = sceneMinX(strip.dismissButtonForTesting());
