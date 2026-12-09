@@ -61,14 +61,19 @@ class PaymentDateAgreementTest {
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
         Data.ensureReady();
+
+        // The seeded rows are someone else's money: clear them so the day's total under test is
+        // the fixture's own. Through SQL rather than PaymentDao.delete, because delete is an
+        // operator action that asks the signed-in role for PAYMENT_VOID first: a fixture that
+        // called it would fail on who happens to be signed in when the class boots, not on the
+        // rule under test. The cleanup prepares a database; it is not the desk deleting receipts.
+        try (Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement("DELETE FROM payments")) {
+            statement.executeUpdate();
+        }
         SessionContext.signedIn("owner", StaffRole.ADMIN);
 
         PaymentDao payments = new PaymentDao();
-        // The seeded rows are someone else's money: clear them so the day's total under test is
-        // the fixture's own.
-        for (Payment seeded : payments.findAll()) {
-            payments.delete(seeded.getId());
-        }
         Membership agreement = new MembershipDao().insert(new Membership(0, firstCustomerId(),
                 PlanType.MONTHLY, LEDGER_TOTAL, TODAY.toString(), TODAY.plusMonths(1).toString(),
                 MembershipStatus.ACTIVE, 0));
