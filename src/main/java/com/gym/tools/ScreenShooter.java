@@ -1233,7 +1233,7 @@ public final class ScreenShooter extends Application {
                     return fragment;
                 }
             }
-        } catch (RuntimeException ex) {
+        } catch (Exception ex) {
             // Fall back to the list's own prefix; the shot still shows a pick, just not a new one.
         }
         return lookupQuery(mode);
