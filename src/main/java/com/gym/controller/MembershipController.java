@@ -2,6 +2,7 @@ package com.gym.controller;
 
 import com.gym.dao.CustomerDao;
 import com.gym.dao.MembershipDao;
+import com.gym.data.MemberStanding;
 import com.gym.dao.PaymentDao;
 import com.gym.model.Customer;
 import com.gym.model.Membership;
@@ -864,40 +865,117 @@ public class MembershipController implements ScreenController {
         openCustomerPickerMenu(plan);
     }
 
-    /** One menu entry per ACTIVE customer; continues to the plan picker when no plan is fixed. */
+    /**
+     * The Sell picker: a searchable panel over the members a plan may be sold to. It used to be a
+     * flat menu of ACTIVE customers only, so a member whose agreement was cancelled could not be
+     * found at all. Eligibility is the same rule the sale itself enforces (never a deleted member,
+     * never a suspended one), and the search matches a name, a phone or an id.
+     */
     private void openCustomerPickerMenu(PlanType fixedPlan) {
         Data.submit(
                 () -> {
                     Data.ensureReady();
-                    List<Customer> actives = new ArrayList<>();
+                    LocalDate today = LocalDate.now();
+                    Map<Integer, List<Membership>> agreements = new HashMap<>();
+                    for (Membership membership : new MembershipDao().findAll()) {
+                        agreements.computeIfAbsent(membership.getCustomerId(), id -> new ArrayList<>())
+                                .add(membership);
+                    }
+                    List<Customer> sellable = new ArrayList<>();
                     for (Customer customer : new CustomerDao().findAll()) {
-                        if (customer.getStatus() == com.gym.model.CustomerStatus.ACTIVE) {
-                            actives.add(customer);
+                        MemberStanding standing = MemberStanding.of(customer.getStatus(),
+                                agreements.get(customer.getId()), today);
+                        if (standing != MemberStanding.INACTIVE
+                                && standing != MemberStanding.SUSPENDED) {
+                            sellable.add(customer);
                         }
                     }
-                    return actives;
+                    return sellable;
                 },
-                actives -> {
-                    M3Menu customerMenu = new M3Menu();
-                    if (actives.isEmpty()) {
-                        customerMenu.item(I18n.tr("membership.menu.noCustomers"), () -> { });
-                    }
-                    for (Customer customer : actives) {
-                        if (fixedPlan != null) {
-                            customerMenu.item(I18n.tr("membership.menu.customerPlan",
-                                    customer.getFullName(), planLabel(fixedPlan)),
-                                    () -> sellAgreement(customer.getId(), fixedPlan));
-                        } else {
-                            for (PlanType plan : PlanType.values()) {
-                                customerMenu.item(I18n.tr("membership.menu.customerPlan",
-                                        customer.getFullName(), planLabel(plan)),
-                                        () -> sellAgreement(customer.getId(), plan));
-                            }
-                        }
-                    }
-                    showMenuBelow(btnTopSell, customerMenu, I18n.tr("membership.status.sellWindow"));
-                },
+                sellable -> showCustomerPicker(sellable, fixedPlan),
                 error -> feedback.showStatus(I18n.tr("membership.status.customersFailed", error.getMessage())));
+    }
+
+    /** Builds the picker panel in the view, so it is on screen rather than in a popup. */
+    private void showCustomerPicker(List<Customer> sellable, PlanType fixedPlan) {
+        closeCustomerPicker();
+        javafx.scene.control.Label title = new javafx.scene.control.Label(
+                I18n.tr("membership.picker.title"));
+        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        M3TextField search = new M3TextField();
+        search.setId("memberPickerSearch");
+        search.setPromptText(I18n.tr("membership.picker.prompt"));
+        javafx.scene.control.ListView<Customer> results = new javafx.scene.control.ListView<>();
+        results.setId("memberPickerResults");
+        results.setPrefHeight(300);
+        results.getItems().setAll(sellable);
+        results.setCellFactory(view -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(Customer customer, boolean empty) {
+                super.updateItem(customer, empty);
+                setText(empty || customer == null ? null
+                        : customer.getFullName() + "  ·  " + customer.getPhone()
+                                + "  ·  M-" + String.format("%04d", customer.getId()));
+            }
+        });
+        javafx.scene.control.Button sell = new javafx.scene.control.Button(
+                I18n.tr("membership.picker.choose"));
+        sell.setId("btnMemberPickerChoose");
+        javafx.scene.control.Button close = new javafx.scene.control.Button(
+                I18n.tr("membership.picker.cancel"));
+        close.setId("btnMemberPickerClose");
+        close.setOnAction(e -> closeCustomerPicker());
+        search.textProperty().addListener((obs, old, typed) -> {
+            String needle = typed == null ? "" : typed.trim().toLowerCase();
+            List<Customer> matches = new ArrayList<>();
+            for (Customer customer : sellable) {
+                String haystack = (customer.getFullName() + " " + customer.getPhone()
+                        + " M-" + String.format("%04d", customer.getId())).toLowerCase();
+                if (needle.isEmpty() || haystack.contains(needle)) {
+                    matches.add(customer);
+                }
+            }
+            results.getItems().setAll(matches);
+        });
+        Runnable choose = () -> {
+            Customer picked = results.getSelectionModel().getSelectedItem();
+            if (picked == null) {
+                feedback.showStatus(I18n.tr("membership.picker.none"));
+                return;
+            }
+            closeCustomerPicker();
+            if (fixedPlan != null) {
+                sellAgreement(picked.getId(), fixedPlan);
+            } else {
+                M3Menu planMenu = new M3Menu();
+                for (PlanType plan : PlanType.values()) {
+                    planMenu.item(I18n.tr("membership.menu.customerPlan",
+                            picked.getFullName(), planLabel(plan)),
+                            () -> sellAgreement(picked.getId(), plan));
+                }
+                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
+            }
+        };
+        sell.setOnAction(e -> choose.run());
+        results.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                choose.run();
+            }
+        });
+        javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
+        javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12, title, search, results, buttons);
+        panel.setId("memberPickerPanel");
+        panel.setMaxWidth(560);
+        panel.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        panel.setStyle("-fx-background-color: white; -fx-padding: 20; -fx-border-color: #c9c9c9;"
+                + " -fx-border-radius: 12; -fx-background-radius: 12;");
+        javafx.scene.layout.StackPane.setAlignment(panel, javafx.geometry.Pos.CENTER);
+        viewRoot.getChildren().add(panel);
+    }
+
+    /** Removes the picker panel if it is on screen. */
+    private void closeCustomerPicker() {
+        viewRoot.getChildren().removeIf(node -> "memberPickerPanel".equals(node.getId()));
     }
 
     /**

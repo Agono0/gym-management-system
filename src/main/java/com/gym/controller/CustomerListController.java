@@ -6,6 +6,7 @@ import com.gym.dao.MembershipDao;
 import com.gym.dao.TrainerDao;
 import com.gym.model.Attendance;
 import com.gym.model.Customer;
+import com.gym.data.MemberStanding;
 import com.gym.model.CustomerStatus;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
@@ -91,7 +92,11 @@ import java.util.Set;
  */
 public class CustomerListController implements ScreenController {
 
-    /** Row layout: id, name, phone, email, status, trainer, 8-wk activity %, joined, raw status, db id. */
+    /**
+     * Row layout: id, name, phone, email, status, trainer, 8-wk activity %, joined, raw status,
+     * db id, standing. The label in COL_STATUS is what the cell prints; COL_STANDING is what the
+     * chips filter on, so a translated label can never break the filter.
+     */
     private static final int COL_ID = 0;
     private static final int COL_NAME = 1;
     private static final int COL_PHONE = 2;
@@ -102,9 +107,7 @@ public class CustomerListController implements ScreenController {
     private static final int COL_JOINED = 7;
     private static final int COL_RAW_STATUS = 8;
     private static final int COL_CUSTOMER_ID = 9;
-
-    /** A customer whose latest ACTIVE membership ends within this horizon counts as expiring. */
-    private static final int EXPIRING_DAYS = 7;
+    private static final int COL_STANDING = 10;
 
     /** The activity column counts attendance weeks within this many past days. */
     private static final int ACTIVITY_WINDOW_DAYS = 56;
@@ -133,6 +136,7 @@ public class CustomerListController implements ScreenController {
     @FXML private M3Chip chipFilterAll;
     @FXML private M3Chip chipFilterActive;
     @FXML private M3Chip chipFilterSuspended;
+    @FXML private M3Chip chipFilterFrozen;
     @FXML private M3Chip chipFilterInactive;
     @FXML private M3Chip chipFilterExpiring;
     /** Host of the master table; swaps to loading/empty/error states around DAO loads. */
@@ -539,16 +543,12 @@ public class CustomerListController implements ScreenController {
         for (Trainer trainer : trainers) {
             trainerNames.put(trainer.getId(), trainer.getFullName());
         }
-        Map<Integer, Membership> activeMembership = new HashMap<>();
+        // Every agreement, not only the running ones: a cancelled or lapsed agreement is what
+        // tells the desk a member's standing, and the list used to throw those rows away here.
+        Map<Integer, List<Membership>> agreements = new HashMap<>();
         for (Membership membership : memberships) {
-            if (membership.getStatus() != MembershipStatus.ACTIVE) {
-                continue;
-            }
-            Membership current = activeMembership.get(membership.getCustomerId());
-            if (current == null
-                    || membership.getEndDate().compareTo(current.getEndDate()) > 0) {
-                activeMembership.put(membership.getCustomerId(), membership);
-            }
+            agreements.computeIfAbsent(membership.getCustomerId(), id -> new ArrayList<>())
+                    .add(membership);
         }
         Map<Integer, Set<Integer>> attendanceWeeks = new HashMap<>();
         for (Attendance record : attendance) {
@@ -564,18 +564,11 @@ public class CustomerListController implements ScreenController {
         for (Customer customer : customers) {
             CustomerStatus rawStatus = customer.getStatus() == null
                     ? CustomerStatus.ACTIVE : customer.getStatus();
-            Membership membership = activeMembership.get(customer.getId());
-            boolean expiring = membership != null && membership.getEndDate() != null
-                    && isExpiringSoon(LocalDate.parse(membership.getEndDate()), today);
-            String displayStatus;
-            if (rawStatus == CustomerStatus.SUSPENDED) {
-                displayStatus = I18n.tr("roster.status.suspended");
-            } else if (rawStatus == CustomerStatus.INACTIVE) {
-                displayStatus = I18n.tr("roster.status.inactive");
-            } else {
-                displayStatus = expiring ? I18n.tr("roster.status.expiring")
-                        : I18n.tr("roster.status.active");
-            }
+            // One standing, read from the member row and every agreement, so this cell cannot
+            // disagree with the plan the desk just froze, renewed or cancelled.
+            MemberStanding standing = MemberStanding.of(rawStatus,
+                    agreements.get(customer.getId()), today);
+            String displayStatus = I18n.tr(standing.i18nKey());
             String trainerName = customer.getTrainerId() == null
                     ? I18n.tr("roster.coach.unassigned")
                     : trainerNames.getOrDefault(customer.getTrainerId(),
@@ -594,14 +587,10 @@ public class CustomerListController implements ScreenController {
                     activityPct,
                     customer.getJoinDate() == null ? "" : customer.getJoinDate(),
                     rawStatus,
-                    customer.getId()});
+                    customer.getId(),
+                    standing});
         }
         return rows;
-    }
-
-    /** True when the membership end date falls within the expiring horizon from today. */
-    private static boolean isExpiringSoon(LocalDate endDate, LocalDate today) {
-        return !endDate.isBefore(today) && !endDate.isAfter(today.plusDays(EXPIRING_DAYS));
     }
 
     /** Recomputes the KPI strip from the loaded roster so it always agrees with the table. */
@@ -614,13 +603,13 @@ public class CustomerListController implements ScreenController {
         String monthPrefix = today.getYear() + "-"
                 + String.format(Locale.ROOT, "%02d", today.getMonthValue());
         for (Object[] row : roster) {
-            CustomerStatus status = (CustomerStatus) row[COL_RAW_STATUS];
-            if (status == CustomerStatus.ACTIVE) {
+            MemberStanding standing = (MemberStanding) row[COL_STANDING];
+            if (standing == MemberStanding.ACTIVE || standing == MemberStanding.EXPIRING) {
                 active++;
-                if (I18n.tr("roster.status.expiring").equals(row[COL_STATUS])) {
-                    expiring++;
-                }
-            } else if (status == CustomerStatus.SUSPENDED) {
+            }
+            if (standing == MemberStanding.EXPIRING) {
+                expiring++;
+            } else if (standing == MemberStanding.SUSPENDED) {
                 suspended++;
             }
             if (String.valueOf(row[COL_JOINED]).startsWith(monthPrefix)) {
@@ -666,8 +655,8 @@ public class CustomerListController implements ScreenController {
     /** Puts the five filter chips in one ToggleGroup so exactly one filter is active at a time. */
     private void keepFilterChipsExclusive() {
         filterGroup = new ToggleGroup();
-        filterGroup.getToggles().addAll(
-                chipFilterAll, chipFilterActive, chipFilterSuspended, chipFilterInactive, chipFilterExpiring);
+        filterGroup.getToggles().addAll(chipFilterAll, chipFilterActive, chipFilterSuspended,
+                chipFilterFrozen, chipFilterInactive, chipFilterExpiring);
     }
 
     /** The table ships its own search field; this screen drives filtering from the app bar one. */
@@ -686,10 +675,10 @@ public class CustomerListController implements ScreenController {
     /** Applies the active chip filter + search query to the visible table rows. */
     private void applyRosterView() {
         String query = searchBar.getQuery() == null ? "" : searchBar.getQuery().toLowerCase(Locale.ROOT).trim();
-        String statusFilter = selectedStatusFilter();
+        MemberStanding statusFilter = selectedStatusFilter();
         List<Object[]> view = new ArrayList<>();
         for (Object[] row : roster) {
-            boolean matchesStatus = "All".equals(statusFilter) || statusFilter.equals(row[COL_STATUS]);
+            boolean matchesStatus = statusFilter == null || statusFilter == row[COL_STANDING];
             boolean matchesQuery = query.isEmpty() || rowMatches(row, query);
             if (matchesStatus && matchesQuery) {
                 view.add(row);
@@ -698,25 +687,31 @@ public class CustomerListController implements ScreenController {
         customerTable.getItems().setAll(view);
     }
 
-    /** Chip label -> roster status. Called from the FX thread only. */
-    private String selectedStatusFilter() {
+    /**
+     * The standing the selected chip asks for, or null for All. Compared as an enum rather than
+     * against the cell's label, so the filter keeps working in every language.
+     */
+    private MemberStanding selectedStatusFilter() {
         if (filterGroup == null) {
-            return "All";
+            return null;
         }
         Toggle selected = filterGroup.getSelectedToggle();
         if (selected == chipFilterActive) {
-            return I18n.tr("roster.status.active");
+            return MemberStanding.ACTIVE;
         }
         if (selected == chipFilterSuspended) {
-            return I18n.tr("roster.status.suspended");
+            return MemberStanding.SUSPENDED;
+        }
+        if (selected == chipFilterFrozen) {
+            return MemberStanding.FROZEN;
         }
         if (selected == chipFilterInactive) {
-            return I18n.tr("roster.status.inactive");
+            return MemberStanding.INACTIVE;
         }
         if (selected == chipFilterExpiring) {
-            return I18n.tr("roster.status.expiring");
+            return MemberStanding.EXPIRING;
         }
-        return "All";
+        return null;
     }
 
     private boolean rowMatches(Object[] row, String query) {

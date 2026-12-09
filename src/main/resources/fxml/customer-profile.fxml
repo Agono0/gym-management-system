@@ -361,6 +361,11 @@
                                                                                 <String fx:value="m3-button-text"/>
                                                                             </styleClass>
                                                                         </M3Button>
+                                                                        <M3Button fx:id="btnMemberStanding" text="%profile.action.suspend" variant="TEXT">
+                                                                            <styleClass>
+                                                                                <String fx:value="m3-button-text"/>
+                                                                            </styleClass>
+                                                                        </M3Button>
                                                                     </children>
                                                                 </HBox>
                                                             </children>

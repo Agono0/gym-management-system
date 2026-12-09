@@ -121,6 +121,8 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3Button btnFreezePlan;
     @FXML private M3Button btnUnfreezePlan;
     @FXML private M3Button btnRenewPlan;
+    /** Suspend, unsuspend or reinstate, whichever the member's standing allows right now. */
+    @FXML private M3Button btnMemberStanding;
     @FXML private Label lblTrainerName;
     @FXML private Label lblTrainerSpecialization;
     @FXML private M3Button btnChangeTrainer;
@@ -533,6 +535,7 @@ public class CustomerProfileController implements ScreenController {
 
     /** Applies one membership (badge, plan copy, dates, and the freeze/unfreeze pair). */
     private void applyMembership(Membership membership) {
+        refreshStandingButton();
         loadedMembershipRef = membership;
         if (membership == null) {
             badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
@@ -792,6 +795,75 @@ public class CustomerProfileController implements ScreenController {
                             program.getName(), program.getVersion()));
                 },
                 error -> overlay.showStatus(I18n.tr("profile.status.assignFailed", error.getMessage())));
+    }
+
+    /** The member's standing as last read, so the button knows what its click means. */
+    private com.gym.data.MemberStanding currentStanding = com.gym.data.MemberStanding.ACTIVE;
+
+    /**
+     * Points the standing button at the member as they are now: Suspend while they are with us,
+     * Unsuspend while they are suspended, Reinstate once they are deleted. The label, the id and
+     * the action are set here rather than wired once, because which of the three applies is only
+     * known after the member loads.
+     */
+    private void refreshStandingButton() {
+        if (btnMemberStanding == null || loadedCustomer == null) {
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        Data.submit(() -> com.gym.data.MemberLifecycle.standingOf(customerId),
+                this::applyStandingButton,
+                error -> applyStandingButton(com.gym.data.MemberStanding.ACTIVE));
+    }
+
+    /** Applies one standing to the button's copy and its action. */
+    private void applyStandingButton(com.gym.data.MemberStanding standing) {
+        if (btnMemberStanding == null) {
+            return;
+        }
+        currentStanding = standing;
+        btnMemberStanding.setId("btnMemberStanding");
+        String action = switch (standing) {
+            case INACTIVE -> "profile.action.reinstate";
+            case SUSPENDED -> "profile.action.unsuspend";
+            default -> "profile.action.suspend";
+        };
+        btnMemberStanding.setText(I18n.tr(action));
+        btnMemberStanding.setOnAction(e -> onMemberStanding());
+    }
+
+    /**
+     * Suspend the member (rule 14, which freezes the agreements that are running), or put them
+     * back. Both go through {@code MemberLifecycle}, the same code the console runs.
+     */
+    public void onMemberStanding() {
+        if (loadedCustomer == null) {
+            overlay.showStatus(I18n.tr("profile.status.noMember"));
+            return;
+        }
+        int customerId = loadedCustomer.getId();
+        boolean back = currentStanding == com.gym.data.MemberStanding.SUSPENDED
+                || currentStanding == com.gym.data.MemberStanding.INACTIVE;
+        if (back) {
+            Data.submit(() -> {
+                com.gym.data.MemberLifecycle.reinstate(customerId);
+                return null;
+            },
+                    done -> {
+                        overlay.showStatus(I18n.tr("profile.status.reinstated"));
+                        loadMember(customerId);
+                    },
+                    error -> overlay.showStatus(I18n.tr("profile.status.reinstateFailed",
+                            error.getMessage())));
+            return;
+        }
+        Data.submit(() -> com.gym.data.MemberLifecycle.suspend(customerId),
+                frozen -> {
+                    overlay.showStatus(I18n.tr("profile.status.suspended", frozen));
+                    loadMember(customerId);
+                },
+                error -> overlay.showStatus(I18n.tr("profile.status.suspendFailed",
+                        error.getMessage())));
     }
 
     /**
