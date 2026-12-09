@@ -126,6 +126,11 @@ public class LoginController implements ScreenController {
     public LoginController() {
         rootPane = FxmlSupport.load(this, "login");
         buildMaskedInput();
+        // The eye sits inside the field at its trailing edge, not beside it in the row: the field
+        // lays its trailing icon out in its own 56dp box, so the icon is in the field's border and
+        // the typed text stops at its hit target instead of running under it.
+        passwordRow.getChildren().remove(passwordToggleBtn);
+        passwordField.setTrailingIcon(passwordToggleBtn);
         passwordToggleBtn.setOnAction(e -> onTogglePasswordVisibility());
         loginButton.setOnAction(e -> onLogin());
         forgotPasswordButton.setOnAction(e -> onForgotPassword());
@@ -480,11 +485,15 @@ public class LoginController implements ScreenController {
      * placeholder survives the swap.
      */
     public void onTogglePasswordVisibility() {
-        if (!(passwordField.getInput().getParent() instanceof HBox row)) {
-            return;
-        }
+        // The row is found through whichever input is on screen. Asking the field's own input for
+        // its parent returned null once the masked input had replaced it, so the first click (and
+        // every click after it) fell out of this method without doing anything: the eye was drawn
+        // but dead.
         Node visibleNow = passwordRevealed ? passwordField.getInput() : passwordMasked;
         Node visibleNext = passwordRevealed ? passwordMasked : passwordField.getInput();
+        if (!(visibleNow.getParent() instanceof HBox row)) {
+            return;
+        }
         int index = row.getChildren().indexOf(visibleNow);
         if (index < 0) {
             return;
@@ -499,6 +508,18 @@ public class LoginController implements ScreenController {
         if (visibleNext instanceof TextField textField) {
             textField.positionCaret(textField.getText() == null ? 0 : textField.getText().length());
         }
+    }
+
+    /**
+     * Capture hook: types a password and presses the eye, so a screenshot can show the revealed
+     * field beside its hidden twin. The press goes through the button's own activation
+     * ({@link io.m3fx.controls.common.PressableControl#activate()}), not around it.
+     *
+     * @param password the characters to put in the field before revealing it
+     */
+    public void revealPasswordForCapture(String password) {
+        passwordField.getInput().setText(password);
+        passwordToggleBtn.activate();
     }
 
     // ------------------------------------------------------------------
