@@ -13,8 +13,8 @@
 > and `src/test/` holds 28 JUnit 5 test classes, the rule-16 login test (`DataAuthenticateTest`) among them.
 >
 > **Signature authority:** `docs/UML.md` owns the domain model, DAOs, and runtime spine; the
-> launcher and shell details below match the shipped code (`GymApp.java`, `MainApp.java`,
-> `M3Samples.java`, `cli/GymCliApp.java`, `controller/Screen.java`, `controller/AppShellController.java`,
+> launcher and shell details below match the shipped code (`GymApp.java`, `cli/GymCliApp.java`,
+> `controller/Screen.java`, `controller/AppShellController.java`,
 > `controller/LaunchGateController.java`).
 
 ## 1. Purpose — the problem this package solves
@@ -25,8 +25,6 @@ application owns:
 | Class | Lines | What it is |
 |---|---|---|
 | `Main.java` | 30 | The **application entry point**: `gradlew run` and a packaged jar start here, and `main` hands straight over to `GymApp`. It never starts the console |
-| `MainApp.java` | ~2 100 | The **m3fx component gallery**: an interactive 17-page Material Design 3 / Expressive showcase, plus a viewer for all 18 FXML app screens (`Screen.values()`) and a button that launches the full app shell |
-| `M3Samples.java` | 9 | A convenience launcher alias (`extends MainApp`, delegates to `MainApp.main`) |
 | `GymApp.java` | 202 | The **app entry point**: registers the M3 theme, constructs `AppShellController`, maximizes the window, starts a daemon freeze watchdog, and (when the launch arguments ask for it, which `main()` arranges) runs splash → login → shell launch gates |
 
 Everything visually inside the shell lives in `controller/` (`Screen`, `ScreenController`,
@@ -52,14 +50,14 @@ screen controller that owns it.
 
 | Concept | Where | Why the project needs it | How to apply it (one line) |
 |---|---|---|---|
-| Inheritance from a framework class | `MainApp extends Application`, `GymApp extends Application` | JavaFX invokes *your* `start(Stage)` and `stop()` hooks | Override lifecycle hooks; call `launch(args)` instead of `start` |
+| Inheritance from a framework class | `GymApp extends Application` | JavaFX invokes *your* `start(Stage)` and `stop()` hooks | Override lifecycle hooks; call `launch(args)` instead of `start` |
 | Lifecycle hooks | `start(Stage)` → `stop()` | Clear setup vs teardown points for windows and threads | Apply theme and build UI in `start`; clean exit in `stop` |
 | Static entry point | `public static void main(String[] args)` → `launch(args)` | JVM needs `main`; JavaFX starts the toolkit via `launch` | Keep `main` to flag setup and one `launch(args)` call |
 | Composition root (UI) | `GymApp.start` creates `M3Theme`, `AppShellController`, and `Scene` | One class picks the theme, variant, and initial shell | Configure shared setup at the top, not inside individual screens |
-| Encapsulation of window state | `Stage` configuration stays in `GymApp` / `MainApp` | Screens belong inside the shell workspace, not owning OS windows | Keep `Stage` out of screen controllers |
-| Launch mode decided once | `GymApp.LAUNCH_GATES_ARG` → `AppShellController(boolean launchGates)` | `main()` appends the flag to the launch arguments; a direct call to `start(Stage)` (tests, the gallery) has no arguments and gets the plain shell (`DECISIONS.md` 71) | Read the argument once in `start`, hand it on as a `final` field, and never expose a writable static |
+| Encapsulation of window state | `Stage` configuration stays in `GymApp` | Screens belong inside the shell workspace, not owning OS windows | Keep `Stage` out of screen controllers |
+| Launch mode decided once | `GymApp.LAUNCH_GATES_ARG` → `AppShellController(boolean launchGates)` | `main()` appends the flag to the launch arguments; a direct call to `start(Stage)` (tests) has no arguments and gets the plain shell (`DECISIONS.md` 71) | Read the argument once in `start`, hand it on as a `final` field, and never expose a writable static |
 | Daemon worker threads | `GymApp.startFreezeWatchdog()` | Monitoring thread must never prevent JVM exit when windows close | Call `setDaemon(true)` and keep reads off the scene graph |
-| Constants | `SEED_PURPLE = Color.web("#6750A4")` | Shared purple seed reused across `GymApp` and `MainApp` presets | Name shared constants once in `public static final` form |
+| Constants | `SEED_PURPLE = Color.web("#6750A4")` | Shared purple seed reused across the app shell presets | Name shared constants once in `public static final` form |
 
 ## 3. Design patterns in this layer
 
@@ -75,8 +73,8 @@ screen controller that owns it.
 
 1. **All scene-graph work happens on the FX application thread.** `Platform.runLater` is the only
    bridge from background code.
-2. **No `System.exit` from this package.** Opening `GymApp` from `MainApp`'s gallery shares one JVM;
-   calling `System.exit` closes both windows abruptly (`GymApp.stop()` uses `Platform.exit()`).
+2. **No `System.exit` from this package.** A `GymApp` stage can be started inside an already running
+   JVM, so `System.exit` would take the caller down with it (`GymApp.stop()` uses `Platform.exit()`).
 3. **Register theme before constructing the UI root.** `GymApp` builds `M3Theme.fromSeed(SEED_PURPLE,
    ThemeVariant.TONAL_SPOT, true)` and calls `M3Stylesheets.setLatestTheme(theme)` *before* `new
    AppShellController()`, so custom M3 controls resolve theme colors during construction.
@@ -103,28 +101,7 @@ out of `Main` therefore ends in the GUI shell.
 
 **What it deliberately does not do.** It does not start the terminal console. The console is a whole
 package (`com.gym.cli`, `GymCliApp`) started only by `./gradlew runCli` or `run-cli.bat`, and no
-production file outside that package imports it (`docs/DECISIONS.md` 100). The m3fx gallery is a
-development showcase, not the application, and stays behind `./gradlew runSamples`.
-
-### `MainApp.java` — the m3fx gallery (entry point of `gradlew runSamples`)
-
-**Status:** implemented (~2 100 lines). **What it is.** `MainApp extends Application` builds the
-component showcase directly in Java code:
-
-- `M3Overlay` overlay layer, `M3CommandPalette` (`Ctrl/Cmd+K`), and an `M3NavigationDrawer` with
-  17 destinations covering M3 tokens, controls, pickers, overlays, spring physics, charts, 3D viewers,
-  effects, gym floorplan, and **"Gym App Screens (18 FXML)"**.
-- Top theme strip with seed preset dots (`GymApp.SEED_PURPLE` plus 5 presets), `ColorPicker`,
-  `ThemeVariant` selector, contrast selector, and physics toggle.
-- The "Gym App Screens (18 FXML)" page iterates `Screen.values()`, instantiates any screen via
-  `screen.create().getRoot()`, and offers buttons to launch `new GymApp().start(new Stage())` or a
-  standalone `Screen.LOGIN` window.
-- Scene `1220×840`, themed via `M3Stylesheets.applyTo`, title `"m3fx — Material Design 3 & Expressive Showcase"`.
-
-### `M3Samples.java` — the gallery alias
-
-**Status:** implemented (9 lines). `M3Samples extends MainApp` delegating `main(String[] args)` to
-`MainApp.main(args)` (target of `./gradlew runSamples`).
+production file outside that package imports it (`docs/DECISIONS.md` 100).
 
 ### `GymApp.java` — the app shell launcher (entry point of `gradlew runGym`)
 
@@ -159,9 +136,7 @@ busy above 60% for 4 consecutive seconds (`DECISIONS.md` 70).
 | Class | Calls / starts | Called by |
 |---|---|---|
 | `Main` | `GymApp.main` | JVM (`main`), Gradle `run` task, a packaged jar |
-| `MainApp` | m3fx gallery pages, `M3Stylesheets`, `M3Overlay`, `M3CommandPalette`, `Screen.values()`, `new GymApp()` | JVM (`main`), Gradle `runSamples` task |
-| `GymApp` | `AppShellController`, `LaunchGateController`, `M3Stylesheets` | JVM (`main`), Gradle `runGym` task, `MainApp` shell launch button |
-| `M3Samples` | `MainApp.main` | JVM, Gradle `runSamples` task |
+| `GymApp` | `AppShellController`, `LaunchGateController`, `M3Stylesheets` | JVM (`main`), Gradle `runGym` task |
 | `cli.GymCliApp` | Interactive CMD menus (`com.gym.cli.*`), `GymRulesHelper`, `com.gym.data.SampleDataSeeder`, all 13 `com.gym.dao.*`, `SerializationUtil` | JVM (`main`), Gradle `runCli` task, `run-cli.bat` (`cli/README.md`) |
 
 **Milestone 3 wiring (shipped):** `Data.ensureReady()` runs `DatabaseConnection.initializeDatabase()` and
@@ -195,8 +170,8 @@ Checklist for a change here:
    unconditionally in `start(Stage)` or flipping a `public static` boolean from `main()`?
 3. **Daemon thread purpose.** Why does `startFreezeWatchdog()` call `watchdog.setDaemon(true)` before
    `watchdog.start()`?
-4. **Single-JVM launch.** Inside `MainApp`, clicking "Launch Full Application Shell Window" calls
-   `new GymApp().start(new Stage())`. What bug would appear if `GymApp.stop()` called `System.exit(0)`?
+4. **Single-JVM launch.** A harness can start a `GymApp` stage inside a JVM the app did not start.
+   What bug would appear if `GymApp.stop()` called `System.exit(0)`?
 5. **Database startup.** Look at `DatabaseConnection.initializeDatabase()` in `com.gym.util` and at
    `Data.ensureReady()`. Where does table creation happen in the shipped app, and which checked
    exception must be caught?
@@ -214,8 +189,8 @@ Checklist for a change here:
    turn the choreography on or off after startup.
 3. Non-daemon threads block JVM termination even after every JavaFX `Stage` closes. Setting daemon
    `true` ensures the watchdog dies cleanly when the application exits.
-4. Both `MainApp` and `GymApp` share the same JVM process; `System.exit(0)` would force-terminate the
-   entire VM and kill the user's open gallery window.
+4. A `GymApp` stage can run inside a JVM the app did not start; `System.exit(0)` would force-terminate
+   the entire VM and take the caller's window with it.
 5. `Data.ensureReady()` calls `DatabaseConnection.initializeDatabase()` once, on the first screen load,
    before any screen queries a table, catching `DatabaseException` with a readable message instead of
    crashing silently.
@@ -226,14 +201,12 @@ Checklist for a change here:
 
 | File | Responsibility | Owner | Status |
 |---|---|---|---|
-| `MainApp.java` | m3fx gallery: pages, theme bar, command palette, 18-screen viewer | Abdelrhman | Done |
-| `M3Samples.java` | Gallery alias launcher | Abdelrhman | Done |
 | `GymApp.java` | App shell launcher: theme, window, watchdog, launch gates | Abdelrhman | Done |
 | `com.gym.ui.Data` | `ensureReady()`: schema bootstrap + `DemoSeeder` seed at the first screen load | Abdelrhman | Done |
 
 ### Definition of done for a change in this package
 
-- [ ] `./gradlew build` passes with zero errors (`./gradlew run` opens the GUI shell through `com.gym.Main`, `./gradlew runSamples` opens `MainApp`).
+- [ ] `./gradlew build` passes with zero errors (`./gradlew run` opens the GUI shell through `com.gym.Main`).
 - [ ] Window closes cleanly without leaving background threads alive and without calling `System.exit`.
 - [ ] Theme applies from the very first visible frame.
 - [ ] Documentation matches actual code in `src/main/java/com/gym/`.

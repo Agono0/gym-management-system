@@ -1,7 +1,7 @@
 # Material Design 3 Expressive UI Specification: Master Application Shell & Navigation Rail
 
 - **File Target**: `src/main/resources/fxml/shell/app_shell.fxml`
-- **Controller Binding**: `com.gym.controller.AppShellController` / `com.gym.MainApp`
+- **Controller Binding**: `com.gym.controller.AppShellController`
 - **Specification Version**: 2.6.0 (2026 M3 Expressive Architecture)
 - **Document Status**: Production Ready / Normative Design Standard
 

@@ -4,7 +4,7 @@
 > project, which OOP concept each layer teaches, what every abbreviation means, and which questions
 > an examiner will ask about our design.
 >
-> **Repo state today (Milestone 2 shipped):** The UI shell (`GymApp`), gallery (`MainApp`), all 20
+> **Repo state today (Milestone 2 shipped):** The UI shell (`GymApp`), all 20
 > screen controllers (`Screen` / `ScreenController`, each loading its own FXML), and the complete Milestone 2 backend
 > (`model/`, `dao/`, `util/`, `exception/`) exist and compile cleanly with Java 21 bytecode target.
 > Per `docs/DECISIONS.md` 77, the backend follows COMP 301 Lectures 1–6 (concrete SQLite DAOs,
@@ -38,7 +38,7 @@
 ### 2.1 The 90-minute orientation
 
 1. Root `README.md` §1–§4 — what we are building and with what stack.
-2. `docs/UML.md` §2 — the layered architecture: `GymApp`/`MainApp` → `controller/` (UI, FXML-backed `ScreenController`) → `dao/` (13 concrete SQLite DAOs) → SQLite `gym.db`, supported by `util/` and `exception/`. Remember: `model/`, `dao/`, `util/`, `exception/` never import JavaFX.
+2. `docs/UML.md` §2 — the layered architecture: `GymApp` → `controller/` (UI, FXML-backed `ScreenController`) → `dao/` (13 concrete SQLite DAOs) → SQLite `gym.db`, supported by `util/` and `exception/`. Remember: `model/`, `dao/`, `util/`, `exception/` never import JavaFX.
 3. `docs/UML.md` §1 — skim the 13 entities and 11 enums.
 4. `docs/UML.md` → "Business rules" — read all 19 rules to see what Milestone 2 validates today (`ValidationException` + SQL DDL) and what Milestone 3 enforces in controller-to-DAO workflows.
 5. `docs/BUILD_AND_RUN.md` §5 — run `.\gradlew.bat runGym` and `.\gradlew.bat run`.
@@ -47,7 +47,7 @@
 
 | Stage | Scope | Status | Key files |
 |---|---|---|---|
-| Library & UI Shell | Dynamic M3 theme (`m3fx`), `MainApp` gallery, `GymApp` shell, 20 FXML-backed controllers | Done | `MainApp.java`, `GymApp.java`, `controller/*.java` |
+| Library & UI Shell | Dynamic M3 theme (`m3fx`), `GymApp` shell, 20 FXML-backed controllers | Done | `GymApp.java`, `controller/*.java` |
 | Milestone 2 Backend | 13 `Serializable` entities, 11 enums, 3 checked exceptions, `DatabaseConnection` DDL, `SerializationUtil`, 13 concrete DAOs | **Done** | `model/*.java`, `dao/*.java`, `util/*.java`, `exception/*.java` |
 | Milestone 3 Integration | Wire each screen controller directly to the concrete DAOs and `SerializationUtil`; enforce rules 1–19 interactively | Next | `controller/*.java` calling `dao/*.java` |
 

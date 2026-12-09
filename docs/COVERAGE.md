@@ -114,13 +114,12 @@ Simplified vs Apple (honest scope):
 ## Gym Management System (the `com.gym` app)
 
 The graded deliverable, built on m3fx. Current state:
-`MainApp` hosts the M3 / M3 Expressive flagship gallery showcase & 18-screen interactive viewer;
-`GymApp` launches the standalone application shell. The backend persistence layer (`model/`, `dao/`,
+`GymApp` launches the application shell. The m3fx component gallery that used to ship beside it is
+gone; the product entry point never started it. The backend persistence layer (`model/`, `dao/`,
 `util/`, `exception/`) is built for Milestone 2 with SQLite-JDBC (`gym.db`), automated 13-table DDL,
 and binary object serialization (`SerializationUtil`). The UI controllers load their screens from FXML
 (`Screen` + `ScreenController` + `FxmlSupport`) and call the concrete DAOs.
 
-- [x] `MainApp` flagship M3 gallery (interactive showcase, seed picker, light/dark, 9 variants, contrast, spring playground, 18-screen FXML viewer)
 - [x] `GymApp` standalone desktop application launcher (`./gradlew runGym`) — theme pre-registered, maximized-before-show, `Platform.exit()`-only shutdown, daemon freeze watchdog
 - [x] Launch gates (splash → glass login → morph into the shell) via `LaunchGateController`, shown when the launch arguments ask for it (`GymApp.main` appends `--launch-gates`)
 - [x] All 18 UI screens implemented in `src/main/java/com/gym/controller/` (each with its `fxml/` file) and registered in `Screen.java`
@@ -189,7 +188,7 @@ Parked items (documented, not bugs — candidates for a future run):
 ### Documentation for the app
 
 - [x] **Design spec** — `docs/UML.md`: §1 and §1b (13 domain entities and 11 enums) preserved unchanged; §2, §3, §4, §5, §6, §7, `com.gym.cli` descriptions, and business-rule enforcement updated (`DECISIONS.md` 77, 78).
-- [x] **Entry-point doc** — `src/main/java/com/gym/README.md`: launcher classes (`MainApp`, `GymApp`, `M3Samples`, `cli.GymCliApp`) and Milestone 2 backend overview.
+- [x] **Entry-point doc** — `src/main/java/com/gym/README.md`: launcher classes (`GymApp`, `cli.GymCliApp`) and Milestone 2 backend overview.
 - [x] **Terminal workflow doc** — `src/main/java/com/gym/cli/README.md`: 13 pure-ASCII COMP 301 terminal classes and TA verification suite.
 - [x] **Controller-layer doc** — `src/main/java/com/gym/controller/README.md`: the 20 screen controllers (`Screen` / `ScreenController`).
 - [x] **Backend-layer & resource docs** — `model/`, `dao/`, `service/`, `util/`, `resources/db/`, `resources/fxml/` READMEs synced with Milestone 2 shipped files and `fb3486d`.
