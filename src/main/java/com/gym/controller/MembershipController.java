@@ -869,7 +869,7 @@ public class MembershipController implements ScreenController {
                                     I18n.tr("membership.error.unfreezeState"));
                         }
                         LocalDate newEnd = LocalDate.parse(current.getEndDate())
-                                .plusDays(current.getFrozenDays());
+                                .plusDays(Math.min(current.getFrozenDays(), MembershipDao.MAX_FROZEN_DAYS));
                         current.setEndDate(newEnd.toString());
                         current.setFrozenDays(0);
                         current.setStatus(MembershipStatus.ACTIVE);
