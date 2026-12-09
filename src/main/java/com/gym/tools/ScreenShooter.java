@@ -1491,6 +1491,10 @@ public final class ScreenShooter extends Application {
     private static String railKeyFor(Screen screen) {
         return switch (screen) {
             case TRAINER_PROFILE, TRAINER_LIST -> "navTrainers";
+            case CUSTOMER_PROFILE, CUSTOMER_LIST -> "navCustomers";
+            case STAFF -> "navStaff";
+            case SETTINGS -> "navSettings";
+            case PAYMENT -> "navPayments";
             default -> throw new IllegalArgumentException(
                     "--shell-screen has no rail destination for " + screen.key());
         };

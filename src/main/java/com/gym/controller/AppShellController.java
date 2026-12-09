@@ -192,9 +192,14 @@ public class AppShellController implements ScreenController {
     @FXML private ToggleButton navStaff;
     @FXML private ToggleButton navSettings;
 
+    /** The room the toast keeps under it, and the compact bottom bar's own height. */
+    private static final double TOAST_GAP = 24;
+    private static final double COMPACT_NAV_HEIGHT = 80;
+
     @FXML private StackPane contentArea;
     @FXML private M3CommandPalette commandPalette;
-    @FXML private StackPane globalSnackbar;
+    /** The layer the window-anchored toast sits in (see {@link #installStatusBar()}). */
+    @FXML private StackPane feedbackToast;
 
     /**
      * Loads {@code /fxml/app-shell.fxml} into this instance and initializes all behavior. The
@@ -354,8 +359,13 @@ public class AppShellController implements ScreenController {
         navigationRail.setManaged(!compact);
         if (compact) {
             rootShellPane.setBottom(navBar);
+            // The toast floats over the page, so in the compact class it clears the bottom bar
+            // instead of resting on it: the bar stays pressable while a message is up.
+            StackPane.setMargin(feedbackToast, new Insets(0, 0,
+                    Math.max(COMPACT_NAV_HEIGHT, navBar.prefHeight(-1)) + TOAST_GAP, 0));
         } else {
             rootShellPane.setBottom(null);
+            StackPane.setMargin(feedbackToast, new Insets(0, 0, TOAST_GAP, 0));
             boolean collapsed = railOverride != null ? railOverride : medium;
             applyRailCollapsed(collapsed);
         }
@@ -711,17 +721,32 @@ public class AppShellController implements ScreenController {
     }
 
     /**
-     * Puts the status bar in the shell's layout as the row under the content area.
+     * Puts the app's one feedback surface in the window: a toast anchored to the bottom edge of
+     * the shell, not a row of any page.
      *
-     * <p>Every screen's feedback lands here: the bar registers itself as its scene's presenter, so
-     * each screen's overlay finds it instead of showing one of its own. That is why a message can
-     * never sit on top of a screen any more - it owns a row of its own, and while nothing is
-     * showing the row collapses to zero height, so the content keeps the space.
+     * <p>Every screen's feedback lands here. The bar registers itself as its scene's presenter, so
+     * each screen's overlay finds it instead of showing one of its own, and the message appears in
+     * the same place whichever page is open. It is anchored to the window rather than to a page
+     * because a page can be scrolled away from where the operator acted: a Save at the bottom of a
+     * long page used to answer above the viewport, which reads as a Save that did nothing.
+     *
+     * <p>The bar used to be the bottom row of this BorderPane, and {@link #applyResponsiveChrome()}
+     * cleared that row with {@code setBottom(null)} on the first width change, so the app had no
+     * window-level surface at all and every screen fell back to its own page-anchored bar. It lives
+     * in its own layer now, where the responsive pass cannot reach it.
+     *
+     * <p>It is a bounded bar, never a full-size layer, and its host takes clicks only where it
+     * draws, so it cannot swallow a click, a scroll or a key press meant for the screen underneath.
      */
     private void installStatusBar() {
         statusBar = new io.m3fx.controls.status.M3StatusBar();
-        statusBar.setMaxWidth(Double.MAX_VALUE);
-        rootShellPane.setBottom(statusBar);
+        statusBar.setId("feedbackToastBar");
+        statusBar.setMaxWidth(io.m3fx.controls.status.M3StatusBar.FLOATING_MAX_WIDTH);
+        statusBar.setMaxHeight(Region.USE_PREF_SIZE);
+        // The host's own alignment puts it at the window's bottom edge; its children need the same
+        // alignment, or the bar centres itself in the host's full height instead of its base.
+        feedbackToast.setAlignment(Pos.BOTTOM_CENTER);
+        feedbackToast.getChildren().setAll(statusBar);
     }
 
     /**
