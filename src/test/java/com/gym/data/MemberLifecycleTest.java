@@ -125,11 +125,14 @@ class MemberLifecycleTest {
 
         Membership frozen = new MembershipDao().findById(agreement.getId());
         // What both renew paths do: extend the end date and call the agreement ACTIVE.
-        Membership renewal = new MembershipDao().findById(agreement.getId());
-        renewal.setEndDate(LocalDate.parse(renewal.getEndDate()).plusDays(30).toString());
-        renewal.setStatus(MembershipStatus.ACTIVE);
+        // A separate local for the refused attempt: the lambda below cannot capture a variable the
+        // second half of this test reassigns.
+        Membership refusedRenewal = new MembershipDao().findById(agreement.getId());
+        refusedRenewal.setEndDate(
+                LocalDate.parse(refusedRenewal.getEndDate()).plusDays(30).toString());
+        refusedRenewal.setStatus(MembershipStatus.ACTIVE);
         ValidationException refused = assertThrows(ValidationException.class,
-                () -> new MembershipDao().update(renewal));
+                () -> new MembershipDao().update(refusedRenewal));
         assertTrue(refused.getMessage().toLowerCase().contains("unfreeze"), refused.getMessage());
 
         // The unfreeze pays the days back and clears the counter, so the renew then lands.
@@ -138,7 +141,7 @@ class MemberLifecycleTest {
         frozen.setFrozenDays(0);
         frozen.setStatus(MembershipStatus.ACTIVE);
         new MembershipDao().update(frozen);
-        renewal = new MembershipDao().findById(agreement.getId());
+        Membership renewal = new MembershipDao().findById(agreement.getId());
         renewal.setEndDate(LocalDate.parse(renewal.getEndDate()).plusDays(30).toString());
         new MembershipDao().update(renewal);
         assertEquals(MembershipStatus.ACTIVE, new MembershipDao().findById(agreement.getId()).getStatus());
