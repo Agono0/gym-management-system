@@ -27,6 +27,8 @@ import io.m3fx.controls.chart.M3DonutChart;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3Timeline;
 import io.m3fx.controls.dialog.M3Dialog;
+import io.m3fx.controls.icon.M3Icon;
+import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
@@ -45,6 +47,8 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -960,6 +964,9 @@ public class ScheduleController implements ScreenController {
     }
 
     private static final double PICKER_WIDTH = 440;
+    private static final double MEMBER_PICKER_WIDTH = 440;
+    private static final int MEMBER_MATCH_LIMIT = 6;
+    private M3TextField bookingMemberSearch;
 
     private record BookableSlot(int trainerId, String coach, LocalDate day, String start,
                                 int slotId, int booked, int capacity) {
@@ -1090,8 +1097,13 @@ public class ScheduleController implements ScreenController {
                 row.getStyleClass().add("slot-picker-row");
                 row.setOnMouseClicked(clicked -> {
                     dialog.hide();
-                    openCustomerMenu(slot.trainerId(), SessionStatus.CONFIRMED, slot.slotId(),
-                            slot.day().toString(), slot.start());
+                    javafx.animation.PauseTransition handover =
+                            new javafx.animation.PauseTransition(
+                                    javafx.util.Duration.millis(220));
+                    handover.setOnFinished(done -> openCustomerMenu(slot.trainerId(),
+                            SessionStatus.CONFIRMED, slot.slotId(), slot.day().toString(),
+                            slot.start()));
+                    handover.play();
                 });
                 rows.getChildren().add(row);
             }
@@ -1155,7 +1167,6 @@ public class ScheduleController implements ScreenController {
             return;
         }
         openSlotPickerDialog(query);
-        System.out.println("SHOOTDIAG slots=" + weekSlots.size() + " query=" + query);
     }
 
     private void openTrainerPickerMenu(SessionStatus target, boolean useSlot) {
@@ -1173,16 +1184,160 @@ public class ScheduleController implements ScreenController {
 
     private void openCustomerMenu(int trainerId, SessionStatus target, Integer availabilityId,
                                   String date, String startTime) {
-        M3Menu menu = new M3Menu();
-        if (bookableCustomers.isEmpty()) {
-            menu.item(I18n.tr("schedule.menu.noCustomers"), () -> { });
-        }
+        M3TextField search = new M3TextField(I18n.tr("membership.picker.prompt"),
+                io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        search.setId("bookingMemberSearch");
+        M3IconButton clear = new M3IconButton(M3Icon.symbol("close"),
+                IconButtonVariant.STANDARD);
+        clear.setId("bookingMemberClear");
+        HBox fieldRow = new HBox(8, search, clear);
+        fieldRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(search, Priority.ALWAYS);
+        clear.setOnAction(e -> {
+            search.setText("");
+            search.getInput().requestFocus();
+        });
+
+        VBox matches = new VBox(6);
+        matches.setId("bookingMemberMatches");
+        ScrollPane scroller = new ScrollPane(matches);
+        scroller.setId("bookingMemberScroll");
+        scroller.setFitToWidth(true);
+        scroller.setPrefViewportWidth(MEMBER_PICKER_WIDTH - 16);
+        scroller.setPrefHeight(240);
+        scroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        VBox body = new VBox(12, fieldRow, scroller);
+        body.setId("bookingMemberBody");
+        body.setPrefWidth(MEMBER_PICKER_WIDTH);
+        body.setMaxWidth(MEMBER_PICKER_WIDTH);
+        M3Button cancel = M3Button.text(I18n.tr("availability.batch.cancel"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("schedule.dialog.bookTitle"), body, cancel);
+        cancel.setOnAction(e -> dialog.hide());
+        dialog.setDefaultAction(cancel::activate);
+
+        java.util.List<Customer> listed = new ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger highlighted =
+                new java.util.concurrent.atomic.AtomicInteger(-1);
+
+        Runnable render = () -> {
+            matches.getChildren().clear();
+            listed.clear();
+            highlighted.set(-1);
+            String typed = search.getText() == null ? "" : search.getText().trim();
+            listed.addAll(matchingMembers(typed));
+            for (int i = 0; i < listed.size(); i++) {
+                Customer customer = listed.get(i);
+                Label name = new Label(customer.getFullName());
+                name.getStyleClass().add("body-medium");
+                Label phone = new Label(customer.getPhone() == null ? "" : customer.getPhone());
+                phone.getStyleClass().add("body-small");
+                VBox row = new VBox(2, name, phone);
+                row.setId("bookingMemberRow" + customer.getId());
+                row.getStyleClass().add("slot-picker-row");
+                row.setMaxWidth(Double.MAX_VALUE);
+                int index = i;
+                row.setOnMouseClicked(clicked -> {
+                    highlighted.set(index);
+                    pickMember(dialog, customer, trainerId, target, availabilityId, date, startTime);
+                });
+                matches.getChildren().add(row);
+            }
+            if (listed.isEmpty()) {
+                Label empty = new Label(I18n.tr("table.noMatch"));
+                empty.getStyleClass().add("body-small");
+                matches.getChildren().add(empty);
+            }
+        };
+
+        Runnable highlight = () -> {
+            int at = highlighted.get();
+            for (int i = 0; i < matches.getChildren().size(); i++) {
+                Node row = matches.getChildren().get(i);
+                row.getStyleClass().remove("typeahead-row-highlighted");
+                if (i == at) {
+                    row.getStyleClass().add("typeahead-row-highlighted");
+                }
+            }
+        };
+
+        search.textProperty().addListener((obs, was, now) -> render.run());
+        search.getInput().addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            KeyCode code = event.getCode();
+            if (code == KeyCode.DOWN || code == KeyCode.UP) {
+                if (!listed.isEmpty()) {
+                    int next = highlighted.get() + (code == KeyCode.DOWN ? 1 : -1);
+                    highlighted.set(Math.max(0, Math.min(listed.size() - 1, next)));
+                    highlight.run();
+                }
+                event.consume();
+            } else if (code == KeyCode.ENTER) {
+                int at = highlighted.get();
+                if (at < 0 && !listed.isEmpty()) {
+                    at = 0;
+                }
+                if (at >= 0 && at < listed.size()) {
+                    pickMember(dialog, listed.get(at), trainerId, target, availabilityId,
+                            date, startTime);
+                }
+                event.consume();
+            }
+        });
+        render.run();
+        bookingMemberSearch = search;
+        Dialogs.show(feedback, dialog);
+    }
+
+    private java.util.List<Customer> matchingMembers(String typed) {
+        java.util.List<Customer> found = new ArrayList<>();
+        String lowered = typed == null ? "" : typed.trim().toLowerCase(Locale.ROOT);
+        String digits = lowered.replaceAll("[^0-9]", "");
         for (Customer customer : bookableCustomers) {
-            menu.item(customer.getFullName() + " · " + customer.getPhone(),
-                    () -> openBookingDialog(customer.getId(), trainerId, target,
-                            availabilityId, date, startTime));
+            String name = customer.getFullName() == null ? "" : customer.getFullName();
+            String phone = customer.getPhone() == null ? "" : customer.getPhone();
+            boolean hit = lowered.isEmpty()
+                    || name.toLowerCase(Locale.ROOT).contains(lowered)
+                    || (!digits.isEmpty() && phone.replaceAll("[^0-9]", "").contains(digits));
+            if (hit) {
+                found.add(customer);
+            }
+            if (found.size() >= MEMBER_MATCH_LIMIT) {
+                break;
+            }
         }
-        showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.status.bookingWindow"));
+        return found;
+    }
+
+    private void pickMember(M3Dialog dialog, Customer customer, int trainerId,
+                            SessionStatus target, Integer availabilityId, String date,
+                            String startTime) {
+        dialog.hide();
+        javafx.animation.PauseTransition handover =
+                new javafx.animation.PauseTransition(javafx.util.Duration.millis(220));
+        handover.setOnFinished(done -> openBookingDialog(customer.getId(), trainerId, target,
+                availabilityId, date, startTime));
+        handover.play();
+    }
+
+    public void openMemberStepForCapture(String query) {
+        openMemberStepWhenLoaded(query, 0);
+    }
+
+    private void openMemberStepWhenLoaded(String query, int attempt) {
+        if (weekSlots.isEmpty() && attempt < 60) {
+            Platform.runLater(() -> openMemberStepWhenLoaded(query, attempt + 1));
+            return;
+        }
+        List<BookableSlot> open = bookableSlots();
+        if (open.isEmpty()) {
+            return;
+        }
+        BookableSlot slot = open.get(0);
+        openCustomerMenu(slot.trainerId(), SessionStatus.CONFIRMED, slot.slotId(),
+                slot.day().toString(), slot.start());
+        if (query != null && !query.isBlank() && bookingMemberSearch != null) {
+            bookingMemberSearch.setText(query);
+        }
     }
 
     private static int parseDuration(String text) {
@@ -1237,6 +1392,7 @@ public class ScheduleController implements ScreenController {
                                    Integer availabilityId, String date, String startTime) {
         M3TextField dateField = new M3TextField(I18n.tr("schedule.dialog.dateLabel"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
+        dateField.setId("bookingDateField");
         dateField.setSupportingText(I18n.tr(availabilityId != null
                 ? "schedule.dialog.slotTimeHint" : "schedule.dialog.dateHint"));
         dateField.setText(date);
