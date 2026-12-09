@@ -50,8 +50,11 @@ public class M3StatusBar extends StackPane {
      */
     public static final int MAX_DISPLAY_MS = 30_000;
 
-    /** The widest a floating strip gets, so it reads as a bar and not as a second window. */
-    public static final double FLOATING_MAX_WIDTH = 560;
+    /**
+     * The widest a floating strip gets, so it reads as a bar and not as a second window, and narrow
+     * enough that its own margin still clears the edges of the content it sits between.
+     */
+    public static final double FLOATING_MAX_WIDTH = 512;
 
     /** Scene property key under which the scene's inline bar registers itself. */
     private static final String PRESENTER_KEY = "m3fx.status.presenter";

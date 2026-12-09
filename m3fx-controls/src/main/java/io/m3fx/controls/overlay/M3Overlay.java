@@ -6,6 +6,7 @@ import io.m3fx.controls.sheet.M3BottomSheet;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.status.M3StatusBar;
 import io.m3fx.controls.status.M3StatusStrip;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
@@ -39,6 +40,9 @@ public class M3Overlay extends StackPane {
 
     /** The fallback bar, created on first use when the scene has no inline bar. */
     private M3StatusBar floatingStatusBar;
+
+    /** The margin a floating strip keeps from the window edges: clear of the bottom and the sides. */
+    private static final double STATUS_MARGIN = 24;
 
     /** Creates a new public M3 overlay container. */
     public M3Overlay() {
@@ -161,6 +165,11 @@ public class M3Overlay extends StackPane {
             floatingStatusBar.setMaxWidth(M3StatusBar.FLOATING_MAX_WIDTH);
             floatingStatusBar.setMaxHeight(Region.USE_PREF_SIZE);
             StackPane.setAlignment(floatingStatusBar, Pos.BOTTOM_CENTER);
+            // A floating strip sits over the page, so it keeps its distance from every edge it can
+            // touch: 24px under it and 24px to either side, instead of resting flush on the bottom
+            // of the window with nothing under it.
+            StackPane.setMargin(floatingStatusBar, new Insets(
+                    0, STATUS_MARGIN, STATUS_MARGIN, STATUS_MARGIN));
             getChildren().add(floatingStatusBar);
         }
         return floatingStatusBar;
