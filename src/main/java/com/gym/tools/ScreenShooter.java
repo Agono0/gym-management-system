@@ -677,6 +677,14 @@ public final class ScreenShooter extends Application {
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
+            if (screenCapture) {
+                // A popup opens beside its control, and a tooltip on a right-hand control would run
+                // off the display and be clipped in the image. The window sits at the top-left of
+                // the screen for these runs so the popup has somewhere to go; nothing about the
+                // page's own layout depends on where the window is.
+                stage.setX(0);
+                stage.setY(0);
+            }
             // A window the X server does not really have on screen is a window it cannot hit-test a
             // click against. Snapshot-only runs stay invisible; a run that has to be clicked keeps
             // the window live, and its stills are node snapshots, so they look the same either way.
@@ -1543,25 +1551,45 @@ public final class ScreenShooter extends Application {
             throw new IllegalArgumentException("no node with fx:id " + fxId + " after waiting "
                     + (ACT_NODE_WAIT_MS / 1000) + "s");
         }
-        java.util.concurrent.FutureTask<String> gesture =
-                new java.util.concurrent.FutureTask<>(() -> {
-                    javafx.geometry.Bounds box = control.localToScreen(control.getLayoutBounds());
-                    if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
-                        return "the control has no on-screen box to hover";
-                    }
-                    double x = box.getMinX() + box.getWidth() / 2;
-                    double y = box.getMinY() + box.getHeight() / 2;
-                    robot.mouseMove(x, y);
-                    System.out.println("[ScreenShooter] act hover #" + fxId + " at "
-                            + Math.round(x) + "," + Math.round(y) + " pointer "
-                            + robot.getMouseX() + "," + robot.getMouseY()
-                            + " disabled=" + control.isDisabled());
-                    return null;
-                });
-        javafx.application.Platform.runLater(gesture);
-        String problem = gesture.get(5, java.util.concurrent.TimeUnit.SECONDS);
-        if (problem != null) {
-            throw new IllegalStateException(fxId + ": " + problem);
+        // A layout that has not settled gives coordinates the control will not be at, and a move
+        // to the wrong place is a hover that never happens: retry until the pointer reads back
+        // inside the control's own box, and say each attempt so a miss is visible in the log.
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            java.util.concurrent.FutureTask<String> gesture =
+                    new java.util.concurrent.FutureTask<>(() -> {
+                        javafx.geometry.Bounds box =
+                                control.localToScreen(control.getLayoutBounds());
+                        if (box == null || box.getWidth() <= 0 || box.getHeight() <= 0) {
+                            return "the control has no on-screen box to hover";
+                        }
+                        double x = box.getMinX() + box.getWidth() / 2;
+                        double y = box.getMinY() + box.getHeight() / 2;
+                        robot.mouseMove(x, y);
+                        System.out.println("[ScreenShooter] act hover #" + fxId + " attempt "
+                                + attempt + " at " + Math.round(x) + "," + Math.round(y)
+                                + " box " + Math.round(box.getMinX()) + ".."
+                                + Math.round(box.getMaxX()) + " x " + Math.round(box.getMinY())
+                                + ".." + Math.round(box.getMaxY()) + " pointer "
+                                + robot.getMouseX() + "," + robot.getMouseY()
+                                + " disabled=" + control.isDisabled());
+                        return null;
+                    });
+            javafx.application.Platform.runLater(gesture);
+            String problem = gesture.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (problem != null) {
+                throw new IllegalStateException(fxId + ": " + problem);
+            }
+            Thread.sleep(600);
+            java.util.concurrent.FutureTask<Boolean> inside = new java.util.concurrent.FutureTask<>(() -> {
+                javafx.geometry.Bounds box = control.localToScreen(control.getLayoutBounds());
+                return box != null && box.contains(robot.getMouseX(), robot.getMouseY());
+            });
+            javafx.application.Platform.runLater(inside);
+            if (inside.get(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                break;
+            }
+            System.out.println("[ScreenShooter] act hover #" + fxId
+                    + " — the pointer is not inside the control yet, retrying");
         }
         Thread.sleep(900);
         javafx.application.Platform.runLater(this::reportTooltipPopups);
