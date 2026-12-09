@@ -422,23 +422,7 @@ public class MembershipController implements ScreenController {
 
     private void renewAgreement(int id) {
         Data.submit(
-                () -> {
-                    Membership current = new MembershipDao().findById(id);
-                    if (current == null) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("membership.error.gone"));
-                    }
-                    if (current.getStatus() == MembershipStatus.CANCELLED) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("membership.error.renewCancelled"));
-                    }
-                    LocalDate baseDate = MembershipDao.termBase(
-                            expiryOrNull(current.getEndDate()), LocalDate.now());
-                    current.setEndDate(baseDate.plusDays(planDays(current.getPlan())).toString());
-                    current.setStatus(MembershipStatus.ACTIVE);
-                    new MembershipDao().update(current);
-                    return current;
-                },
+                () -> com.gym.data.MemberLifecycle.renew(id),
                 renewed -> {
                     feedback.showStatus(I18n.tr("membership.status.renewed",
                             renewed.getEndDate()));

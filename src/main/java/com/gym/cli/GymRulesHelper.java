@@ -193,20 +193,7 @@ public class GymRulesHelper {
 
     // Rule 7: Renew extends endDate for ACTIVE or EXPIRED plans; refuses CANCELLED
     public Membership renewMembership(int membershipId) throws DatabaseException, ValidationException {
-        Membership m = membershipDao.findById(membershipId);
-        if (m == null) {
-            throw new ValidationException("Membership not found with id: " + membershipId);
-        }
-        if (m.getStatus() == MembershipStatus.CANCELLED) {
-            throw new ValidationException("Rule 7: Renewing a CANCELLED membership is refused");
-        }
-        int days = daysForPlan(m.getPlan());
-        LocalDate baseDate = com.gym.dao.MembershipDao.termBase(
-                LocalDate.parse(m.getEndDate()), LocalDate.now());
-        m.setEndDate(baseDate.plusDays(days).toString());
-        m.setStatus(MembershipStatus.ACTIVE);
-        membershipDao.update(m);
-        return m;
+        return com.gym.data.MemberLifecycle.renew(membershipId);
     }
 
     public int daysForPlan(PlanType plan) {
