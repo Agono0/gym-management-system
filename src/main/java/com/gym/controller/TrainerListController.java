@@ -24,6 +24,7 @@ import io.m3fx.controls.chart.M3DataPoint;
 import io.m3fx.controls.chart.M3DataSeries;
 import io.m3fx.controls.chart.M3Heatmap;
 import io.m3fx.controls.chart.M3RadarChart;
+import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.data.M3DataTable;
 import io.m3fx.controls.data.M3StatCard;
@@ -90,10 +91,11 @@ public class TrainerListController implements ScreenController {
     @FXML private javafx.scene.layout.StackPane filterCard;
     @FXML private M3TextField txtSearch;
     @FXML private M3Chip chipFilterAll;
-    @FXML private M3Chip chipFilterStrength;
-    @FXML private M3Chip chipFilterHypertrophy;
-    @FXML private M3Chip chipFilterRehab;
-    @FXML private M3Chip chipFilterCardio;
+    /** The row the domain chips are built into: one chip per domain the roster actually holds. */
+    @FXML private javafx.scene.layout.FlowPane chipFlow;
+    /** Domain chips, rebuilt on every roster load from the specializations the roster holds. */
+    private final List<M3Chip> domainChips = new ArrayList<>();
+    private final ToggleGroup domainGroup = new ToggleGroup();
     @FXML private M3SplitButton btnSortOptions;
     @FXML private M3Button btnAddTrainer;
     @FXML private M3DataTable<String> tableTrainers;
@@ -211,7 +213,6 @@ public class TrainerListController implements ScreenController {
         // header, so the library's overlay pair is hidden here instead of doubling up. The
         // carousel shows its arrows again every time it lays out, so hiding them once is not
         // enough: each one is pinned hidden for as long as it is on screen.
-        Node nextArrow = null;
         for (String navSelector : new String[] {".m3-carousel-nav-prev", ".m3-carousel-nav-next"}) {
             for (Node navArrow : carouselCoaches.lookupAll(navSelector)) {
                 final Node arrow = navArrow;
@@ -222,17 +223,18 @@ public class TrainerListController implements ScreenController {
                     }
                 });
                 arrow.setVisible(false);
-                if (".m3-carousel-nav-next".equals(navSelector)) {
-                    nextArrow = arrow;
-                }
             }
         }
         // The strip's right edge fades out while there is more to scroll, so the card the edge
-        // cuts through reads as a continuation instead of a clipped name. The carousel disables
-        // its own next arrow once the last page is reached, which is the same condition.
-        if (nextArrow != null && carouselEdgeFade != null) {
-            carouselEdgeFade.visibleProperty().bind(nextArrow.disabledProperty().not());
+        // cuts through reads as a continuation instead of a clipped name. The carousel's own
+        // can-scroll state is that condition, and the two arrows in the section header follow it:
+        // with nothing to scroll (one card, or every card fitting at this width) they are disabled
+        // and dimmed instead of looking live while a click moves nothing.
+        if (carouselEdgeFade != null) {
+            carouselEdgeFade.visibleProperty().bind(carouselCoaches.canScrollNextProperty());
         }
+        btnCarouselPrev.disableProperty().bind(carouselCoaches.canScrollPrevProperty().not());
+        btnCarouselNext.disableProperty().bind(carouselCoaches.canScrollNextProperty().not());
         btnAddTrainer.setOnAction(e -> onAdd());
     }
 
@@ -281,21 +283,28 @@ public class TrainerListController implements ScreenController {
         tableTrainers.setOnRowAction(this::openProfileRow);
     }
 
-    /** Puts the five domain chips in one ToggleGroup so exactly one filter is active at a time. */
+    /**
+     * Puts the five domain chips in one ToggleGroup so exactly one filter is active at a time, and
+     * falls back to All when a click leaves the group with nothing selected: clicking the chip that
+     * is already on deselects it, and a strip showing no chip while the roster lists every coach
+     * would claim a filter that is not applied.
+     */
     private void keepDomainChipsExclusive() {
-        ToggleGroup domainGroup = new ToggleGroup();
-        domainGroup.getToggles().addAll(
-                chipFilterAll, chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio);
+        // The chips are rebuilt per load, so the group is filled in rebuildDomainChips; this only
+        // installs the fallback, once, so a click that leaves the group empty goes back to All.
+        domainGroup.selectedToggleProperty().addListener((obs, wasSelected, selected) -> {
+            if (selected == null) {
+                chipFilterAll.setSelected(true);
+            }
+        });
     }
 
     /** Wires the search field and the domain chips to the visible roster (live filtering). */
     private void wireSearchAndChips() {
         txtSearch.getInput().textProperty().addListener((obs, o, v) -> applyFilters());
         chipFilterAll.setOnAction(e -> applyFilters());
-        chipFilterStrength.setOnAction(e -> applyFilters());
-        chipFilterHypertrophy.setOnAction(e -> applyFilters());
-        chipFilterRehab.setOnAction(e -> applyFilters());
-        chipFilterCardio.setOnAction(e -> applyFilters());
+        // Each domain chip is wired where it is built, in rebuildDomainChips. There is one chip
+        // per domain the roster holds, so the set is only known once the roster has loaded.
     }
 
     /** Attaches the sort menu to the split button: choosing an entry reorders the visible roster. */
@@ -626,43 +635,58 @@ public class TrainerListController implements ScreenController {
         // Open button and the row click answered "Coach #N is not on the roster" for every
         // coach that was in fact on it.
         lastCoaches = List.copyOf(coaches);
-        relabelDomainChips(coaches);
+        rebuildDomainChips(coaches);
         populateCharts(coaches, roster.bookingDensity());
         applyFilters();
     }
 
-    /** The four domain filter chips, in rail order. */
+    /** The domain filter chips currently on the row, in rail order. */
     private M3Chip[] domainChips() {
-        return new M3Chip[] {chipFilterStrength, chipFilterHypertrophy, chipFilterRehab, chipFilterCardio};
+        return domainChips.toArray(new M3Chip[0]);
     }
 
-    /** Relabels the four domain chips from the most common real specializations. */
-    private void relabelDomainChips(List<TrainerSnapshot> coaches) {
+    /**
+     * One filter chip per domain the roster actually holds, rebuilt on every load.
+     *
+     * <p>This used to be four fixed chips relabelled with the four most common domains, which left
+     * a coach unfilterable whenever the roster held more than four domains: the still of the roster
+     * showed Boxing, CrossFit, HIIT and Rehab chips while Rami Nassar (Strength and Conditioning)
+     * and Dina Moustafa (Yoga and Pilates) matched none of them. Building the chips from the roster
+     * means the chips can only ever describe domains that exist.
+     */
+    private void rebuildDomainChips(List<TrainerSnapshot> coaches) {
+        chipFlow.getChildren().removeAll(domainChips);
+        domainChips.clear();
+        domainGroup.getToggles().clear();
+        domainGroup.getToggles().add(chipFilterAll);
         Map<String, Integer> counts = new TreeMap<>();
         for (TrainerSnapshot coach : coaches) {
+            if (coach.specialization() == null) {
+                continue;
+            }
             // Same split as the radar: spaces and ampersands only, so a slash pair stays whole.
             String firstWord = coach.specialization().split("[ &]+")[0].toLowerCase(Locale.ROOT);
             if (firstWord.length() > 2) {
                 counts.merge(firstWord, 1, Integer::sum);
             }
         }
-        List<String> top = new ArrayList<>();
-        counts.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                .limit(4)
-                .forEach(e -> top.add(e.getKey()));
-        M3Chip[] chips = domainChips();
-        for (int i = 0; i < chips.length; i++) {
-            if (i < top.size()) {
-                String canonical = top.get(i);
-                // The filter key stays lower case because the roster match lowercases the stored
-                // row; the label is the domain's own name, localized where the bundle has it.
-                chips[i].setUserData(canonical);
-                chips[i].setText(domainLabel(domainName(canonical)));
-            } else {
-                chips[i].setUserData(null);
-                chips[i].setText(I18n.tr("trainers.chip.domainFallback", i + 1));
-            }
+        // A reload rebuilds the row, so nothing is selected on the fresh chips; All has to be
+        // selected explicitly or the strip shows no filter while the table lists every coach, which
+        // is the state keepDomainChipsExclusive's own comment forbids.
+        chipFilterAll.setSelected(true);
+        for (String canonical : counts.keySet()) {
+            // The label is the domain's own name, localized where the bundle has it; the filter key
+            // stays lower case because the roster match lowercases the stored row.
+            String label = domainLabel(domainName(canonical));
+            M3Chip chip = new M3Chip(label, ChipVariant.FILTER);
+            chip.setId("chipFilter" + capitalize(canonical));
+            chip.setAccessibleText(label);
+            chip.getStyleClass().add("m3-chip-filter");
+            chip.setUserData(canonical);
+            chip.setOnAction(e -> applyFilters());
+            domainChips.add(chip);
+            domainGroup.getToggles().add(chip);
+            chipFlow.getChildren().add(chip);
         }
     }
 

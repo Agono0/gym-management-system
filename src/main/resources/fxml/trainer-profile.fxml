@@ -40,10 +40,14 @@
             <children>
                 <M3TopAppBar fx:id="topAppBar" title="%coach.title" variant="SMALL">
                     <navigationIcon>
-                        <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                        <M3IconButton fx:id="btnBack" accessibleText="%coach.back.accessible">
+                            <graphic>
+                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                            </graphic>
+                        </M3IconButton>
                     </navigationIcon>
                 </M3TopAppBar>
-                <StackPane fx:id="contentHost">
+                <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
                     <children>
                         <ScrollPane
                             fx:id="workspaceView"
@@ -305,31 +309,34 @@
                                                 </Tab>
                                             </tabs>
                                         </M3Tabs>
-                                        <StackPane fx:id="footerBar">
-                                                <HBox alignment="CENTER_RIGHT" spacing="16">
-                                                    <padding>
-                                                        <Insets topRightBottomLeft="16"/>
-                                                    </padding>
-                                                    <children>
-                                                        <Label fx:id="lblValidationStatus" text="%coach.status.verified">
-                                                            <styleClass>
-                                                                <String fx:value="body-small"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                        <M3Button fx:id="btnCancel" text="%coach.action.cancel" variant="OUTLINED"/>
-                                                        <M3Button fx:id="btnSave" text="%coach.action.save"/>
-                                                    </children>
-                                                </HBox>
-                                            <styleClass>
-                                                <String fx:value="flat-bar"/>
-                                                <String fx:value="footer-command-bar"/>
-                                            </styleClass>
-                                        </StackPane>
                                     </children>
                                 </VBox>
                             </content>
                         </ScrollPane>
                     </children>
+                </StackPane>
+                <!-- The Save control sits outside the scroll area: inside it, it sat at the very
+                     end of a long page, below the tabs, so a rate typed at the top had no save
+                     control on screen at all and the edit was never submitted. -->
+                <StackPane fx:id="footerBar">
+                        <HBox alignment="CENTER_RIGHT" spacing="16">
+                            <padding>
+                                <Insets topRightBottomLeft="16"/>
+                            </padding>
+                            <children>
+                                <Label fx:id="lblValidationStatus" text="%coach.status.verified">
+                                    <styleClass>
+                                        <String fx:value="body-small"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Button fx:id="btnCancel" text="%coach.action.cancel" variant="OUTLINED"/>
+                                <M3Button fx:id="btnSave" text="%coach.action.save"/>
+                            </children>
+                        </HBox>
+                    <styleClass>
+                        <String fx:value="flat-bar"/>
+                        <String fx:value="footer-command-bar"/>
+                    </styleClass>
                 </StackPane>
             </children>
         </VBox>
