@@ -1401,16 +1401,6 @@ public final class ScreenShooter extends Application {
         worker.start();
     }
 
-    /** Runs one robot call on the FX thread and waits for it, so the next one arrives as its own pulse. */
-    private static void gesturePulse(Runnable call) throws Exception {
-        java.util.concurrent.FutureTask<Void> task = new java.util.concurrent.FutureTask<>(() -> {
-            call.run();
-            return null;
-        });
-        javafx.application.Platform.runLater(task);
-        task.get(5, java.util.concurrent.TimeUnit.SECONDS);
-    }
-
     /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
     private javafx.scene.robot.Robot robotOnFx() throws Exception {
         java.util.concurrent.FutureTask<javafx.scene.robot.Robot> task =
@@ -1447,16 +1437,9 @@ public final class ScreenShooter extends Application {
             if (inProcess) {
                 dispatchClick(target, x, y);
             } else {
-                // Move, press and release in three separate FX pulses with time between them. Issued
-                // back to back inside one pulse the toolkit processed the press and the release as a
-                // single blurred gesture and synthesized no MOUSE_CLICKED, which is why a click that
-                // the pointer readback showed landing still changed nothing on the page.
-                gesturePulse(() -> robot.mouseMove(x, y));
-                Thread.sleep(120);
-                gesturePulse(() -> robot.mousePress(javafx.scene.input.MouseButton.PRIMARY));
-                Thread.sleep(140);
-                gesturePulse(() -> robot.mouseRelease(javafx.scene.input.MouseButton.PRIMARY));
-                Thread.sleep(160);
+                robot.mouseMove(x, y);
+                robot.mousePress(javafx.scene.input.MouseButton.PRIMARY);
+                robot.mouseRelease(javafx.scene.input.MouseButton.PRIMARY);
             }
             // The pointer readback is the difference between "the click missed" and "the click
             // landed and the page ignored it": both photograph as an unchanged still.
