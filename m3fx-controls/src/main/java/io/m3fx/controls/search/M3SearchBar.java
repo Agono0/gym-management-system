@@ -45,6 +45,13 @@ public class M3SearchBar extends VBox {
     // Dismissal grace after the input loses focus: clicking a suggestion first moves focus
     // (popup window or list view), and an immediate hide would swallow the click before the
     // selection handler runs.
+    private final javafx.animation.AnimationTimer popupTracker =
+            new javafx.animation.AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    applyPopupAnchor();
+                }
+            };
     private final PauseTransition focusLostHide =
             new PauseTransition(javafx.util.Duration.millis(MotionTokens.DURATION_SHORT_2));
 
@@ -209,15 +216,52 @@ public class M3SearchBar extends VBox {
             }
             return;
         }
-        if (!suggestionsPopup.isShowing() && getScene() != null && getScene().getWindow() != null) {
-            if (!suggestionsPopup.getContent().contains(suggestionsPanel)) {
-                suggestionsPopup.getContent().setAll(suggestionsPanel);
-            }
-            javafx.geometry.Bounds bounds = bar.localToScreen(bar.getBoundsInLocal());
-            if (bounds != null) {
-                suggestionsPopup.show(
-                        input, bounds.getMinX(), bounds.getMaxY() + 4);
-            }
+        if (getScene() == null || getScene().getWindow() == null) {
+            return;
+        }
+        if (!suggestionsPopup.getContent().contains(suggestionsPanel)) {
+            suggestionsPopup.getContent().setAll(suggestionsPanel);
+        }
+        javafx.geometry.Bounds bounds = bar.localToScreen(bar.getBoundsInLocal());
+        if (bounds == null) {
+            return;
+        }
+        suggestionsPanel.setMinWidth(bounds.getWidth());
+        suggestionsPanel.setMaxWidth(bounds.getWidth());
+        if (suggestionsPopup.isShowing()) {
+            suggestionsPopup.setAnchorX(bounds.getMinX());
+            suggestionsPopup.setAnchorY(bounds.getMaxY() + 4);
+        } else {
+            suggestionsPopup.show(input, bounds.getMinX(), bounds.getMaxY() + 4);
+            watchPopupAnchor();
+        }
+    }
+
+    private void watchPopupAnchor() {
+        popupTracker.start();
+        suggestionsPopup.setOnHidden(event -> {
+            popupTracker.stop();
+            suggestionsPopup.setOnHidden(null);
+        });
+    }
+
+    private void applyPopupAnchor() {
+        if (!suggestionsPopup.isShowing()) {
+            return;
+        }
+        javafx.geometry.Bounds bounds = bar.localToScreen(bar.getBoundsInLocal());
+        if (bounds == null) {
+            return;
+        }
+        if (suggestionsPopup.getX() != bounds.getMinX()) {
+            suggestionsPopup.setX(bounds.getMinX());
+        }
+        if (suggestionsPopup.getY() != bounds.getMaxY() + 4) {
+            suggestionsPopup.setY(bounds.getMaxY() + 4);
+        }
+        if (suggestionsPanel.getMinWidth() != bounds.getWidth()) {
+            suggestionsPanel.setMinWidth(bounds.getWidth());
+            suggestionsPanel.setMaxWidth(bounds.getWidth());
         }
     }
 
