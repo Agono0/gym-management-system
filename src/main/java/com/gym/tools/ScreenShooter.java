@@ -2587,6 +2587,10 @@ public final class ScreenShooter extends Application {
 
     private String lookupQuery(String mode) {
         boolean byNumber = "number".equals(mode);
+        boolean explicit = !byNumber && !"name".equals(mode);
+        if (explicit) {
+            return mode;
+        }
         try {
             com.gym.ui.Data.ensureReady();
             java.util.List<com.gym.model.Customer> directory =
