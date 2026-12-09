@@ -283,8 +283,11 @@ public class M3BarChart extends Region {
         }
     }
 
+    /** Largest leading-corner radius a bar draws: M3's expressive bar sits at 4-8dp. */
+    private static final double MAX_BAR_CORNER = 6.0;
+
     /**
-     * Fills a bar whose two leading corners are fully rounded (M3 Expressive pill shape) and whose
+     * Fills a bar whose two leading corners are rounded (M3 Expressive bar shape) and whose
      * trailing corners are square, so the bar stays flush with the zero baseline.
      *
      * @param gc canvas context
@@ -298,8 +301,9 @@ public class M3BarChart extends Region {
     private static void fillPillBar(GraphicsContext gc, double x, double y, double w, double h,
                                     double radius, boolean roundTop) {
         // A short bar used to take its full half-width as the corner radius, so a low value drew
-        // as a dome instead of a bar. Half the bar's own height is the most a corner can be.
-        double r = Math.max(0.0, Math.min(radius, Math.min(w / 2.0, h / 2.0)));
+        // as a dome instead of a bar. Half the bar's own height was still a pill on a two-count
+        // bar: the leading corner is a small fixed radius now, never more than the bar can carry.
+        double r = Math.max(0.0, Math.min(Math.min(radius, MAX_BAR_CORNER), Math.min(w / 2.0, h)));
         gc.beginPath();
         if (roundTop) {
             gc.moveTo(x, y + h);
