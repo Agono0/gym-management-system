@@ -57,6 +57,7 @@ public class M3StatCard extends M3Card {
     private final Label titleLabel = new Label();
     private final Label valueLabel = new Label();
     private final HBox deltaBadge = new HBox(4);
+    private final HBox deltaRow = new HBox();
     private final Label deltaArrow = new Label();
     private final Label deltaTextLabel = new Label();
     private final HBox headerRow = new HBox(8);
@@ -147,8 +148,17 @@ public class M3StatCard extends M3Card {
         deltaTextLabel.setMinWidth(0);
         deltaTextLabel.setMaxWidth(Double.MAX_VALUE);
         deltaTextLabel.setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
+        // A horizontal box asks a child for its one-line height, so a wrapped label would be given
+        // room for one line and silently clip the rest. The label states the height it needs at the
+        // width it actually got, and the pill and card follow it.
+        deltaTextLabel.minHeightProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> deltaTextLabel.prefHeight(deltaTextLabel.getWidth()),
+                deltaTextLabel.widthProperty(), deltaTextLabel.textProperty()));
         deltaBadge.setMinWidth(0);
-        deltaBadge.setMaxWidth(Double.MAX_VALUE);
+        // The badge keeps its content width (the chip shape) and is only squeezed when the card is
+        // narrower than the text, where the label wraps instead of clipping. The row that holds it
+        // fills the card, so the squeeze is available width, never a width this class computes.
+        deltaBadge.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         deltaBadge.setFillHeight(true);
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
@@ -164,7 +174,11 @@ public class M3StatCard extends M3Card {
         valueRow.getChildren().add(valueLabel);
 
         layoutBox.setAlignment(Pos.TOP_LEFT);
-        layoutBox.getChildren().addAll(headerRow, valueRow, deltaBadge);
+        deltaRow.setAlignment(Pos.CENTER_LEFT);
+        deltaRow.getChildren().setAll(deltaBadge);
+        deltaRow.managedProperty().bind(deltaBadge.visibleProperty());
+        deltaRow.visibleProperty().bind(deltaBadge.visibleProperty());
+        layoutBox.getChildren().addAll(headerRow, valueRow, deltaRow);
         layoutBox.setPadding(new javafx.geometry.Insets(14, 16, 14, 16));
         setContent(layoutBox);
 

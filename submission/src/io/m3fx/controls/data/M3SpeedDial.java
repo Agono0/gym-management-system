@@ -297,6 +297,14 @@ public class M3SpeedDial extends StackPane {
             // items and their shadows - is measured in scene coordinates and nudged inside the
             // window less the scrollbar. Never derived from the rotation angle.
             javafx.application.Platform.runLater(this::fitOpenDialInsideViewport);
+            // The fan is still growing when that first pass measures, so it can see a smaller dial
+            // than the one that ends up on screen. One more pass once the last item's spring has
+            // landed makes the settled dial the thing that fits, on a slow machine too.
+            javafx.animation.PauseTransition settleFit = new javafx.animation.PauseTransition(
+                    javafx.util.Duration.millis((n - 1) * STAGGER_MILLIS + 400));
+            settleFit.setOnFinished(e -> fitOpenDialInsideViewport());
+            pendingStaggers.add(settleFit);
+            settleFit.play();
         }
 
         // Cancel any stagger timers from a rapid re-toggle before scheduling new ones
