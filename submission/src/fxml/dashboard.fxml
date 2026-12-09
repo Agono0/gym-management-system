@@ -114,6 +114,7 @@
                             <children>
                                 <M3StatCard
                                     fx:id="statActiveMembers"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.activeMembers.delta"
                                     title="%dashboard.kpi.activeMembers.title"
                                     value="-"
@@ -124,6 +125,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statDailyRevenue"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.revenue.delta"
                                     title="%dashboard.kpi.revenue.title"
                                     value="-"
@@ -134,6 +136,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statTodaySessions"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.sessions.delta"
                                     title="%dashboard.kpi.sessions.title"
                                     value="-"
@@ -144,6 +147,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statEquipmentHealth"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.equipment.delta"
                                     title="%dashboard.kpi.equipment.title"
                                     value="-"
@@ -300,8 +304,12 @@
                     maxHeight="56"
                     maxWidth="56"
                     StackPane.alignment="BOTTOM_RIGHT">
+                    <!-- The trigger turns 45 degrees when the dial opens, so its corner
+                         reaches 12px past the 56px frame; the page's content margin is 24, so
+                         the frame sits at 36 and the open diamond lands exactly on the content
+                         edge with its shadow inside. -->
                     <StackPane.margin>
-                        <Insets top="0" right="32" bottom="32" left="0"/>
+                        <Insets top="0" right="36" bottom="36" left="0"/>
                     </StackPane.margin>
                 </M3SpeedDial>
             </children>

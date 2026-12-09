@@ -66,12 +66,14 @@
                                                                     <children>
                                                                         <M3StatCard
                                                                             fx:id="statBloodType"
+                                                                            trendArrow="false"
                                                                             deltaText="%medical.stat.notRecorded"
                                                                             title="%medical.stat.bloodType"
                                                                             value="—"
                                                                             HBox.hgrow="ALWAYS"/>
                                                                         <M3StatCard
                                                                             fx:id="statPhysician"
+                                                                            trendArrow="false"
                                                                             title="%medical.stat.physician"
                                                                             value="—"
                                                                             HBox.hgrow="ALWAYS"/>

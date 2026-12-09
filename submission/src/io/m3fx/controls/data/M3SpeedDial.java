@@ -107,6 +107,7 @@ public class M3SpeedDial extends StackPane {
         triggerButton = new M3Fab(M3Icon.symbol("add"), FabSize.MEDIUM);
         triggerButton.setAccessibleText(
                 M3ControlText.text("control.speedDial.expand", "Expand Speed Dial"));
+        triggerButton.setId("speedDialTrigger");
         triggerButton.getTransforms().add(triggerRotate);
         triggerButton.setOnAction(e -> setExpanded(!isExpanded()));
 

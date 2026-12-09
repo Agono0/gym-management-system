@@ -37,14 +37,15 @@ public class M3StatCard extends M3Card {
     /** Header-row gap between title and badge in px. */
     static final double HEADER_GAP = 8;
 
-    /** Room kept for the trend arrow and the badge's inner gap in px. */
-    static final double DELTA_ARROW_ALLOWANCE = 14;
+    static final double DELTA_PILL_H_PADDING = 16;
+    static final double DELTA_ARROW_ALLOWANCE = 16;
 
     private final StringProperty title = new SimpleStringProperty(this, "title", "");
     private final StringProperty value = new SimpleStringProperty(this, "value", "");
     private final StringProperty deltaText = new SimpleStringProperty(this, "deltaText", "");
     private final BooleanProperty deltaPositive = new SimpleBooleanProperty(this, "deltaPositive", true);
     private final BooleanProperty glowOnHover = new SimpleBooleanProperty(this, "glowOnHover", true);
+    private final BooleanProperty trendArrow = new SimpleBooleanProperty(this, "trendArrow", true);
     /**
      * When set, the value label takes the direction of the value it shows instead of the page's.
      * Screens that put a person, a clinic or a city in a card turn this on; the rest keep the
@@ -111,37 +112,45 @@ public class M3StatCard extends M3Card {
         deltaArrow.textProperty().bind(Bindings.createStringBinding(
                 () -> isDeltaPositive() ? "\u25B2" : "\u25BC",
                 deltaPositiveProperty()));
+        deltaArrow.visibleProperty().bind(trendArrowProperty());
+        deltaArrow.managedProperty().bind(trendArrowProperty());
         deltaTextLabel.getStyleClass().addAll("m3-stat-delta-label", "m3-stat-delta-text");
         deltaTextLabel.textProperty().bind(deltaTextProperty());
         deltaBadge.getChildren().setAll(deltaArrow, deltaTextLabel);
         deltaBadge.setAlignment(Pos.CENTER_LEFT);
         // Spoken form replaces the ▲/▼ glyphs with words so screen readers announce the trend.
         deltaBadge.accessibleTextProperty().bind(Bindings.createStringBinding(
-                () -> (isDeltaPositive() ? "up " : "down ") + getDeltaText(),
-                deltaTextProperty(), deltaPositiveProperty()));
+                () -> (isTrendArrow() ? (isDeltaPositive() ? "up " : "down ") : "")
+                        + getDeltaText(),
+                deltaTextProperty(), deltaPositiveProperty(), trendArrowProperty()));
         updateDeltaBadgeStyle(isDeltaPositive());
         deltaPositiveProperty().addListener((obs, o, pos) -> updateDeltaBadgeStyle(pos));
 
         deltaBadge.managedProperty().bind(deltaBadge.visibleProperty());
-        // B10: the badge never shrinks below its full text (no mid-word cuts). When it cannot
-        // fit beside the title minimum it hides entirely - its text stays reachable through
-        // the title tooltip, which always carries "title — delta".
-        deltaTextLabel.setWrapText(true);
-        deltaTextLabel.setMinWidth(0);
-        deltaTextLabel.prefWidthProperty().bind(Bindings.createDoubleBinding(
-                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_ARROW_ALLOWANCE),
-                widthProperty()));
-        deltaTextLabel.maxWidthProperty().bind(Bindings.createDoubleBinding(
-                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_ARROW_ALLOWANCE),
-                widthProperty()));
-        deltaBadge.setMinWidth(0);
-        deltaBadge.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         deltaBadge.visibleProperty().bind(Bindings.createBooleanBinding(
                 () -> {
                     String deltaText = deltaTextProperty().get();
                     return deltaText != null && !deltaText.isEmpty();
                 },
                 deltaTextProperty()));
+        javafx.beans.binding.DoubleBinding deltaRoom = Bindings.createDoubleBinding(
+                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_PILL_H_PADDING
+                        - (isTrendArrow() ? DELTA_ARROW_ALLOWANCE : 0)),
+                widthProperty(), trendArrowProperty());
+        deltaTextLabel.setWrapText(true);
+        deltaTextLabel.prefWidthProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.min(Math.ceil(deltaTextWidth()) + 1, deltaRoom.get()),
+                deltaRoom, deltaTextProperty(), deltaTextLabel.fontProperty()));
+        deltaTextLabel.minWidthProperty().bind(deltaTextLabel.prefWidthProperty());
+        deltaTextLabel.maxWidthProperty().bind(deltaRoom);
+        deltaTextLabel.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaTextLabel.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaTextLabel.prefWidthProperty().addListener((obs, o, w) -> fitDeltaHeight());
+        deltaTextLabel.fontProperty().addListener((obs, o, f) -> fitDeltaHeight());
+        deltaTextProperty().addListener((obs, o, t) -> fitDeltaHeight());
+        fitDeltaHeight();
+        deltaBadge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaBadge.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
         io.m3fx.controls.common.M3Tooltip.install(deltaBadge, getDeltaText());
@@ -242,6 +251,35 @@ public class M3StatCard extends M3Card {
             }
         } else if (valueTooltip != null && valueLabel.getTooltip() == valueTooltip) {
             valueLabel.setTooltip(null);
+        }
+    }
+
+    private javafx.scene.text.Font deltaFont() {
+        javafx.scene.text.Font font = deltaTextLabel.getFont();
+        return font != null ? font : javafx.scene.text.Font.getDefault();
+    }
+
+    private double deltaTextWidth() {
+        String text = getDeltaText();
+        if (text == null || text.isEmpty()) {
+            return 0;
+        }
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(deltaFont());
+        return probe.getLayoutBounds().getWidth();
+    }
+
+    private void fitDeltaHeight() {
+        String text = getDeltaText();
+        double width = deltaTextLabel.getPrefWidth();
+        if (text == null || text.isEmpty() || width <= 0) {
+            deltaTextLabel.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            return;
+        }
+        deltaTextLabel.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+        double height = deltaTextLabel.prefHeight(width);
+        if (height > 0 && height != deltaTextLabel.getPrefHeight()) {
+            deltaTextLabel.setPrefHeight(height);
         }
     }
 
@@ -358,6 +396,18 @@ public class M3StatCard extends M3Card {
 
     public void setDeltaPositive(boolean positive) {
         this.deltaPositive.set(positive);
+    }
+
+    public BooleanProperty trendArrowProperty() {
+        return trendArrow;
+    }
+
+    public boolean isTrendArrow() {
+        return trendArrow.get();
+    }
+
+    public void setTrendArrow(boolean show) {
+        trendArrow.set(show);
     }
 
     /** Whether the card glows with a primary halo while hovered. */
