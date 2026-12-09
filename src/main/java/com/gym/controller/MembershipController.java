@@ -1150,7 +1150,7 @@ public class MembershipController implements ScreenController {
      * customer can be handed proof without hunting for it.
      */
     private void showSaleReceipt(com.gym.model.Membership sold, String receiptNo) {
-        VBox lines = new VBox(6,
+        VBox paper = new VBox(10,
                 new Label(I18n.tr("membership.receipt.number", receiptNo)),
                 new Label(I18n.tr("membership.inspector.customer",
                         customerName(sold.getCustomerId()))),
@@ -1158,13 +1158,33 @@ public class MembershipController implements ScreenController {
                         I18n.tr("membership.receipt.sold"))),
                 new Label(I18n.tr("membership.inspector.dates", orEmpty(sold.getStartDate()),
                         orEmpty(sold.getEndDate()))),
-                new Label(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice()))));
-        lines.getStyleClass().add("receipt-paper-surface");
-        M3Button done = M3Button.text(I18n.tr("membership.receipt.close"));
-        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), lines, done);
+                receiptRule(),
+                styledLabel(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice())),
+                        "headline-small-emphasized"));
+        paper.setId("saleReceiptPaper");
+        paper.getStyleClass().add("receipt-paper-surface");
+        paper.setPadding(new Insets(20, 24, 20, 24));
+        paper.setAlignment(Pos.TOP_LEFT);
+        paper.setMaxWidth(Region.USE_PREF_SIZE);
+        paper.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane centred = new StackPane(paper);
+        centred.setAlignment(Pos.CENTER);
+        M3Button done = new M3Button(I18n.tr("membership.receipt.close"), ButtonVariant.FILLED);
+        done.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(done, Priority.ALWAYS);
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), centred, done);
+        dialog.getActionsBox().setAlignment(Pos.CENTER);
+        dialog.setMaxWidth(Region.USE_PREF_SIZE);
         dialog.setDefaultAction(done::activate);
         done.setOnAction(e -> dialog.hide());
         feedback.showDialog(dialog);
+    }
+
+    private Region receiptRule() {
+        Region rule = new Region();
+        rule.getStyleClass().add("receipt-rule");
+        VBox.setMargin(rule, new Insets(4, 0, 4, 0));
+        return rule;
     }
 
     private String customerName(int customerId) {

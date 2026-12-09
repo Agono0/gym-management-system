@@ -277,6 +277,13 @@
     -fx-padding: 0;
 }
 
+.receipt-rule {
+    -fx-background-color: -md-sys-color-outline-variant;
+    -fx-min-height: 1px;
+    -fx-pref-height: 1px;
+    -fx-max-height: 1px;
+}
+
 /* A receipt is paper: the lowest surface in the scheme, with an edge to tear along. */
 .receipt-paper-surface {
     -fx-background-color: -md-sys-color-surface-container-lowest;
