@@ -139,6 +139,9 @@ public final class CustomerTypeahead {
             // A capture still fills the field; without a directory there is simply no list.
         }
         field.setText(query == null ? "" : query);
+        // Build from the text directly: a field that already holds it fires no change event, and a
+        // capture must not depend on one.
+        update(field.getText());
     }
 
     /**
@@ -339,15 +342,33 @@ public final class CustomerTypeahead {
         if (field.getScene() == null || host.getScene() == null) {
             return;
         }
-        Point2D origin = host.sceneToLocal(field.localToScene(0, field.getBoundsInLocal().getHeight()));
-        if (origin == null) {
+        Point2D bottom = field.localToScene(0, field.getBoundsInLocal().getHeight());
+        Point2D top = field.localToScene(0, 0);
+        if (bottom == null || top == null) {
             return;
         }
         placing = true;
         try {
             panel.applyCss();
             double width = field.getWidth() > 0 ? field.getWidth() : panel.prefWidth(-1);
-            panel.resizeRelocate(origin.getX(), origin.getY() + GAP, width, panel.prefHeight(width));
+            double height = panel.prefHeight(width);
+            double sceneHeight = field.getScene() == null ? 0 : field.getScene().getHeight();
+            double y = bottom.getY() + GAP;
+            // Under the field when the list fits there, above it when only the room above fits, and
+            // cut to the window when neither does: the list is never drawn off the window.
+            if (sceneHeight > 0 && y + height > sceneHeight) {
+                double above = top.getY() - GAP - height;
+                if (above >= 0) {
+                    y = above;
+                } else {
+                    height = Math.max(0, Math.min(height, sceneHeight - y));
+                }
+            }
+            Point2D at = host.sceneToLocal(bottom.getX(), y);
+            if (at == null) {
+                return;
+            }
+            panel.resizeRelocate(at.getX(), at.getY(), width, height);
             // An unmanaged child is not laid out by its parent, so lay the rows out here.
             panel.layout();
         } finally {
@@ -470,6 +491,17 @@ public final class CustomerTypeahead {
                     // load costs the typeahead, not the lookup.
                     requested = false;
                 });
+    }
+
+    /** Capture probe: the text, what the directory and the list hold, and where the list sits. */
+    public String probeForCapture() {
+        Bounds list = panel == null || panel.getScene() == null
+                ? null : panel.localToScene(panel.getBoundsInLocal());
+        return "text=" + (field.getText() == null ? "" : field.getText().trim())
+                + " dir=" + directory.size() + " shown=" + shown.size()
+                + " vis=" + (panel != null && panel.isVisible() ? 1 : 0)
+                + " list=" + (list == null ? "none"
+                        : Math.round(list.getMinY()) + "x" + Math.round(list.getHeight()));
     }
 
 }
