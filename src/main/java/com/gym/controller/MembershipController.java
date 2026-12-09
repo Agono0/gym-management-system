@@ -738,7 +738,7 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         frozen -> {
-                            feedback.showStatus(I18n.tr("membership.status.frozen", days));
+                            feedback.showStatus(I18n.tr("membership.status.frozenNotice", days));
                             loadAgreements();
                         },
                         error -> feedback.showStatus(I18n.tr("membership.status.freezeFailed",
@@ -822,7 +822,7 @@ public class MembershipController implements ScreenController {
                             return current;
                         },
                         cancelled -> {
-                            feedback.showStatus(I18n.tr("membership.status.cancelled"));
+                            feedback.showStatus(I18n.tr("membership.status.cancelledNotice"));
                             loadAgreements();
                         },
                         error -> feedback.showStatus(I18n.tr("membership.status.cancelFailed",

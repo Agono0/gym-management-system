@@ -778,7 +778,7 @@ public class DashboardController implements ScreenController {
                     return session;
                 },
                 confirmed -> {
-                    overlay.showStatus(I18n.tr("dashboard.status.confirmed", description));
+                    overlay.showStatus(I18n.tr("dashboard.status.confirmedNotice", description));
                     loadDashboard();
                 },
                 error -> overlay.showStatus(I18n.tr("dashboard.status.confirmFailed", error.getMessage())));

@@ -832,7 +832,7 @@ public class PaymentController implements ScreenController {
                         return current;
                     },
                     voided -> {
-                        feedback.showStatus(I18n.tr("payment.status.voided",
+                        feedback.showStatus(I18n.tr("payment.status.voidedNotice",
                                 voided.getReceiptNo(), money(voided.getPreviousAmount())));
                         // A void re-opens whatever the payment covered, so the unpaid items the
                         // register holds for the resolved athlete are stale now. Drop them rather

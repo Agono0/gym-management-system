@@ -854,7 +854,7 @@ public class CustomerListController implements ScreenController {
                                 hideSideSheet();
                             }
                             loadRoster();
-                            overlay.showStatus(I18n.tr("roster.status.inactive", name,
+                            overlay.showStatus(I18n.tr("roster.status.inactiveNotice", name,
                                     I18n.isolate(memberId)),
                                     I18n.tr("roster.status.undo"),
                                     () -> restoreStatus(customerId, name, previousStatus));
