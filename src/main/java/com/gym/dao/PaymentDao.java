@@ -44,6 +44,30 @@ public class PaymentDao {
     }
 
     /**
+     * The day a stored payment is dated, read the way every screen has to read it: trimmed and
+     * parsed, {@code null} when the column is blank or malformed.
+     *
+     * <p>This is one rule because it used to be two. The dashboard trimmed the column and parsed
+     * it; the register compared it to today with {@code equals}. The two agreed only because
+     * {@link Payment#setDate} normalises what it stores: a reader that took the column raw, or a
+     * change to that normalisation, would have split the two screens into two revenue figures for
+     * one day. Both ask this now.
+     *
+     * @param payment the row, or null
+     * @return the day it is dated, or null when there is no usable date
+     */
+    public static LocalDate dayOf(Payment payment) {
+        if (payment == null || payment.getDate() == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(payment.getDate().trim());
+        } catch (DateTimeParseException malformed) {
+            return null;
+        }
+    }
+
+    /**
      * True when the DAO refused a row because its receipt number was already taken.
      *
      * @param refusal the validation refusal
