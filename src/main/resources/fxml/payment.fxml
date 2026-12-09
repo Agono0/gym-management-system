@@ -239,7 +239,12 @@
                                                                             <String fx:value="title-medium"/>
                                                                         </styleClass>
                                                                     </Label>
-                                                                    <Label text="%payment.empty.body" wrapText="true">
+                                                                    <Label text="%payment.empty.body" wrapText="true" minWidth="0">
+                                                                        <styleClass>
+                                                                            <String fx:value="body-small"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <Label text="%payment.empty.bodyHint" wrapText="true" minWidth="0">
                                                                         <styleClass>
                                                                             <String fx:value="body-small"/>
                                                                         </styleClass>
