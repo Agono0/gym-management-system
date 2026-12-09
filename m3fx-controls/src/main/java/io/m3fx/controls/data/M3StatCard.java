@@ -102,7 +102,6 @@ public class M3StatCard extends M3Card {
         valueLabel.getStyleClass().add("m3-stat-value");
         valueLabel.textProperty().bind(valueProperty());
 
-        deltaBadge.getStyleClass().add("m3-stat-delta");
         // RTL fix: the trend arrow is its own node, never a character inside the delta string.
         // Concatenating "▲ " + text put a bidi-neutral glyph inside the Arabic run, so an RTL
         // scene reordered it into the number ("200▲", "0▲ مدفوعات اليوم"). Two nodes let JavaFX
@@ -116,7 +115,9 @@ public class M3StatCard extends M3Card {
         deltaArrow.managedProperty().bind(trendArrowProperty());
         deltaTextLabel.getStyleClass().addAll("m3-stat-delta-label", "m3-stat-delta-text");
         deltaTextLabel.textProperty().bind(deltaTextProperty());
-        deltaBadge.getChildren().setAll(deltaArrow, deltaTextLabel);
+        // No pill and no arrow: the delta is a caption under the value, so nothing has to be
+        // measured against the card and hidden when it does not fit.
+        deltaBadge.getChildren().setAll(deltaTextLabel);
         deltaBadge.setAlignment(Pos.CENTER_LEFT);
         // Spoken form replaces the ▲/▼ glyphs with words so screen readers announce the trend.
         deltaBadge.accessibleTextProperty().bind(Bindings.createStringBinding(
@@ -133,24 +134,17 @@ public class M3StatCard extends M3Card {
                     return deltaText != null && !deltaText.isEmpty();
                 },
                 deltaTextProperty()));
-        javafx.beans.binding.DoubleBinding deltaRoom = Bindings.createDoubleBinding(
-                () -> Math.max(0, getWidth() - CONTENT_HORIZONTAL_INSETS - DELTA_PILL_H_PADDING
-                        - (isTrendArrow() ? DELTA_ARROW_ALLOWANCE : 0)),
-                widthProperty(), trendArrowProperty());
+        // The caption is laid out by the card, not measured against it. Every earlier version
+        // bound its width to the card's own width minus an allowance, and the first layout pass
+        // gave that binding a width of zero, so the label was laid out at no width and the text
+        // arrived already overrun - which is how the ellipsis ended up at the start of the line.
         deltaTextLabel.setWrapText(true);
-        deltaTextLabel.prefWidthProperty().bind(Bindings.createDoubleBinding(
-                () -> Math.min(Math.ceil(deltaTextWidth()) + 1, deltaRoom.get()),
-                deltaRoom, deltaTextProperty(), deltaTextLabel.fontProperty()));
-        deltaTextLabel.minWidthProperty().bind(deltaTextLabel.prefWidthProperty());
-        deltaTextLabel.maxWidthProperty().bind(deltaRoom);
-        deltaTextLabel.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        deltaTextLabel.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        deltaTextLabel.prefWidthProperty().addListener((obs, o, w) -> fitDeltaHeight());
-        deltaTextLabel.fontProperty().addListener((obs, o, f) -> fitDeltaHeight());
-        deltaTextProperty().addListener((obs, o, t) -> fitDeltaHeight());
-        fitDeltaHeight();
-        deltaBadge.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-        deltaBadge.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        deltaTextLabel.setMinWidth(0);
+        deltaTextLabel.setMaxWidth(Double.MAX_VALUE);
+        deltaTextLabel.setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
+        deltaBadge.setMinWidth(0);
+        deltaBadge.setMaxWidth(Double.MAX_VALUE);
+        deltaBadge.setFillHeight(true);
         deltaTextProperty().addListener((obs, o, text) ->
                 io.m3fx.controls.common.M3Tooltip.install(deltaBadge, text));
         io.m3fx.controls.common.M3Tooltip.install(deltaBadge, getDeltaText());
@@ -259,29 +253,7 @@ public class M3StatCard extends M3Card {
         return font != null ? font : javafx.scene.text.Font.getDefault();
     }
 
-    private double deltaTextWidth() {
-        String text = getDeltaText();
-        if (text == null || text.isEmpty()) {
-            return 0;
-        }
-        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
-        probe.setFont(deltaFont());
-        return probe.getLayoutBounds().getWidth();
-    }
 
-    private void fitDeltaHeight() {
-        String text = getDeltaText();
-        double width = deltaTextLabel.getPrefWidth();
-        if (text == null || text.isEmpty() || width <= 0) {
-            deltaTextLabel.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-            return;
-        }
-        deltaTextLabel.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-        double height = deltaTextLabel.prefHeight(width);
-        if (height > 0 && height != deltaTextLabel.getPrefHeight()) {
-            deltaTextLabel.setPrefHeight(height);
-        }
-    }
 
     private void updateDeltaBadgeStyle(boolean positive) {
         deltaBadge.getStyleClass().removeAll("positive", "negative");

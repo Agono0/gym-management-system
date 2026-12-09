@@ -2,6 +2,7 @@ package io.m3fx.controls.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
@@ -85,21 +86,15 @@ class M3StatCardDeltaWrapTest {
 
     private static void assertFullDelta(M3StatCard card, String where) {
         Label label = (Label) card.lookup(".m3-stat-delta-text");
-        Region badge = (Region) card.lookup(".m3-stat-delta");
         assertNotNull(label, where + ": the delta label exists");
-        assertNotNull(badge, where + ": the delta pill exists");
         assertEquals(card.getDeltaText(), renderedDelta(card),
                 where + ": the delta text renders in full");
-        assertTrue(badge.isVisible(), where + ": the pill is never hidden");
-        assertTrue(label.getWidth() >= label.getPrefWidth() - 0.5,
-                where + ": the label keeps the width it measured ("
-                        + label.getWidth() + " of " + label.getPrefWidth() + ")");
-        assertTrue(label.getHeight() >= label.getPrefHeight() - 0.5,
-                where + ": the label gets the height it measured ("
-                        + label.getHeight() + " of " + label.getPrefHeight() + ")");
-        assertTrue(badge.getHeight() >= badge.prefHeight(-1) - 0.5,
-                where + ": the pill is not squeezed below its wrapped height ("
-                        + badge.getHeight() + " of " + badge.prefHeight(-1) + ")");
+        assertTrue(label.isVisible(), where + ": the caption is never hidden");
+        assertTrue(label.getWidth() > 0, where + ": the caption gets a width");
+        assertTrue(label.getHeight() >= label.prefHeight(label.getWidth()) - 0.5,
+                where + ": the caption gets the height its wrapped text needs ("
+                        + label.getHeight() + " of " + label.prefHeight(label.getWidth()) + ")");
+        assertNull(card.lookup(".m3-stat-delta"), where + ": the pill chrome is gone");
     }
 
     @Test
@@ -136,7 +131,7 @@ class M3StatCardDeltaWrapTest {
     }
 
     @Test
-    void shortDeltaKeepsTheChipShapeAndTheArrow() throws Throwable {
+    void shortDeltaIsAPlainCaptionWithNoChipAndNoArrow() throws Throwable {
         M3StatCard[] card = new M3StatCard[1];
         fx(() -> {
             card[0] = new M3StatCard("Monthly Revenue", "$48,250", "+14.5%");
@@ -147,12 +142,9 @@ class M3StatCardDeltaWrapTest {
             settle(scene);
         });
         fx(() -> {
-            Region badge = (Region) card[0].lookup(".m3-stat-delta");
-            Label arrow = (Label) card[0].lookup(".m3-stat-delta-arrow");
             assertEquals("+14.5%", renderedDelta(card[0]));
-            assertTrue(arrow.isVisible(), "a real trend keeps its arrow");
-            assertTrue(badge.getWidth() < 120,
-                    "a short delta keeps the chip shape, pill=" + badge.getWidth());
+            assertNull(card[0].lookup(".m3-stat-delta"), "the delta carries no pill background");
+            assertNull(card[0].lookup(".m3-stat-delta-arrow"), "the delta carries no trend arrow");
         });
     }
 

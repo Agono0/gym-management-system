@@ -148,11 +148,12 @@
                             maxWidth="56"
                             StackPane.alignment="BOTTOM_RIGHT">
                             <!-- The trigger turns 45 degrees when the dial opens, so its
-                                 corner reaches 12px past the 56px frame; the page's content
-                                 margin is 24, so the frame sits at 36 and the open diamond
-                                 lands exactly on the content edge with its shadow inside. -->
+                                 corner reaches 12px past the 56px frame, and the scrollbar sits
+                                 on the right edge of the same viewport. 24 for the page's content
+                                 margin, 12 for the rotation, 12 for the scrollbar and the shadow:
+                                 the open diamond and its elevation are drawn whole. -->
                             <StackPane.margin>
-                                <Insets top="0" right="36" bottom="36" left="0"/>
+                                <Insets top="0" right="48" bottom="40" left="0"/>
                             </StackPane.margin>
                         </M3SpeedDial>
                     </children>
