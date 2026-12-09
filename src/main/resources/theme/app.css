@@ -677,11 +677,11 @@
 
 /* ============ right-to-left faces ============
  * Every selector above that pins a Latin face needs its Arabic counterpart, or Arabic text in
- * that label renders in a face with no Arabic glyphs. The families are the bundled IBM Plex Sans
- * Arabic faces (M3Fonts), the same three the library's own .root.rtl block uses. */
+ * that label renders in a face with no Arabic glyphs. The families are the bundled Cairo faces
+ * (M3Fonts), the same three the library's own .root.rtl block uses. */
 .root.rtl .avatar-initials,
 .root.rtl .meta-value-bold {
-    -fx-font-family: "IBM Plex Sans Arabic Bold";
+    -fx-font-family: "Cairo Bold";
 }
 
 .root.rtl .badge-admin,
@@ -709,7 +709,7 @@
 .root.rtl .switch-label,
 .root.rtl .telemetry-section-title,
 .root.rtl .zoom-label {
-    -fx-font-family: "IBM Plex Sans Arabic Medium";
+    -fx-font-family: "Cairo Medium";
 }
 
 /*

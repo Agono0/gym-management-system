@@ -21,8 +21,11 @@ public final class M3Fonts {
     /** Default font family used when Roboto is unavailable. */
     public static final String FALLBACK_FAMILY = "System";
 
-    /** Family of the bundled Arabic face; use it for right-to-left locales. */
-    public static final String ARABIC_FAMILY = "IBM Plex Sans Arabic";
+    /**
+     * Family of the bundled Arabic face; use it for right-to-left locales. Cairo is the face
+     * Arabic web interfaces are set in, so it is the one a reader already finds familiar.
+     */
+    public static final String ARABIC_FAMILY = "Cairo";
 
     /*
      * The type scale needs three weight steps, and a family name alone cannot reach them.
@@ -47,9 +50,9 @@ public final class M3Fonts {
     /** Arabic face for 400-weight roles. */
     public static final String ARABIC_REGULAR = ARABIC_FAMILY;
     /** Arabic face for 500-weight roles. */
-    public static final String ARABIC_MEDIUM = "IBM Plex Sans Arabic Medium";
+    public static final String ARABIC_MEDIUM = "Cairo Medium";
     /** Arabic face for 700-weight roles. */
-    public static final String ARABIC_BOLD = "IBM Plex Sans Arabic Bold";
+    public static final String ARABIC_BOLD = "Cairo Bold";
 
     /**
      * Style class that turns on the stylesheet's right-to-left face rules. Put it on the scene
@@ -136,9 +139,9 @@ public final class M3Fonts {
             // Arabic faces: Roboto has no Arabic glyphs, so Arabic text was drawn by a per-machine
             // system fallback whose advance widths differ from what the label measured, which
             // pushed Arabic labels over their neighbours.
-            "/io/m3fx/fonts/IBMPlexSansArabic-Regular.ttf",
-            "/io/m3fx/fonts/IBMPlexSansArabic-Medium.ttf",
-            "/io/m3fx/fonts/IBMPlexSansArabic-Bold.ttf",
+            "/io/m3fx/fonts/Cairo-Regular.ttf",
+            "/io/m3fx/fonts/Cairo-Medium.ttf",
+            "/io/m3fx/fonts/Cairo-Bold.ttf",
         };
         for (String path : candidates) {
             try (var stream = M3Fonts.class.getResourceAsStream(path)) {

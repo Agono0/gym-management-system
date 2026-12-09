@@ -7,6 +7,7 @@ import com.gym.ui.ThemePalette;
 import com.gym.ui.ThemeManager;
 import com.gym.ui.ThemePreferences;
 import io.m3fx.controls.M3Stylesheets;
+import io.m3fx.controls.internal.M3Fonts;
 import io.m3fx.core.theme.M3Theme;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -212,9 +213,9 @@ public final class ScreenShooter extends Application {
     private String shotTag;
 
     /**
-     * Paints the right-to-left faces in another Arabic family (--arabic-face=almarai|tajawal),
-     * so the same screen can be photographed in each candidate. The shipped family is the
-     * default and needs no flag.
+     * Paints the right-to-left faces in another Arabic family (--arabic-face=cairo|noto|plex),
+     * so the same screen can be photographed in each candidate. The shipped family is Cairo and
+     * needs no flag; the other two are stills-only faces under {@code /fonts/compare/}.
      */
     private String arabicFace;
 
@@ -931,27 +932,28 @@ public final class ScreenShooter extends Application {
      * the root last: equal-specificity rules then resolve to it.
      *
      * @param root the scene root
-     * @param face "plex", "almarai" or "tajawal"
+     * @param face "cairo", "noto" or "plex"
      */
     private void applyArabicFace(Parent root, String face) {
         String family;
         switch (face.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "almarai" -> {
-                family = "Almarai";
-                loadCompareFonts("Almarai-Regular.ttf", "Almarai-Bold.ttf");
+            case "cairo" -> family = M3Fonts.ARABIC_FAMILY;
+            case "noto" -> {
+                family = "Noto Sans Arabic";
+                loadCompareFonts("NotoSansArabic-Regular.ttf", "NotoSansArabic-Medium.ttf",
+                        "NotoSansArabic-Bold.ttf");
             }
-            case "tajawal" -> {
-                family = "Tajawal";
-                loadCompareFonts("Tajawal-Regular.ttf", "Tajawal-Medium.ttf",
-                        "Tajawal-Bold.ttf");
+            case "plex" -> {
+                family = "IBM Plex Sans Arabic";
+                loadCompareFonts("IBMPlexSansArabic-Regular.ttf", "IBMPlexSansArabic-Medium.ttf",
+                        "IBMPlexSansArabic-Bold.ttf");
             }
-            case "plex" -> family = io.m3fx.controls.internal.M3Fonts.ARABIC_FAMILY;
             default -> {
                 failures.add("arabic face — --arabic-face=" + face + " is not a candidate");
                 return;
             }
         }
-        if ("IBM Plex Sans Arabic".equals(family)) {
+        if (M3Fonts.ARABIC_FAMILY.equals(family)) {
             return;
         }
         try {
@@ -965,9 +967,9 @@ public final class ScreenShooter extends Application {
                 }
             }
             String text = css.toString()
-                    .replace("IBM Plex Sans Arabic Medium", family + " Medium")
-                    .replace("IBM Plex Sans Arabic Bold", family + " Bold")
-                    .replace("IBM Plex Sans Arabic", family);
+                    .replace(M3Fonts.ARABIC_MEDIUM, family + " Medium")
+                    .replace(M3Fonts.ARABIC_BOLD, family + " Bold")
+                    .replace(M3Fonts.ARABIC_REGULAR, family);
             java.nio.file.Path file = java.nio.file.Files.createTempFile("arabic-face", ".css");
             java.nio.file.Files.writeString(file, text);
             root.getStylesheets().add(file.toUri().toString());
