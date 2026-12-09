@@ -275,11 +275,15 @@ public class MembershipController implements ScreenController {
         // Widths sum to ~480px so the renewal dates render whole at the compact roster
         // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
         membershipDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>(I18n.tr("membership.column.member"), r -> rowField(r, 0), 240)
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.member"), r -> rowField(r, 0), 240)
                         .withCellFactory((row, value) -> memberCell(value)),
-                new M3DataTable.Column<>(I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
-                new M3DataTable.Column<>(I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
-                new M3DataTable.Column<>(I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
     }
 
     /** One pipe-separated roster field (the hidden 5th field carries the membership id). */
