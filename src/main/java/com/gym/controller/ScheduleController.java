@@ -245,6 +245,12 @@ public class ScheduleController implements ScreenController {
         btnCompleteAction.setOnAction(e -> onCompleteClick());
         btnNoShowAction.setOnAction(e -> onNoShowClick());
         btnCancelAction.setOnAction(e -> onCancel());
+        // Booking a session and moving it to confirmed, complete, no-show or cancelled all write
+        // the session, so they carry the booking action rather than the screen carrying one gate.
+        for (javafx.scene.Node control : new javafx.scene.Node[] {actionSplitButton,
+                btnConfirmAction, btnCompleteAction, btnNoShowAction, btnCancelAction}) {
+            com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.BOOKING_WRITE);
+        }
 
         // The date range never ellipsizes ("Nov 1..." in the 600px shots): its min is its full
         // text, so below expanded the controls row spills instead of squeezing the label.

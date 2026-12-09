@@ -240,6 +240,15 @@ public class CustomerProfileController implements ScreenController {
         btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
         btnRenewPlan.setOnAction(e -> onRenewMembership());
         btnChangeTrainer.setOnAction(e -> onChangeTrainer());
+        // The member's own row, the plan they are on, the note on their file and the programme
+        // handed to them are four different actions, so each control carries its own.
+        com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.CUSTOMER_WRITE);
+        com.gym.ui.PermissionGate.apply(btnChangeTrainer, com.gym.model.Permission.CUSTOMER_WRITE);
+        com.gym.ui.PermissionGate.apply(btnLogBiometric, com.gym.model.Permission.PROGRESS_WRITE);
+        com.gym.ui.PermissionGate.apply(btnAssignProgram, com.gym.model.Permission.WORKOUT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnFreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnUnfreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnRenewPlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
         rootPane.getChildren().add(overlay);
 
         // Compact counterpart of the cockpit: the SAME three zones stacked full-width
