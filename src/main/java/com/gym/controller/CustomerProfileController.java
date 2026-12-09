@@ -826,24 +826,7 @@ public class CustomerProfileController implements ScreenController {
         renew.setOnAction(e -> {
             dialog.hide();
             Data.submit(
-                    () -> {
-                        Membership current = new MembershipDao().findById(membership.getId());
-                        if (current == null) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("profile.error.membershipGone"));
-                        }
-                        if (current.getStatus() == MembershipStatus.CANCELLED) {
-                            throw new com.gym.exception.ValidationException(
-                                    I18n.tr("profile.error.renewCancelled"));
-                        }
-                        LocalDate baseDate = MembershipDao.termBase(
-                                LocalDate.parse(current.getEndDate()), LocalDate.now());
-                        current.setEndDate(baseDate.plusDays(planDays(current.getPlan()))
-                                .toString());
-                        current.setStatus(MembershipStatus.ACTIVE);
-                        new MembershipDao().update(current);
-                        return current;
-                    },
+                    () -> com.gym.data.MemberLifecycle.renew(membership.getId()),
                     renewed -> {
                         overlay.showStatus(I18n.tr("profile.status.renewed",
                                 renewed.getEndDate()));
