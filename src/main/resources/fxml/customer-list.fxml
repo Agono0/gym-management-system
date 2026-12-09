@@ -46,21 +46,25 @@
                                             <children>
                                                 <M3StatCard
                                                     fx:id="cardTotalActive"
+                                                    trendArrow="false"
                                                     deltaText="%roster.kpi.active.delta"
                                                     title="%roster.kpi.active.title"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="cardExpiringSoon"
+                                                    trendArrow="false"
                                                     deltaText="%roster.kpi.expiring.delta"
                                                     title="%roster.kpi.expiring.title"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="cardSuspended"
+                                                    trendArrow="false"
                                                     deltaText="%roster.kpi.suspended.delta"
                                                     title="%roster.kpi.suspended.title"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="cardNewThisMonth"
+                                                    trendArrow="false"
                                                     deltaText="%roster.kpi.new.delta"
                                                     title="%roster.kpi.new.title"
                                                     HBox.hgrow="ALWAYS"/>

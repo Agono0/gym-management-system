@@ -54,24 +54,28 @@
                                             <children>
                                                 <M3StatCard
                                                     fx:id="statCurrentWeight"
+                                                    trendArrow="false"
                                                     deltaText="%progress.stat.noReadings"
                                                     title="%progress.stat.currentWeight"
                                                     value="—"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="statBodyFat"
+                                                    trendArrow="false"
                                                     deltaText="%progress.stat.noReadings"
                                                     title="%progress.stat.bodyFat"
                                                     value="—"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="statLeanMass"
+                                                    trendArrow="false"
                                                     deltaText="%progress.stat.derivedFromLatest"
                                                     title="%progress.stat.leanMass"
                                                     value="—"
                                                     HBox.hgrow="ALWAYS"/>
                                                 <M3StatCard
                                                     fx:id="statVbtMax"
+                                                    trendArrow="false"
                                                     deltaText="%progress.stat.noVbt"
                                                     title="%progress.stat.vbtMax"
                                                     value="—"

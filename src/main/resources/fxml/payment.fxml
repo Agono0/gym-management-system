@@ -271,12 +271,14 @@
                                                                     <children>
                                                                         <M3StatCard
                                                                             fx:id="statRevenueCard"
+                                                                            trendArrow="false"
                                                                             deltaText="%payment.kpi.revenue.delta"
                                                                             title="%payment.kpi.revenue.title"
                                                                             value="-"
                                                                             HBox.hgrow="ALWAYS"/>
                                                                         <M3StatCard
                                                                             fx:id="statUnpaidCard"
+                                                                            trendArrow="false"
                                                                             title="%payment.kpi.receivable.title"
                                                                             value="-"
                                                                             HBox.hgrow="ALWAYS"/>

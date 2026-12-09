@@ -49,24 +49,28 @@
                                     <children>
                                         <M3StatCard
                                             fx:id="statTotalCoaches"
+                                            trendArrow="false"
                                             prefWidth="224"
                                             deltaText="%trainers.stat.coachesHint"
                                             title="%trainers.stat.coaches"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statCapacitySaturation"
+                                            trendArrow="false"
                                             prefWidth="224"
                                             deltaText="%trainers.stat.utilizationHint"
                                             title="%trainers.stat.utilization"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statTodaySlots"
+                                            trendArrow="false"
                                             prefWidth="224"
                                             deltaText="%trainers.stat.slotsHint"
                                             title="%trainers.stat.slots"
                                             value="-"/>
                                         <M3StatCard
                                             fx:id="statAverageRate"
+                                            trendArrow="false"
                                             prefWidth="224"
                                             deltaText="%trainers.stat.rateHint"
                                             title="%trainers.stat.rate"

@@ -114,6 +114,7 @@
                             <children>
                                 <M3StatCard
                                     fx:id="statActiveMembers"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.activeMembers.delta"
                                     title="%dashboard.kpi.activeMembers.title"
                                     value="-"
@@ -124,6 +125,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statDailyRevenue"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.revenue.delta"
                                     title="%dashboard.kpi.revenue.title"
                                     value="-"
@@ -134,6 +136,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statTodaySessions"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.sessions.delta"
                                     title="%dashboard.kpi.sessions.title"
                                     value="-"
@@ -144,6 +147,7 @@
                                 </M3StatCard>
                                 <M3StatCard
                                     fx:id="statEquipmentHealth"
+                                    trendArrow="false"
                                     deltaText="%dashboard.kpi.equipment.delta"
                                     title="%dashboard.kpi.equipment.title"
                                     value="-"
