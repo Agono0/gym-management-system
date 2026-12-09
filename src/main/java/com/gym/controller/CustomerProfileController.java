@@ -109,6 +109,7 @@ public class CustomerProfileController implements ScreenController {
     @FXML private Label lblMedicalSummary;
     @FXML private M3Button btnOpenMedical;
     @FXML private M3RadarChart radarAthleteCapacity;
+    @FXML private Label lblCapacityEmpty;
     @FXML private M3Badge badgeProgramVersion;
     @FXML private Label lblProgramName;
     @FXML private Label lblProgramDetails;
@@ -1014,6 +1015,14 @@ public class CustomerProfileController implements ScreenController {
                 I18n.tr("profile.axis.mobility"), I18n.tr("profile.axis.power"),
                 I18n.tr("profile.axis.core"), I18n.tr("profile.axis.balance"));
         radarAthleteCapacity.setMaxValue(100);
+        // No series: the chart drew a full web with its axis labels and nothing inside it, which
+        // reads as a zero score about a real member. The web is hidden until a series exists and
+        // the card carries the missing-reading line, the empty state the coach radar already uses.
+        boolean hasSeries = !radarAthleteCapacity.getSeriesList().isEmpty();
+        radarAthleteCapacity.setVisible(hasSeries);
+        radarAthleteCapacity.setManaged(hasSeries);
+        lblCapacityEmpty.setVisible(!hasSeries);
+        lblCapacityEmpty.setManaged(!hasSeries);
     }
 
     /**
