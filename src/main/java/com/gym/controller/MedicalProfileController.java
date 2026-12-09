@@ -283,37 +283,20 @@ public class MedicalProfileController implements ScreenController {
         txtNotes.setText("");
     }
 
-    /**
-     * Maps a loaded record onto the dossier fields, allergy chips and emergency cards. Each field
-     * takes its direction from the value it is holding: the record can be written in Arabic or in
-     * Latin whatever language the console is in, and a field that inherits the console's direction
-     * draws the other script at the wrong end and moves the neutral characters with it.
-     */
+    /** Maps a loaded record onto the dossier fields, allergy chips and emergency cards. */
     private void applyProfileToFields(MedicalProfile profile) {
         txtBloodType.setText(profile.getBloodType() == null ? "" : profile.getBloodType());
-        setDossierText(txtConditions, nvl(profile.getConditions()));
+        txtConditions.setText(nvl(profile.getConditions()));
         txtAllergies.setText("");
         paneAllergyChips.getChildren().clear();
         for (String tag : splitAllergies(profile.getAllergies())) {
             paneAllergyChips.getChildren().add(createAllergyChip(tag));
         }
-        setDossierText(txtMedications, nvl(profile.getMedications()));
-        setDossierText(txtInjuries, nvl(profile.getInjuries()));
-        setDossierText(txtDoctorName, nvl(profile.getDoctorName()));
-        setDossierText(txtDoctorPhone, nvl(profile.getDoctorPhone()));
-        setDossierText(txtNotes, nvl(profile.getNotes()));
-    }
-
-    /** Writes a record value into its field and points the field at the value's own direction. */
-    private static void setDossierText(M3TextField field, String value) {
-        field.setText(value);
-        com.gym.ui.TextDirection.apply(field, value);
-    }
-
-    /** The same for the notes box, which is a plain text area. */
-    private static void setDossierText(javafx.scene.control.TextArea field, String value) {
-        field.setText(value);
-        com.gym.ui.TextDirection.apply(field, value);
+        txtMedications.setText(nvl(profile.getMedications()));
+        txtInjuries.setText(nvl(profile.getInjuries()));
+        txtDoctorName.setText(nvl(profile.getDoctorName()));
+        txtDoctorPhone.setText(nvl(profile.getDoctorPhone()));
+        txtNotes.setText(nvl(profile.getNotes()));
     }
 
     /** Syncs the emergency HUD cards and the allergy beacon from real record data. */
@@ -326,8 +309,6 @@ public class MedicalProfileController implements ScreenController {
         String doctor = nvl(profile.getDoctorName());
         statPhysician.setValue(doctor.isEmpty() ? "—" : doctor);
         statPhysician.setDeltaText(nvl(profile.getDoctorPhone()));
-        // The physician card carries the name and the number it belongs to, so it follows the name.
-        com.gym.ui.TextDirection.apply(statPhysician, doctor);
 
         List<String> allergies = splitAllergies(profile.getAllergies());
         if (allergies.isEmpty() || (allergies.size() == 1
@@ -581,9 +562,6 @@ public class MedicalProfileController implements ScreenController {
         M3Chip chip = new M3Chip(tag, ChipVariant.INPUT);
         chip.setClosable(true);
         chip.setOnClose(() -> paneAllergyChips.getChildren().remove(chip));
-        // An allergy is a record value, not copy: "غبار الطلع" reads right to left even in the
-        // English console, and a Latin one keeps its own direction in the Arabic one.
-        com.gym.ui.TextDirection.apply(chip, tag);
         return chip;
     }
 
