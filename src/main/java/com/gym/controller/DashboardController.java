@@ -845,8 +845,24 @@ public class DashboardController implements ScreenController {
 
     /** Singular/plural maintenance delta copy ("1 Unit in Maintenance"). */
     private static String maintenanceUnitsLabel(int units) {
-        return units == 1 ? I18n.tr("dashboard.kpi.unitsMaintenance.one", units)
-                : I18n.tr("dashboard.kpi.unitsMaintenance.many", units);
+        return I18n.countCopy("dashboard.kpi.unitsMaintenance.one",
+                "dashboard.kpi.unitsMaintenance.few",
+                "dashboard.kpi.unitsMaintenance.many", units);
+    }
+
+    static String revenueDeltaCopy(boolean compact, int payments) {
+        String base = compact
+                ? "dashboard.kpi.revenue.deltaCompact" : "dashboard.kpi.revenue.deltaFull";
+        return I18n.countCopy(base + ".one", base + ".few", base, payments);
+    }
+
+    static String activeMembersDeltaCopy(boolean compact, int members) {
+        if (compact) {
+            return I18n.tr("dashboard.kpi.activeMembers.deltaCompact", members);
+        }
+        return I18n.countCopy("dashboard.kpi.activeMembers.deltaFull.one",
+                "dashboard.kpi.activeMembers.deltaFull.few",
+                "dashboard.kpi.activeMembers.deltaFull", members);
     }
 
     /**
@@ -860,15 +876,11 @@ public class DashboardController implements ScreenController {
                 : I18n.tr("dashboard.kpi.equipment.title"));
         int units = lastMaintenanceUnits;
         statEquipmentHealth.setDeltaText(compact
-                ? (units == 1 ? I18n.tr("dashboard.kpi.units.one", units)
-                        : I18n.tr("dashboard.kpi.units.many", units))
+                ? I18n.countCopy("dashboard.kpi.units.one", "dashboard.kpi.units.few",
+                        "dashboard.kpi.units.many", units)
                 : maintenanceUnitsLabel(units));
-        statActiveMembers.setDeltaText(compact
-                ? I18n.tr("dashboard.kpi.activeMembers.deltaCompact", totalMembersForCopy)
-                : I18n.tr("dashboard.kpi.activeMembers.deltaFull", totalMembersForCopy));
-        statDailyRevenue.setDeltaText(compact
-                ? I18n.tr("dashboard.kpi.revenue.deltaCompact", paymentsTodayForCopy)
-                : I18n.tr("dashboard.kpi.revenue.deltaFull", paymentsTodayForCopy));
+        statActiveMembers.setDeltaText(activeMembersDeltaCopy(compact, totalMembersForCopy));
+        statDailyRevenue.setDeltaText(revenueDeltaCopy(compact, paymentsTodayForCopy));
         statTodaySessions.setDeltaText(compact
                 ? I18n.tr("dashboard.kpi.sessions.deltaCompact", pendingSessionsForCopy)
                 : I18n.tr("dashboard.kpi.sessions.deltaFull", pendingSessionsForCopy));

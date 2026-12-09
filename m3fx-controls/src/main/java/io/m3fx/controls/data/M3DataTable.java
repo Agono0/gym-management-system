@@ -567,7 +567,7 @@ public class M3DataTable<T> extends VBox {
         int page = Math.min(getCurrentPage(), maxPages - 1);
 
         pageInfoLabel.setText(total == 0
-                ? emptyTextForNow()
+                ? ""
                 : java.text.MessageFormat.format(summaryFormatDefault,
                         start(page, size) + 1, Math.min(start(page, size) + size, total),
                         total, page + 1, maxPages));

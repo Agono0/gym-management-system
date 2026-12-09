@@ -41,13 +41,21 @@ class M3DataTableEmptyPageInfoTest {
         return table;
     }
 
-    private static String pageInfo(M3DataTable<?> table) {
-        for (Node node : table.lookupAll(".m3-data-table-page-info")) {
+    private static String textOf(M3DataTable<?> table, String styleClass) {
+        for (Node node : table.lookupAll(styleClass)) {
             if (node instanceof Labeled label) {
                 return label.getText();
             }
         }
-        throw new AssertionError("no page-info label on the table");
+        throw new AssertionError("no " + styleClass + " label on the table");
+    }
+
+    private static String pageInfo(M3DataTable<?> table) {
+        return textOf(table, ".m3-data-table-page-info");
+    }
+
+    private static String placeholder(M3DataTable<?> table) {
+        return textOf(table, ".m3-data-table-empty");
     }
 
     private static int disabledPagerButtons(M3DataTable<?> table) {
@@ -61,17 +69,19 @@ class M3DataTableEmptyPageInfoTest {
     }
 
     @Test
-    void anEmptyTableSaysItIsEmptyInsteadOfCountingToZero() {
+    void anEmptyTableLeavesTheFooterBlankAndSaysItOnceInThePlaceholder() {
         M3DataTable.setEmptyDefaults("No items", "No matching items");
         M3DataTable.setSummaryFormatDefault("Showing {0}-{1} of {2} items (Page {3} of {4})");
         CountDownLatch latch = new CountDownLatch(1);
         Throwable[] error = new Throwable[1];
         String[] text = new String[1];
+        String[] centre = new String[1];
         int[] disabled = new int[1];
         Platform.runLater(() -> {
             try {
                 M3DataTable<String[]> table = table();
                 text[0] = pageInfo(table);
+                centre[0] = placeholder(table);
                 disabled[0] = disabledPagerButtons(table);
             } catch (Throwable t) {
                 error[0] = t;
@@ -83,13 +93,14 @@ class M3DataTableEmptyPageInfoTest {
         if (error[0] != null) {
             throw new AssertionError(error[0]);
         }
-        assertEquals("No items", text[0]);
+        assertEquals("", text[0], "an empty table renders no footer line at all");
         assertFalse(text[0].contains("0 of 0"), text[0]);
+        assertEquals("No items", centre[0], "the centred placeholder carries the sentence");
         assertEquals(2, disabled[0], "both pager arrows are inert on an empty table");
     }
 
     @Test
-    void aSearchThatRemovesEverythingSaysNothingMatches() {
+    void aSearchThatRemovesEverythingSaysNothingMatchesInThePlaceholderOnly() {
         M3DataTable.setEmptyDefaults("No items", "No matching items");
         M3DataTable.setSummaryFormatDefault("Showing {0}-{1} of {2} items (Page {3} of {4})");
         CountDownLatch latch = new CountDownLatch(1);
@@ -114,9 +125,11 @@ class M3DataTableEmptyPageInfoTest {
         }
         sleepPastDebounce();
         CountDownLatch second = new CountDownLatch(1);
+        String[] centre = new String[1];
         Platform.runLater(() -> {
             try {
                 text[0] = pageInfo(holder[0]);
+                centre[0] = placeholder(holder[0]);
             } catch (Throwable t) {
                 error[0] = t;
             } finally {
@@ -127,7 +140,8 @@ class M3DataTableEmptyPageInfoTest {
         if (error[0] != null) {
             throw new AssertionError(error[0]);
         }
-        assertEquals("No matching items", text[0]);
+        assertEquals("", text[0]);
+        assertEquals("No matching items", centre[0]);
     }
 
     @Test
