@@ -34,6 +34,7 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -141,15 +142,25 @@ public class GymFloorMapController implements ScreenController {
         // stand for a real machine: drop them and say what the map is, instead of drawing a
         // floor that no record backs.
         gymFloorMap.getEquipmentList().clear();
-        // The component's four zones are fixed demo geometry with English names, not this gym's
-        // layout, so the blueprint shows the grid and nothing invented.
-        gymFloorMap.setZonesVisible(false);
+        // The canvas draws the four zones the rail knows, named from the same table and in the
+        // same order, so the map and the rail never disagree about which zones exist. The
+        // rectangles are the component's quadrant grid: they say which zones there are, not
+        // where they sit in the building.
+        List<String> zoneNames = new ArrayList<>();
+        for (String zone : ZONE_CATEGORIES.keySet()) {
+            zoneNames.add(zoneName(zone));
+        }
+        gymFloorMap.setZoneNames(zoneNames);
+        gymFloorMap.setZonesVisible(true);
         mapNotice = UiKit.emptyState(I18n.tr("floor.map.noPins"), null, null);
         mapNotice.setMouseTransparent(true);
         mapNotice.setMaxWidth(420);
         mapNotice.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(mapNotice, Pos.BOTTOM_CENTER);
-        StackPane.setMargin(mapNotice, new Insets(0, 24, 20, 24));
+        // The status strip floats over the page's bottom band (the fallback bar a screen gets when
+        // its scene has no inline one). At a 20px margin the strip's top edge cut the notice's
+        // last line, so the notice keeps clear of that band instead of sharing it.
+        StackPane.setMargin(mapNotice, new Insets(0, 24, 100, 24));
         canvasStackPane.getChildren().add(1, mapNotice);
 
         wireView();
@@ -197,11 +208,21 @@ public class GymFloorMapController implements ScreenController {
      * from the zone's equipment readiness (operational = not RETIRED and not IN_MAINTENANCE);
      * a zone without equipment rows shows an honest "no data" state.
      */
-    static final Map<String, String> ZONE_CATEGORIES = new LinkedHashMap<>(Map.of(
-            "Cardio Deck", "CARDIO",
-            "Free Weights Arena", "FREE WEIGHTS",
-            "Olympic Platforms", "STRENGTH",
-            "Functional Turf", "RECOVERY"));
+    static final Map<String, String> ZONE_CATEGORIES = zoneCategories();
+
+    /**
+     * The zone table in a fixed order: the rail's cards and the canvas's rectangles both read it,
+     * so neither the card order nor the zone positions may change from one launch to the next
+     * (a {@code Map.of} source would have handed them over in an arbitrary order).
+     */
+    private static Map<String, String> zoneCategories() {
+        Map<String, String> zones = new LinkedHashMap<>();
+        zones.put("Cardio Deck", "CARDIO");
+        zones.put("Free Weights Arena", "FREE WEIGHTS");
+        zones.put("Olympic Platforms", "STRENGTH");
+        zones.put("Functional Turf", "RECOVERY");
+        return zones;
+    }
 
     /**
      * The localized zone name for a {@link #ZONE_CATEGORIES} key (the map keys are the zone's
@@ -278,7 +299,7 @@ public class GymFloorMapController implements ScreenController {
                     .filter(item -> zone.getValue().equalsIgnoreCase(
                             item.getCategory() == null ? "" : item.getCategory().trim()))
                     .toList();
-            zoneCardsBox.getChildren().add(zoneCard(zone.getKey(), zone.getValue(), inZone));
+            zoneCardsBox.getChildren().add(zoneCard(zone.getKey(), inZone));
         }
     }
 
@@ -286,7 +307,7 @@ public class GymFloorMapController implements ScreenController {
      * One zone readiness card: "n of m operational" with the ratio as the progress value, or
      * the honest "no equipment data" state when the zone's category has no rows.
      */
-    private M3Card zoneCard(String zone, String category, List<Equipment> inZone) {
+    private M3Card zoneCard(String zone, List<Equipment> inZone) {
         M3Card card = new M3Card(CardVariant.ELEVATED);
         card.getStyleClass().add("zone-stat-card");
         VBox content = new VBox(8);
@@ -300,9 +321,7 @@ public class GymFloorMapController implements ScreenController {
         if (inZone.isEmpty()) {
             Label noData = styledLabel(I18n.tr("floor.zone.noData"), "zone-val-low");
             noData.setWrapText(true);
-            Label noRows = styledLabel(I18n.tr("floor.zone.noRows", category), "zone-name");
-            noRows.setWrapText(true);
-            content.getChildren().addAll(new VBox(2, nameLabel, noData), noRows);
+            content.getChildren().addAll(new VBox(2, nameLabel, noData));
             card.setContent(content);
             return card;
         }

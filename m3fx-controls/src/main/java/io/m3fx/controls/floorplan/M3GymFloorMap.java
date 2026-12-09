@@ -526,6 +526,33 @@ public class M3GymFloorMap extends StackPane {
         zonesVisible.set(visible);
     }
 
+    /** The four quadrant slots a zone grid uses, in the map's 720x420 design space. */
+    private static final double[][] ZONE_SLOTS = {
+        {20, 20, 320, 180}, {360, 20, 320, 180}, {20, 220, 320, 180}, {360, 220, 320, 180}};
+
+    /** The accent each quadrant uses, so adjacent zones never read as one shape. */
+    private static final ColorRole[] ZONE_ROLES = {
+        ColorRole.PRIMARY, ColorRole.TERTIARY, ColorRole.SECONDARY, ColorRole.SURFACE_CONTAINER_HIGH};
+
+    /**
+     * Replaces the zones with the given names, laid out in the map's own quadrant grid and coloured
+     * from the theme, so a caller that knows its own zones draws them without knowing the design
+     * space. The slots are the grid's, not a survey of a room: the names carry the meaning.
+     *
+     * @param names the zone names in draw order, at most four; {@code null} draws none
+     */
+    public void setZoneNames(List<String> names) {
+        zones.clear();
+        if (names != null) {
+            for (int i = 0; i < names.size() && i < ZONE_SLOTS.length; i++) {
+                double[] slot = ZONE_SLOTS[i];
+                zones.add(new ZoneArea(names.get(i), slot[0], slot[1], slot[2], slot[3],
+                        ThemeColors.resolve(this, ZONE_ROLES[i])));
+            }
+        }
+        redraw();
+    }
+
     /** Returns the live equipment list rendered as pins on the map. */
     public ObservableList<EquipmentNode> getEquipmentList() {
         return equipmentList;
