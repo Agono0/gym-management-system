@@ -17,10 +17,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The focus indicator for icon button and chip is its own node, 5dp outside the container
- * (2dp offset plus a 3dp line), unmanaged so it never changes the control's size.
- */
 class FocusRingNodeTest {
 
     @BeforeAll
@@ -28,7 +24,6 @@ class FocusRingNodeTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // toolkit already running
         }
     }
 

@@ -9,13 +9,6 @@ import java.util.List;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 
-/**
- * Broader contrast gate than {@link M3ThemeContrastGateTest}: every spec version x variant x
- * seed x light/dark x contrast level (standard, medium, high). On-* text roles must reach
- * WCAG 4.5:1 against the role they sit on, and the outline must reach 3:1 against surface
- * (WCAG 1.4.11 non-text contrast). Combinations the theme API rejects (CMF outside SPEC_2026)
- * are skipped. A failure lists every offending combination, worst first.
- */
 class M3ThemeContrastSweepTest {
 
     private static final String[] SEEDS = {
@@ -47,7 +40,6 @@ class M3ThemeContrastSweepTest {
         return Hct.fromInt(M3Theme.toArgb(c)).getTone();
     }
 
-    /** Returns one line per violated pair, for the given pairs. */
     static List<String> violations(Pair[] pairs) {
         List<String> out = new ArrayList<>();
         for (ColorSpecVersion spec : ColorSpecVersion.values()) {
@@ -87,7 +79,6 @@ class M3ThemeContrastSweepTest {
 
     @Test
     void theSweepActuallyDetectsABrokenPairing() {
-        // Guard against a vacuous gate: an unreachable requirement must be reported.
         List<String> bad = violations(new Pair[] {
             new Pair(ColorRole.ON_SURFACE, ColorRole.SURFACE_CONTAINER_HIGHEST, 22.0),
         });

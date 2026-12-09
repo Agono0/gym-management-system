@@ -14,7 +14,6 @@ import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The workout HUD fits narrow hosts: nothing is laid out past the host's right edge. */
 class M3WorkoutHUDNarrowTest {
 
     @BeforeAll

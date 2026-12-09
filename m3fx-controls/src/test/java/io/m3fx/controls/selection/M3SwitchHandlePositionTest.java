@@ -12,7 +12,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Handle rest centers are +-10 from the track center (Material Web switch _handle.scss). */
 class M3SwitchHandlePositionTest {
 
     @BeforeAll
@@ -20,7 +19,6 @@ class M3SwitchHandlePositionTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // already running
         }
     }
 

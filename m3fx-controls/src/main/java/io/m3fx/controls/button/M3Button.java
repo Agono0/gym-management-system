@@ -31,29 +31,11 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 
-/**
- * M3 button with five variants (filled, tonal, outlined, elevated, text) plus the liquid glass
- * pair (glass, glass-prominent; styles in glass.css), optional icon and toggle support.
- *
- * <p>See <a href="https://m3.material.io/components/buttons/overview">M3 buttons spec</a>. A real
- * {@code Control} + {@code Skin}: the five Expressive sizes ({@link ButtonSize}), two shapes
- * ({@link ButtonShape}), a live ripple on press, state-layer overlays and animated elevation — all
- * colors resolved from the theme (correct in dark mode). Keyboard operable via Space/Enter, with
- * accessible text set from the label. The default is the 40dp small button with a label-large
- * pill, which is what this control rendered before the Expressive size scale existed.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Button extends PressableControl {
 
     private final BooleanProperty wrapLabel = new SimpleBooleanProperty(this, "wrapLabel", false);
 
-    /** Minimum interactive height in px of the default size (40dp container). */
     public static final double MIN_HEIGHT = ButtonSize.SMALL.height();
 
     private final ObjectProperty<ButtonSize> size =
@@ -66,17 +48,10 @@ public class M3Button extends PressableControl {
     private final ObjectProperty<ButtonVariant> variant =
             new SimpleObjectProperty<>(this, "variant", ButtonVariant.FILLED);
 
-    /** Creates a filled button with empty text. */
     public M3Button() {
         this("", ButtonVariant.FILLED);
     }
 
-    /**
-     * Creates a button with text and a variant.
-     *
-     * @param text label text
-     * @param variant button variant
-     */
     public M3Button(String text, ButtonVariant variant) {
         super();
         getStyleClass().add("m3-button");
@@ -110,199 +85,103 @@ public class M3Button extends PressableControl {
         applySize();
     }
 
-    /**
-     * Creates a filled button.
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button filled(String text) {
         return new M3Button(text, ButtonVariant.FILLED);
     }
 
-    /**
-     * Creates a filled tonal button.
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button tonal(String text) {
         return new M3Button(text, ButtonVariant.TONAL);
     }
 
-    /**
-     * Creates an outlined button.
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button outlined(String text) {
         return new M3Button(text, ButtonVariant.OUTLINED);
     }
 
-    /**
-     * Creates an elevated button.
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button elevated(String text) {
         return new M3Button(text, ButtonVariant.ELEVATED);
     }
 
-    /**
-     * Creates a text button.
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button text(String text) {
         return new M3Button(text, ButtonVariant.TEXT);
     }
 
-    /**
-     * Creates a liquid glass button (translucent surface, specular rim; styles in glass.css).
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button glass(String text) {
         return new M3Button(text, ButtonVariant.GLASS);
     }
 
-    /**
-     * Creates a prominent liquid glass button (vibrant primary-container tint).
-     *
-     * @param text label text
-     * @return the button
-     */
     public static M3Button glassProminent(String text) {
         return new M3Button(text, ButtonVariant.GLASS_PROMINENT);
     }
 
-    /**
-     * Sets the leading icon graphic.
-     *
-     * @param icon the icon node (use {@code M3Icon})
-     * @return this button, for chaining
-     */
     public M3Button withIcon(Node icon) {
         setGraphic(icon);
         return this;
     }
 
-    /** Returns the text property. */
     public StringProperty textProperty() {
         return text;
     }
 
-    /** Returns the label text. */
     public String getText() {
         return text.get();
     }
 
-    /**
-     * Sets the label text.
-     *
-     * @param text label text
-     */
     public void setText(String text) {
         this.text.set(text == null ? "" : text);
     }
 
-    /** Returns the graphic property. */
     public ObjectProperty<Node> graphicProperty() {
         return graphic;
     }
 
-    /** Returns the icon graphic. */
     public Node getGraphic() {
         return graphic.get();
     }
 
-    /**
-     * Sets the icon graphic.
-     *
-     * @param graphic icon node
-     */
     public void setGraphic(Node graphic) {
         this.graphic.set(graphic);
     }
 
-    /** Returns the variant property. */
     public ObjectProperty<ButtonVariant> variantProperty() {
         return variant;
     }
 
-    /** Returns the variant. */
     public ButtonVariant getVariant() {
         return variant.get();
     }
 
-    /**
-     * Sets the variant and updates the style class.
-     *
-     * @param variant the new variant
-     */
     public void setVariant(ButtonVariant variant) {
         ButtonVariant old = this.variant.get();
         this.variant.set(variant == null ? ButtonVariant.FILLED : variant);
         updateStyleClass(old, this.variant.get());
     }
 
-    /** Returns the size property. */
     public ObjectProperty<ButtonSize> sizeProperty() {
         return size;
     }
 
-    /**
-     * Returns the Expressive size step.
-     *
-     * @return the size, never {@code null}
-     */
     public ButtonSize getSize() {
         ButtonSize current = size.get();
         return current == null ? ButtonSize.SMALL : current;
     }
 
-    /**
-     * Sets the Expressive size step.
-     *
-     * @param value the size, {@code null} restores {@link ButtonSize#SMALL}
-     */
     public void setSize(ButtonSize value) {
         size.set(value == null ? ButtonSize.SMALL : value);
     }
 
-    /** Returns the button-shape property (named apart from {@code Region.shape}). */
     public ObjectProperty<ButtonShape> buttonShapeProperty() {
         return shape;
     }
 
-    /**
-     * Returns the Expressive button shape.
-     *
-     * @return the shape, never {@code null}
-     */
     public ButtonShape getButtonShape() {
         ButtonShape current = shape.get();
         return current == null ? ButtonShape.ROUND : current;
     }
 
-    /**
-     * Sets the Expressive button shape.
-     *
-     * @param value the shape, {@code null} restores {@link ButtonShape#ROUND}
-     */
     public void setButtonShape(ButtonShape value) {
         shape.set(value == null ? ButtonShape.ROUND : value);
     }
 
-    /**
-     * Applies the size's container height as the control's minimum height. The stylesheet carries
-     * the same number (pinned by {@code ButtonSizeCssTest}); this keeps the geometry right when a
-     * skin is built before the scene applies CSS.
-     */
     private void applySize() {
         setMinHeight(getSize().height());
         requestLayout();
@@ -335,43 +214,23 @@ public class M3Button extends PressableControl {
         }
     }
 
-    /**
-     * Returns the wrapLabel property. When {@code true} the label may wrap onto several lines and
-     * the button can shrink below its single-line width. Default {@code false} (min width equals
-     * the preferred width, label never wraps).
-     *
-     * @return the wrapLabel property
-     */
     public BooleanProperty wrapLabelProperty() {
         return wrapLabel;
     }
 
-    /**
-     * Returns whether the label may wrap.
-     *
-     * @return {@code true} if wrapping is enabled
-     */
     public boolean isWrapLabel() {
         return wrapLabel.get();
     }
 
-    /**
-     * Sets whether the label may wrap onto several lines (opt-in, default {@code false}).
-     *
-     * @param wrapLabel {@code true} to allow wrapping and shrinking
-     */
     public void setWrapLabel(boolean wrapLabel) {
         this.wrapLabel.set(wrapLabel);
     }
 
-    /** Skin: background + state layer + icon/label content + clipped ripple. */
     static final class ButtonSkin extends SkinBase<M3Button> {
-        /** Keyboard-press feedback: mirrors the pressed state-layer while Space/Enter is held. */
         private static final javafx.css.PseudoClass KEY_ARMED_PC =
                 javafx.css.PseudoClass.getPseudoClass("key-armed");
 
         private final StackPane root = new StackPane();
-        /** Focus indicator, drawn outside the container: secondary, 3dp, 2dp offset. */
         private final Region focusRing = new Region();
         private final Region background = new Region();
         private final Region stateLayer = new Region();
@@ -394,17 +253,12 @@ public class M3Button extends PressableControl {
         private final javafx.beans.value.ChangeListener<Boolean> wrapListener;
         private final javafx.beans.value.ChangeListener<ButtonSize> sizeListener;
         private final javafx.beans.value.ChangeListener<ButtonShape> shapeListener;
-        /** Clips the ripple to the container's corner radius (round or square, per size). */
         private final Rectangle clip = new Rectangle();
 
         ButtonSkin(M3Button control) {
             super(control);
             background.getStyleClass().add("m3-button-bg");
             background.setMouseTransparent(true);
-            // The ring is its own node rather than a border on the background: a border there
-            // replaced the outlined variant's 1px outline, and it had to be drawn in the fill
-            // colour on filled buttons, which made keyboard focus invisible. A separate node can
-            // sit 2px clear of the container in md.sys.color.secondary on every variant.
             focusRing.getStyleClass().add("m3-button-focus-ring");
             focusRing.setMouseTransparent(true);
             StackPane.setMargin(focusRing, new Insets(-5));
@@ -424,22 +278,14 @@ public class M3Button extends PressableControl {
             label.setEllipsisString("");
             ripplePane.getStyleClass().add("m3-button-ripple");
             content.getChildren().addAll(iconSlot, label);
-            // Paint order: background, ripple, content, state layer — the ripple spreads over
-            // the container but never covers the text.
             root.getChildren().addAll(focusRing, background, ripplePane, content, stateLayer);
             getChildren().add(root);
             syncGraphic();
-            // The ripple is clipped to the container's own corner radius: half the height on a
-            // round button, the size's square corner on a square one (ButtonSizeCssTest pins the
-            // stylesheet to the same numbers).
             clip.widthProperty().bind(root.widthProperty());
             clip.heightProperty().bind(root.heightProperty());
             ripplePane.setClip(clip);
             StateLayer.bind(control, stateLayer);
             Ripple.attach(control, ripplePane, this::resolveInk);
-            // No press scale: M3 has no geometric squash on press. The state layer (10% pressed)
-            // and the ripple are the whole press feedback, and the 0.97 this used to apply was a
-            // library invention that shrank the button's text with it.
             hoverListener = (obs, oldV, hover) -> updateElevation(true);
             pressedListener = (obs, oldV, pressed) -> updateElevation(true);
             variantListener = (obs, oldV, newV) -> updateElevation(false);
@@ -454,8 +300,6 @@ public class M3Button extends PressableControl {
             pressHandler = control::pressBegin;
             releaseHandler = control::pressEnd;
             keyHandler = control::keyActivate;
-            // The shared state layer tracks mouse presses only; mirror Space/Enter holds onto a
-            // pseudo-class so keyboard activation shows the same pressed feedback.
             keyArmPressed = e -> {
                 if (!control.isDisabled()
                         && (e.getCode() == KeyCode.SPACE || e.getCode() == KeyCode.ENTER)) {
@@ -535,11 +379,6 @@ public class M3Button extends PressableControl {
             applyIconSize();
         }
 
-        /**
-         * Sizes the icon slot, and an {@code M3Icon} graphic with it, to the size's token icon
-         * edge. A caller that hands in an {@code M3Icon} is asking this button to lay it out, so
-         * the icon follows the size step instead of keeping whatever size it was built with.
-         */
         private void applyIconSize() {
             ButtonSize s = getSkinnable().getSize();
             double edge = s.iconSize();
@@ -551,7 +390,6 @@ public class M3Button extends PressableControl {
             }
         }
 
-        /** Sets the ripple clip to the resting corner radius of the current size and shape. */
         private void updateClipRadius() {
             M3Button control = getSkinnable();
             ButtonSize s = control.getSize();

@@ -20,11 +20,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Fallback when the backdrop snapshot cannot be taken: a capture that is refused (over the
- * 4096px snapshot cap) must drop the previous backdrop instead of leaving a stale, wrongly
- * sized image on screen.
- */
 class GlassBackdropFallbackTest {
 
     @BeforeAll
@@ -32,7 +27,6 @@ class GlassBackdropFallbackTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -86,7 +80,6 @@ class GlassBackdropFallbackTest {
             }
             assertNotNull(image[0], "a normal capture happens first");
 
-            // Refraction so large that the padded capture exceeds the snapshot cap.
             runOnFx(() -> pane[0].setRefraction(100.0));
             boolean dropped = false;
             deadline = System.nanoTime() + 10_000_000_000L;

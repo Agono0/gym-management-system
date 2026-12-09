@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** GlassMorph contract: ghost lifecycle, reduced-motion snap, cancel safety, scene guard. */
 class GlassMorphTest {
 
     @BeforeAll
@@ -26,7 +25,6 @@ class GlassMorphTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -97,7 +95,6 @@ class GlassMorphTest {
             Node ghost = host.getChildren().get(host.getChildren().size() - 1);
             assertFalse(ghost.isManaged());
             assertTrue(ghost.isMouseTransparent());
-            // A second morph for the same target cancels the first ghost.
             GlassMorph.morph(from, to);
             assertEquals(1, ghostCount(host), "repeated morph must not stack ghosts");
             GlassMorph.resetMorph(to);
@@ -131,10 +128,10 @@ class GlassMorphTest {
             Pane host = host(from, to);
             hostRef[0] = host;
             GlassMorph.morph(from, to);
-            host.getChildren().remove(to); // must not throw (reentrant children change)
+            host.getChildren().remove(to);
             assertEquals(1.0, to.getOpacity(), 1e-9);
         });
-        runOnFx(() -> { }); // flush the deferred ghost removal
+        runOnFx(() -> { });
         runOnFx(() -> assertEquals(0, ghostCount(hostRef[0]), "scene guard removes the ghost"));
     }
 

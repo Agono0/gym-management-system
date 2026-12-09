@@ -23,7 +23,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A theme that's slightly more chromatic than monochrome, which is purely black / white / gray. */
 public class SchemeNeutral extends DynamicScheme {
 
   public SchemeNeutral(Hct sourceColorHct, boolean isDark, double contrastLevel) {

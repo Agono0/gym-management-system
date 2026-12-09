@@ -4,10 +4,6 @@ import java.util.function.Supplier;
 import javafx.beans.Observable;
 import javafx.scene.Node;
 
-/**
- * Keeps a canvas-drawn chart's accessible text in sync with its data. Text written by the caller
- * always wins: once the accessible text differs from the last derived value, it is left alone.
- */
 final class ChartA11y {
 
     private final Node node;
@@ -42,10 +38,6 @@ final class ChartA11y {
         node.setAccessibleText(derived);
     }
 
-    /**
-     * Translates a description fragment. Without an installed translator the English pattern is
-     * used; arguments are preformatted strings, so number formatting never varies by JVM locale.
-     */
     static String t(String key, String englishPattern, Object... args) {
         java.util.function.BiFunction<String, Object[], String> tr = M3ChartText.translator();
         if (tr != null) {
@@ -66,7 +58,6 @@ final class ChartA11y {
         return s == null || s.isBlank() ? fallback : s;
     }
 
-    /** One sentence per series: name, point count, low, high and latest value. */
     static String describeSeries(String kindKey, String kindEnglish, java.util.List<M3DataSeries> series) {
         String kind = t(kindKey, kindEnglish);
         if (series.isEmpty()) {

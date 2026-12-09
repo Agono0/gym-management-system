@@ -19,18 +19,6 @@ import javafx.scene.shape.Circle;
 
 import java.util.Arrays;
 
-/**
- * Multi-step Workflow Stepper with illuminated active nodes, completed checkmark status,
- * error states, and responsive connecting progress pipelines.
- *
- * <p>Completed steps are clickable (and keyboard operable with Enter/Space) to navigate back.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Stepper extends HBox {
 
@@ -38,16 +26,10 @@ public class M3Stepper extends HBox {
     private final ObservableList<Integer> errorSteps = FXCollections.observableArrayList();
     private final IntegerProperty currentStep = new SimpleIntegerProperty(this, "currentStep", 0);
 
-    /** Creates an empty stepper. */
     public M3Stepper() {
         this(new String[0]);
     }
 
-    /**
-     * Creates a stepper with step titles.
-     *
-     * @param titles step titles
-     */
     public M3Stepper(String... titles) {
         getStyleClass().add("m3-stepper");
         setAlignment(Pos.CENTER);
@@ -64,22 +46,14 @@ public class M3Stepper extends HBox {
         rebuild();
     }
 
-    /** The step titles, one per step. */
     public ObservableList<String> getStepTitles() {
         return stepTitles;
     }
 
-    /**
-     * Indices of steps rendered in the error state (failed validation, rejected data...).
-     * An errored step overrides the completed/active visual and can be clicked to retry.
-     *
-     * @return the observable list of errored step indices
-     */
     public ObservableList<Integer> getErrorSteps() {
         return errorSteps;
     }
 
-    /** The zero-based index of the active step (clamped to the step count). */
     public IntegerProperty currentStepProperty() {
         return currentStep;
     }
@@ -93,12 +67,10 @@ public class M3Stepper extends HBox {
         this.currentStep.set(Math.max(0, Math.min(max, step)));
     }
 
-    /** Advances to the next step (no-op past the last step). */
     public void nextStep() {
         setCurrentStep(getCurrentStep() + 1);
     }
 
-    /** Returns to the previous step (no-op before the first step). */
     public void prevStep() {
         setCurrentStep(getCurrentStep() - 1);
     }
@@ -119,7 +91,6 @@ public class M3Stepper extends HBox {
             VBox stepBox = new VBox(6);
             stepBox.setAlignment(Pos.CENTER);
 
-            // Step Node (Circle + Indicator)
             StackPane nodeCircle = new StackPane();
             nodeCircle.setMinSize(32, 32);
             nodeCircle.setPrefSize(32, 32);
@@ -128,7 +99,6 @@ public class M3Stepper extends HBox {
             if (isError) {
                 Circle c = new Circle(14);
                 c.getStyleClass().add("m3-stepper-circle-error");
-                // M3 stepper error glyph is "!" (priority_high is not in the bundled icon catalog)
                 Label bang = new Label("!");
                 bang.getStyleClass().add("m3-stepper-num-error");
                 nodeCircle.getChildren().addAll(c, bang);
@@ -154,11 +124,6 @@ public class M3Stepper extends HBox {
                 nodeCircle.getChildren().addAll(c, num);
             }
 
-            // Describe the step state, not just the label, and only advertise the button role on
-            // steps that actually activate (completed/error): a pending or active step must not
-            // offer activation that does nothing. The sentence routes through M3ControlText with
-            // one key per state so translators own the full word order (English fallback keeps
-            // the original "Step N: title, state" phrasing).
             String key = isError ? "control.stepper.step.error"
                     : isCompleted ? "control.stepper.step.completed"
                     : isActive ? "control.stepper.step.current"
@@ -183,7 +148,6 @@ public class M3Stepper extends HBox {
                 });
             }
 
-            // Step Label
             Label title = new Label(stepTitles.get(i));
             title.getStyleClass().add("m3-stepper-title");
             if (isActive) {
@@ -195,8 +159,6 @@ public class M3Stepper extends HBox {
             stepBox.getChildren().addAll(nodeCircle, title);
             getChildren().add(stepBox);
 
-            // Connecting progress line, wrapped in a 32px band top-aligned with the circles so
-            // it stays centered on them regardless of label height
             if (!isLast) {
                 Region line = new Region();
                 line.setPrefHeight(2.0);
@@ -213,8 +175,6 @@ public class M3Stepper extends HBox {
                 lineBand.setPrefSize(USE_PREF_SIZE, 32);
                 lineBand.setMaxSize(Double.MAX_VALUE, 32);
                 HBox.setHgrow(lineBand, Priority.ALWAYS);
-                // lineBand's max height (32) caps stretching, so the default TOP alignment
-                // keeps the connector centered on the 32px circles regardless of label height.
                 getChildren().add(lineBand);
             }
         }

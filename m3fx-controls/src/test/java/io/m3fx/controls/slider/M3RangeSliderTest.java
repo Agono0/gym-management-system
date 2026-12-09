@@ -7,7 +7,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Range slider keeps low <= high however either end is set. */
 class M3RangeSliderTest {
 
     @BeforeAll

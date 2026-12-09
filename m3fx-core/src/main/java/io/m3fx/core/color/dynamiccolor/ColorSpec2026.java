@@ -87,7 +87,6 @@ final class ColorSpec2026 extends ColorSpec2025 {
     } else if (defaultContrast == 21) {
       return new ContrastCurve(21, 21, 21, 21);
     } else {
-      // Shouldn't happen.
       return new ContrastCurve(defaultContrast, defaultContrast, 7, 21);
     }
   }
@@ -102,7 +101,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 4.0 : 98.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -121,7 +120,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 4.0 : 87.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -129,7 +128,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 1.0 : 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -150,7 +149,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 18.0 : 98.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -158,7 +157,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 1.7 : 1.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -179,7 +178,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 0.0 : 100.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -200,7 +199,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 6.0 : 96.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -208,7 +207,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.25;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -229,7 +228,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 9.0 : 94.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -237,7 +236,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.4;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -258,7 +257,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 12.0 : 92.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -266,7 +265,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.5;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -287,7 +286,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return s.isDark ? 15.0 : 90.0;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -295,7 +294,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -316,7 +315,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -338,7 +337,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined variant
+                  } else {
                     return 0.0;
                   }
                 })
@@ -360,7 +359,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -380,7 +379,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -403,7 +402,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
                 s -> {
                   if (s.variant == Variant.CMF) {
                     return 1.7;
-                  } else { // Undefined use case
+                  } else {
                     return 0.0;
                   }
                 })
@@ -454,7 +453,6 @@ final class ColorSpec2026 extends ColorSpec2025 {
 
   @Override
   public DynamicColor primaryDim() {
-    // Remapped to primary in 2026 spec.
     DynamicColor color2026 = primary().toBuilder().setName("primary_dim").build();
     return super.primaryDim().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2026, color2026)
@@ -522,7 +520,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
             .setTone(
                 s -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return primaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -604,7 +602,6 @@ final class ColorSpec2026 extends ColorSpec2025 {
 
   @Override
   public DynamicColor secondaryDim() {
-    // Remapped to secondary in 2025 spec.
     DynamicColor color2026 = secondary().toBuilder().setName("secondary_dim").build();
     return super.secondaryDim().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2026, color2026)
@@ -668,7 +665,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
             .setTone(
                 s -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return secondaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -754,7 +751,6 @@ final class ColorSpec2026 extends ColorSpec2025 {
 
   @Override
   public DynamicColor tertiaryDim() {
-    // Remapped to tertiary in 2025 spec.
     DynamicColor color2026 = tertiary().toBuilder().setName("tertiary_dim").build();
     return super.tertiaryDim().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2026, color2026)
@@ -823,7 +819,7 @@ final class ColorSpec2026 extends ColorSpec2025 {
             .setTone(
                 s -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return tertiaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -904,7 +900,6 @@ final class ColorSpec2026 extends ColorSpec2025 {
 
   @Override
   public DynamicColor errorDim() {
-    // Remapped to error in 2026 spec.
     DynamicColor color2026 = error().toBuilder().setName("error_dim").build();
     return super.errorDim().toBuilder().extendSpecVersion(SpecVersion.SPEC_2026, color2026).build();
   }

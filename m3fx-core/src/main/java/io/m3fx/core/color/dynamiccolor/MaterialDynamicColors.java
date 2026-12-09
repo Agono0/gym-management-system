@@ -20,37 +20,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Named colors, otherwise known as tokens, or roles, in the Material Design system.
- *
- * <p>Spec-version handling: the definitions returned by the accessors below are the
- * <em>superset</em> built from {@link ColorSpec2026} — each one embeds the 2021 base definition
- * plus its 2025/2026 extensions (via {@code DynamicColor.Builder.extendSpecVersion}). The
- * definition actually used at resolution time follows the scheme's declared spec version:
- * {@code DynamicColor.getHct/getTone(scheme)} dispatch to
- * {@code ColorSpecs.get(scheme.specVersion)}, and every embedded definition selects its branch
- * by comparing spec versions. Requesting {@code SPEC_2021} therefore renders with the 2021
- * definitions even though this factory builds 2026-based chains.
- *
- * <p>One documented exception: the four {@code *dim} roles have no 2021 definition
- * ({@code ColorSpec2021} returns {@code null} for them); for {@code SPEC_2021} schemes they
- * resolve through their nearest-newer (2025) definition. Callers that surface those roles (the
- * m3fx theme layer's {@code PRIMARY_DIM}/etc.) rely on this fallback. See
- * {@code docs/SPEC_NOTES/color-system-versions.md}.
- */
 public final class MaterialDynamicColors {
 
-  // Superset role definitions (2021 base ⊕ 2025 ⊕ 2026 extensions); per-spec selection happens
-  // at resolution time on scheme.specVersion (see class Javadoc). Matches upstream mcu main.
   private static final ColorSpec colorSpec = new ColorSpec2026();
 
   public DynamicColor highestSurface(DynamicScheme s) {
     return colorSpec.highestSurface(s);
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Main Palettes                                              //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor primaryPaletteKeyColor() {
     return colorSpec.primaryPaletteKeyColor();
@@ -75,10 +51,6 @@ public final class MaterialDynamicColors {
   public DynamicColor errorPaletteKeyColor() {
     return colorSpec.errorPaletteKeyColor();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Surfaces [S]                                               //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor background() {
     return colorSpec.background();
@@ -160,10 +132,6 @@ public final class MaterialDynamicColors {
     return colorSpec.surfaceTint();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Primaries [P]                                              //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor primary() {
     return colorSpec.primary();
   }
@@ -188,10 +156,6 @@ public final class MaterialDynamicColors {
     return colorSpec.inversePrimary();
   }
 
-  /*///////////////////////////////////////////////////////////////
-  // Primary Fixed Colors [PF]                                   //
-  /////////////////////////////////////////////////////////////////*/
-
   public DynamicColor primaryFixed() {
     return colorSpec.primaryFixed();
   }
@@ -207,10 +171,6 @@ public final class MaterialDynamicColors {
   public DynamicColor onPrimaryFixedVariant() {
     return colorSpec.onPrimaryFixedVariant();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Secondaries [Q]                                            //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor secondary() {
     return colorSpec.secondary();
@@ -232,10 +192,6 @@ public final class MaterialDynamicColors {
     return colorSpec.onSecondaryContainer();
   }
 
-  /*///////////////////////////////////////////////////////////////
-  // Secondary Fixed Colors [QF]                                 //
-  /////////////////////////////////////////////////////////////////*/
-
   public DynamicColor secondaryFixed() {
     return colorSpec.secondaryFixed();
   }
@@ -251,10 +207,6 @@ public final class MaterialDynamicColors {
   public DynamicColor onSecondaryFixedVariant() {
     return colorSpec.onSecondaryFixedVariant();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Tertiaries [T]                                             //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor tertiary() {
     return colorSpec.tertiary();
@@ -276,10 +228,6 @@ public final class MaterialDynamicColors {
     return colorSpec.onTertiaryContainer();
   }
 
-  /*///////////////////////////////////////////////////////////////
-  // Tertiary Fixed Colors [TF]                                  //
-  /////////////////////////////////////////////////////////////////*/
-
   public DynamicColor tertiaryFixed() {
     return colorSpec.tertiaryFixed();
   }
@@ -295,10 +243,6 @@ public final class MaterialDynamicColors {
   public DynamicColor onTertiaryFixedVariant() {
     return colorSpec.onTertiaryFixedVariant();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Errors [E]                                                 //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor error() {
     return colorSpec.error();
@@ -320,79 +264,38 @@ public final class MaterialDynamicColors {
     return colorSpec.onErrorContainer();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Android-only colors                                        //
-  ////////////////////////////////////////////////////////////////*/
-
-  /**
-   * These colors were present in Android framework before Android U, and used by MDC controls. They
-   * should be avoided, if possible. It's unclear if they're used on multiple backgrounds, and if
-   * they are, they can't be adjusted for contrast.* For now, they will be set with no background,
-   * and those won't adjust for contrast, avoiding issues.
-   *
-   * <p>* For example, if the same color is on a white background _and_ black background, there's no
-   * way to increase contrast with either without losing contrast with the other.
-   */
-
-  // colorControlActivated documented as colorAccent in M3 & GM3.
-  // colorAccent documented as colorSecondary in M3 and colorPrimary in GM3.
-  // Android used Material's Container as Primary/Secondary/Tertiary at launch.
-  // Therefore, this is a duplicated version of Primary Container.
   public DynamicColor controlActivated() {
     return colorSpec.controlActivated();
   }
 
-  // colorControlNormal documented as textColorSecondary in M3 & GM3.
-  // In Material, textColorSecondary points to onSurfaceVariant in the non-disabled state,
-  // which is Neutral Variant T30/80 in light/dark.
   public DynamicColor controlNormal() {
     return colorSpec.controlNormal();
   }
 
-  // colorControlHighlight documented, in both M3 & GM3:
-  // Light mode: #1f000000 dark mode: #33ffffff.
-  // These are black and white with some alpha.
-  // 1F hex = 31 decimal; 31 / 255 = 12% alpha.
-  // 33 hex = 51 decimal; 51 / 255 = 20% alpha.
-  // DynamicColors do not support alpha currently, and _may_ not need it for this use case,
-  // depending on how MDC resolved alpha for the other cases.
-  // Returning black in dark mode, white in light mode.
   public DynamicColor controlHighlight() {
     return colorSpec.controlHighlight();
   }
 
-  // textColorPrimaryInverse documented, in both M3 & GM3, documented as N10/N90.
   public DynamicColor textPrimaryInverse() {
     return colorSpec.textPrimaryInverse();
   }
 
-  // textColorSecondaryInverse and textColorTertiaryInverse both documented, in both M3 & GM3, as
-  // NV30/NV80
   public DynamicColor textSecondaryAndTertiaryInverse() {
     return colorSpec.textSecondaryAndTertiaryInverse();
   }
 
-  // textColorPrimaryInverseDisableOnly documented, in both M3 & GM3, as N10/N90
   public DynamicColor textPrimaryInverseDisableOnly() {
     return colorSpec.textPrimaryInverseDisableOnly();
   }
 
-  // textColorSecondaryInverse and textColorTertiaryInverse in disabled state both documented,
-  // in both M3 & GM3, as N10/N90
   public DynamicColor textSecondaryAndTertiaryInverseDisabled() {
     return colorSpec.textSecondaryAndTertiaryInverseDisabled();
   }
 
-  // textColorHintInverse documented, in both M3 & GM3, as N10/N90
   public DynamicColor textHintInverse() {
     return colorSpec.textHintInverse();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // All Colors                                                 //
-  ////////////////////////////////////////////////////////////////*/
-
-  /** All dynamic colors in Material Design system. */
   public final List<Supplier<DynamicColor>> allDynamicColors() {
     return Arrays.asList(
         this::primaryPaletteKeyColor,

@@ -18,33 +18,15 @@ package io.m3fx.core.color.dynamiccolor;
 
 import io.m3fx.core.color.utils.MathUtils;
 
-/**
- * A class containing a value that changes with the contrast level.
- *
- * <p>Usually represents the contrast requirements for a dynamic color on its background. The four
- * values correspond to values for contrast levels -1.0, 0.0, 0.5, and 1.0, respectively.
- */
 public final class ContrastCurve {
-  /** Value for contrast level -1.0 */
   private final double low;
 
-  /** Value for contrast level 0.0 */
   private final double normal;
 
-  /** Value for contrast level 0.5 */
   private final double medium;
 
-  /** Value for contrast level 1.0 */
   private final double high;
 
-  /**
-   * Creates a `ContrastCurve` object.
-   *
-   * @param low Value for contrast level -1.0
-   * @param normal Value for contrast level 0.0
-   * @param medium Value for contrast level 0.5
-   * @param high Value for contrast level 1.0
-   */
   public ContrastCurve(double low, double normal, double medium, double high) {
     this.low = low;
     this.normal = normal;
@@ -52,13 +34,6 @@ public final class ContrastCurve {
     this.high = high;
   }
 
-  /**
-   * Returns the value at a given contrast level.
-   *
-   * @param contrastLevel The contrast level. 0.0 is the default (normal); -1.0 is the lowest; 1.0
-   *     is the highest.
-   * @return The value. For contrast ratios, a number between 1.0 and 21.0.
-   */
   public double get(double contrastLevel) {
     if (contrastLevel <= -1.0) {
       return this.low;

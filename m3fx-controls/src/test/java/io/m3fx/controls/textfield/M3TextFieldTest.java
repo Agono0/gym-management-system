@@ -18,16 +18,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Locks the M3TextField contract: variant style classes, the floating-label state machine
- * (floated when focused or carrying text; resting when empty and unfocused), supporting text,
- * error state, maxLength truncation + counter, and the icon slot order/hit targets.
- *
- * <p>B11 evidence (pinned current behavior): the floating {@code Label} is never associated with
- * the editable input — the inner {@code TextField} publishes no accessible text and no prompt
- * text, so screen readers announce an unlabeled field. The spec requires the label to be
- * announced; B11 should fix this (see {@code inputHasNoAnnouncedLabelYet}).
- */
 class M3TextFieldTest {
 
     private static final PseudoClass FLOATED = PseudoClass.getPseudoClass("floated");
@@ -88,7 +78,7 @@ class M3TextFieldTest {
     void floatStateFollowsContent() throws Throwable {
         runOnFx(() -> {
             M3TextField field = new M3TextField("Email", TextFieldVariant.FILLED);
-            new Scene(new StackPane(field)); // text listener works headless; focus needs a scene
+            new Scene(new StackPane(field));
             assertFalse(hasPseudo(field, FLOATED),
                     "empty + unfocused = resting label (M3 spec)");
             field.setText("user@example.com");
@@ -100,8 +90,6 @@ class M3TextFieldTest {
 
     @Test
     void focusedFieldFloatsTheLabelEvenWhenEmpty() throws Throwable {
-        // Real focus needs a real window: a windowless scene cannot grant focus, so this test
-        // shows a Stage (implicit exit disabled; hidden in finally per the house convention).
         Platform.setImplicitExit(false);
         AtomicReference<M3TextField> fieldRef = new AtomicReference<>();
         AtomicReference<Stage> stageRef = new AtomicReference<>();
@@ -132,7 +120,6 @@ class M3TextFieldTest {
                     }
                 });
             } catch (Throwable cleanupFailure) {
-                // best effort - a failed assertion must not leave the stage open
             }
         }
     }
@@ -141,8 +128,6 @@ class M3TextFieldTest {
     void supportingTextBindsAndErrorFlagsTheField() {
         M3TextField field = new M3TextField("Email", TextFieldVariant.OUTLINED);
         field.setSupportingText("We will never share it");
-        // Bottom row: support label left, counter right. Since B11 the top-level children
-        // are [inputBox(StackPane), bottomRow] — the box overlays the label on the input.
         javafx.scene.Node bottomRow = field.getChildren().get(1);
         javafx.scene.control.Label support = (javafx.scene.control.Label)
                 ((javafx.scene.layout.HBox) bottomRow).getChildren().get(0);
@@ -184,7 +169,6 @@ class M3TextFieldTest {
     @Test
     void iconSlotsKeepOrderAndHitTargetSize() {
         M3TextField field = new M3TextField("Search", TextFieldVariant.OUTLINED);
-        // Since B11 the input row lives inside the input StackPane box (children: [inputRow, label]).
         javafx.scene.layout.HBox inputRow = (javafx.scene.layout.HBox)
                 ((javafx.scene.layout.StackPane) field.getChildren().get(0)).getChildren().get(0);
         Rectangle leading = new Rectangle(18, 18);
@@ -210,9 +194,6 @@ class M3TextFieldTest {
 
     @Test
     void inputHasNoAnnouncedLabelYet() {
-        // B11 red-first evidence: the floating label is a separate decorative Label; the inner
-        // TextField announces nothing (no accessibleText, no promptText), so a screen reader
-        // reads an unlabeled field. The M3 text-field spec requires the label to be announced.
         M3TextField field = new M3TextField("Email", TextFieldVariant.FILLED);
         assertNull(field.getInput().getAccessibleText(),
                 "B11: the input must announce the label once fixed");

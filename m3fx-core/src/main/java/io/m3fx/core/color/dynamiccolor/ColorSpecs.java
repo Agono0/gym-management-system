@@ -18,7 +18,6 @@ package io.m3fx.core.color.dynamiccolor;
 
 import io.m3fx.core.color.dynamiccolor.ColorSpec.SpecVersion;
 
-/** A utility class to get the correct color spec for a given spec version. */
 public final class ColorSpecs {
 
   private static final ColorSpec SPEC_2021 = new ColorSpec2021();

@@ -18,16 +18,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
-/**
- * Futuristic Holographic UI Container featuring animated laser scan sweeps,
- * HUD corner reticle brackets, cybernetic dot matrix backdrop, and glowing border accents.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Hologram extends StackPane {
 
@@ -38,25 +28,17 @@ public class M3Hologram extends StackPane {
     private final StackPane contentWrapper = new StackPane();
     private final Label titleBadge = new Label();
 
-    // Theme colors cached per attach (ThemeColors must never be resolved per animation frame).
     private Color cachedPrimary;
     private Color cachedOutline;
-    // Static dot-grid + bracket layer, snapshotted once per size so the per-frame cost is one drawImage.
     private Image staticLayer;
 
     private double scanY = 0.0;
     private AnimationTimer timer;
 
-    /** Creates an empty holographic container. */
     public M3Hologram() {
         this(null);
     }
 
-    /**
-     * Creates a holographic container wrapping the provided content.
-     *
-     * @param content child node
-     */
     public M3Hologram(Node content) {
         getStyleClass().add("m3-hologram");
 
@@ -93,8 +75,6 @@ public class M3Hologram extends StackPane {
         scanningProperty().addListener((obs, o, n) -> {
             updateTimer(n);
             if (!n) {
-                // Stopping the timer alone leaves the last animated frame painted; re-render
-                // once so the frozen beam clears.
                 renderHUD();
             }
         });
@@ -102,7 +82,6 @@ public class M3Hologram extends StackPane {
         updateTimer(isScanning());
     }
 
-    /** True when the scan sweep should currently be animating. */
     private boolean shouldRun() {
         return getScene() != null && isVisible() && !isDisable();
     }
@@ -119,7 +98,6 @@ public class M3Hologram extends StackPane {
                             lastTime = now;
                             return;
                         }
-                        // Clamp dt so a long frame stall cannot fling the beam.
                         double dt = Math.min((now - lastTime) / 1_000_000_000.0, 0.1);
                         lastTime = now;
 
@@ -162,7 +140,6 @@ public class M3Hologram extends StackPane {
             gc.drawImage(staticLayer, 0, 0);
         }
 
-        // 3. Animated Laser Scanline Sweep (the only per-frame work)
         if (isScanning()) {
             Color beamColor = Color.color(
                     cachedPrimary.getRed(), cachedPrimary.getGreen(), cachedPrimary.getBlue(), 0.35);
@@ -170,7 +147,6 @@ public class M3Hologram extends StackPane {
             gc.setLineWidth(1.8);
             gc.strokeLine(8, scanY, w - 8, scanY);
 
-            // Subtle glow halo around beam
             Color halo = Color.color(
                     cachedPrimary.getRed(), cachedPrimary.getGreen(), cachedPrimary.getBlue(), 0.08);
             gc.setFill(halo);
@@ -178,9 +154,7 @@ public class M3Hologram extends StackPane {
         }
     }
 
-    /** Draws the size-invariant backdrop: cyber dot grid and corner reticle brackets. */
     private void renderStaticLayer(GraphicsContext gc, double w, double h) {
-        // 1. Subtle Cyber Dot Grid
         gc.setFill(Color.color(
                 cachedOutline.getRed(), cachedOutline.getGreen(), cachedOutline.getBlue(), 0.12));
         double dotSpacing = 24.0;
@@ -190,64 +164,51 @@ public class M3Hologram extends StackPane {
             }
         }
 
-        // 2. Corner Sci-Fi Reticle Brackets
         double cornerLen = Math.min(22.0, Math.min(w, h) * 0.15);
         gc.setStroke(cachedPrimary);
         gc.setLineWidth(2.0);
 
-        // Top-Left
         gc.strokeLine(4, 4 + cornerLen, 4, 4);
         gc.strokeLine(4, 4, 4 + cornerLen, 4);
 
-        // Top-Right
         gc.strokeLine(w - 4 - cornerLen, 4, w - 4, 4);
         gc.strokeLine(w - 4, 4, w - 4, 4 + cornerLen);
 
-        // Bottom-Left
         gc.strokeLine(4, h - 4 - cornerLen, 4, h - 4);
         gc.strokeLine(4, h - 4, 4 + cornerLen, h - 4);
 
-        // Bottom-Right
         gc.strokeLine(w - 4 - cornerLen, h - 4, w - 4, h - 4);
         gc.strokeLine(w - 4, h - 4 - cornerLen, w - 4, h - 4);
     }
 
-    /** Whether the animated laser scan sweep is drawn. */
     public BooleanProperty scanningProperty() {
         return scanning;
     }
 
-    /** Whether the animated laser scan sweep is currently drawn. */
     public boolean isScanning() {
         return scanning.get();
     }
 
-    /** Sets whether the animated laser scan sweep is drawn. */
     public void setScanning(boolean scanning) {
         this.scanning.set(scanning);
     }
 
-    /** The badge title rendered at the top-left of the hologram frame. */
     public StringProperty titleProperty() {
         return title;
     }
 
-    /** Gets the badge title rendered at the top-left of the hologram frame. */
     public String getTitle() {
         return title.get();
     }
 
-    /** Sets the badge title rendered at the top-left of the hologram frame. */
     public void setTitle(String title) {
         this.title.set(title);
     }
 
-    /** Gets the wrapper pane holding the hologram's content child. */
     public StackPane getContentWrapper() {
         return contentWrapper;
     }
 
-    /** Replaces the hologram's content child. */
     public void setContent(Node content) {
         contentWrapper.getChildren().setAll(content);
     }

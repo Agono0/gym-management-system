@@ -19,7 +19,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** wrapLabel is opt-in: off keeps the min-width contract, on lets the control shrink and wrap. */
 class WrapLabelOptInTest {
 
     private static final String LONG = "A rather long label that cannot fit in a narrow host";

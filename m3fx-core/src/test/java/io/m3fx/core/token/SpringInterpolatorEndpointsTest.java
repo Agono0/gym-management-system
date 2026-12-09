@@ -6,18 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import javafx.animation.Interpolator;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the {@link Interpolator} contract of {@link SpringInterpolator}: exact endpoints (0 at
- * t=0, 1 at t=1, clamped outside), finite progress in between, and a strictly non-decreasing
- * critically damped response (no overshoot for &zeta; = 1).
- */
 class SpringInterpolatorEndpointsTest {
 
     @Test
     void presetsSatisfyTheInterpolatorEndpoints() {
-        // Only the non-deprecated presets here; the deprecated ones are covered by construction.
-        // The preset values (0.70, 7.5) built directly: the deprecated DEFAULT constant must not
-        // leak into test compilation, and the endpoint contract is per-parameter anyway.
         for (SpringInterpolator spring : new SpringInterpolator[] {
             new SpringInterpolator(0.70, 7.5), SpringInterpolator.FLUID,
         }) {
@@ -67,9 +59,6 @@ class SpringInterpolatorEndpointsTest {
 
     @Test
     void mappingIsConsistentWithThePhysicalModel() {
-        // The parameterization is (zeta, omega): two springs with the same zeta and proportional
-        // omega move at the same shape, just faster in real time — normalized time compresses the
-        // response, so a higher omega must reach the same progress earlier or equal.
         SpringInterpolator slow = new SpringInterpolator(1.0, 4.0);
         SpringInterpolator fast = new SpringInterpolator(1.0, 8.0);
         for (double t = 0; t <= 1.0; t += 0.05) {

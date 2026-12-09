@@ -13,9 +13,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for Phase 1 Cyber Charts & Analytics Suite.
- */
 class M3ChartsTest {
 
     @BeforeAll
@@ -74,7 +71,6 @@ class M3ChartsTest {
     @Test
     void sparklineDegenerateInputDoesNotThrow() throws Throwable {
         runOnFx(() -> {
-            // Empty and single-value sparklines must render blank, not NaN or throw
             M3Sparkline empty = new M3Sparkline();
             empty.resize(80, 24);
             assertDoesNotThrow(() -> empty.layout());
@@ -83,13 +79,11 @@ class M3ChartsTest {
             single.resize(80, 24);
             assertDoesNotThrow(() -> single.layout());
 
-            // Out-of-range style values are clamped, not passed to the canvas
             M3Sparkline clamped = M3Sparkline.of(1, 5, 3);
             clamped.setFillOpacity(-0.5);
             clamped.setLineWidth(-2);
             assertDoesNotThrow(() -> clamped.layout());
 
-            // Flat data autoscales to a visible band
             M3Sparkline flat = M3Sparkline.of(4, 4, 4, 4);
             assertDoesNotThrow(() -> flat.layout());
         });
@@ -114,13 +108,11 @@ class M3ChartsTest {
     @Test
     void splineChartNegativeAndFlatDataRender() throws Throwable {
         runOnFx(() -> {
-            // Negative values must scale below the zero baseline instead of clamping to 0
             M3SplineChart negative = new M3SplineChart();
             negative.getSeriesList().add(M3DataSeries.of("Balance", -20, -5, -35, -10));
             negative.resize(300, 180);
             assertDoesNotThrow(() -> negative.layout());
 
-            // All-equal values must open a window, never divide by a zero range
             M3SplineChart flat = new M3SplineChart();
             flat.getSeriesList().add(M3DataSeries.of("Flat", 7, 7, 7, 7));
             flat.resize(300, 180);
@@ -148,19 +140,16 @@ class M3ChartsTest {
     @Test
     void barChartNegativeAndFlatDataRender() throws Throwable {
         runOnFx(() -> {
-            // Mixed signs: bars hang from the zero baseline instead of being dropped
             M3BarChart mixed = new M3BarChart();
             mixed.getSeriesList().add(M3DataSeries.of("PnL", 45, -30, 60, -10));
             mixed.resize(320, 200);
             assertDoesNotThrow(() -> mixed.layout());
 
-            // All-negative data
             M3BarChart negative = new M3BarChart();
             negative.getSeriesList().add(M3DataSeries.of("Debt", -5, -15, -8));
             negative.resize(320, 200);
             assertDoesNotThrow(() -> negative.layout());
 
-            // Flat zero data falls back to a 0..10 axis
             M3BarChart flat = new M3BarChart();
             flat.getSeriesList().add(M3DataSeries.of("Idle", 0, 0, 0));
             flat.resize(320, 200);
@@ -189,10 +178,9 @@ class M3ChartsTest {
     void donutChartRingValuesClampToFullCircle() throws Throwable {
         runOnFx(() -> {
             M3DonutChart donut = new M3DonutChart();
-            // Over-100% and negative values must clamp to [0, 1] progress, never throw
             donut.addRing("Over", 250, 100, Color.CYAN);
             donut.addRing("Negative", -25, 100, Color.MAGENTA);
-            donut.addRing("BadMax", 50, 0, Color.BLUE); // maxValue <= 0 falls back to 100
+            donut.addRing("BadMax", 50, 0, Color.BLUE);
             assertEquals(100.0, donut.getRings().get(2).getMaxValue());
             donut.resize(200, 200);
             assertDoesNotThrow(() -> donut.layout());
@@ -255,14 +243,8 @@ class M3ChartsTest {
         });
     }
 
-    // =========================================================================
-    // Visual QA regressions: tick degeneration, hub overflow, label fill state
-    // =========================================================================
-
     @Test
     void chartTicksAreEvenlySpacedDistinctNiceValues() {
-        // "1, 1, 0, 0, 0" evidence: a 0..1.05 axis (4 divisions) degenerated when each
-        // division rounded independently. Nice steps keep every label distinct.
         double[] ticks = ChartTicks.compute(0.0, 1.05, 4);
         assertTrue(ticks.length >= 2, "at least two ticks");
         assertTrue(ticks[0] <= 0.0 && ticks[ticks.length - 1] >= 1.05,
@@ -272,8 +254,6 @@ class M3ChartsTest {
             double step = ticks[i] - ticks[i - 1];
             assertEquals(ticks[1] - ticks[0], step, 1e-9, "evenly spaced ticks");
         }
-        // "9, 7, 5, 2, 0" evidence: an uneven padded range (0..9.2, 4 divisions) now snaps
-        // to a nice step with clean labels.
         double[] uneven = ChartTicks.compute(0.0, 9.2, 4);
         assertArrayEquals(new double[] {0.0, 2.5, 5.0, 7.5, 10.0}, uneven, 1e-9,
                 "the padded range snaps to 2.5 steps");
@@ -302,9 +282,6 @@ class M3ChartsTest {
         }
     }
 
-
-
-
     @Test
     void heatmapColumnLabelsUseTheTextTokenNotAStaleCellColor() throws Throwable {
         runOnFx(() -> {
@@ -323,16 +300,11 @@ class M3ChartsTest {
     @Test
     void donutRingsStayBetweenHubAndOuterEdgeAndCenterTextFitsTheHole() throws Throwable {
         runOnFx(() -> {
-            // The progress-screen evidence: two rings at 140px squeezed the hub to ~49px while
-            // the 22px headline overflowed it and collided with the ring.
             M3DonutChart donut = new M3DonutChart();
             donut.setCenterHeadline("84.8 kg");
             donut.setCenterSubtitle("Total mass");
             donut.addRing("Lean mass", 70, 84.8, Color.CYAN);
             donut.addRing("Fat mass", 14.8, 84.8, Color.RED);
-            // A scene carries the CSS (m3fx.css sizes the headline 22px bold). CSS first, then
-            // the size change, matching the real pulse order so the render measures with the
-            // CSS-resolved font; the next CSS pulse lands the inline fitted size.
             javafx.scene.Scene scene = new javafx.scene.Scene(new javafx.scene.layout.StackPane(donut));
             io.m3fx.controls.M3Stylesheets.applyTo(scene, io.m3fx.core.theme.M3Theme.baseline(false));
             donut.applyCss();

@@ -18,20 +18,6 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-/**
- * M3 basic dialog (plus a fullscreen mode) shown in an {@link OverlayHost}, never a new stage.
- *
- * <p>See <a href="https://m3.material.io/components/dialogs/overview">M3 dialogs</a>. Surface
- * container high, extra-large shape (28dp), headline-small title, icon, content and text-button
- * actions. Call {@link #showIn(OverlayHost)} and {@link #hide()}. Escape closes the dialog and
- * focus returns to the node that owned it before the dialog opened.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Dialog extends VBox {
 
@@ -46,7 +32,6 @@ public class M3Dialog extends VBox {
     private final ObjectProperty<Runnable> defaultAction =
             new SimpleObjectProperty<>(this, "defaultAction");
 
-    /** Creates an empty dialog. */
     public M3Dialog() {
         getStyleClass().add("m3-dialog");
         iconLabel.getStyleClass().add("m3-dialog-icon");
@@ -57,10 +42,8 @@ public class M3Dialog extends VBox {
         actionsBox.getStyleClass().add("m3-dialog-actions");
         setPadding(new Insets(24));
         setSpacing(16);
-        // Spec: container min 280dp / max 560dp (m3.material.io/components/dialogs/spec).
         setMinWidth(280);
         setMaxWidth(560);
-        // Wrap content: without this a VBox fills the whole overlay height.
         setMaxHeight(USE_PREF_SIZE);
         getChildren().addAll(iconLabel, titleLabel, contentBox, actionsBox);
         actionsBox.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
@@ -70,8 +53,6 @@ public class M3Dialog extends VBox {
                 hide();
             }
         });
-        // Enter runs the default action, but never while a text field owns focus (it needs Enter
-        // for newlines and inline commit).
         addEventHandler(KeyEvent.KEY_PRESSED, e -> {
             if (e.getCode() == KeyCode.ENTER && !e.isConsumed()) {
                 Scene scene = getScene();
@@ -86,8 +67,6 @@ public class M3Dialog extends VBox {
                 }
             }
         });
-        // A scrim click removes this dialog from the layer without calling hide(); still return
-        // focus to whoever opened the dialog.
         sceneProperty().addListener((obs, oldV, scene) -> {
             if (scene == null && host != null) {
                 host = null;
@@ -96,14 +75,6 @@ public class M3Dialog extends VBox {
         });
     }
 
-    /**
-     * Creates a dialog with title, content and actions.
-     *
-     * @param title dialog title
-     * @param content content node
-     * @param actions action buttons (usually {@code M3Button.text(...)})
-     * @return the dialog
-     */
     public static M3Dialog basic(String title, Node content, M3Button... actions) {
         M3Dialog dialog = new M3Dialog();
         dialog.setTitle(title);
@@ -116,60 +87,36 @@ public class M3Dialog extends VBox {
         return dialog;
     }
 
-    /**
-     * Sets the title.
-     *
-     * @param title title text
-     */
     public void setTitle(String title) {
         titleLabel.setText(title == null ? "" : title);
         setAccessibleText(title);
     }
 
-    /**
-     * Sets an icon shown above the title.
-     *
-     * @param icon icon node
-     */
     public void setIcon(Node icon) {
         iconLabel.setGraphic(icon);
         iconLabel.setVisible(icon != null);
         iconLabel.setManaged(icon != null);
     }
 
-    /** Content node property (FXML-settable). */
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
 
-    /** Returns the content property. */
     public ObjectProperty<Node> contentProperty() {
         return content;
     }
 
-    /** Returns the dialog content, may be {@code null}. */
     public Node getContent() {
         return content.get();
     }
 
-    /**
-     * Sets the dialog content.
-     *
-     * @param content content node
-     */
     public void setContent(Node content) {
         this.content.set(content);
         contentBox.getChildren().setAll(content);
     }
 
-    /** Returns the actions row for adding buttons. */
     public HBox getActionsBox() {
         return actionsBox;
     }
 
-    /**
-     * Makes the dialog fill its overlay (fullscreen variant).
-     *
-     * @param fullscreen {@code true} for the fullscreen variant
-     */
     public void setFullscreen(boolean fullscreen) {
         pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("fullscreen"), fullscreen);
         if (fullscreen) {
@@ -181,12 +128,6 @@ public class M3Dialog extends VBox {
         }
     }
 
-    /**
-     * Shows this dialog in an overlay host with a scrim. Focus moves into the dialog and returns
-     * to the previous owner when it hides.
-     *
-     * @param layer the overlay host, typically {@link io.m3fx.controls.overlay.M3Overlay#getLayer()}
-     */
     public void showIn(OverlayHost layer) {
         if (exitTransition != null) {
             exitTransition.stop();
@@ -200,7 +141,6 @@ public class M3Dialog extends VBox {
         focusFirstControl();
     }
 
-    /** Hides this dialog with a short fade-out, then restores the previous focus owner. */
     public void hide() {
         if (host == null) {
             return;
@@ -232,7 +172,6 @@ public class M3Dialog extends VBox {
         }
     }
 
-    /** Moves initial focus into the dialog: first focusable content control, else first action. */
     private void focusFirstControl() {
         Node target = firstFocusable(contentBox);
         if (target == null) {
@@ -243,7 +182,6 @@ public class M3Dialog extends VBox {
         }
     }
 
-    /** Depth-first search for the first visible, managed, enabled, focus-traversable node. */
     private static Node firstFocusable(Node node) {
         if (node == null || !node.isVisible() || !node.isManaged()) {
             return null;
@@ -260,22 +198,14 @@ public class M3Dialog extends VBox {
         return !node.isDisabled() && node.isFocusTraversable() ? node : null;
     }
 
-    /** Returns the default action property (run by Enter, unless a text field owns focus). */
     public ObjectProperty<Runnable> defaultActionProperty() {
         return defaultAction;
     }
 
-    /** Returns the default action, may be {@code null}. */
     public Runnable getDefaultAction() {
         return defaultAction.get();
     }
 
-    /**
-     * Sets the default action run by Enter (unless focus is in a text input). Wire it to the
-     * confirming button, e.g. {@code dialog.setDefaultAction(okButton::activate)}.
-     *
-     * @param action the default action, may be {@code null}
-     */
     public void setDefaultAction(Runnable action) {
         defaultAction.set(action);
     }

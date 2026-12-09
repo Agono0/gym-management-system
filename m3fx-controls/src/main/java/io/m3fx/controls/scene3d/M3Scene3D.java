@@ -14,24 +14,11 @@ import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.Box;
 import javafx.scene.transform.Rotate;
 
-/**
- * Hardware-accelerated M3 3D Viewport featuring orbit camera controls, ambient and specular
- * point lighting, cyber-grid ground plane, and smooth spring-assisted zoom and rotation.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Scene3D extends Region {
 
-    /** Default orbit camera pose, shared by the constructor and {@link #resetCamera()}. */
     protected static final double DEFAULT_PITCH = -22.0;
-    /** Default orbit camera yaw. */
     protected static final double DEFAULT_YAW = 35.0;
-    /** Default orbit camera distance. */
     protected static final double DEFAULT_DISTANCE = 420.0;
 
     private final Group root3D = new Group();
@@ -55,24 +42,16 @@ public class M3Scene3D extends Region {
     private double startPitch;
     private double startYaw;
 
-    /** Creates a 3D scene viewport with default dimensions. */
     public M3Scene3D() {
         this(400, 300);
     }
 
-    /**
-     * Creates a 3D scene viewport with specified dimensions.
-     *
-     * @param width pref width
-     * @param height pref height
-     */
     public M3Scene3D(double width, double height) {
         getStyleClass().add("m3-scene-3d");
 
         subScene = new SubScene(root3D, width, height, true, SceneAntialiasing.BALANCED);
         subScene.setFill(Color.TRANSPARENT);
 
-        // Configure Camera
         camera.setNearClip(0.1);
         camera.setFarClip(10000.0);
         camera.setFieldOfView(42.0);
@@ -89,7 +68,6 @@ public class M3Scene3D extends Region {
 
         subScene.setCamera(camera);
 
-        // Lights
         ambientLight.setColor(Color.rgb(180, 180, 195, 0.7));
         pointLight.setColor(Color.WHITE);
         pointLight.setTranslateX(200);
@@ -135,20 +113,17 @@ public class M3Scene3D extends Region {
         double step = size / (lines - 1);
         double half = size / 2.0;
 
-        // Grid tint derived from the primary role; recolored by updateThemeColors().
         gridMaterial = new PhongMaterial(Color.TRANSPARENT);
 
         for (int i = 0; i < lines; i++) {
             double pos = -half + i * step;
 
-            // X-parallel line
             Box lineX = new Box(size, 0.5, 0.5);
             lineX.setTranslateX(0);
             lineX.setTranslateY(80);
             lineX.setTranslateZ(pos);
             lineX.setMaterial(gridMaterial);
 
-            // Z-parallel line
             Box lineZ = new Box(0.5, 0.5, size);
             lineZ.setTranslateX(pos);
             lineZ.setTranslateY(80);
@@ -166,7 +141,6 @@ public class M3Scene3D extends Region {
             dragStartY = e.getY();
             startPitch = cameraPitch.get();
             startYaw = cameraYaw.get();
-            // Hand control back to the pointer: cancel any running camera springs.
             SpringAnimation.stop(cameraPitch);
             SpringAnimation.stop(cameraYaw);
         });
@@ -189,57 +163,46 @@ public class M3Scene3D extends Region {
         });
     }
 
-    /** Returns the 3D world group where models and shapes are mounted. */
     public Group getWorldGroup() {
         return worldGroup;
     }
 
-    /** Orbit camera pitch angle in degrees (clamped to ±85° while dragging). */
     public DoubleProperty cameraPitchProperty() {
         return cameraPitch;
     }
 
-    /** Returns the orbit camera pitch angle in degrees. */
     public double getCameraPitch() {
         return cameraPitch.get();
     }
 
-    /** Sets the orbit camera pitch angle in degrees (FXML attribute {@code cameraPitch}). */
     public void setCameraPitch(double value) {
         cameraPitch.set(value);
     }
 
-    /** Orbit camera yaw angle in degrees. */
     public DoubleProperty cameraYawProperty() {
         return cameraYaw;
     }
 
-    /** Returns the orbit camera yaw angle in degrees. */
     public double getCameraYaw() {
         return cameraYaw.get();
     }
 
-    /** Sets the orbit camera yaw angle in degrees (FXML attribute {@code cameraYaw}). */
     public void setCameraYaw(double value) {
         cameraYaw.set(value);
     }
 
-    /** Orbit camera distance from the pivot (clamped to 80..1200 while scrolling). */
     public DoubleProperty cameraDistanceProperty() {
         return cameraDistance;
     }
 
-    /** Returns the orbit camera distance from the pivot. */
     public double getCameraDistance() {
         return cameraDistance.get();
     }
 
-    /** Sets the orbit camera distance from the pivot (FXML attribute {@code cameraDistance}). */
     public void setCameraDistance(double value) {
         cameraDistance.set(value);
     }
 
-    /** Springs the camera back to its default orbit pose. */
     public void resetCamera() {
         SpringAnimation.animate(cameraPitch, DEFAULT_PITCH, SpringAnimation.BOUNCY, null);
         SpringAnimation.animate(cameraYaw, DEFAULT_YAW, SpringAnimation.BOUNCY, null);

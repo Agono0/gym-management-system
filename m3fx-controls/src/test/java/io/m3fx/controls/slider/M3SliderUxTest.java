@@ -25,7 +25,6 @@ class M3SliderUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -59,7 +58,6 @@ class M3SliderUxTest {
             StackPane root = new StackPane(slider);
             Scene scene = new Scene(root, 320, 80);
             M3Stylesheets.applyTo(scene, M3Theme.baseline(false));
-            // Two passes: the first one builds the skin and sizes the handle.
             root.applyCss();
             root.layout();
             root.applyCss();
@@ -75,8 +73,6 @@ class M3SliderUxTest {
                     "half value paints about half the track, was " + half + " of " + full);
             slider.setValue(0);
             root.layout();
-            // At the minimum the handle's left edge is the start of the run, so the active
-            // portion is the handle's own half-width (4dp handle, so 2dp), not zero.
             assertTrue(active.getLayoutBounds().getWidth() <= 4,
                     "no active track past the handle at the minimum, was "
                             + active.getLayoutBounds().getWidth());

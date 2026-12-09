@@ -17,15 +17,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Smoke test for the exported {@link M3GymFloorMap} package: the map constructs with sensible
- * defaults, its equipment pins are observable through the public list, and adding a pin
- * mutates the model that the canvas renders from. (Interaction coverage lives in
- * {@link M3GymFloorMapTest}.)
- *
- * <p>Note on zones: {@code ZoneArea}s are kept in a private list with no public add API, so
- * only the equipment-pin side of the model is asserted here.</p>
- */
 class M3GymFloorMapSmokeTest {
 
     @BeforeAll
@@ -90,13 +81,11 @@ class M3GymFloorMapSmokeTest {
             assertSame(pin, map.getEquipmentList().get(map.getEquipmentList().size() - 1),
                     "the added pin is retrievable through the public list");
 
-            // Mutable live state round-trips so the canvas repaint shows the new status.
             pin.status = EquipmentStatus.MAINTENANCE;
             assertSame(EquipmentStatus.MAINTENANCE,
                     map.getEquipmentList().get(map.getEquipmentList().size() - 1).status,
                     "pin status updates are visible through the list");
 
-            // Resizing triggers the redraw over the updated model and must not throw.
             map.resize(600, 400);
             assertDoesNotThrow(() -> map.layout());
         });

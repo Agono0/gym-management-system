@@ -8,23 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Locks the Liquid Glass shader port (liquidGL {@code fs} math) and the nikdelvin SVG-map
- * construction: SDF, edge factor, the flat-centre/active-rim offset field, the deform point,
- * render-level masks, hardware DisplacementField generation, and the reference-engine defaults.
- */
 class GlassRefractionTest {
 
     private static final double EPS = 1e-9;
 
     @Test
     void sdfRoundBoxMatchesTheReferenceFormula() {
-        // Inside the straight segment: negative distance to the edge.
         assertEquals(-40.0, GlassRefraction.sdfRoundBox(0, 0, 60, 40, 12), EPS,
                 "centre SDF = min(|p|-b) - r (40px to the nearest edge)");
-        // On the border: zero.
         assertEquals(0.0, GlassRefraction.sdfRoundBox(60, 0, 60, 40, 12), EPS);
-        // Outside: positive euclidean distance.
         assertEquals(15.0, GlassRefraction.sdfRoundBox(75, 0, 60, 40, 12), EPS);
     }
 
@@ -48,17 +40,14 @@ class GlassRefractionTest {
     void refractionOffsetIsZeroAtTheCentreAndOutwardAtTheRim() {
         double boxW = 400, boxH = 200, r = 24.0;
         double refraction = 0.01, bevelDepth = 0.08, bevelWidth = 0.15;
-        // Centre: centreBlend smoothstep(0.15, 0.45, |p|/boxH) is 0 for |p|/boxH < 0.15.
         double[] centre = GlassRefraction.refractionOffset(5, 5, 5, 5, boxW, boxH, r,
                 refraction, bevelDepth, bevelWidth, null);
         assertEquals(0.0, centre[0], EPS, "flat centre: no x offset");
         assertEquals(0.0, centre[1], EPS, "flat centre: no y offset");
-        // Rim (right border, mid-height): direction is outward (+x), offset nonzero.
         double[] rim = GlassRefraction.refractionOffset(boxW / 2.0 - 1, 0, boxW / 2.0 - 1, 0,
                 boxW, boxH, r, refraction, bevelDepth, bevelWidth, null);
         assertTrue(rim[0] > 0.0, "right-rim offset points outward (+x), got " + rim[0]);
         assertEquals(0.0, rim[1], EPS, "mid-height rim has no y component");
-        // The offset magnitude honours the liquidGL defaults: edge*refraction + edge^10*depth.
         assertTrue(Math.hypot(rim[0], rim[1]) <= refraction + bevelDepth + 1e-12,
                 "offset bounded by refraction + bevelDepth");
     }
@@ -78,15 +67,12 @@ class GlassRefractionTest {
     void deformPointPullsPointsTowardThePointerDelta() {
         var interaction = new GlassRefraction.Interaction(0.5, 0.5, 0.1, 0.0, 0.5);
         double boxW = 400, boxH = 200;
-        // Centre point sits exactly at the pointer: full influence, pulled by -delta*box.
         double[] centre = GlassRefraction.deformPoint(0, 0, boxW, boxH, interaction);
         assertEquals(-0.1 * boxW, centre[0], 1e-9, "x pulled by the interaction delta");
         assertEquals(0.0, centre[1], 1e-9, "y delta is zero");
-        // Far outside the reach: untouched.
         double[] far = GlassRefraction.deformPoint(boxW / 2.0 - 1, boxH / 2.0 - 1, boxW, boxH,
                 interaction);
         assertEquals(boxW / 2.0 - 1, far[0], 1e-9, "beyond reach the point is undeformed");
-        // Radius <= 0: identity.
         double[] none = GlassRefraction.deformPoint(0, 0, boxW, boxH,
                 GlassRefraction.Interaction.NONE);
         assertEquals(0.0, none[0], EPS);
@@ -106,10 +92,8 @@ class GlassRefractionTest {
         var params = new GlassRefraction.ShaderParams(w, h, 10.0, 0.01, 0.08, 0.15, 0.0, 0.0,
                 1.0, null, null);
         GlassRefraction.render(backdrop, out, 20, 20, params, null);
-        // Corner pixel lies outside the rounded shape: transparent (the shadow pass owns it).
         assertEquals(0.0, out.getPixelReader().getColor(0, 0).getOpacity(),
                 "outside-shape corner is masked transparent");
-        // Centre pixel: uniform backdrop + flat centre => the backdrop colour, fully opaque.
         Color centre = out.getPixelReader().getColor(w / 2, h / 2);
         assertEquals(0.2, centre.getRed(), 1e-6, "uniform backdrop passes through at the centre");
         assertEquals(1.0, centre.getOpacity(), "centre stays opaque");
@@ -122,8 +106,6 @@ class GlassRefractionTest {
         var writer = backdrop.getPixelWriter();
         for (int y = 0; y < (int) backdrop.getHeight(); y++) {
             for (int x = 0; x < (int) backdrop.getWidth(); x++) {
-                // 4px vertical stripes: the sharp render keeps the red/blue alternation, while
-                // frost's 16 taps within an 8px radius average them toward gray.
                 writer.setColor(x, y, (x / 4) % 2 == 0 ? Color.RED : Color.BLUE);
             }
         }
@@ -133,7 +115,6 @@ class GlassRefractionTest {
                 w, h, 10.0, 0.01, 0.08, 0.15, 0.0, 0.0, 1.0, null, null), null);
         GlassRefraction.render(backdrop, frosted, 20, 20, new GlassRefraction.ShaderParams(
                 w, h, 10.0, 0.01, 0.08, 0.15, 2.0, 0.0, 1.0, null, null), null);
-        // Mean red/blue spread over the central region: frost must pull it toward gray.
         double sharpSpread = 0.0;
         double frostedSpread = 0.0;
         int count = 0;
@@ -159,10 +140,8 @@ class GlassRefractionTest {
         double[][] rField = channels[0];
         double[][] gField = channels[1];
         assertEquals(200, rField[0].length, "pixel resolution");
-        // Bezel (outside the depth-inset rect): R follows the raw X gradient, G the Y gradient.
         assertTrue(rField[50][2] > rField[50][197], "R channel falls left -> right (the X gradient)");
         assertTrue(gField[2][100] > gField[97][100], "G channel falls top -> bottom (the Y gradient)");
-        // Inside the gray screen region the centre is lifted toward neutral by the 0.5 blend.
         assertTrue(gField[50][100] > 0.5, "the gray rect screen lifts the centre toward neutral");
     }
 
@@ -216,15 +195,12 @@ class GlassRefractionTest {
         double[][] v = channels[1];
         double[][] mask = channels[2];
 
-        // Centre is flat (0.0 displacement)
         assertEquals(0.0, u[h / 2][w / 2], 1e-4, "centre X offset is 0");
         assertEquals(0.0, v[h / 2][w / 2], 1e-4, "centre Y offset is 0");
 
-        // Right rim: outward displacement (+X)
         double rimX = u[h / 2][w - 2];
         assertTrue(rimX > 0.0, "right rim X offset is outward (+X), got " + rimX);
 
-        // Outside shape: masked to 0
         assertEquals(0.0, mask[0][0], 1e-5, "corner outside shape is masked to 0");
     }
 
@@ -234,7 +210,6 @@ class GlassRefractionTest {
         var unTilted = GlassRefraction.liquidGLChannels(w, h, 20.0, 0.02, 0.08, 0.15, 0.0, 0.0, null);
         var tilted = GlassRefraction.liquidGLChannels(w, h, 20.0, 0.02, 0.08, 0.15, 5.0, 5.0, null);
 
-        // Centre: unTilted is 0, tilted has optical tilt counter-offset tan(5 deg)*0.05
         double unTiltedX = unTilted[0][h / 2][w / 2];
         double tiltedX = tilted[0][h / 2][w / 2];
         assertEquals(0.0, unTiltedX, 1e-4);

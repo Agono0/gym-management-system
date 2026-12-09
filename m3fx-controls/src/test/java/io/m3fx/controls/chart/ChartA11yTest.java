@@ -7,7 +7,6 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Canvas-drawn charts must expose their data as accessible text; caller text wins. */
 class ChartA11yTest {
 
     @BeforeAll
@@ -15,7 +14,6 @@ class ChartA11yTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // already running
         }
     }
 

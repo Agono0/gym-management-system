@@ -16,25 +16,11 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/**
- * M3 Funnel Chart for Gym Member Lifecycle and Conversion Analytics.
- * Renders stacked tapered horizontal trapezoids or centered pill bars with
- * drop-off indicators, conversion chips, and interactive stage breakdown tooltips.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3FunnelChart extends Region {
 
-    /** Rendering visual styles for the funnel. */
     public enum FunnelMode {
-        /** Tapered trapezoid tiers connected into a classic funnel silhouette. */
         TRAPEZOID,
-        /** Centered horizontal pill bars, one per stage. */
         PILL_BARS
     }
 
@@ -126,12 +112,10 @@ public class M3FunnelChart extends Region {
         });
     }
 
-    /** @return the observable list of funnel stages (top of funnel first) */
     public ObservableList<M3FunnelStage> getStages() {
         return stages;
     }
 
-    /** Visual style of the funnel tiers: tapered trapezoids or centered pill bars. */
     public ObjectProperty<FunnelMode> modeProperty() {
         return mode;
     }
@@ -144,7 +128,6 @@ public class M3FunnelChart extends Region {
         this.mode.set(mode);
     }
 
-    /** Vertical spacing between tiers in px. */
     public DoubleProperty gapProperty() {
         return gap;
     }
@@ -157,7 +140,6 @@ public class M3FunnelChart extends Region {
         this.gap.set(gap);
     }
 
-    /** Whether the red inter-stage drop-off indicators are drawn. */
     public BooleanProperty showDropOffChipsProperty() {
         return showDropOffChips;
     }
@@ -170,7 +152,6 @@ public class M3FunnelChart extends Region {
         this.showDropOffChips.set(show);
     }
 
-    /** Whether the overall-conversion percentage chips are drawn to the right of each tier. */
     public BooleanProperty showConversionChipsProperty() {
         return showConversionChips;
     }
@@ -194,7 +175,6 @@ public class M3FunnelChart extends Region {
         };
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
     private Runnable a11yRefresh = () -> { };
@@ -257,13 +237,10 @@ public class M3FunnelChart extends Region {
                 hoveredIndex = i;
             }
 
-            // Left Stage Label
             gc.setFill(isTierHovered ? textColor : textVariant);
-            // Stage label: M3 label-small (11sp) — exact match for the previous 11px font.
             gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
             gc.fillText(stage.getName(), padLeft, y + tierH * 0.45);
 
-            // Stage subtext: 10px mapped to M3 label-small (11sp), the nearest type role.
             gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
             gc.setFill(textVariant);
             String subtext = stage.getValue() > 0
@@ -272,7 +249,6 @@ public class M3FunnelChart extends Region {
                     : ChartA11y.t("chart.funnel.units", "{0} units", ChartA11y.num(stage.getCount()));
             gc.fillText(subtext, padLeft, y + tierH * 0.85);
 
-            // Center Visual Funnel Tier
             Color tierColor = resolveStageColor(i, stage);
             if (isTierHovered) tierColor = tierColor.brighter();
 
@@ -310,10 +286,7 @@ public class M3FunnelChart extends Region {
                 }
             }
 
-            // Right Conversion Chips
             if (isShowConversionChips()) {
-                // Clamped: a later stage that outgrows the first is a data error, not 120%
-                // conversion, and the chip must stay inside its 0-100% meaning.
                 double overallConv = Math.max(0.0, Math.min(100.0, (stage.getCount() / topCount) * 100.0));
                 double chipX = padLeft + leftColW + centerW + 16.0;
                 double chipY = y + tierH * 0.20;
@@ -325,12 +298,10 @@ public class M3FunnelChart extends Region {
                 gc.fillRoundRect(chipX, chipY, chipW, chipH, 6, 6);
 
                 gc.setFill(textColor);
-                // Conversion chip: 10px mapped to M3 label-small (11sp), the nearest type role.
                 gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
                 gc.fillText(String.format("%.1f%%", overallConv), chipX + 8, chipY + chipH * 0.70);
             }
 
-            // Inter-stage Drop-off indicator
             if (isShowDropOffChips() && i < n - 1) {
                 M3FunnelStage nextStage = stages.get(i + 1);
                 double dropCount = stage.getCount() - nextStage.getCount();
@@ -339,7 +310,6 @@ public class M3FunnelChart extends Region {
                 if (dropCount > 0) {
                     double dropY = y + tierH + (spacing / 2.0);
                     gc.setFill(Color.color(errorColor.getRed(), errorColor.getGreen(), errorColor.getBlue(), 0.70));
-                    // Drop-off indicator: 8.5px mapped to M3 label-small (11sp), the nearest type role.
                     gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
                     String dropStr = ChartA11y.t("chart.funnel.dropOff", "▼ -{0}% (-{1})",
                             ChartA11y.num(dropPct), ChartA11y.num(dropCount));
@@ -348,7 +318,6 @@ public class M3FunnelChart extends Region {
             }
         }
 
-        // Draw Interactive Hover Tooltip
         if (hoveredIndex >= 0 && hoveredIndex < stages.size()) {
             M3FunnelStage stage = stages.get(hoveredIndex);
             double overallConv = Math.max(0.0, Math.min(100.0, (stage.getCount() / topCount) * 100.0));
@@ -377,8 +346,6 @@ public class M3FunnelChart extends Region {
         String line3 = ChartA11y.t("chart.funnel.tooltip.stepDropoff", "Step Drop-off: {0}%",
                 ChartA11y.num(dropPct));
 
-        // Size the box to the measured lines: translated strings (e.g. Arabic) run wider than
-        // the English fallback, and a fixed width clipped their leading characters.
         Font titleFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
         Font bodyFont = M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
         double tipW = Math.max(140.0, 16.0 + Math.max(measureWidth(title, titleFont),
@@ -389,7 +356,6 @@ public class M3FunnelChart extends Region {
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, mouseX - tipW - 12);
         double tipY = Math.max(10, Math.min(getHeight() - tipH - 10, mouseY - tipH / 2.0));
 
-        // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
         Color bg = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color text = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
         Color textVariant = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
@@ -398,11 +364,9 @@ public class M3FunnelChart extends Region {
         gc.fillRoundRect(tipX, tipY, tipW, tipH, 4, 4);
 
         gc.setFill(text);
-        // Tooltip title: 10.5px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(titleFont);
         gc.fillText(title, tipX + 8, tipY + 16);
 
-        // Tooltip body: 9.5px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(bodyFont);
         gc.setFill(textVariant);
         gc.fillText(line1, tipX + 8, tipY + 32);
@@ -410,7 +374,6 @@ public class M3FunnelChart extends Region {
         gc.fillText(line3, tipX + 8, tipY + 60);
     }
 
-    /** Measures a label's width for canvas layout (canvas text has no layout bounds). */
     private static double measureWidth(String text, Font font) {
         javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
         probe.setFont(font);

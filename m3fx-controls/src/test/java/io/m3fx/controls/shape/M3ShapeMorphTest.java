@@ -9,7 +9,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import io.m3fx.controls.shape.M3ShapeMorph.ShapeType;
 
-/** Morph state transitions. */
 class M3ShapeMorphTest {
 
     @Test

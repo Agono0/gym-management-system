@@ -21,7 +21,6 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Empty (zero) heatmap cells stay visible against the surface in light and dark. */
 class M3HeatmapZeroCellContrastTest {
 
     private static final double MIN_CONTRAST = 1.5;

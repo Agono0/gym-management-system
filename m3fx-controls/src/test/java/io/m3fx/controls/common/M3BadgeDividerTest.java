@@ -11,7 +11,6 @@ import io.m3fx.controls.common.M3Badge;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 
-/** Badge text/dot/accessibility state and divider orientation class. */
 class M3BadgeDividerTest {
 
     @BeforeAll
@@ -101,16 +100,13 @@ class M3BadgeDividerTest {
             assertFalse(b.getPseudoClassStates().contains(dot), "a text badge is never a dot");
             assertEquals("v3", b.getAccessibleText());
 
-            // A count change must not overwrite the label.
             b.setCount(4);
             assertEquals("v3", b.getText());
 
-            // Clearing the label returns the badge to count mode.
             b.setLabel("");
             assertEquals("4", b.getText());
             assertFalse(b.getPseudoClassStates().contains(text));
 
-            // A blank label on a zero count falls back to the dot.
             b.setCount(0);
             assertTrue(b.getPseudoClassStates().contains(dot));
         });

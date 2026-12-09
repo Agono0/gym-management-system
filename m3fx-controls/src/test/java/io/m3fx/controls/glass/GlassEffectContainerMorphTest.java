@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** The container hands GlassMorph a removed pane's bounds, so appear/disappear morphs run. */
 class GlassEffectContainerMorphTest {
 
     @BeforeAll
@@ -20,7 +19,6 @@ class GlassEffectContainerMorphTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -56,7 +54,7 @@ class GlassEffectContainerMorphTest {
         runOnFx(() -> {
             container[0] = new M3GlassEffectContainer();
             panes[0] = new M3GlassPane();
-            panes[0].setManaged(false); // the container does not size children itself
+            panes[0].setManaged(false);
             panes[0].resizeRelocate(20, 20, 120, 50);
             panes[1] = new M3GlassPane();
             panes[1].setManaged(false);
@@ -69,7 +67,6 @@ class GlassEffectContainerMorphTest {
             stage[0].show();
         });
         try {
-            // Let at least one layout pass cache the source pane's bounds.
             for (int i = 0; i < 10; i++) {
                 runOnFx(() -> { });
             }

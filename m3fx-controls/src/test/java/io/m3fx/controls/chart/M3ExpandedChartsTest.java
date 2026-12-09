@@ -9,10 +9,6 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests verifying that M3ScatterPlot, M3FunnelChart, and M3ActivityCalendar
- * compute accurate regression trendlines, conversion drop-offs, and streak analytics.
- */
 class M3ExpandedChartsTest {
 
     @BeforeAll
@@ -20,7 +16,6 @@ class M3ExpandedChartsTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already started
         }
     }
 
@@ -33,7 +28,6 @@ class M3ExpandedChartsTest {
         assertEquals("Velocity (m/s)", plot.getYAxisTitle());
 
         M3ScatterSeries series = new M3ScatterSeries("Perfect Linear Test", Color.BLUE);
-        // Points on line y = -0.01x + 1.40
         series.getPoints().add(new M3ScatterPoint(40, 1.00, 10, "P1"));
         series.getPoints().add(new M3ScatterPoint(60, 0.80, 10, "P2"));
         series.getPoints().add(new M3ScatterPoint(80, 0.60, 10, "P3"));
@@ -67,7 +61,6 @@ class M3ExpandedChartsTest {
                 new M3FunnelStage("Empty Top", 0),
                 new M3FunnelStage("Next", 50)
         );
-        // topCount falls back to 1 so fractions never divide by zero
         assertDoesNotThrow(() -> chart.resize(400, 240));
     }
 
@@ -78,7 +71,6 @@ class M3ExpandedChartsTest {
         single.getPoints().add(new M3ScatterPoint("Only", 42.0, 3.14));
         plot.getSeriesList().add(single);
 
-        // Degenerate span opens a ±5 window on both axes instead of producing NaN
         assertDoesNotThrow(() -> plot.resize(320, 220));
     }
 
@@ -106,7 +98,6 @@ class M3ExpandedChartsTest {
         assertEquals(27, cal.calculateTotalCount());
         assertTrue(cal.calculateLongestStreak() >= 4, "Streak should be at least 4 consecutive days");
 
-        // Add a second separate streak
         LocalDate d5 = LocalDate.of(2026, 3, 20);
         LocalDate d6 = LocalDate.of(2026, 3, 21);
         cal.setCount(d5, 3);
@@ -118,8 +109,6 @@ class M3ExpandedChartsTest {
 
     @Test
     void testActivityCalendarCurrentStreakStaysWithinDisplayedYear() {
-        // Viewing a past year: the streak must stop at January 1 of that year
-        // even when the previous year also has recorded activity.
         M3ActivityCalendar cal = new M3ActivityCalendar(2020);
         cal.setCount(LocalDate.of(2020, 12, 31), 1);
         cal.setCount(LocalDate.of(2020, 12, 30), 1);

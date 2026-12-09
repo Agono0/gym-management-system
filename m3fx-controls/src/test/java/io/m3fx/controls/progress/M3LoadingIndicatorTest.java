@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** Morph geometry, sizing and the start/stop contract of the Expressive loading indicator. */
 class M3LoadingIndicatorTest {
 
     @BeforeAll
@@ -62,7 +61,6 @@ class M3LoadingIndicatorTest {
         double atHalf = M3LoadingIndicator.cornerRadius(0.5, side);
         assertEquals(side * 0.18, atStart, 0.001, "phase 0 is the rounded-square corner");
         assertEquals(side * 0.5, atHalf, 0.001, "phase 0.5 is the circular corner");
-        // The cycle wraps without a seam: the last frame equals the first.
         assertEquals(atStart, M3LoadingIndicator.cornerRadius(1.0, side), 0.001);
     }
 

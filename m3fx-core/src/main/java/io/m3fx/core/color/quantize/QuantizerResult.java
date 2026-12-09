@@ -18,7 +18,6 @@ package io.m3fx.core.color.quantize;
 
 import java.util.Map;
 
-/** Represents result of a quantizer run */
 public final class QuantizerResult {
   public final Map<Integer, Integer> colorToCount;
 

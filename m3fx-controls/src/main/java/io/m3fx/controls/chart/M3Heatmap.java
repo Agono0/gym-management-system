@@ -20,16 +20,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * M3 Heatmap matrix displaying cell intensity levels across two axes (e.g., days of week vs. hours of day),
- * with smooth color grading and interactive hover inspection.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Heatmap extends Region {
 
@@ -48,7 +38,6 @@ public class M3Heatmap extends Region {
     private double hoverMouseY = -1;
     private boolean isHovering = false;
 
-    /** Creates a standard weekly peak-hours heatmap (Mon-Sun × 6:00 to 22:00). */
     public M3Heatmap() {
         getStyleClass().add("m3-heatmap");
         getChildren().add(canvas);
@@ -113,12 +102,6 @@ public class M3Heatmap extends Region {
         });
     }
 
-    /**
-     * Resizes the matrix; all cell values reset to 0.
-     *
-     * @param rows number of rows (min 1)
-     * @param cols number of columns (min 1)
-     */
     public void setDimensions(int rows, int cols) {
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, cols);
@@ -126,35 +109,18 @@ public class M3Heatmap extends Region {
         render();
     }
 
-    /**
-     * Replaces the row labels (drawn on the left, one per row).
-     *
-     * @param labels row labels, or {@code null} to clear
-     */
     public void setRowLabels(List<String> labels) {
         rowLabels.clear();
         if (labels != null) rowLabels.addAll(labels);
         render();
     }
 
-    /**
-     * Replaces the column labels (drawn underneath, thinned to fit).
-     *
-     * @param labels column labels, or {@code null} to clear
-     */
     public void setColLabels(List<String> labels) {
         colLabels.clear();
         if (labels != null) colLabels.addAll(labels);
         render();
     }
 
-    /**
-     * Sets one cell's intensity (clamped to 0..1).
-     *
-     * @param row row index
-     * @param col column index
-     * @param val intensity from 0 (idle) to 1 (peak)
-     */
     public void setValue(int row, int col, double val) {
         if (row >= 0 && row < rows && col >= 0 && col < cols) {
             values[row][col] = Math.max(0.0, Math.min(1.0, val));
@@ -162,13 +128,6 @@ public class M3Heatmap extends Region {
         }
     }
 
-    /**
-     * Reads one cell's intensity.
-     *
-     * @param row row index
-     * @param col column index
-     * @return the stored intensity, or 0 when out of bounds
-     */
     public double getValue(int row, int col) {
         if (row >= 0 && row < rows && col >= 0 && col < cols) {
             return values[row][col];
@@ -176,7 +135,6 @@ public class M3Heatmap extends Region {
         return 0.0;
     }
 
-    /** Custom color for the maximum-intensity cells, or {@code null} for theme primary. */
     public ObjectProperty<Color> maxColorProperty() {
         return maxColor;
     }
@@ -189,13 +147,8 @@ public class M3Heatmap extends Region {
         this.maxColor.set(color);
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
-    /**
-     * The fill color last used for the column labels (package-private): lets the visual-QA
-     * tests pin the labels to the on-surface-variant token instead of a stale cell color.
-     */
     Color columnLabelFillForTesting;
 
     private Runnable a11yRefresh = () -> { };
@@ -210,9 +163,6 @@ public class M3Heatmap extends Region {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
 
-        // The row-label gutter is measured from the widest label at its own font instead of
-        // being pinned at 40px: Arabic day names are wider than the Latin three-letter forms
-        // and were being clipped by the first column.
         Font rowLabelFont = M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size());
         double padLeft = Math.max(40.0, measuredRowLabelWidth(rowLabelFont) + 12.0);
         double padTop = 16.0;
@@ -227,22 +177,14 @@ public class M3Heatmap extends Region {
         double cellH = plotH / rows;
         double gap = 3.0;
 
-        // RTL scenes mirror the matrix: the row-label gutter moves to the right and column
-        // zero (the earliest hour) is the rightmost cell, so a day/hour glance reads in the
-        // scene's direction. Hover hit-testing below uses each cell's drawn rectangle, so it
-        // stays correct under mirroring.
         boolean rtl = getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         double plotX = rtl ? padRight : padLeft;
 
-        // Zero cells use OUTLINE_VARIANT: SURFACE_CONTAINER_HIGH was only 1.16:1 against the
-        // surface in light (1.29:1 in dark), so empty cells and the grid they form vanished.
         Color baseLow = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         Color highColor = getMaxColor() != null ? getMaxColor() : ThemeColors.resolve(this, ColorRole.PRIMARY);
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 
-        // Draw Row Labels (left)
         gc.setFill(textColor);
-        // Axis tick labels: 10px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(rowLabelFont);
         gc.setTextAlign(rtl ? TextAlignment.RIGHT : TextAlignment.LEFT);
         double rowLabelX = rtl ? w - 6 : 6;
@@ -258,7 +200,6 @@ public class M3Heatmap extends Region {
         hoveredRow = -1;
         hoveredCol = -1;
 
-        // Draw Cells
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 int dc = rtl ? (cols - 1 - c) : c;
@@ -293,9 +234,6 @@ public class M3Heatmap extends Region {
             }
         }
 
-        // Draw Col Labels (bottom), thinned so labels never overlap. The cell loop above left
-        // the context fill on the last cell color, so the text color must be re-applied or the
-        // labels render in SURFACE_CONTAINER_HIGH (nearly invisible on the surface background).
         gc.setFill(textColor);
         columnLabelFillForTesting = textColor;
         int step = Math.max(1, cols / 6);
@@ -310,7 +248,6 @@ public class M3Heatmap extends Region {
         }
         gc.setTextAlign(TextAlignment.LEFT);
 
-        // Draw Hover Tooltip
         if (hoveredRow >= 0 && hoveredCol >= 0) {
             String rowName = hoveredRow < rowLabels.size() ? rowLabels.get(hoveredRow)
                     : ChartA11y.t("chart.heatmap.rowFallback", "Row {0}", String.valueOf(hoveredRow + 1));
@@ -329,7 +266,6 @@ public class M3Heatmap extends Region {
         if (tipX + tipW > getWidth() - 10) tipX = Math.max(10, mouseX - tipW - 12);
         double tipY = Math.max(8, mouseY - tipH - 8);
 
-        // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
         Color bg = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color text = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
 
@@ -337,7 +273,6 @@ public class M3Heatmap extends Region {
         gc.fillRoundRect(tipX, tipY, tipW, tipH, 4, 4);
 
         gc.setFill(text);
-        // Tooltip text: 10px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
         gc.fillText(rowName + " " + colName, tipX + 8, tipY + 16);
 
@@ -357,7 +292,6 @@ public class M3Heatmap extends Region {
         return Color.color(r, g, b);
     }
 
-    /** Widest row label at the given font, used to size the label gutter. */
     private double measuredRowLabelWidth(Font font) {
         javafx.scene.text.Text probe = new javafx.scene.text.Text();
         probe.setFont(font);

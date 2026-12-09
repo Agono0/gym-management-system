@@ -16,12 +16,6 @@
 
 package io.m3fx.core.color.palettes;
 
-/**
- * Comprises foundational palettes to build a color scheme.
- *
- * <p>Generated from a source color, these palettes will then be part of a [DynamicScheme] together
- * with appearance preferences.
- */
 public final class CorePalettes {
   public TonalPalette primary;
   public TonalPalette secondary;
@@ -29,7 +23,6 @@ public final class CorePalettes {
   public TonalPalette neutral;
   public TonalPalette neutralVariant;
 
-  /** Creates a new CorePalettes. */
   public CorePalettes(
       TonalPalette primary,
       TonalPalette secondary,

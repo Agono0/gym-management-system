@@ -21,19 +21,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.scene.transform.Shear;
 
-/**
- * M3 2.5D Parallax Tilt Card delivering holographic spatial depth, cursor-following perspective,
- * multiplane content floating, dynamic specular sheen, and spring-physics recovery.
- *
- * <p>Implemented strictly within 2D rectangular bounds (via Shear, Scale, Layer Parallax, and
- * Dynamic DropShadow) to guarantee 100% crash-free Prism rendering across all scene graphs.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3TiltCard3D extends StackPane {
 
@@ -48,26 +35,17 @@ public class M3TiltCard3D extends StackPane {
     private final Pane glareOverlay = new Pane();
     private final StackPane contentContainer = new StackPane();
 
-    // Cached per attach; ThemeColors must not be resolved on every mouse-move event.
     private Color cachedPrimary;
 
-    /** Creates an empty 3D tilt card. */
     public M3TiltCard3D() {
         this(null);
     }
 
-    /**
-     * Creates a 3D tilt card with content.
-     *
-     * @param content child content
-     */
     public M3TiltCard3D(Node content) {
         getStyleClass().add("m3-tilt-card-3d");
 
-        // 2.5D transforms remain strictly within 2D RectBounds
         getTransforms().addAll(shear, scale);
 
-        // Dynamic reactive drop shadow simulates spatial elevation lift
         dynamicShadow.setColor(Color.rgb(0, 0, 0, 0.22));
         dynamicShadow.setRadius(14.0);
         dynamicShadow.setOffsetY(4.0);
@@ -104,7 +82,6 @@ public class M3TiltCard3D extends StackPane {
             double h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            // Normalized coordinates from center: -1.0 to 1.0
             double nx = (e.getX() - (w / 2.0)) / (w / 2.0);
             double ny = (e.getY() - (h / 2.0)) / (h / 2.0);
 
@@ -117,26 +94,21 @@ public class M3TiltCard3D extends StackPane {
             SpringAnimation.animate(currentRotateX, targetDegX, SpringAnimation.FAST, null);
             SpringAnimation.animate(currentRotateY, targetDegY, SpringAnimation.FAST, null);
 
-            // 2.5D perspective shear matrix
             double targetShearX = nx * 0.045;
             double targetShearY = ny * 0.045;
             SpringAnimation.animate(shear.xProperty(), targetShearX, SpringAnimation.FAST, null);
             SpringAnimation.animate(shear.yProperty(), targetShearY, SpringAnimation.FAST, null);
 
-            // Slight scale depth expansion
             SpringAnimation.animate(scale.xProperty(), 1.02, SpringAnimation.FAST, null);
             SpringAnimation.animate(scale.yProperty(), 1.02, SpringAnimation.FAST, null);
 
-            // Multiplane parallax content shift
             SpringAnimation.animate(contentContainer.translateXProperty(), nx * 7.0, SpringAnimation.FAST, null);
             SpringAnimation.animate(contentContainer.translateYProperty(), ny * 7.0, SpringAnimation.FAST, null);
 
-            // Dynamic shadow cast in opposing direction of light source
             dynamicShadow.setOffsetX(-nx * 12.0);
             dynamicShadow.setOffsetY(-ny * 12.0 + 4.0);
             dynamicShadow.setRadius(16.0 + Math.sqrt(nx * nx + ny * ny) * 10.0);
 
-            // Specular holographic sheen gradient across surface
             double intensity = Math.sqrt(nx * nx + ny * ny) * 0.45;
             if (cachedPrimary == null) {
                 cachedPrimary = ThemeColors.resolve(this, ColorRole.PRIMARY);
@@ -163,7 +135,6 @@ public class M3TiltCard3D extends StackPane {
         });
 
         addEventHandler(MouseEvent.MOUSE_EXITED, e -> {
-            // Spring recovery back to resting state
             SpringAnimation.animate(currentRotateX, 0.0, SpringAnimation.BOUNCY, null);
             SpringAnimation.animate(currentRotateY, 0.0, SpringAnimation.BOUNCY, null);
 
@@ -208,7 +179,6 @@ public class M3TiltCard3D extends StackPane {
         return contentContainer;
     }
 
-    /** Returns the single content node (for FXML &lt;content&gt; support), or null if empty. */
     public Node getContent() {
         return contentContainer.getChildren().isEmpty() ? null : contentContainer.getChildren().get(0);
     }

@@ -17,13 +17,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Verification tests for the audit bug fixes:
- * 1. M3SearchBar suggestions preservation during typing/filtering
- * 2. OverlayLayer partitioning (transient dismiss does not close active modal dialogs)
- * 3. M3Chip on-close callback and closable state
- * 4. M3ShapeMorph canvas rendering without PathElement NPE
- */
 class M3AuditFixesTest {
 
     @BeforeAll
@@ -32,7 +25,6 @@ class M3AuditFixesTest {
         try {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException e) {
-            // Already started
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
@@ -63,7 +55,6 @@ class M3AuditFixesTest {
             searchBar.getSuggestions().addAll("Alice Smith", "Bob Jones", "Charlie Brown");
             assertEquals(3, searchBar.getSuggestions().size());
 
-            // Set query
             searchBar.setQuery("Alice");
             assertEquals(3, searchBar.getSuggestions().size(), "Master suggestions should not be mutated by filtering");
 
@@ -85,7 +76,6 @@ class M3AuditFixesTest {
             layer.showTransient(snackbar);
             assertTrue(layer.isShowing());
 
-            // Dismissing transient layer should NOT dismiss the modal dialog
             layer.hideTransient();
             assertTrue(layer.isShowing(), "Modal dialog must remain open when transient snackbar dismisses");
 

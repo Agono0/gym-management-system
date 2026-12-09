@@ -19,7 +19,6 @@ package io.m3fx.core.color.quantize;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Creates a dictionary with keys of colors, and values of count of the color */
 public final class QuantizerMap implements Quantizer {
   Map<Integer, Integer> colorToCount;
 

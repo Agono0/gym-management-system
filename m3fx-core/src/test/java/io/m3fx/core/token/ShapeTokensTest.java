@@ -8,13 +8,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the M3 shape scale: all ten corner tokens (values quoted from the generated v34.0.21
- * token set), the {@code forName} lookup over the complete scale with the {@code none} default,
- * the deprecated pre-A2 aliases, and strict scale ordering.
- *
- * <p>Values and spec names: see {@code docs/SPEC_NOTES/shape-scale.md}.
- */
 class ShapeTokensTest {
 
     private static final String[] NAMES = {
@@ -63,9 +56,6 @@ class ShapeTokensTest {
 
     @Test
     void legacyExpressiveAliasesPointAtSpecNamedConstants() throws Exception {
-        // The pre-A2 constants were misnamed ("expressive large-increased" etc.); they must keep
-        // compiling as @Deprecated aliases of the spec-named tokens. Reflection reads the
-        // deprecated constants without triggering deprecation warnings.
         double largeIncreased = deprecatedConstant("EXPRESSIVE_LARGE_INCREASED");
         double extraExtraLarge = deprecatedConstant("EXPRESSIVE_EXTRA_EXTRA_LARGE");
         assertEquals(ShapeTokens.EXTRA_LARGE_INCREASED, largeIncreased);

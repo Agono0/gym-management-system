@@ -16,7 +16,6 @@ import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Long headers and cell text wrap instead of ending in an ellipsis. */
 class M3DataTableWrapTest {
 
     @BeforeAll

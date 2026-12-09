@@ -17,9 +17,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Unit tests for Interactive Gym Floorplan & Equipment Map.
- */
 class M3GymFloorMapTest {
 
     @BeforeAll
@@ -77,11 +74,6 @@ class M3GymFloorMapTest {
         });
     }
 
-    // ------------------------------------------------------------------
-    // B16: layer visibility properties + list-change redraw (pixel evidence)
-    // ------------------------------------------------------------------
-
-    /** Lets one FX pulse land so deferred Canvas drawing commands flush into the buffer. */
     private static void awaitPulse() {
         CountDownLatch latch = new CountDownLatch(1);
         Platform.runLater(latch::countDown);
@@ -96,7 +88,7 @@ class M3GymFloorMapTest {
     }
 
     private static M3GymFloorMap shownMap(Stage stage) {
-        M3GymFloorMap map = new M3GymFloorMap(); // default 720x420 = design scale 1.0
+        M3GymFloorMap map = new M3GymFloorMap();
         map.setPrefSize(720, 420);
         StackPane root = new StackPane(map);
         Scene scene = new Scene(root, 720, 420);
@@ -105,7 +97,6 @@ class M3GymFloorMapTest {
         return map;
     }
 
-    /** Alpha at (x, y) of the map's snapshot: opaque where a pin or zone fill is drawn. */
     private static int alphaAt(M3GymFloorMap map, double x, double y) {
         javafx.scene.SnapshotParameters params = new javafx.scene.SnapshotParameters();
         params.setFill(javafx.scene.paint.Color.TRANSPARENT);
@@ -126,7 +117,6 @@ class M3GymFloorMapTest {
                 stageRef.set(stage);
                 mapRef.set(map);
                 assertTrue(map.isPinsVisible(), "pins default to visible");
-                // EQ-01 pin center (80, 80) is opaque while the pins layer is drawn.
                 assertTrue(alphaAt(map, 80, 80) > 200, "pin body renders");
                 map.setPinsVisible(false);
             });
@@ -141,7 +131,6 @@ class M3GymFloorMapTest {
                     }
                 });
             } catch (Throwable cleanupFailure) {
-                // best effort - a failed assertion must not leave the stage open
             }
         }
     }
@@ -158,7 +147,6 @@ class M3GymFloorMapTest {
                 stageRef.set(stage);
                 mapRef.set(map);
                 assertTrue(alphaAt(map, 80, 80) > 200, "seeded pin renders");
-                // Clearing the observable list must redraw (B16 hook) - no re-mount needed.
                 map.getEquipmentList().clear();
             });
             awaitPulse();
@@ -178,7 +166,6 @@ class M3GymFloorMapTest {
                     }
                 });
             } catch (Throwable cleanupFailure) {
-                // best effort
             }
         }
     }
@@ -195,8 +182,6 @@ class M3GymFloorMapTest {
                 stageRef.set(stage);
                 mapRef.set(map);
                 assertTrue(map.isZonesVisible(), "zones default to visible");
-                // Point inside the FREE WEIGHTS ARENA fill, away from pins/labels/grid lines:
-                // the 8%-alpha zone tint makes the pixel translucent while zones are drawn.
                 assertTrue(alphaAt(map, 320, 60) > 0, "zone fill renders");
                 map.setZonesVisible(false);
             });
@@ -211,7 +196,6 @@ class M3GymFloorMapTest {
                     }
                 });
             } catch (Throwable cleanupFailure) {
-                // best effort
             }
         }
     }

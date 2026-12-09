@@ -12,15 +12,6 @@ import javafx.scene.shape.Cylinder;
 import javafx.scene.shape.Sphere;
 import javafx.scene.transform.Rotate;
 
-/**
- * 3D Concentric Gyroscope Rings rotating across three orthogonal axes with futuristic M3 materials.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3GyroRing3D extends M3Scene3D {
 
@@ -37,7 +28,6 @@ public class M3GyroRing3D extends M3Scene3D {
 
     private AnimationTimer loop;
 
-    /** Creates a 3D Gyro Ring viewport. */
     public M3GyroRing3D() {
         super(260, 260);
         getStyleClass().add("m3-gyro-ring-3d");
@@ -68,7 +58,6 @@ public class M3GyroRing3D extends M3Scene3D {
         updateSpin(isSpinning());
     }
 
-    /** True when the gyro should currently be spinning. */
     private boolean shouldRun() {
         return isSpinning() && getScene() != null && isVisible() && !isDisable();
     }
@@ -97,9 +86,6 @@ public class M3GyroRing3D extends M3Scene3D {
             Cylinder seg = new Cylinder(thickness, segLen);
             seg.setTranslateX(radius * Math.cos(midAngle));
             seg.setTranslateZ(radius * Math.sin(midAngle));
-            // A Cylinder's axis is local Y; a Y-axis rotation alone would leave every segment
-            // standing vertically. Tip it into the XZ ring plane first, then aim it along the
-            // ring tangent at its midpoint angle.
             seg.getTransforms().addAll(
                     new Rotate(90.0, Rotate.X_AXIS),
                     new Rotate(-Math.toDegrees(midAngle), Rotate.Y_AXIS));
@@ -151,7 +137,6 @@ public class M3GyroRing3D extends M3Scene3D {
                 @Override
                 public void handle(long now) {
                     if (last > 0) {
-                        // Clamp dt so a long frame stall cannot jump the rings.
                         double dt = Math.min((now - last) / 1_000_000_000.0, 0.1);
                         rotOuter.setAngle((rotOuter.getAngle() + dt * 45.0) % 360.0);
                         rotMiddle.setAngle((rotMiddle.getAngle() + dt * 65.0) % 360.0);

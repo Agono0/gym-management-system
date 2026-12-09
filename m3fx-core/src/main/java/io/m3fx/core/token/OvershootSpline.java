@@ -2,17 +2,6 @@ package io.m3fx.core.token;
 
 import javafx.animation.Interpolator;
 
-/**
- * Cubic-bezier easing with web {@code cubic-bezier()} semantics: the x control points must be in
- * [0,1], but the y control points may overshoot — which {@link Interpolator#SPLINE} rejects.
- *
- * <p>Solves x(t)=progress for t with Newton-Raphson and a bisection fallback, then evaluates
- * y(t), mirroring the reference UnitBezier implementation. See the CSS easing functions spec
- * (<a href="https://www.w3.org/TR/css-easing-1/#cubic-bezier-easing-functions">css-easing-1</a>:
- * abscissae are restricted to [0,1], ordinates are not) and material-web's
- * {@code progress/internal/_linear-progress.scss} sW2/sW3 curves for the overshooting cases that
- * motivated this class.
- */
 public class OvershootSpline extends Interpolator {
 
     private final double x1;
@@ -20,14 +9,6 @@ public class OvershootSpline extends Interpolator {
     private final double x2;
     private final double y2;
 
-    /**
-     * Creates a web-semantics cubic-bezier interpolator.
-     *
-     * @param x1 first control-point abscissa, in [0,1]
-     * @param y1 first control-point ordinate (free; may overshoot outside [0,1])
-     * @param x2 second control-point abscissa, in [0,1]
-     * @param y2 second control-point ordinate (free; may overshoot outside [0,1])
-     */
     public OvershootSpline(double x1, double y1, double x2, double y2) {
         if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) {
             throw new IllegalArgumentException("Web cubic-bezier abscissae must be in [0, 1]");

@@ -13,7 +13,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The donut hub text never shrinks below the 10px floor, even on a tiny donut with a long subtitle. */
 class M3DonutCenterFontFloorTest {
 
     @BeforeAll

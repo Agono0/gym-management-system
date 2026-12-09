@@ -20,24 +20,9 @@ import io.m3fx.controls.internal.M3Fonts;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
-/**
- * 5-Zone Cardiac Intensity Biometrics Visualizer adhering to sports science standards
- * with real-time spring marker tracking and live telemetry pulse indications.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3HeartRateZones extends VBox {
 
-    /**
-     * Cardiac intensity zones. Zone colors are derived from M3 theme roles at draw time
-     * (see {@link #zoneColor}) rather than fixed hex values, so the bar adapts to any
-     * seed and light/dark variant.
-     */
     public enum Zone {
         ZONE_1("WARM UP", 0.50, 0.60),
         ZONE_2("FAT BURN", 0.60, 0.70),
@@ -56,7 +41,6 @@ public class M3HeartRateZones extends VBox {
         }
     }
 
-    /** Smallest legible label size (10px floor from the controls audit). */
     private static final double MIN_LABEL_PX = 10.0;
 
     private final IntegerProperty currentBpm = new SimpleIntegerProperty(this, "currentBpm", 142);
@@ -67,16 +51,10 @@ public class M3HeartRateZones extends VBox {
     private final Label readoutLabel = new Label();
     private final M3PulseBeacon statusBeacon = new M3PulseBeacon(BeaconStatus.ONLINE, "");
 
-    /** Creates a heart rate zone visualizer with default 190 max HR. */
     public M3HeartRateZones() {
         this(190);
     }
 
-    /**
-     * Creates a heart rate zone visualizer with specified maximum heart rate.
-     *
-     * @param maxHeartRate maximum heart rate threshold (BPM)
-     */
     public M3HeartRateZones(int maxHeartRate) {
         getStyleClass().add("m3-heart-rate-zones");
         setSpacing(10);
@@ -86,7 +64,6 @@ public class M3HeartRateZones extends VBox {
 
         readoutLabel.getStyleClass().add("m3-heart-rate-readout");
         readoutLabel.getStyleClass().add("title-medium-emphasized");
-        // Wrap instead of ellipsizing on narrow hosts: the readout is the primary HR data.
         readoutLabel.setWrapText(true);
         HBox.setHgrow(readoutLabel, Priority.ALWAYS);
 
@@ -115,7 +92,6 @@ public class M3HeartRateZones extends VBox {
         redraw();
     }
 
-    /** Determines the current cardiac intensity zone based on active BPM. */
     public Zone getCurrentZone() {
         double ratio = (double) getCurrentBpm() / Math.max(1, getMaxHr());
         if (ratio < 0.60) return Zone.ZONE_1;
@@ -136,7 +112,6 @@ public class M3HeartRateZones extends VBox {
                 M3WorkoutText.text("workout.zone.name", "ZONE {0}", String.valueOf(zone.ordinal() + 1)),
                 M3WorkoutText.text("workout.zone." + zone.name(), zone.title)));
 
-        // Update telemetry status beacon
         switch (zone) {
             case ZONE_1 -> statusBeacon.setStatus(BeaconStatus.ONLINE);
             case ZONE_2 -> statusBeacon.setStatus(BeaconStatus.SYNCING);
@@ -146,11 +121,6 @@ public class M3HeartRateZones extends VBox {
         }
     }
 
-    /**
-     * Resolves the theme color role standing in for each cardiac zone. M3 defines no
-     * success/warning tokens, so the intensity ramp maps to: muted (warm-up), tertiary,
-     * primary, secondary and error (redline).
-     */
     private Color zoneColor(Zone zone) {
         return switch (zone) {
             case ZONE_1 -> ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
@@ -176,10 +146,8 @@ public class M3HeartRateZones extends VBox {
         double usableW = w - (segmentGap * (zones.length - 1));
         double segW = usableW / zones.length;
 
-        // Resolve once per redraw, not once per segment.
         Color labelColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 
-        // 1. Draw 5 Zone Segments
         for (int i = 0; i < zones.length; i++) {
             Zone z = zones[i];
             double segX = i * (segW + segmentGap);
@@ -187,7 +155,6 @@ public class M3HeartRateZones extends VBox {
             gc.setFill(zoneColor(z));
             gc.fillRoundRect(segX, trackY, segW, trackH, 6, 6);
 
-            // Subtitle label underneath
             gc.setFill(labelColor);
             gc.setFont(M3Fonts.face(this, FontWeight.BOLD, MIN_LABEL_PX));
             gc.setTextAlign(TextAlignment.CENTER);
@@ -196,16 +163,14 @@ public class M3HeartRateZones extends VBox {
                     + M3WorkoutText.text("workout.zone." + z.name(), z.title), segX + segW / 2.0, trackY + trackH + 6);
         }
 
-        // 2. Marker Pin for active animated BPM
         double curBpm = getAnimatedBpm();
         double max = Math.max(1, getMaxHr());
-        double minDisplayBpm = max * 0.50; // starts at 50%
+        double minDisplayBpm = max * 0.50;
         double norm = (curBpm - minDisplayBpm) / (max - minDisplayBpm);
         norm = Math.max(0.0, Math.min(1.0, norm));
 
         double markerX = norm * w;
 
-        // Marker indicator triangle (token-driven: on-surface fill with a surface halo)
         Color markerFill = ThemeColors.resolve(this, ColorRole.ON_SURFACE);
         Color markerHalo = ThemeColors.resolve(this, ColorRole.SURFACE);
         gc.setFill(markerFill);
@@ -217,13 +182,11 @@ public class M3HeartRateZones extends VBox {
         gc.fillPolygon(tx, ty, 3);
         gc.strokePolygon(tx, ty, 3);
 
-        // Vertical indicator line across track
         gc.setStroke(markerFill);
         gc.setLineWidth(2.0);
         gc.strokeLine(markerX, trackY, markerX, trackY + trackH);
     }
 
-    /** Live heart rate in BPM; drives the spring-animated marker. */
     public IntegerProperty currentBpmProperty() {
         return currentBpm;
     }
@@ -236,7 +199,6 @@ public class M3HeartRateZones extends VBox {
         this.currentBpm.set(bpm);
     }
 
-    /** Maximum heart rate in BPM used to normalize zones. */
     public IntegerProperty maxHrProperty() {
         return maxHr;
     }
@@ -249,7 +211,6 @@ public class M3HeartRateZones extends VBox {
         this.maxHr.set(maxHr);
     }
 
-    /** Spring-animated BPM value that eases toward {@link #currentBpm}. */
     public DoubleProperty animatedBpmProperty() {
         return animatedBpm;
     }

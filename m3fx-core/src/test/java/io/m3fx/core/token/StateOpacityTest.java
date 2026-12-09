@@ -5,11 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the M3 state-layer opacity tokens: hover 0.08, focus/pressed 0.10, dragged 0.16 per the
- * v34.0.21 state tokens ({@code _md-sys-state.scss}), plus the disabled-container (0.12) /
- * disabled-content (0.38) component opacities and the 0.32 scrim.
- */
 class StateOpacityTest {
 
     @Test

@@ -21,16 +21,6 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 
-/**
- * Compact high-density mini sparkline chart with smooth cubic curves, gradient drop,
- * and illuminated endpoint dot. Perfect for metric cards and data tables.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Sparkline extends Region {
 
@@ -42,16 +32,10 @@ public class M3Sparkline extends Region {
 
     private final Canvas canvas = new Canvas();
 
-    /** Creates an empty sparkline. */
     public M3Sparkline() {
         this(new double[0]);
     }
 
-    /**
-     * Creates a sparkline with initial data values.
-     *
-     * @param values double values
-     */
     public M3Sparkline(double... values) {
         getStyleClass().add("m3-sparkline");
         getChildren().add(canvas);
@@ -94,35 +78,20 @@ public class M3Sparkline extends Region {
         setMinSize(40, 20);
     }
 
-    /**
-     * Factory creating a sparkline from values.
-     *
-     * @param values values
-     * @return new sparkline
-     */
     public static M3Sparkline of(double... values) {
         return new M3Sparkline(values);
     }
 
-    /**
-     * Factory creating a sparkline with custom color and values.
-     *
-     * @param color stroke color
-     * @param values values
-     * @return new sparkline
-     */
     public static M3Sparkline of(Color color, double... values) {
         M3Sparkline s = new M3Sparkline(values);
         s.setStrokeColor(color);
         return s;
     }
 
-    /** The observable list of values; the line renders once at least two values exist. */
     public ObservableList<Double> getData() {
         return data;
     }
 
-    /** Stroke color, or {@code null} for theme primary. */
     public ObjectProperty<Color> strokeColorProperty() {
         return strokeColor;
     }
@@ -135,7 +104,6 @@ public class M3Sparkline extends Region {
         this.strokeColor.set(color);
     }
 
-    /** Whether the glowing endpoint dot is drawn. */
     public BooleanProperty showGlowDotProperty() {
         return showGlowDot;
     }
@@ -148,7 +116,6 @@ public class M3Sparkline extends Region {
         this.showGlowDot.set(show);
     }
 
-    /** Gradient fill opacity under the curve (clamped to 0..1 at render time). */
     public DoubleProperty fillOpacityProperty() {
         return fillOpacity;
     }
@@ -161,7 +128,6 @@ public class M3Sparkline extends Region {
         this.fillOpacity.set(opacity);
     }
 
-    /** Stroke width in px (floored at 0.5 at render time). */
     public DoubleProperty lineWidthProperty() {
         return lineWidth;
     }
@@ -174,7 +140,6 @@ public class M3Sparkline extends Region {
         this.lineWidth.set(width);
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
     private void render() {
@@ -223,7 +188,6 @@ public class M3Sparkline extends Region {
             py[i] = padY + (1.0 - norm) * usableH;
         }
 
-        // Draw area fill
         double fillAlpha = Math.max(0.0, Math.min(1.0, getFillOpacity()));
         if (fillAlpha > 0.001) {
             gc.beginPath();
@@ -243,7 +207,6 @@ public class M3Sparkline extends Region {
             gc.fill();
         }
 
-        // Draw curve stroke
         gc.beginPath();
         gc.moveTo(px[0], py[0]);
         drawSmoothCurve(gc, px, py);
@@ -253,26 +216,19 @@ public class M3Sparkline extends Region {
         gc.setLineJoin(StrokeLineJoin.ROUND);
         gc.stroke();
 
-        // Draw glowing end dot
         if (isShowGlowDot() && n > 0) {
             double endX = px[n - 1];
             double endY = py[n - 1];
 
-            // Outer soft glow halo
             Color halo = Color.color(color.getRed(), color.getGreen(), color.getBlue(), 0.35);
             gc.setFill(halo);
             gc.fillOval(endX - 5, endY - 5, 10, 10);
 
-            // Inner solid core
             gc.setFill(color);
             gc.fillOval(endX - 2.5, endY - 2.5, 5, 5);
         }
     }
 
-    /**
-     * Catmull-Rom spline through the points. Control-point Y tangents are clamped to the vertical
-     * band of each segment (monotone-style) so sharp spikes cannot overshoot the data range.
-     */
     private static void drawSmoothCurve(GraphicsContext gc, double[] x, double[] y) {
         int n = x.length;
         if (n == 2) {
@@ -294,7 +250,6 @@ public class M3Sparkline extends Region {
             double cp2x = p2x - (p3x - p1x) / 6.0;
             double cp2y = p2y - (p3y - p1y) / 6.0;
 
-            // Keep the curve inside the segment's vertical band: no false overshoot spikes
             double bandLo = Math.min(p1y, p2y);
             double bandHi = Math.max(p1y, p2y);
             cp1y = Math.max(bandLo, Math.min(bandHi, cp1y));

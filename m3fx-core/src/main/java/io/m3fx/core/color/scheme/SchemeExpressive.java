@@ -24,7 +24,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A playful theme - the source color's hue does not appear in the theme. */
 public class SchemeExpressive extends DynamicScheme {
 
   public SchemeExpressive(Hct sourceColorHct, boolean isDark, double contrastLevel) {

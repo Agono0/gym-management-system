@@ -12,7 +12,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Non-finite stage counts are treated as 0 and never reach the funnel geometry. */
 class M3FunnelNonFiniteTest {
 
     @BeforeAll

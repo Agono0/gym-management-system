@@ -17,26 +17,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-/**
- * M3 modal bottom sheet: supplemental content sliding from the bottom above a scrim.
- *
- * <p>See <a href="https://m3.material.io/components/bottom-sheets/overview">M3 bottom sheets</a>.
- * Surface container low, extra-large top corners (28dp), drag handle (32x4dp), elevation level 1.
- * Shown via {@link #showIn(OverlayLayer)}; Escape, a scrim click or dragging the handle down past
- * the dismiss threshold hides the sheet.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3BottomSheet extends VBox {
 
-    /** Dismiss drag distance beyond which the sheet closes (spec "drag to dismiss"). */
     private static final double DISMISS_DRAG_DISTANCE = 120;
-    /** Drag velocity in px/ms above which the sheet closes regardless of distance. */
     private static final double DISMISS_VELOCITY = 0.6;
 
     private final VBox contentBox = new VBox(12);
@@ -47,12 +31,9 @@ public class M3BottomSheet extends VBox {
     private Node previousFocus;
     private ParallelTransition exitTransition;
 
-    /** Creates an empty bottom sheet. */
     public M3BottomSheet() {
         getStyleClass().add("m3-bottom-sheet");
         handle.getStyleClass().add("m3-bottom-sheet-handle");
-        // Spec: drag handle 32x4dp (md.comp.sheet.bottom.docked.drag-handle.*). The grip pads it
-        // so the 4px strip is actually grabbable (touch-target friendly).
         handle.setMinSize(32, 4);
         handle.setMaxSize(32, 4);
         handleGrip.setPadding(new Insets(8, 0, 8, 0));
@@ -62,7 +43,6 @@ public class M3BottomSheet extends VBox {
         setSpacing(12);
         getChildren().addAll(handleGrip, contentBox);
         setMinWidth(320);
-        // Wrap content height; the overlay docks the sheet to the bottom.
         setMaxHeight(USE_PREF_SIZE);
         installDragToDismiss();
         addEventHandler(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
@@ -71,8 +51,6 @@ public class M3BottomSheet extends VBox {
                 hide();
             }
         });
-        // A scrim click removes this sheet from the layer without calling hide(); still return
-        // focus to whoever opened the sheet.
         sceneProperty().addListener((obs, oldV, scene) -> {
             if (scene == null && host != null) {
                 host = null;
@@ -81,34 +59,21 @@ public class M3BottomSheet extends VBox {
         });
     }
 
-    /** Content node property (FXML-settable). */
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
 
-    /** Returns the content property. */
     public ObjectProperty<Node> contentProperty() {
         return content;
     }
 
-    /** Returns the sheet content, may be {@code null}. */
     public Node getContent() {
         return content.get();
     }
 
-    /**
-     * Sets the sheet content.
-     *
-     * @param content content node
-     */
     public void setContent(Node content) {
         this.content.set(content);
         contentBox.getChildren().setAll(content);
     }
 
-    /**
-     * Shows the sheet docked to the bottom of an overlay layer.
-     *
-     * @param layer the overlay layer
-     */
     public void showIn(OverlayLayer layer) {
         if (exitTransition != null) {
             exitTransition.stop();
@@ -126,7 +91,6 @@ public class M3BottomSheet extends VBox {
         }
     }
 
-    /** Hides the sheet with a slide-down exit animation. */
     public void hide() {
         if (host == null) {
             return;
@@ -136,10 +100,6 @@ public class M3BottomSheet extends VBox {
         animateOut(layer, 0);
     }
 
-    /**
-     * Drags the sheet down with the handle; releasing past the dismiss distance or with enough
-     * velocity closes it, otherwise it springs back (spec drag-to-dismiss).
-     */
     private void installDragToDismiss() {
         final double[] startY = new double[1];
         final double[] lastY = new double[1];
@@ -178,9 +138,6 @@ public class M3BottomSheet extends VBox {
                 host = null;
                 animateOut(layer, 0);
             } else {
-                // Return to rest on a real spring, carrying the release velocity: a flick snaps
-                // back with momentum and may overshoot, a slow nudge eases home. A fixed-duration
-                // tween threw the measured velocity away and moved a flick and a nudge alike.
                 SpringAnimation.animate(
                         translateYProperty(),
                         0,
@@ -192,12 +149,6 @@ public class M3BottomSheet extends VBox {
         });
     }
 
-    /**
-     * Plays the exit (slide down + fade) and then clears the overlay layer.
-     *
-     * @param layer the host overlay layer
-     * @param fromY extra starting offset in px (0 hides from the current position)
-     */
     private void animateOut(OverlayLayer layer, double fromY) {
         if (getScene() == null) {
             layer.hideSheet();
@@ -212,7 +163,6 @@ public class M3BottomSheet extends VBox {
         FadeTransition fade =
                 new FadeTransition(Duration.millis(MotionTokens.DURATION_SHORT_4), this);
         fade.setToValue(0);
-        // One combined transition so showIn() can stop the whole exit cleanly.
         ParallelTransition exit = new ParallelTransition(slide, fade);
         exit.setOnFinished(e -> {
             exitTransition = null;
@@ -225,7 +175,6 @@ public class M3BottomSheet extends VBox {
         exit.play();
     }
 
-    /** Returns focus to the node that owned it before the sheet opened. */
     private void restoreFocus() {
         Node owner = previousFocus;
         previousFocus = null;
@@ -234,7 +183,6 @@ public class M3BottomSheet extends VBox {
         }
     }
 
-    /** Depth-first search for the first visible, managed, enabled, focus-traversable node. */
     private static Node firstFocusable(Node node) {
         if (node == null || !node.isVisible() || !node.isManaged()) {
             return null;

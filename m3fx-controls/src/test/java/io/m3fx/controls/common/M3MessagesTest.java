@@ -16,11 +16,6 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pins the library's own copy: every key has an Arabic value, the Arabic value is a real
- * translation and not the English text copied over, and a lookup honours the pinned locale before
- * falling back to the English pattern at the call site.
- */
 class M3MessagesTest {
 
     private static Properties load(String resource) throws IOException {
@@ -47,11 +42,6 @@ class M3MessagesTest {
         assertEquals(english, arabic, "the two bundles must carry the same keys");
     }
 
-    /**
-     * Keys whose Arabic value is deliberately Latin: a keycap prints the name of the key the user
-     * presses, and that key says ESC on an Arabic keyboard too. Anything else that reaches this
-     * list is an untranslated string hiding behind it.
-     */
     private static final Set<String> LATIN_BY_DESIGN = Set.of("control.commandPalette.close");
 
     @Test

@@ -30,15 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
-/**
- * Verifies the Apple-flavored MotionUtil primitives ({@code splashIn}, {@code splashOut},
- * {@code shake}, {@code morphFromBounds}) on a live FX toolkit: end states, callback
- * exactly-once semantics, the morph start-bounds math, the no-op guard paths, and
- * re-entrancy (at most one tracked timeline per node).
- */
 class MotionUtilTest {
 
-    /** Mirrors MotionUtil's private property key; asserted to keep the tracking contract. */
     private static final String TRACKED_TIMELINE_KEY = "m3fx.motion.tracked-timeline";
 
     @BeforeAll
@@ -47,7 +40,6 @@ class MotionUtilTest {
         try {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException e) {
-            // Already started
             latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
@@ -71,7 +63,6 @@ class MotionUtilTest {
         }
     }
 
-    /** Polls an FX-thread condition until it holds or the timeout elapses. */
     private static boolean awaitFxCondition(BooleanSupplier condition, long timeoutMs) throws Throwable {
         long deadline = System.currentTimeMillis() + timeoutMs;
         AtomicBoolean satisfied = new AtomicBoolean(false);
@@ -127,8 +118,6 @@ class MotionUtilTest {
             holder.set(rect);
         });
         Rectangle rect = holder.get();
-        // The spring sets the property to exactly 0 at settle; require the value to hold at 0
-        // across two polls spaced apart so a mid-flight zero-crossing cannot satisfy this.
         assertTrue(awaitFxCondition(() -> rect.getTranslateX() == 0.0, 2000),
                 "translateX must reach 0 within the spring's settle window");
         assertTrue(awaitFxCondition(() -> rect.getTranslateX() == 0.0, 300),
@@ -194,7 +183,6 @@ class MotionUtilTest {
             rect.setX(40);
             rect.setY(25);
             Bounds naturalRect = rect.localToScene(rect.getLayoutBounds());
-            // Start rect: shifted up-left and shrunk, like a smaller card morphing to the shell.
             Bounds startBounds = new BoundingBox(
                     naturalRect.getMinX() - 30,
                     naturalRect.getMinY() - 15,
@@ -204,7 +192,6 @@ class MotionUtilTest {
                 calls.incrementAndGet();
                 done.countDown();
             });
-            // Immediately after the call the node's scene bounds must equal the start rect.
             assertBoundsClose(startBounds, rect.localToScene(rect.getLayoutBounds()), 1e-4);
             holder.set(rect);
             natural.set(naturalRect);
@@ -232,7 +219,7 @@ class MotionUtilTest {
             Rectangle rect = nodeInScene();
             rect.setScaleX(1.5);
             rect.setTranslateX(7);
-            Rectangle detached = new Rectangle(50, 50); // never added to a scene
+            Rectangle detached = new Rectangle(50, 50);
             AtomicInteger calls = new AtomicInteger();
             Bounds valid = new BoundingBox(10, 10, 100, 60);
 
@@ -289,7 +276,6 @@ class MotionUtilTest {
         runOnFx(() -> assertFalse(rect.getProperties().containsKey(TRACKED_TIMELINE_KEY),
                 "tracked timeline must be cleared after the final splashIn"));
     }
-
 
     private static MouseEvent mousePressed() {
         return new MouseEvent(MouseEvent.MOUSE_PRESSED, 10, 10, 10, 10, MouseButton.PRIMARY, 1,
@@ -412,13 +398,10 @@ class MotionUtilTest {
 
     @Test
     void releaseVelocityCarriesIntoTheSpring() {
-        // A release that is already moving toward the target arrives sooner than one from rest.
         double[] fromRest = SpringAnimation.advance(0, 0, 100, 380, 0.8, 0.2);
         double[] withFlick = SpringAnimation.advance(0, 800, 100, 380, 0.8, 0.2);
         assertTrue(withFlick[0] > fromRest[0], "an 800 px/s release covers more ground in one step");
 
-        // A fast flick overshoots the rest position; that overshoot is the Expressive spring feel
-        // the fixed-duration tween could not produce.
         double x = 0;
         double v = 2000;
         boolean overshot = false;

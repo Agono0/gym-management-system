@@ -17,12 +17,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Smoke test for the exported {@link M3CommandPalette} package: the public control constructs
- * with sensible defaults, actions register, and the search field filters to the matching
- * command which ENTER then executes. (Deeper keyboard/selection/animation coverage lives in
- * {@link M3CommandPaletteTest}.)
- */
 class M3CommandPaletteSmokeTest {
 
     @BeforeAll
@@ -86,8 +80,6 @@ class M3CommandPaletteSmokeTest {
             palette.show();
             assertTrue(palette.isOpen(), "show() opens the palette");
 
-            // Filtered search: only the matching command stays selectable, ENTER executes it
-            // and closes the palette.
             palette.getSearchField().setText("refund");
             palette.getSearchField().fireEvent(keyPress(KeyCode.ENTER));
             assertTrue(refunded.get(), "ENTER must execute the filtered command");

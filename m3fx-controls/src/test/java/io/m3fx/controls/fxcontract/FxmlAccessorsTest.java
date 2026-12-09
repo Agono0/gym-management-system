@@ -12,10 +12,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * FXMLLoader sets an attribute through a {@code setX}/{@code getX} pair, so properties that only
- * had {@code xProperty()} could not be written from FXML. These accessors are now bound to the properties.
- */
 class FxmlAccessorsTest {
 
     @BeforeAll

@@ -35,39 +35,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Interactive 2D/2.5D Gym Facility Floorplan & Equipment Zone Map displaying real-time
- * equipment occupancy status pins, zone boundaries, and seamless one-click 3D inspection.
- *
- * <p>Layer visibility (B16): the two drawn layers — {@link #pinsVisibleProperty() pins} and
- * {@link #zonesVisibleProperty() zone boundaries} — are toggleable through properties honored
- * inside {@code redraw()}; a heatmap/sensor layer does not exist in this component, so no such
- * visibility property is exposed (callers surface that as a disabled toggle, not a fake one).
- * The equipment list is observed: adding, removing or clearing pins redraws the canvas without
- * the caller having to re-mount the node.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3GymFloorMap extends StackPane {
 
-    /** Design-space width all equipment/zone coordinates are expressed against. */
     private static final double DESIGN_WIDTH = 720.0;
-    /** Design-space height all equipment/zone coordinates are expressed against. */
     private static final double DESIGN_HEIGHT = 420.0;
 
-    // Canvas labels: 10px mapped to M3 label-small (11sp), the nearest type role. The face is
-    // resolved per draw (see drawCanvas) because it depends on the control's reading direction.
-
-    /**
-     * Equipment operational status. Status colors are resolved from M3 theme roles at draw
-     * time (see {@link #statusColor}) — primary for available, tertiary for in use and error
-     * for maintenance — so pins follow the active seed and light/dark variant.
-     */
     public enum EquipmentStatus {
         AVAILABLE("Available"),
         IN_USE("In Use"),
@@ -80,7 +53,6 @@ public class M3GymFloorMap extends StackPane {
         }
     }
 
-    /** Gym fitness zone descriptor. Coordinates are expressed in the 720x420 design space. */
     public static class ZoneArea {
         public final String name;
         public final double x, y, width, height;
@@ -96,7 +68,6 @@ public class M3GymFloorMap extends StackPane {
         }
     }
 
-    /** Interactive equipment map node. */
     public static class EquipmentNode {
         public final String id;
         public final String name;
@@ -135,7 +106,6 @@ public class M3GymFloorMap extends StackPane {
     private final Label detailUser = new Label();
     private final M3Button inspect3DBtn = new M3Button("View in 3D Inspector", ButtonVariant.FILLED);
 
-    /** Creates an interactive gym floorplan map with default zones and equipment. */
     public M3GymFloorMap() {
         getStyleClass().add("m3-gym-floor-map");
 
@@ -159,8 +129,6 @@ public class M3GymFloorMap extends StackPane {
         widthProperty().addListener(e -> redraw());
         heightProperty().addListener(e -> redraw());
         sceneProperty().addListener((obs, o, n) -> redraw());
-        // Layer visibility and list changes both redraw: callers manage pins through the
-        // observable list without re-mounting the node (B16).
         pinsVisible.addListener((obs, o, v) -> redraw());
         zonesVisible.addListener((obs, o, v) -> redraw());
         equipmentList.addListener((ListChangeListener<EquipmentNode>) c -> redraw());
@@ -170,7 +138,6 @@ public class M3GymFloorMap extends StackPane {
     }
 
     private void buildDefaultZones() {
-        // Zone accents come from theme roles so the map adapts to any seed/variant.
         zones.add(new ZoneArea("FREE WEIGHTS ARENA", 20, 20, 320, 180,
                 ThemeColors.resolve(this, ColorRole.PRIMARY)));
         zones.add(new ZoneArea("CARDIO DECK", 360, 20, 320, 180,
@@ -178,17 +145,9 @@ public class M3GymFloorMap extends StackPane {
         zones.add(new ZoneArea("FUNCTIONAL CROSSFIT CAGE", 20, 220, 320, 180,
                 ThemeColors.resolve(this, ColorRole.SECONDARY)));
         zones.add(new ZoneArea("RECOVERY LOUNGE & SPA", 360, 220, 320, 180,
-                // INVERSE_PRIMARY is near-white in light mode and washed the zone title out
-                // (visual QA finding) - SURFACE_CONTAINER_HIGH stays legible in both modes.
                 ThemeColors.resolve(this, ColorRole.SURFACE_CONTAINER_HIGH)));
     }
 
-    /**
-     * The pins the map starts with, for the gallery and for any caller that shows the component
-     * before it has real rows. Statuses are demonstrated; occupants are not, because a name here
-     * would be a member who is not in the database and the "minutes left" beside it would be
-     * invented with it. An IN_USE pin therefore carries no user, and the detail card says so.
-     */
     private void buildDefaultEquipment() {
         equipmentList.addAll(
                 new EquipmentNode("EQ-01", "Power Squat Cage & Barbell", ModelType.SQUAT_RACK, 80, 80,
@@ -225,9 +184,6 @@ public class M3GymFloorMap extends StackPane {
         detailCard.setManaged(false);
         detailCard.setMaxSize(240, 160);
 
-        // Detail card type roles. The faces live in the stylesheet, so the Arabic counterparts
-        // arrive with .root.rtl; a font set here would pin the Latin face in both directions.
-        // title-small-emphasized is the 700 title-small the old 13px bold font stood in for.
         detailTitle.getStyleClass().add("title-small-emphasized");
         detailStatus.getStyleClass().add("label-small-emphasized");
         detailUser.getStyleClass().add("label-small");
@@ -245,12 +201,10 @@ public class M3GymFloorMap extends StackPane {
         getChildren().add(detailCard);
     }
 
-    /** Returns the current design-space-to-actual horizontal scale factor. */
     private double scaleX() {
         return getWidth() > 0 ? getWidth() / DESIGN_WIDTH : 1.0;
     }
 
-    /** Returns the current design-space-to-actual vertical scale factor. */
     private double scaleY() {
         return getHeight() > 0 ? getHeight() / DESIGN_HEIGHT : 1.0;
     }
@@ -261,7 +215,6 @@ public class M3GymFloorMap extends StackPane {
         if (w <= 0 || h <= 0) {
             return;
         }
-        // Hit test in design space so it matches the scaled drawing.
         double mx = e.getX() / scaleX();
         double my = e.getY() / scaleY();
         EquipmentNode found = null;
@@ -277,7 +230,7 @@ public class M3GymFloorMap extends StackPane {
         for (EquipmentNode eq : equipmentList) {
             double dx = mx - eq.x;
             double dy = my - eq.y;
-            if (dx * dx + dy * dy <= 225) { // 15px design-space radius hit test
+            if (dx * dx + dy * dy <= 225) {
                 found = eq;
                 break;
             }
@@ -301,7 +254,6 @@ public class M3GymFloorMap extends StackPane {
         redraw();
     }
 
-    /** Library message key for an equipment status word. */
     private static String statusKey(EquipmentStatus status) {
         switch (status) {
             case IN_USE:
@@ -320,8 +272,6 @@ public class M3GymFloorMap extends StackPane {
         detailStatus.setStyle("-fx-text-fill: " + toHex(statusColor(node.status)) + ";");
 
         if (node.status == EquipmentStatus.IN_USE) {
-            // No member recorded means no member named and no minutes invented: the pin shows
-            // occupancy, which the component knows, and stops there.
             detailUser.setText(node.currentUser == null || node.currentUser.isBlank()
                     ? M3ControlText.text("control.floorMap.occupiedNoMember",
                             "Occupied - no member recorded on this map")
@@ -337,7 +287,6 @@ public class M3GymFloorMap extends StackPane {
                     "Open for all members right now"));
         }
 
-        // Position popup near the node (design coords scaled to the live size, clamped inside).
         double cardX = Math.max(6, Math.min(getWidth() - 250, node.x * scaleX() + 18));
         double cardY = Math.max(6, Math.min(getHeight() - 170, node.y * scaleY() - 40));
         detailCard.setLayoutX(cardX);
@@ -345,7 +294,6 @@ public class M3GymFloorMap extends StackPane {
         detailCard.setVisible(true);
     }
 
-    /** Resolves the theme color role standing in for each equipment status. */
     private Color statusColor(EquipmentStatus status) {
         return switch (status) {
             case AVAILABLE -> ThemeColors.resolve(this, ColorRole.PRIMARY);
@@ -367,7 +315,6 @@ public class M3GymFloorMap extends StackPane {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         gc.clearRect(0, 0, w, h);
 
-        // 1. Cyber Blueprint Grid
         Color gridColor = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         gc.setStroke(Color.color(gridColor.getRed(), gridColor.getGreen(), gridColor.getBlue(), 0.12));
         gc.setLineWidth(1.0);
@@ -378,11 +325,8 @@ public class M3GymFloorMap extends StackPane {
             gc.strokeLine(0, y, w, y);
         }
 
-        // 2. Gym Zones (design coords scaled to the live size)
         Color pinLabelColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE);
         Color pinRingColor = ThemeColors.resolve(this, ColorRole.SURFACE);
-        // Canvas text cannot inherit a CSS face, so the faces are resolved here, per draw: the
-        // control's reading direction is only known once it is in the scene graph.
         Font zoneTitleFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
         Font pinLabelFont = M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size());
         for (ZoneArea z : zonesVisible.get() ? zones : List.<ZoneArea>of()) {
@@ -391,24 +335,15 @@ public class M3GymFloorMap extends StackPane {
             double zw = z.width * sx;
             double zh = z.height * sy;
 
-            // Zone fill
             Color fill = Color.color(z.color.getRed(), z.color.getGreen(), z.color.getBlue(), 0.08);
             gc.setFill(fill);
             gc.fillRoundRect(zx, zy, zw, zh, 14, 14);
 
-            // Zone border
             Color border = Color.color(z.color.getRed(), z.color.getGreen(), z.color.getBlue(), 0.35);
             gc.setStroke(border);
             gc.setLineWidth(1.5);
             gc.strokeRoundRect(zx, zy, zw, zh, 14, 14);
 
-            // Zone Title: follows the control's reading direction and is trimmed to the zone box.
-            // Left-aligned in an RTL scene, an Arabic zone name started at the zone's left edge and
-            // ran out of the box, where the canvas cut it mid-word.
-            // The name is text, not an accent: painted in the zone's own colour, the fourth zone
-            // (SURFACE_CONTAINER_HIGH, near-white in light mode) drew its title at a tenth of the
-            // contrast of the other three and read as a smudge. The fill and border keep the
-            // accent; the title uses the same on-surface ink as the pin labels.
             gc.setFill(pinLabelColor);
             gc.setFont(zoneTitleFont);
             gc.setTextBaseline(VPos.TOP);
@@ -424,7 +359,6 @@ public class M3GymFloorMap extends StackPane {
             gc.fillText(zoneTitle, rtlTitle ? zx + zw - 12 : zx + 12, zy + 10);
         }
 
-        // 3. Equipment Pins
         for (EquipmentNode eq : pinsVisible.get() ? equipmentList : List.<EquipmentNode>of()) {
             boolean isHover = (eq == hoveredNode);
             boolean isSelect = (eq == selectedNode);
@@ -433,7 +367,6 @@ public class M3GymFloorMap extends StackPane {
             double py = eq.y * sy;
             Color statusCol = statusColor(eq.status);
 
-            // Halo glow
             if (isHover || isSelect) {
                 Color halo = Color.color(
                         statusCol.getRed(), statusCol.getGreen(), statusCol.getBlue(), 0.35);
@@ -441,7 +374,6 @@ public class M3GymFloorMap extends StackPane {
                 gc.fillOval(px - r * 1.8, py - r * 1.8, r * 3.6, r * 3.6);
             }
 
-            // Core pin
             gc.setFill(statusCol);
             gc.fillOval(px - r, py - r, r * 2, r * 2);
 
@@ -449,7 +381,6 @@ public class M3GymFloorMap extends StackPane {
             gc.setLineWidth(2.0);
             gc.strokeOval(px - r, py - r, r * 2, r * 2);
 
-            // Label beside pin
             gc.setFill(pinLabelColor);
             gc.setFont(pinLabelFont);
             gc.setTextAlign(TextAlignment.CENTER);
@@ -458,7 +389,6 @@ public class M3GymFloorMap extends StackPane {
         }
     }
 
-    /** Trims {@code text} with an ellipsis so it fits {@code maxWidth} in {@code font}. */
     private static String fitToWidth(String text, Font font, double maxWidth) {
         if (text == null || text.isEmpty() || textWidth(text, font) <= maxWidth) {
             return text;
@@ -471,7 +401,6 @@ public class M3GymFloorMap extends StackPane {
         return end <= 0 ? ellipsis : text.substring(0, end).trim() + ellipsis;
     }
 
-    /** Measured width of a string in the given font. */
     private static double textWidth(String text, Font font) {
         javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
         probe.setFont(font);
@@ -485,66 +414,40 @@ public class M3GymFloorMap extends StackPane {
                 (int) (c.getBlue() * 255));
     }
 
-    /** Whether the equipment pins layer is drawn (default true). */
     private final BooleanProperty pinsVisible = new SimpleBooleanProperty(this, "pinsVisible", true);
 
-    /** Whether the zone boundaries layer is drawn (default true). */
     private final BooleanProperty zonesVisible = new SimpleBooleanProperty(this, "zonesVisible", true);
 
-    /**
-     * Whether the equipment pins layer is drawn. Hiding it also removes the pins from hover
-     * and click hit-testing.
-     *
-     * @return the pins layer visibility property
-     */
     public BooleanProperty pinsVisibleProperty() {
         return pinsVisible;
     }
 
-    /** Returns whether the pins layer is drawn. */
     public boolean isPinsVisible() {
         return pinsVisible.get();
     }
 
-    /** Shows or hides the equipment pins layer. */
     public void setPinsVisible(boolean visible) {
         pinsVisible.set(visible);
     }
 
-    /**
-     * Whether the zone boundaries layer (fills, borders, titles) is drawn.
-     *
-     * @return the zones layer visibility property
-     */
     public BooleanProperty zonesVisibleProperty() {
         return zonesVisible;
     }
 
-    /** Returns whether the zone boundaries layer is drawn. */
     public boolean isZonesVisible() {
         return zonesVisible.get();
     }
 
-    /** Shows or hides the zone boundaries layer. */
     public void setZonesVisible(boolean visible) {
         zonesVisible.set(visible);
     }
 
-    /** The four quadrant slots a zone grid uses, in the map's 720x420 design space. */
     private static final double[][] ZONE_SLOTS = {
         {20, 20, 320, 180}, {360, 20, 320, 180}, {20, 220, 320, 180}, {360, 220, 320, 180}};
 
-    /** The accent each quadrant uses, so adjacent zones never read as one shape. */
     private static final ColorRole[] ZONE_ROLES = {
         ColorRole.PRIMARY, ColorRole.TERTIARY, ColorRole.SECONDARY, ColorRole.SURFACE_CONTAINER_HIGH};
 
-    /**
-     * Replaces the zones with the given names, laid out in the map's own quadrant grid and coloured
-     * from the theme, so a caller that knows its own zones draws them without knowing the design
-     * space. The slots are the grid's, not a survey of a room: the names carry the meaning.
-     *
-     * @param names the zone names in draw order, at most four; {@code null} draws none
-     */
     public void setZoneNames(List<String> names) {
         zones.clear();
         if (names != null) {
@@ -557,26 +460,18 @@ public class M3GymFloorMap extends StackPane {
         redraw();
     }
 
-    /** Returns the live equipment list rendered as pins on the map. */
     public ObservableList<EquipmentNode> getEquipmentList() {
         return equipmentList;
     }
 
-    /** Callback property invoked when the user requests the 3D inspector for a node. */
     public ObjectProperty<Consumer<EquipmentNode>> onInspect3DProperty() {
         return onInspect3D;
     }
 
-    /** Returns the current 3D-inspect callback. */
     public Consumer<EquipmentNode> getOnInspect3D() {
         return onInspect3D.get();
     }
 
-    /**
-     * Sets the 3D-inspect callback, invoked with the selected equipment node.
-     *
-     * @param onInspect3D callback, may be {@code null} to disable
-     */
     public void setOnInspect3D(Consumer<EquipmentNode> onInspect3D) {
         this.onInspect3D.set(onInspect3D);
     }

@@ -22,11 +22,6 @@ class M3CarouselTest {
         }
     }
 
-    /**
-     * Runs the body on the JavaFX Application Thread: skins, CSS passes and the shared state
-     * layer are FX-thread-bound (StateLayer.bind enforces it), so UI work must not run on the
-     * plain test thread. Assertions are unchanged; only the execution thread moves.
-     */
     private static void onFx(Runnable body) throws Exception {
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicReference<Throwable> err = new java.util.concurrent.atomic.AtomicReference<>();
@@ -78,7 +73,6 @@ class M3CarouselTest {
         M3Carousel carousel = new M3Carousel(M3Carousel.CarouselLayout.MULTI_BROWSE);
         carousel.resize(800, 300);
 
-        // Add 2 narrow cards: total width is small, fits within 800px viewport
         javafx.scene.layout.Region smallCard1 = new javafx.scene.layout.Region();
         smallCard1.setPrefWidth(200);
         javafx.scene.layout.Region smallCard2 = new javafx.scene.layout.Region();
@@ -92,11 +86,9 @@ class M3CarouselTest {
         javafx.scene.Node prevBtn = carousel.lookup(".m3-carousel-nav-prev");
         javafx.scene.Node nextBtn = carousel.lookup(".m3-carousel-nav-next");
 
-        // When all cards fit, nav buttons are hidden to avoid overlapping cards
         assertTrue(prevBtn == null || !prevBtn.isVisible());
         assertTrue(nextBtn == null || !nextBtn.isVisible());
 
-        // Now add multiple cards so total width overflows 800px
         for (int i = 0; i < 6; i++) {
             javafx.scene.layout.Region wideCard = new javafx.scene.layout.Region();
             wideCard.setPrefWidth(260);
@@ -109,19 +101,16 @@ class M3CarouselTest {
         prevBtn = carousel.lookup(".m3-carousel-nav-prev");
         nextBtn = carousel.lookup(".m3-carousel-nav-next");
 
-        // Now navigation buttons should be present and visible
         assertTrue(prevBtn != null && prevBtn.isVisible());
         assertTrue(nextBtn != null && nextBtn.isVisible());
 
-        // Initially at index 0: prev is disabled
         assertTrue(prevBtn.isDisable());
         assertTrue(!nextBtn.isDisable());
 
-        // Scroll to end
         for (int i = 0; i < 10; i++) {
             carousel.scrollNext();
         }
-        assertEquals(7, carousel.getActiveIndex()); // Clamped to last item index (0..7)
+        assertEquals(7, carousel.getActiveIndex());
         });
     }
 

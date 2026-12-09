@@ -23,16 +23,6 @@ import javafx.scene.text.TextAlignment;
 
 import java.util.Arrays;
 
-/**
- * M3 Multidimensional Radar / Spider Polar Chart for athletic biometrics, performance profiling,
- * and skill matrix visualization.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3RadarChart extends Region {
 
@@ -55,14 +45,12 @@ public class M3RadarChart extends Region {
             ColorRole.ERROR
     };
 
-    /** Creates an empty radar chart. */
     public M3RadarChart() {
         getStyleClass().add("m3-radar-chart");
 
         getChildren().add(canvas);
         Tooltip.install(this, tooltip);
-        tooltip.getStyleClass().add("m3-tooltip"); // M3 inverse-surface tooltip styling
-        // Show delay: 80ms mapped to M3 motion DURATION_SHORT_2 (100ms), the nearest duration token.
+        tooltip.getStyleClass().add("m3-tooltip");
         tooltip.setShowDelay(javafx.util.Duration.millis(MotionTokens.DURATION_SHORT_2));
 
         canvas.widthProperty().bind(widthProperty());
@@ -121,11 +109,6 @@ public class M3RadarChart extends Region {
         setMinSize(220, 200);
     }
 
-    /**
-     * Creates a radar chart with predefined axis labels.
-     *
-     * @param axisLabels labels for polar vertices
-     */
     public M3RadarChart(String... axisLabels) {
         this();
         if (axisLabels != null) {
@@ -152,7 +135,7 @@ public class M3RadarChart extends Region {
             M3DataPoint closestPoint = null;
             String closestSeriesName = "";
             String closestAxis = "";
-            double minDistanceSq = 180.0; // hit test threshold radius ~13px
+            double minDistanceSq = 180.0;
 
             for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
                 M3DataSeries s = seriesList.get(sIdx);
@@ -187,7 +170,6 @@ public class M3RadarChart extends Region {
         addEventHandler(MouseEvent.MOUSE_EXITED, e -> tooltip.hide());
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
     private Runnable a11yRefresh = () -> { };
@@ -204,7 +186,6 @@ public class M3RadarChart extends Region {
 
         int nAxes = axes.size();
         if (nAxes < 3) {
-            // Draw empty placeholder text
             gc.setFill(ThemeColors.resolve(this, ColorRole.OUTLINE));
             gc.setTextAlign(TextAlignment.CENTER);
             gc.setTextBaseline(VPos.CENTER);
@@ -223,7 +204,6 @@ public class M3RadarChart extends Region {
         Color onSurfaceVariant = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
         double angleStep = (2 * Math.PI) / nAxes;
 
-        // 1. Draw concentric polygon web rings
         int rings = Math.max(1, getWebRings());
         gc.setLineWidth(1.0);
         gc.setLineCap(StrokeLineCap.ROUND);
@@ -243,7 +223,6 @@ public class M3RadarChart extends Region {
             gc.strokePolygon(xPoints, yPoints, nAxes);
         }
 
-        // 2. Draw radial axis spokes
         for (int i = 0; i < nAxes; i++) {
             double angle = angleStep * i - Math.PI / 2.0;
             double endX = cx + radius * Math.cos(angle);
@@ -254,8 +233,6 @@ public class M3RadarChart extends Region {
 
         }
 
-        // 2b. Axis labels: alternating rings, then pushed apart until no two labels overlap,
-        // so long axis names stay readable inside a small card.
         if (isShowLabels() && !axes.isEmpty()) {
             int count = Math.min(nAxes, axes.size());
             Font labelFont = M3Fonts.face(this, FontWeight.BOLD, 11.5);
@@ -268,7 +245,6 @@ public class M3RadarChart extends Region {
                 double cos = Math.cos(angle);
                 double sin = Math.sin(angle);
                 lw[i] = measureWidth(axes.get(i), labelFont);
-                // Clear the vertex dot: offset by half the label's own extent along the axis.
                 double extent = (Math.abs(cos) * lw[i] + Math.abs(sin) * labelH) / 2.0;
                 double stagger = (i % 2 == 1) ? labelH : 0.0;
                 double dist = radius + 8.0 + extent + stagger;
@@ -313,7 +289,6 @@ public class M3RadarChart extends Region {
             }
         }
 
-        // 3. Draw Series Polygons
         double maxVal = Math.max(1.0, getMaxValue());
 
         for (int sIdx = 0; sIdx < seriesList.size(); sIdx++) {
@@ -339,7 +314,6 @@ public class M3RadarChart extends Region {
                 py[i] = cy + (radius * ratio) * Math.sin(angle);
             }
 
-            // Polygon fill
             if (isFilled()) {
                 Color fillColor = Color.color(
                         seriesColor.getRed(),
@@ -351,12 +325,10 @@ public class M3RadarChart extends Region {
                 gc.fillPolygon(px, py, count);
             }
 
-            // Polygon stroke
             gc.setStroke(seriesColor);
             gc.setLineWidth(2.4);
             gc.strokePolygon(px, py, count);
 
-            // Vertex dots
             if (isShowPoints()) {
                 double dotR = 4.0;
                 Color dotFill = ThemeColors.resolve(this, ColorRole.SURFACE);
@@ -371,92 +343,74 @@ public class M3RadarChart extends Region {
         }
     }
 
-    /** The data model: one series per polygon. */
     public ObservableList<M3DataSeries> getSeriesList() {
         return seriesList;
     }
 
-    /** Axis labels; the polygon needs at least three axes to render. */
     public ObservableList<String> getAxes() {
         return axes;
     }
 
-    /** The value mapped to the outermost web ring. */
     public DoubleProperty maxValueProperty() {
         return maxValue;
     }
 
-    /** Gets the value mapped to the outermost web ring. */
     public double getMaxValue() {
         return maxValue.get();
     }
 
-    /** Sets the value mapped to the outermost web ring. */
     public void setMaxValue(double maxValue) {
         this.maxValue.set(maxValue);
     }
 
-    /** Number of concentric web rings drawn behind the data. */
     public IntegerProperty webRingsProperty() {
         return webRings;
     }
 
-    /** Gets the number of concentric web rings. */
     public int getWebRings() {
         return webRings.get();
     }
 
-    /** Sets the number of concentric web rings. */
     public void setWebRings(int webRings) {
         this.webRings.set(webRings);
     }
 
-    /** Whether series polygons are filled with a translucent tint of the series color. */
     public BooleanProperty filledProperty() {
         return filled;
     }
 
-    /** Whether series polygons are filled with a translucent tint of the series color. */
     public boolean isFilled() {
         return filled.get();
     }
 
-    /** Sets whether series polygons are filled with a translucent tint of the series color. */
     public void setFilled(boolean filled) {
         this.filled.set(filled);
     }
 
-    /** Whether ringed vertex dots are drawn at each data point. */
     public BooleanProperty showPointsProperty() {
         return showPoints;
     }
 
-    /** Whether ringed vertex dots are drawn at each data point. */
     public boolean isShowPoints() {
         return showPoints.get();
     }
 
-    /** Sets whether ringed vertex dots are drawn at each data point. */
     public void setShowPoints(boolean showPoints) {
         this.showPoints.set(showPoints);
     }
 
-    /** Whether axis labels are drawn outside the web. */
     public BooleanProperty showLabelsProperty() {
         return showLabels;
     }
 
-    /** Whether axis labels are drawn outside the web. */
     public boolean isShowLabels() {
         return showLabels.get();
     }
 
-    /** Sets whether axis labels are drawn outside the web. */
     public void setShowLabels(boolean showLabels) {
         this.showLabels.set(showLabels);
     }
 
-    /** Measures a label's width for canvas layout (canvas text has no layout bounds). */
     private static double measureWidth(String text, Font font) {
         javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
         probe.setFont(font);

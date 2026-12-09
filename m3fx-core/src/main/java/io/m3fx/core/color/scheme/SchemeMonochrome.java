@@ -24,7 +24,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A monochrome theme, colors are purely black / white / gray. */
 public class SchemeMonochrome extends DynamicScheme {
 
   public SchemeMonochrome(Hct sourceColorHct, boolean isDark, double contrastLevel) {

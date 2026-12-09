@@ -12,20 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Unit tests for the documented legibility adaptation of liquid glass
- * ({@link GlassAdaptivity}): the luminance thresholds must produce exactly the suggestions the
- * class Javadoc documents —
- * <ul>
- *   <li>REGULAR variant plus the strongest scrim near the luminance midpoint (0.5), where neither
- *       foreground polarity has contrast; the danger band is &plusmn;0.25 around the midpoint;</li>
- *   <li>CLEAR variant and a zero scrim away from the midpoint, the scrim tapering linearly to
- *       zero at &plusmn;0.35 with a maximum of 0.55;</li>
- *   <li>a light on-glass foreground on the dark scheme and a dark one on the light scheme.</li>
- * </ul>
- * The threshold values (0.5 midpoint, 0.25 clear band, 0.35 scrim reach, 0.55 max scrim) are
- * pinned here on purpose: they are recorded in the class Javadoc as the single place to adjust.
- */
 class GlassAdaptivityTest {
 
     private static final double EPS = 1e-9;
@@ -59,10 +45,6 @@ class GlassAdaptivityTest {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Variant suggestion vs luminance
-    // ------------------------------------------------------------------
-
     @Test
     void midpointLuminanceSuggestsFrostedRegularGlass() {
         assertEquals(GlassVariant.REGULAR, GlassAdaptivity.suggestVariant(0.5),
@@ -95,10 +77,6 @@ class GlassAdaptivityTest {
                 "non-finite luminance degrades to the defensive midpoint suggestion");
     }
 
-    // ------------------------------------------------------------------
-    // Scrim taper
-    // ------------------------------------------------------------------
-
     @Test
     void scrimIsStrongestAtTheMidpointAndZeroOutsideTheReach() {
         assertEquals(0.55, GlassAdaptivity.scrimStrength(0.5), EPS,
@@ -113,10 +91,8 @@ class GlassAdaptivityTest {
 
     @Test
     void scrimTapersLinearlyTowardTheReach() {
-        // 0.65 is 0.15 from the midpoint: 0.55 * (1 - 0.15 / 0.35) = 0.55 * 4/7.
         assertEquals(0.55 * 4.0 / 7.0, GlassAdaptivity.scrimStrength(0.65), 1e-12,
                 "the taper is linear in the distance from the midpoint");
-        // Monotone: nearer the midpoint, stronger the scrim.
         double nearer = GlassAdaptivity.scrimStrength(0.45);
         double middle = GlassAdaptivity.scrimStrength(0.4);
         double edge = GlassAdaptivity.scrimStrength(0.35);
@@ -127,10 +103,6 @@ class GlassAdaptivityTest {
             assertTrue(scrim >= 0.0 && scrim <= 0.55, "scrim stays in [0, 0.55]");
         }
     }
-
-    // ------------------------------------------------------------------
-    // Foreground polarity + luminance measurement
-    // ------------------------------------------------------------------
 
     @Test
     void onGlassForegroundMatchesTheSceneTheme() {
@@ -170,7 +142,6 @@ class GlassAdaptivityTest {
         });
     }
 
-    /** Builds a uniform image of the given color (no scene graph needed, just the toolkit). */
     private static WritableImage uniformImage(int width, int height, Color color) {
         WritableImage image = new WritableImage(width, height);
         PixelWriter writer = image.getPixelWriter();

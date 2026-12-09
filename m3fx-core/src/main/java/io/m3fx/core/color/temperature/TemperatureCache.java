@@ -26,12 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Design utilities using color temperature theory.
- *
- * <p>Analogous colors, complementary color, and cache to efficiently, lazily, generate data for
- * calculations when needed.
- */
 public final class TemperatureCache {
   private final Hct input;
 
@@ -44,23 +38,10 @@ public final class TemperatureCache {
     throw new UnsupportedOperationException();
   }
 
-  /**
-   * Create a cache that allows calculation of ex. complementary and analogous colors.
-   *
-   * @param input Color to find complement/analogous colors of. Any colors will have the same tone,
-   *     and chroma as the input color, modulo any restrictions due to the other hues having lower
-   *     limits on chroma.
-   */
   public TemperatureCache(Hct input) {
     this.input = input;
   }
 
-  /**
-   * A color that complements the input color aesthetically.
-   *
-   * <p>In art, this is usually described as being across the color wheel. History of this shows
-   * intent as a color that is just as cool-warm as the input color is warm-cool.
-   */
   public Hct getComplement() {
     if (precomputedComplement != null) {
       return precomputedComplement;
@@ -80,8 +61,6 @@ public final class TemperatureCache {
     Hct answer = getHctsByHue().get((int) Math.round(input.getHue()));
 
     double complementRelativeTemp = (1. - getRelativeTemperature(input));
-    // Find the color in the other section, closest to the inverse percentile
-    // of the input color. This is the complement.
     for (double hueAddend = 0.; hueAddend <= 360.; hueAddend += 1.) {
       double hue = MathUtils.sanitizeDegreesDouble(startHue + directionOfRotation * hueAddend);
       if (!isBetween(hue, startHue, endHue)) {
@@ -99,28 +78,11 @@ public final class TemperatureCache {
     return precomputedComplement;
   }
 
-  /**
-   * 5 colors that pair well with the input color.
-   *
-   * <p>The colors are equidistant in temperature and adjacent in hue.
-   */
   public List<Hct> getAnalogousColors() {
     return getAnalogousColors(5, 12);
   }
 
-  /**
-   * A set of colors with differing hues, equidistant in temperature.
-   *
-   * <p>In art, this is usually described as a set of 5 colors on a color wheel divided into 12
-   * sections. This method allows provision of either of those values.
-   *
-   * <p>Behavior is undefined when count or divisions is 0. When divisions < count, colors repeat.
-   *
-   * @param count The number of colors to return, includes the input color.
-   * @param divisions The number of divisions on the color wheel.
-   */
   public List<Hct> getAnalogousColors(int count, int divisions) {
-    // The starting hue is the hue of the input color.
     int startHue = (int) Math.round(input.getHue());
     Hct startHct = getHctsByHue().get(startHue);
     double lastTemp = getRelativeTemperature(startHct);
@@ -152,14 +114,6 @@ public final class TemperatureCache {
       double desiredTotalTempDeltaForIndex = (allColors.size() * tempStep);
       boolean indexSatisfied = totalTempDelta >= desiredTotalTempDeltaForIndex;
       int indexAddend = 1;
-      // Keep adding this hue to the answers until its temperature is
-      // insufficient. This ensures consistent behavior when there aren't
-      // `divisions` discrete steps between 0 and 360 in hue with `tempStep`
-      // delta in temperature between them.
-      //
-      // For example, white and black have no analogues: there are no other
-      // colors at T100/T0. Therefore, they should just be added to the array
-      // as answers.
       while (indexSatisfied && allColors.size() < divisions) {
         allColors.add(hct);
         desiredTotalTempDeltaForIndex = ((allColors.size() + indexAddend) * tempStep);
@@ -207,37 +161,15 @@ public final class TemperatureCache {
     return answers;
   }
 
-  /**
-   * Temperature relative to all colors with the same chroma and tone.
-   *
-   * @param hct HCT to find the relative temperature of.
-   * @return Value on a scale from 0 to 1.
-   */
   public double getRelativeTemperature(Hct hct) {
     double range = getTempsByHct().get(getWarmest()) - getTempsByHct().get(getColdest());
     double differenceFromColdest = getTempsByHct().get(hct) - getTempsByHct().get(getColdest());
-    // Handle when there's no difference in temperature between warmest and
-    // coldest: for example, at T100, only one color is available, white.
     if (range == 0.) {
       return 0.5;
     }
     return differenceFromColdest / range;
   }
 
-  /**
-   * Value representing cool-warm factor of a color. Values below 0 are considered cool, above,
-   * warm.
-   *
-   * <p>Color science has researched emotion and harmony, which art uses to select colors. Warm-cool
-   * is the foundation of analogous and complementary colors. See: - Li-Chen Ou's Chapter 19 in
-   * Handbook of Color Psychology (2015). - Josef Albers' Interaction of Color chapters 19 and 21.
-   *
-   * <p>Implementation of Ou, Woodcock and Wright's algorithm, which uses Lab/LCH color space.
-   * Return value has these properties:<br>
-   * - Values below 0 are cool, above 0 are warm.<br>
-   * - Lower bound: -9.66. Chroma is infinite. Assuming max of Lab chroma 130.<br>
-   * - Upper bound: 8.61. Chroma is infinite. Assuming max of Lab chroma 130.
-   */
   public static double rawTemperature(Hct color) {
     double[] lab = ColorUtils.labFromArgb(color.toInt());
     double hue = MathUtils.sanitizeDegreesDouble(Math.toDegrees(Math.atan2(lab[2], lab[1])));
@@ -248,16 +180,10 @@ public final class TemperatureCache {
             * Math.cos(Math.toRadians(MathUtils.sanitizeDegreesDouble(hue - 50.)));
   }
 
-  /** Coldest color with same chroma and tone as input. */
   private Hct getColdest() {
     return getHctsByTemp().get(0);
   }
 
-  /**
-   * HCTs for all colors with the same chroma/tone as the input.
-   *
-   * <p>Sorted by hue, ex. index 0 is hue 0.
-   */
   private List<Hct> getHctsByHue() {
     if (precomputedHctsByHue != null) {
       return precomputedHctsByHue;
@@ -271,11 +197,6 @@ public final class TemperatureCache {
     return precomputedHctsByHue;
   }
 
-  /**
-   * HCTs for all colors with the same chroma/tone as the input.
-   *
-   * <p>Sorted from coldest first to warmest last.
-   */
   private List<Hct> getHctsByTemp() {
     if (precomputedHctsByTemp != null) {
       return precomputedHctsByTemp;
@@ -290,7 +211,6 @@ public final class TemperatureCache {
     return precomputedHctsByTemp;
   }
 
-  /** Keys of HCTs in getHctsByTemp, values of raw temperature. */
   private Map<Hct, Double> getTempsByHct() {
     if (precomputedTempsByHct != null) {
       return precomputedTempsByHct;
@@ -308,12 +228,10 @@ public final class TemperatureCache {
     return precomputedTempsByHct;
   }
 
-  /** Warmest color with same chroma and tone as input. */
   private Hct getWarmest() {
     return getHctsByTemp().get(getHctsByTemp().size() - 1);
   }
 
-  /** Determines if an angle is between two other angles, rotating clockwise. */
   private static boolean isBetween(double angle, double a, double b) {
     if (a < b) {
       return a <= angle && angle <= b;

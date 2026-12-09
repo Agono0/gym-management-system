@@ -17,16 +17,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
 
-/**
- * M3 Expressive Bar Chart featuring rounded pill-top columns, grouped series,
- * dashed gridlines, and interactive hover tooltips.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3BarChart extends Region {
 
@@ -39,7 +29,6 @@ public class M3BarChart extends Region {
     private double hoverMouseY = -1;
     private boolean isHovering = false;
 
-    /** Creates an empty bar chart. */
     public M3BarChart() {
         getStyleClass().add("m3-bar-chart");
         getChildren().add(canvas);
@@ -88,16 +77,10 @@ public class M3BarChart extends Region {
         });
     }
 
-    /**
-     * The data model: one entry per series; each series holds one point per category.
-     *
-     * @return the observable list of series
-     */
     public ObservableList<M3DataSeries> getSeriesList() {
         return seriesList;
     }
 
-    /** Whether dashed horizontal gridlines and Y-axis labels are drawn. */
     public BooleanProperty showGridProperty() {
         return showGrid;
     }
@@ -122,7 +105,6 @@ public class M3BarChart extends Region {
         };
     }
 
-    /** Render invocations, counted by the B6 theme-repaint tests (package-private). */
     int renderCountForTesting;
 
     private Runnable a11yRefresh = () -> { };
@@ -164,35 +146,31 @@ public class M3BarChart extends Region {
         }
         if (numCategories == 0) return;
         if (maxVal <= 0 && minVal >= 0) {
-            maxVal = 10; // flat zero data: fall back to a 0..10 axis so the frame still renders
+            maxVal = 10;
         } else if (maxVal <= 0) {
-            maxVal = 0;  // all-negative data: axis spans minVal..0
+            maxVal = 0;
         } else {
-            maxVal = maxVal * 1.15; // headroom above the tallest positive bar
+            maxVal = maxVal * 1.15;
         }
-        // Snap the axis to nice tick bounds so the labels are distinct and evenly spaced
-        // (rounding each division separately degenerated into "9, 7, 5, 2, 0" runs).
         double[] ticks = ChartTicks.compute(minVal, maxVal, 4);
         minVal = ticks[0];
         maxVal = ticks[ticks.length - 1];
-        double range = maxVal - minVal; // strictly positive: ticks always cover the data span
+        double range = maxVal - minVal;
 
         Color gridColor = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 
-        // Gridlines & Y-axis labels
         if (isShowGrid()) {
             gc.setStroke(Color.color(gridColor.getRed(), gridColor.getGreen(), gridColor.getBlue(), 0.3));
             gc.setLineWidth(1.0);
             gc.setLineDashes(4.0, 4.0);
 
             gc.setFill(textColor);
-            // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
             gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
 
             int lastTick = ticks.length - 1;
             for (int i = 0; i <= lastTick; i++) {
-                double val = ticks[lastTick - i]; // top of the plot carries the largest tick
+                double val = ticks[lastTick - i];
                 double y = padTop + i / (double) lastTick * plotH;
 
                 gc.strokeLine(padLeft, y, padLeft + plotW, y);
@@ -201,7 +179,6 @@ public class M3BarChart extends Region {
             gc.setLineDashes(null);
         }
 
-        // Baseline where value == 0 (equals the plot bottom for non-negative data)
         double zeroY = padTop + plotH * (maxVal / range);
 
         double categorySlotW = plotW / numCategories;
@@ -221,9 +198,8 @@ public class M3BarChart extends Region {
         double hoveredBarY = 0;
         boolean hasHoveredBar = false;
 
-        boolean drawXLabels = categorySlotW >= 24.0; // fade out labels before they overlap
+        boolean drawXLabels = categorySlotW >= 24.0;
 
-        // Draw bars per category & series
         for (int c = 0; c < numCategories; c++) {
             double groupStartX = padLeft + c * categorySlotW + groupPad;
 
@@ -235,12 +211,11 @@ public class M3BarChart extends Region {
                 double v = pt.getValue();
                 double barH = Math.abs(v) / range * plotH;
                 double valueY = padTop + plotH * ((maxVal - v) / range);
-                double barY = Math.min(valueY, zeroY); // top edge (bottom edge for negative bars)
+                double barY = Math.min(valueY, zeroY);
                 double barX = groupStartX + s * (barW + barSpacing);
 
                 Color barColor = resolveSeriesColor(s, series);
 
-                // Check hover
                 boolean barHover = isHovering
                         && hoverMouseX >= barX && hoverMouseX <= barX + barW
                         && hoverMouseY >= barY && hoverMouseY <= barY + barH;
@@ -258,17 +233,14 @@ public class M3BarChart extends Region {
                 if (barH < 0.5) continue;
 
                 gc.setFill(barColor);
-                // M3 Expressive pill shape: fully rounded leading corners
                 fillPillBar(gc, barX, barY, barW, barH, barW / 2.0, v >= 0);
             }
 
-            // X-axis Category Label
             if (drawXLabels) {
                 M3DataSeries first = seriesList.get(0);
                 if (c < first.getData().size()) {
                     String lbl = first.getData().get(c).getLabel();
                     gc.setFill(textColor);
-                    // Axis tick labels: M3 label-small (11sp) — exact match for the previous 11px font.
                     gc.setFont(M3Fonts.face(this, FontWeight.NORMAL, TypeScale.LABEL_SMALL.size()));
                     gc.setTextAlign(TextAlignment.CENTER);
                     gc.fillText(lbl, groupStartX + usableGroupW / 2.0, padTop + plotH + 18);
@@ -277,32 +249,15 @@ public class M3BarChart extends Region {
             }
         }
 
-        // Draw hover tooltip
         if (hasHoveredBar) {
             drawTooltip(gc, hoveredBarX, hoveredBarY, hoveredLabel, hoveredSeriesName, hoveredValue);
         }
     }
 
-    /** Largest leading-corner radius a bar draws: M3's expressive bar sits at 4-8dp. */
     private static final double MAX_BAR_CORNER = 6.0;
 
-    /**
-     * Fills a bar whose two leading corners are rounded (M3 Expressive bar shape) and whose
-     * trailing corners are square, so the bar stays flush with the zero baseline.
-     *
-     * @param gc canvas context
-     * @param x left edge
-     * @param y top edge
-     * @param w bar width
-     * @param h bar height
-     * @param radius corner radius (clamped to fit)
-     * @param roundTop {@code true} to round the top corners (positive bars), {@code false} the bottom
-     */
     private static void fillPillBar(GraphicsContext gc, double x, double y, double w, double h,
                                     double radius, boolean roundTop) {
-        // A short bar used to take its full half-width as the corner radius, so a low value drew
-        // as a dome instead of a bar. Half the bar's own height was still a pill on a two-count
-        // bar: the leading corner is a small fixed radius now, never more than the bar can carry.
         double r = Math.max(0.0, Math.min(Math.min(radius, MAX_BAR_CORNER), Math.min(w / 2.0, h)));
         gc.beginPath();
         if (roundTop) {
@@ -332,7 +287,6 @@ public class M3BarChart extends Region {
         tipX = Math.max(10, Math.min(getWidth() - tipW - 10, tipX));
         double tipY = Math.max(8, barTopY - tipH - 8);
 
-        // M3 plain tooltip: inverse surface container, inverse on-surface content, 4dp radius
         Color bg = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color text = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
 
@@ -340,7 +294,6 @@ public class M3BarChart extends Region {
         gc.fillRoundRect(tipX, tipY, tipW, tipH, 4, 4);
 
         gc.setFill(text);
-        // Tooltip text: 10px mapped to M3 label-small (11sp), the nearest type role.
         gc.setFont(M3Fonts.face(this, FontWeight.BOLD, TypeScale.LABEL_SMALL.size()));
         gc.fillText(category == null || category.isEmpty() ? seriesName : category, tipX + 8, tipY + 16);
 

@@ -9,10 +9,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A series with a single sample is still data: the chart draws its point instead of dropping the
- * row (the Progress trajectory falls back to the latest reading when the chosen window holds one).
- */
 class M3SplineSinglePointTest {
 
     @BeforeAll

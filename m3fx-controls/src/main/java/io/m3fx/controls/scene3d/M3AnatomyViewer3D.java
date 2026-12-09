@@ -15,20 +15,9 @@ import javafx.scene.shape.Sphere;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Interactive 3D Human Anatomy Visualizer for targeted workout routines.
- * Selecting muscle groups highlights anatomical segments with glowing M3 specular materials.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3AnatomyViewer3D extends M3Scene3D {
 
-    /** Major workout target muscle groups. */
     public enum MuscleGroup {
         CHEST,
         BACK,
@@ -48,7 +37,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
     private PhongMaterial idleMat;
     private PhongMaterial boneMat;
 
-    /** Creates a 3D anatomy viewer. */
     public M3AnatomyViewer3D() {
         super(440, 340);
         getStyleClass().add("m3-anatomy-viewer-3d");
@@ -85,14 +73,12 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         activeMat.setSpecularColor(Color.WHITE);
         activeMat.setSpecularPower(32.0);
 
-        // Idle body adapts to the theme: dark against light surfaces and vice versa.
         Color idle = ThemeColors.resolve(this, ColorRole.INVERSE_SURFACE);
         Color idleSpecular = ThemeColors.resolve(this, ColorRole.INVERSE_ON_SURFACE);
         idleMat = new PhongMaterial(Color.color(idle.getRed(), idle.getGreen(), idle.getBlue(), 0.7));
         idleMat.setSpecularColor(idleSpecular);
         idleMat.setSpecularPower(16.0);
 
-        // Structural skeleton tone: neutral mid outline, legible in both themes.
         boneMat = new PhongMaterial(ThemeColors.resolve(this, ColorRole.OUTLINE));
     }
 
@@ -100,7 +86,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         bodyGroup.getChildren().clear();
         muscleNodes.clear();
 
-        // Head & Neck
         Sphere head = new Sphere(16.0);
         head.setTranslateY(-110.0);
         head.setMaterial(boneMat);
@@ -109,7 +94,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         neck.setTranslateY(-94.0);
         neck.setMaterial(boneMat);
 
-        // CHEST Group
         Group chestGroup = new Group();
         Box pecLeft = new Box(18.0, 16.0, 10.0);
         pecLeft.setTranslateX(-11.0);
@@ -124,7 +108,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         chestGroup.getChildren().addAll(pecLeft, pecRight);
         muscleNodes.put(MuscleGroup.CHEST, chestGroup);
 
-        // SHOULDERS Group
         Group shoulderGroup = new Group();
         Sphere deltLeft = new Sphere(12.0);
         deltLeft.setTranslateX(-29.0);
@@ -137,7 +120,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         shoulderGroup.getChildren().addAll(deltLeft, deltRight);
         muscleNodes.put(MuscleGroup.SHOULDERS, shoulderGroup);
 
-        // ARMS Group
         Group armGroup = new Group();
         Cylinder bicepLeft = new Cylinder(8.0, 28.0);
         bicepLeft.setTranslateX(-30.0);
@@ -158,7 +140,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         armGroup.getChildren().addAll(bicepLeft, bicepRight, forearmLeft, forearmRight);
         muscleNodes.put(MuscleGroup.ARMS, armGroup);
 
-        // BACK Group
         Group backGroup = new Group();
         Box lats = new Box(36.0, 30.0, 8.0);
         lats.setTranslateY(-72.0);
@@ -166,7 +147,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         backGroup.getChildren().add(lats);
         muscleNodes.put(MuscleGroup.BACK, backGroup);
 
-        // CORE / ABS Group
         Group coreGroup = new Group();
         Box absUpper = new Box(22.0, 14.0, 10.0);
         absUpper.setTranslateY(-56.0);
@@ -179,7 +159,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
         coreGroup.getChildren().addAll(absUpper, absLower);
         muscleNodes.put(MuscleGroup.CORE, coreGroup);
 
-        // LEGS Group
         Group legGroup = new Group();
         Cylinder quadLeft = new Cylinder(11.0, 42.0);
         quadLeft.setTranslateX(-12.0);
@@ -202,7 +181,6 @@ public class M3AnatomyViewer3D extends M3Scene3D {
 
         bodyGroup.getChildren().addAll(head, neck, chestGroup, shoulderGroup, armGroup, backGroup, coreGroup, legGroup);
 
-        // Allow clicking individual muscle groups
         for (Map.Entry<MuscleGroup, Group> entry : muscleNodes.entrySet()) {
             entry.getValue().setOnMouseClicked(e -> {
                 setActiveMuscle(entry.getKey());

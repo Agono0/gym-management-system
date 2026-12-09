@@ -29,47 +29,30 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/**
- * Provides important settings for creating colors dynamically, and 6 color palettes. Requires: 1. A
- * color. (source color) 2. A theme. (Variant) 3. Whether or not its dark mode. 4. Contrast level.
- * (-1 to 1, currently contrast ratio 3.0 and 7.0)
- */
 public class DynamicScheme {
 
   public static final SpecVersion DEFAULT_SPEC_VERSION = SpecVersion.SPEC_2021;
   public static final Platform DEFAULT_PLATFORM = Platform.PHONE;
 
-  /** The platform on which this scheme is intended to be used. */
   public enum Platform {
     PHONE,
     WATCH
   }
 
-  /** The source color of the scheme in ARGB format. */
   public final int sourceColorArgb;
 
-  /** The source color of the scheme in HCT format. */
   public final Hct sourceColorHct;
 
-  /** The extra source colors of the theme as HCT colors. */
   public final List<Hct> sourceColorHctList;
 
-  /** The variant of the scheme. */
   public final Variant variant;
 
-  /** Whether or not the scheme is dark mode. */
   public final boolean isDark;
 
-  /** The platform on which this scheme is intended to be used. */
   public final Platform platform;
 
-  /**
-   * Value from -1 to 1. -1 represents minimum contrast. 0 represents standard (i.e. the design as
-   * spec'd), and 1 represents maximum contrast.
-   */
   public final double contrastLevel;
 
-  /** The spec version of the scheme. */
   public final SpecVersion specVersion;
 
   public final TonalPalette primaryPalette;
@@ -209,23 +192,6 @@ public class DynamicScheme {
         Optional.of(other.errorPalette));
   }
 
-  /**
-   * Returns the spec version to use for the given variant. If the variant is not supported by the
-   * given spec version, the fallback spec version is returned.
-   *
-   * <p>Fallback table (requested → effective):
-   *
-   * <ul>
-   *   <li>{@link Variant#CMF}: never rewritten; {@code SchemeCmf} rejects anything but
-   *       {@link SpecVersion#SPEC_2026}.
-   *   <li>{@link Variant#EXPRESSIVE}, {@link Variant#VIBRANT}, {@link Variant#TONAL_SPOT},
-   *       {@link Variant#NEUTRAL}: requested version kept, except SPEC_2026 falls back to
-   *       SPEC_2025 (the 2026 definitions are written for CMF only — every non-CMF branch is
-   *       "undefined use case").
-   *   <li>Every other variant (FIDELITY, CONTENT, RAINBOW, FRUIT_SALAD, MONOCHROME): always
-   *       SPEC_2021, regardless of the request.
-   * </ul>
-   */
   private static SpecVersion maybeFallbackSpecVersion(SpecVersion specVersion, Variant variant) {
     if (variant == Variant.CMF) {
       return specVersion;
@@ -239,32 +205,6 @@ public class DynamicScheme {
     return SpecVersion.SPEC_2021;
   }
 
-  /**
-   * Returns a new hue based on a piecewise function and input color hue.
-   *
-   * <p>For example, for the following function:
-   *
-   * <pre>
-   * result = 26, if 0 <= hue < 101;
-   * result = 39, if 101 <= hue < 210;
-   * result = 28, if 210 <= hue < 360.
-   * </pre>
-   *
-   * <p>call the function as:
-   *
-   * <pre>
-   * double[] hueBreakpoints = {0, 101, 210, 360};
-   * double[] hues = {26, 39, 28};
-   * double result = scheme.piecewise(sourceColor, hueBreakpoints, hues);
-   * </pre>
-   *
-   * @param sourceColorHct The input value.
-   * @param hueBreakpoints The breakpoints, in sorted order. No default lower or upper bounds are
-   *     assumed.
-   * @param hues The hues that should be applied when source color's hue is >= the same index in
-   *     hueBreakpoints array, and < the hue at the next index in hueBreakpoints array. Otherwise,
-   *     the source color's hue is returned.
-   */
   public static double getPiecewiseValue(
       Hct sourceColorHct, double[] hueBreakpoints, double[] hues) {
     int size = min(hueBreakpoints.length - 1, hues.length);
@@ -274,40 +214,13 @@ public class DynamicScheme {
         return MathUtils.sanitizeDegreesDouble(hues[i]);
       }
     }
-    // No condition matched, return the source value.
     return sourceHue;
   }
 
-  /**
-   * Returns a shifted hue based on a piecewise function and input color hue.
-   *
-   * <p>For example, for the following function:
-   *
-   * <pre>
-   * result = hue + 26, if 0 <= hue < 101;
-   * result = hue - 39, if 101 <= hue < 210;
-   * result = hue + 28, if 210 <= hue < 360.
-   * </pre>
-   *
-   * <p>call the function as:
-   *
-   * <pre>
-   * double[] hueBreakpoints = {0, 101, 210, 360};
-   * double[] rotations = {26, -39, 28};
-   * double result = scheme.getRotatedHue(sourceColor, hueBreakpoints, rotations);
-   *
-   * @param sourceColorHct the source color of the theme, in HCT.
-   * @param hueBreakpoints The "breakpoints", i.e. the hues at which a rotation should be apply. No
-   * default lower or upper bounds are assumed.
-   * @param rotations The rotation that should be applied when source color's hue is >= the same
-   *     index in hues array, and < the hue at the next index in hues array. Otherwise, the source
-   *     color's hue is returned.
-   */
   public static double getRotatedHue(
       Hct sourceColorHct, double[] hueBreakpoints, double[] rotations) {
     double rotation = getPiecewiseValue(sourceColorHct, hueBreakpoints, rotations);
     if (min(hueBreakpoints.length - 1, rotations.length) <= 0) {
-      // No condition matched, return the source hue.
       rotation = 0;
     }
     return MathUtils.sanitizeDegreesDouble(sourceColorHct.getHue() + rotation);

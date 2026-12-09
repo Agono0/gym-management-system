@@ -21,25 +21,13 @@ import io.m3fx.core.color.hct.Hct;
 import io.m3fx.core.color.palettes.TonalPalette;
 import java.util.Optional;
 
-/** An interface defining all the necessary methods that could be different between specs. */
 public interface ColorSpec {
 
-  /** All available spec versions. */
   public enum SpecVersion {
-    /** Original dynamic-color spec (Material 3 launch); {@link DynamicScheme}'s default. */
     SPEC_2021,
-    /** 2025 spec: remapped surfaces/background, higher default contrast curves, *dim roles. */
     SPEC_2025,
-    /**
-     * 2026 spec: role definitions written for {@link Variant#CMF} only; other variants fall
-     * back (see {@code DynamicScheme.maybeFallbackSpecVersion}).
-     */
     SPEC_2026,
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Main Palettes                                              //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor primaryPaletteKeyColor();
 
@@ -52,10 +40,6 @@ public interface ColorSpec {
   public DynamicColor neutralVariantPaletteKeyColor();
 
   public DynamicColor errorPaletteKeyColor();
-
-  /*//////////////////////////////////////////////////////////////
-  // Surfaces [S]                                               //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor background();
 
@@ -97,10 +81,6 @@ public interface ColorSpec {
 
   public DynamicColor surfaceTint();
 
-  /*//////////////////////////////////////////////////////////////
-  // Primaries [P]                                              //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor primary();
 
   public DynamicColor primaryDim();
@@ -113,10 +93,6 @@ public interface ColorSpec {
 
   public DynamicColor inversePrimary();
 
-  /*//////////////////////////////////////////////////////////////
-  // Secondaries [Q]                                            //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor secondary();
 
   public DynamicColor secondaryDim();
@@ -126,10 +102,6 @@ public interface ColorSpec {
   public DynamicColor secondaryContainer();
 
   public DynamicColor onSecondaryContainer();
-
-  /*//////////////////////////////////////////////////////////////
-  // Tertiaries [T]                                             //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor tertiary();
 
@@ -141,10 +113,6 @@ public interface ColorSpec {
 
   public DynamicColor onTertiaryContainer();
 
-  /*//////////////////////////////////////////////////////////////
-  // Errors [E]                                                 //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor error();
 
   public DynamicColor errorDim();
@@ -155,10 +123,6 @@ public interface ColorSpec {
 
   public DynamicColor onErrorContainer();
 
-  /*//////////////////////////////////////////////////////////////
-  // Primary Fixed Colors [PF]                                  //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor primaryFixed();
 
   public DynamicColor primaryFixedDim();
@@ -166,10 +130,6 @@ public interface ColorSpec {
   public DynamicColor onPrimaryFixed();
 
   public DynamicColor onPrimaryFixedVariant();
-
-  /*//////////////////////////////////////////////////////////////
-  // Secondary Fixed Colors [QF]                                //
-  ////////////////////////////////////////////////////////////////*/
 
   public DynamicColor secondaryFixed();
 
@@ -179,10 +139,6 @@ public interface ColorSpec {
 
   public DynamicColor onSecondaryFixedVariant();
 
-  /*//////////////////////////////////////////////////////////////
-  // Tertiary Fixed Colors [TF]                                 //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor tertiaryFixed();
 
   public DynamicColor tertiaryFixedDim();
@@ -190,10 +146,6 @@ public interface ColorSpec {
   public DynamicColor onTertiaryFixed();
 
   public DynamicColor onTertiaryFixedVariant();
-
-  /*////////////////////////////////////////////////////////////////
-  // Android-only Colors                                          //
-  //////////////////////////////////////////////////////////////////*/
 
   public DynamicColor controlActivated();
 
@@ -211,23 +163,11 @@ public interface ColorSpec {
 
   public DynamicColor textHintInverse();
 
-  /*//////////////////////////////////////////////////////////////
-  // Other                                                      //
-  ////////////////////////////////////////////////////////////////*/
-
   public DynamicColor highestSurface(DynamicScheme s);
-
-  /*///////////////////////////////////////////////////////////////
-  // Color value calculations                                    //
-  /////////////////////////////////////////////////////////////////*/
 
   Hct getHct(DynamicScheme scheme, DynamicColor color);
 
   double getTone(DynamicScheme scheme, DynamicColor color);
-
-  /*////////////////////////////////////////////////////////////////
-  // Scheme Palettes                                              //
-  //////////////////////////////////////////////////////////////////*/
 
   public TonalPalette getPrimaryPalette(
       Variant variant, Hct sourceColorHct, boolean isDark, Platform platform, double contrastLevel);

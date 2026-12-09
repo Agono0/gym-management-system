@@ -7,19 +7,10 @@ import io.m3fx.core.token.MotionTokens.MotionScheme;
 import javafx.animation.Interpolator;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the M3 motion token values: the 16 duration steps (50..1000ms) and the easing curves.
- *
- * <p>Easing curves are sampled through {@link Interpolator#interpolate(double, double, double)}.
- * For the M3 standard/emphasized curve cubic-bezier(0.2, 0, 0, 1) the progress at input fraction
- * 0.2 is exactly 0.5; the accelerate curves land far below it and the decelerate curves far above.
- * Sampling keeps the assertions independent of spline solver internals.
- */
 class MotionTokensTest {
 
     @Test
     void durationTokensMatchSpecSteps() {
-        // short1-4, medium1-4, long1-4, extra-long1-4 per the M3 motion tokens.
         assertEquals(50, MotionTokens.DURATION_SHORT_1);
         assertEquals(100, MotionTokens.DURATION_SHORT_2);
         assertEquals(150, MotionTokens.DURATION_SHORT_3);
@@ -40,14 +31,12 @@ class MotionTokensTest {
 
     @Test
     void appleSplashDurationTokenValue() {
-        // Apple-flavored (non-M3) launch reveal duration consumed by MotionUtil.splashIn.
         assertEquals(600, MotionTokens.APPLE_SPLASH_DURATION);
     }
 
     @Test
     void motionSchemeSystemPropertyAndDefaults() {
         try {
-            // Absent property -> expressive default.
             System.clearProperty("m3fx.motionScheme");
             assertEquals(MotionScheme.EXPRESSIVE, MotionTokens.motionSchemeFromSystemProperty());
             System.setProperty("m3fx.motionScheme", "standard");
@@ -58,7 +47,6 @@ class MotionTokensTest {
             System.setProperty("m3fx.motionScheme", "garbage");
             assertEquals(MotionScheme.EXPRESSIVE, MotionTokens.motionSchemeFromSystemProperty(),
                     "invalid values keep the expressive default");
-            // The setter ignores null so the scheme never reads null.
             MotionTokens.setMotionScheme(null);
             assertEquals(MotionScheme.EXPRESSIVE, MotionTokens.getMotionScheme());
         } finally {
@@ -69,7 +57,6 @@ class MotionTokensTest {
 
     @Test
     void standardAndEmphasizedUseCubicBezier02001() {
-        // cubic-bezier(0.2, 0, 0, 1): x(0.5)=0.2, y(0.5)=0.5 -> progress 0.5 at fraction 0.2.
         assertEquals(0.5, MotionTokens.standard().interpolate(0.0, 1.0, 0.2), 0.02);
         assertEquals(
                 MotionTokens.standard().interpolate(0.0, 1.0, 0.2),
@@ -80,9 +67,6 @@ class MotionTokensTest {
 
     @Test
     void accelerateAndDecelerateDifferFromStandard() {
-        // Progress at input fraction 0.2: standard-accelerate (0.3, 0, 1, 1) ~0.09,
-        // standard-decelerate (0, 0, 0, 1) ~0.63, emphasized-accelerate (0.3, 0, 0.8, 0.15)
-        // ~0.02, emphasized-decelerate (0.05, 0.7, 0.1, 1) ~0.78.
         assertTrue(
                 MotionTokens.standardAccelerate().interpolate(0.0, 1.0, 0.2) < 0.3,
                 "standard-accelerate should lag well behind standard at 0.2");

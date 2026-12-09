@@ -12,18 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * A press-scale spring is not press feedback in M3: the pressed state layer is, and every m3fx
- * control that reacts to a press already paints one. Installing a scale on top of that adds a
- * second answer to a question that already has one, and it shrinks the control's content with it.
- *
- * <p>This guards the class of defect rather than three controls: nothing in this module may call
- * {@code MotionUtil.addPressScale} except {@code MotionUtil} itself, which keeps the helper for
- * callers outside the design system that have no state layer to paint.
- */
 class PressScaleUsageTest {
 
-    /** Source roots to scan, whichever exists from the test's working directory. */
     private static Path mainSources() {
         List<Path> candidates = List.of(
                 Path.of("src/main/java"),

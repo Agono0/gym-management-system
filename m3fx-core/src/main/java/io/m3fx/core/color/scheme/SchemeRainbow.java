@@ -23,7 +23,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A playful theme - the source color's hue does not appear in the theme. */
 public class SchemeRainbow extends DynamicScheme {
 
   public SchemeRainbow(Hct sourceColorHct, boolean isDark, double contrastLevel) {

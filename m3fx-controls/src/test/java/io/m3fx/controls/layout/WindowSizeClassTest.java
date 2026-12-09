@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/** Breakpoint checks for {@link WindowSizeClass} (no FX toolkit needed). */
 class WindowSizeClassTest {
 
     @Test

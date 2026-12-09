@@ -15,14 +15,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks the M3 top app bar contract: the four variants with their spec container heights
- * (small/center-aligned 64dp, medium 112dp, large 152dp), the headline row only on medium/large,
- * the center-aligned spacer behavior, title binding into both labels, and the nav/action wiring.
- *
- * <p>A11y (B15): TOOL_BAR role, a live "title toolbar, n navigation items, m actions"
- * announcement, and the bar itself excluded from the tab-focus cycle.
- */
 class M3TopAppBarTest {
 
     @BeforeAll
@@ -31,7 +23,7 @@ class M3TopAppBarTest {
         try {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException e) {
-            latch.countDown(); // Toolkit already started
+            latch.countDown();
         }
         assertTrue(latch.await(5, TimeUnit.SECONDS), "JavaFX Platform failed to initialize");
     }
@@ -62,7 +54,6 @@ class M3TopAppBarTest {
     void variantStyleClassesAndHeadlineRowFollowTheVariant() {
         M3TopAppBar bar = new M3TopAppBar("Title", TopAppBarVariant.SMALL);
         assertTrue(bar.getStyleClass().contains("m3-top-app-bar-small"));
-        // Small bars show only the single row (no headline).
         assertEquals(1, bar.getChildren().size());
 
         bar.setVariant(TopAppBarVariant.MEDIUM);
@@ -86,7 +77,6 @@ class M3TopAppBarTest {
         M3TopAppBar center = new M3TopAppBar("Title", TopAppBarVariant.CENTER_ALIGNED);
         HBox row = (HBox) center.getChildren().get(0);
         assertEquals(Pos.CENTER, row.getAlignment(), "center-aligned centers the row");
-        // Both spacers grow so the title lands in the middle regardless of nav/action widths.
         Region leftSpacer = (Region) row.getChildren().get(1);
         Region rightSpacer = (Region) row.getChildren().get(3);
         assertTrue(leftSpacer.getMaxWidth() == Double.MAX_VALUE);
@@ -138,8 +128,6 @@ class M3TopAppBarTest {
 
     @Test
     void barAnnouncesAToolbarSummaryAndStaysOutOfTheFocusCycle() {
-        // B15: the B9 a11y gap is closed - TOOL_BAR role, a summary announcement, and the bar
-        // itself out of the tab-focus cycle (nav icon + actions are the keyboard targets).
         M3TopAppBar bar = new M3TopAppBar("Members", TopAppBarVariant.SMALL);
         bar.setNavigationIcon(new Label());
         bar.setActions(new Label());

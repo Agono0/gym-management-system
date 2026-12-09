@@ -18,26 +18,12 @@ package io.m3fx.core.color.dislike;
 
 import io.m3fx.core.color.hct.Hct;
 
-/**
- * Check and/or fix universally disliked colors.
- *
- * <p>Color science studies of color preference indicate universal distaste for dark yellow-greens,
- * and also show this is correlated to distate for biological waste and rotting food.
- *
- * <p>See Palmer and Schloss, 2010 or Schloss and Palmer's Chapter 21 in Handbook of Color
- * Psychology (2015).
- */
 public final class DislikeAnalyzer {
 
   private DislikeAnalyzer() {
     throw new UnsupportedOperationException();
   }
 
-  /**
-   * Returns true if color is disliked.
-   *
-   * <p>Disliked is defined as a dark yellow-green that is not neutral.
-   */
   public static boolean isDisliked(Hct hct) {
     final boolean huePasses = Math.round(hct.getHue()) >= 90.0 && Math.round(hct.getHue()) <= 111.0;
     final boolean chromaPasses = Math.round(hct.getChroma()) > 16.0;
@@ -46,7 +32,6 @@ public final class DislikeAnalyzer {
     return huePasses && chromaPasses && tonePasses;
   }
 
-  /** If color is disliked, lighten it to make it likable. */
   public static Hct fixIfDisliked(Hct hct) {
     if (isDisliked(hct)) {
       return Hct.from(hct.getHue(), hct.getChroma(), 70.0);

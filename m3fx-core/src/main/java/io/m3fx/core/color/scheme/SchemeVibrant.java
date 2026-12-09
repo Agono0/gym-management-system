@@ -23,7 +23,6 @@ import io.m3fx.core.color.hct.Hct;
 import java.util.Collections;
 import java.util.List;
 
-/** A loud theme, colorfulness is maximum for Primary palette, increased for others. */
 public class SchemeVibrant extends DynamicScheme {
 
   public SchemeVibrant(Hct sourceColorHct, boolean isDark, double contrastLevel) {

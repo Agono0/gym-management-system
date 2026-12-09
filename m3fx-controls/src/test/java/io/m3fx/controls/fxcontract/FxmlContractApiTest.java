@@ -15,7 +15,6 @@ import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Locks the writable, notified behavior of the API additions (M3Icon, M3Select, M3Card). */
 class FxmlContractApiTest {
 
     @BeforeAll
@@ -115,11 +114,10 @@ class FxmlContractApiTest {
             M3Icon custom = new M3Icon();
             custom.setSize(12);
             Label own = new Label("x");
-            custom.getChildren().add(own); // added after the size was set
+            custom.getChildren().add(own);
             assertEquals(0.5, own.getScaleX());
             custom.setSize(24);
             assertEquals(1.0, own.getScaleX());
-            // re-rendering keeps the size
             svg.setName("check");
             assertEquals(2.0, svg.getChildren().get(0).getScaleX());
         });

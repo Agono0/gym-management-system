@@ -24,7 +24,6 @@ class M3FabMenuUxTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
     }
 
@@ -47,8 +46,6 @@ class M3FabMenuUxTest {
     }
 
     private static MouseEvent clickAt(double x, double y) {
-        // (type, x, y, screenX, screenY, button, clickCount, shift, ctrl, alt, meta,
-        //  primary, middle, secondary, synthesized, popupTrigger, stillSincePress, pickResult)
         return new MouseEvent(
                 MouseEvent.MOUSE_CLICKED, x, y, x, y, MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, false, false, false, null);

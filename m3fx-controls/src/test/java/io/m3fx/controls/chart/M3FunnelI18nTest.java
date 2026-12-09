@@ -14,12 +14,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The funnel's visible canvas copy (stage subtext, drop-off line, hover tooltip) must route
- * through {@link M3ChartText} so an embedding app can translate it, the same contract the
- * heatmap's tooltip already follows. This test installs a capturing translator and renders
- * every text path, asserting each library-owned string asks for its key.
- */
 class M3FunnelI18nTest {
 
     private final List<String> requestedKeys = new CopyOnWriteArrayList<>();
@@ -29,7 +23,6 @@ class M3FunnelI18nTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -63,16 +56,14 @@ class M3FunnelI18nTest {
     void visibleStringsRouteThroughTranslator() throws Exception {
         M3ChartText.setTranslator((key, args) -> {
             requestedKeys.add(key);
-            return null; // null -> built-in English fallback, rendering continues
+            return null;
         });
         runOnFx(() -> {
             M3FunnelChart funnel = new M3FunnelChart();
             funnel.getStages().add(new M3FunnelStage("Visits", 1000, 0));
             funnel.getStages().add(new M3FunnelStage("Signups", 600));
-            // Resize to the pref size so hover hit-testing uses real geometry.
             funnel.resize(560, 300);
 
-            // Hover the first tier: exercises the tooltip lines and the inter-stage drop-off.
             Canvas canvas;
             try {
                 canvas = canvasOf(funnel);

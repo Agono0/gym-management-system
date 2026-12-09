@@ -11,30 +11,14 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
 
-/**
- * Real-time Telemetry Status Beacon featuring concentric pulsing sonar ripple waves
- * and M3 role-driven status colors.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3PulseBeacon extends HBox {
 
-    /** Status states for the telemetry beacon. */
     public enum BeaconStatus {
-        /** Normal operation; rendered with the theme primary color. */
         ONLINE,
-        /** Attention needed; rendered with the theme tertiary color. */
         WARNING,
-        /** Failure state; rendered with the theme error color. */
         CRITICAL,
-        /** Data update in progress; rendered with the theme secondary color. */
         SYNCING,
-        /** No signal; rendered with the theme outline color and no pulse waves. */
         OFFLINE
     }
 
@@ -49,30 +33,20 @@ public class M3PulseBeacon extends HBox {
     private final Label label = new Label();
 
     private double wavePhase = 0.0;
-    /** Sonar redraw budget: ~15 fps is smooth for a 28px canvas and stops per-pulse dirtying. */
     private static final long REDRAW_MIN_INTERVAL_NANOS = 66_000_000L;
     private long lastRedraw;
     private Color cachedColor;
     private AnimationTimer loop;
 
-    /** Creates an online telemetry beacon without text. */
     public M3PulseBeacon() {
         this(BeaconStatus.ONLINE, "");
     }
 
-    /**
-     * Creates a telemetry beacon with specified status and descriptive label.
-     *
-     * @param initialStatus telemetry status
-     * @param text label beside beacon
-     */
     public M3PulseBeacon(BeaconStatus initialStatus, String text) {
         getStyleClass().add("m3-pulse-beacon");
         setAlignment(Pos.CENTER_LEFT);
         setSpacing(8);
 
-        // Beacon label: M3 label-medium-emphasized (12sp, 700) — the role the old 12px bold
-        // Roboto font was standing in for. The role carries the face, so RTL repoints it.
         label.getStyleClass().addAll("m3-pulse-beacon-label", "label-medium-emphasized");
         label.textProperty().bind(labelText);
 
@@ -95,7 +69,6 @@ public class M3PulseBeacon extends HBox {
         status.addListener((obs, o, n) -> {
             updateColor();
             redraw();
-            // OFFLINE draws no waves, so the loop has nothing to animate.
             updateLoop(isPulsing());
         });
         pulsing.addListener((obs, o, n) -> updateLoop(n));
@@ -112,7 +85,6 @@ public class M3PulseBeacon extends HBox {
         updateLoop(isPulsing());
     }
 
-    /** True when the sonar pulse should currently be animating. */
     private boolean shouldRun() {
         return isPulsing()
                 && getStatus() != BeaconStatus.OFFLINE
@@ -134,14 +106,10 @@ public class M3PulseBeacon extends HBox {
                             lastRedraw = now;
                             return;
                         }
-                        // Clamp dt so a long frame stall cannot skip the pulse phase.
                         double dt = Math.min((now - last) / 1_000_000_000.0, 0.1);
                         last = now;
 
-                        // Wave cycle period ~ 1.4 seconds
                         wavePhase = (wavePhase + dt * 0.72) % 1.0;
-                        // Redraw budget: a 28px sonar is smooth at ~15fps; repainting every
-                        // pulse dirtied the scene graph 60x/s per beacon (the Q-lag finding).
                         if (now - lastRedraw >= REDRAW_MIN_INTERVAL_NANOS) {
                             lastRedraw = now;
                             redraw();
@@ -174,18 +142,15 @@ public class M3PulseBeacon extends HBox {
         }
         Color baseColor = cachedColor;
 
-        // Concentric Expanding Pulse Rings
         if (isPulsing() && getStatus() != BeaconStatus.OFFLINE) {
             double maxR = 12.0;
 
-            // Wave 1
             double r1 = baseRadius + (maxR - baseRadius) * wavePhase;
             double a1 = (1.0 - wavePhase) * 0.55;
             gc.setStroke(Color.color(baseColor.getRed(), baseColor.getGreen(), baseColor.getBlue(), a1));
             gc.setLineWidth(1.8);
             gc.strokeOval(cx - r1, cy - r1, r1 * 2, r1 * 2);
 
-            // Wave 2 (offset by 0.5 phase)
             double p2 = (wavePhase + 0.5) % 1.0;
             double r2 = baseRadius + (maxR - baseRadius) * p2;
             double a2 = (1.0 - p2) * 0.45;
@@ -194,11 +159,9 @@ public class M3PulseBeacon extends HBox {
             gc.strokeOval(cx - r2, cy - r2, r2 * 2, r2 * 2);
         }
 
-        // Center Solid Status Orb
         gc.setFill(baseColor);
         gc.fillOval(cx - baseRadius, cy - baseRadius, baseRadius * 2, baseRadius * 2);
 
-        // Subtle specular highlight on dot
         gc.setFill(Color.color(1, 1, 1, 0.6));
         gc.fillOval(cx - baseRadius * 0.5, cy - baseRadius * 0.5, baseRadius * 0.6, baseRadius * 0.6);
     }
@@ -213,47 +176,38 @@ public class M3PulseBeacon extends HBox {
         };
     }
 
-    /** The current telemetry status; drives the orb color and pulse behavior. */
     public ObjectProperty<BeaconStatus> statusProperty() {
         return status;
     }
 
-    /** Gets the current telemetry status. */
     public BeaconStatus getStatus() {
         return status.get();
     }
 
-    /** Sets the current telemetry status. */
     public void setStatus(BeaconStatus status) {
         this.status.set(status);
     }
 
-    /** Whether the sonar pulse waves animate ({@code OFFLINE} never animates). */
     public BooleanProperty pulsingProperty() {
         return pulsing;
     }
 
-    /** Whether the sonar pulse waves are currently animating. */
     public boolean isPulsing() {
         return pulsing.get();
     }
 
-    /** Sets whether the sonar pulse waves animate. */
     public void setPulsing(boolean pulsing) {
         this.pulsing.set(pulsing);
     }
 
-    /** The descriptive label shown beside the beacon; hidden when empty. */
     public StringProperty labelTextProperty() {
         return labelText;
     }
 
-    /** Gets the descriptive label shown beside the beacon. */
     public String getLabelText() {
         return labelText.get();
     }
 
-    /** Sets the descriptive label shown beside the beacon; an empty string hides the label. */
     public void setLabelText(String labelText) {
         this.labelText.set(labelText);
     }

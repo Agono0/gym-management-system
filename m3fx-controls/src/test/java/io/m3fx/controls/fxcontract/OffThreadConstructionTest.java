@@ -11,11 +11,6 @@ import javafx.application.Platform;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Scene Builder probes a library by constructing every control on its own explorer thread, not the
- * FX thread. M3Fab, M3FabMenu and M3SpeedDial used to throw there (press-scale install stopped a
- * spring), so they showed as CANNOT_INSTANTIATE in the palette.
- */
 class OffThreadConstructionTest {
 
     @BeforeAll
@@ -23,7 +18,6 @@ class OffThreadConstructionTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // already running
         }
     }
 

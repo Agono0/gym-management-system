@@ -38,16 +38,10 @@ import io.m3fx.core.color.utils.MathUtils;
 import java.util.ArrayList;
 import java.util.Optional;
 
-/** {@link ColorSpec} implementation for the 2025 spec. */
 class ColorSpec2025 extends ColorSpec2021 {
-
-  /*//////////////////////////////////////////////////////////////
-  // Surfaces [S]                                               //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor background() {
-    // Remapped to surface for 2025 spec.
     DynamicColor color2025 = surface().toBuilder().setName("background").build();
     return super.background().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
@@ -56,7 +50,6 @@ class ColorSpec2025 extends ColorSpec2021 {
 
   @Override
   public DynamicColor onBackground() {
-    // Remapped to onSurface for 2025 spec.
     DynamicColor.Builder color2025Builder = onSurface().toBuilder().setName("on_background");
     color2025Builder.setTone(
         (s) -> {
@@ -425,7 +418,6 @@ class ColorSpec2025 extends ColorSpec2021 {
 
   @Override
   public DynamicColor surfaceVariant() {
-    // Remapped to surfaceContainerHighest for 2025 spec.
     DynamicColor color2025 =
         surfaceContainerHighest().toBuilder().setName("surface_variant").build();
     return super.surfaceVariant().toBuilder()
@@ -569,16 +561,11 @@ class ColorSpec2025 extends ColorSpec2021 {
 
   @Override
   public DynamicColor surfaceTint() {
-    // Remapped to primary for 2025 spec.
     DynamicColor color2025 = primary().toBuilder().setName("surface_tint").build();
     return super.surfaceTint().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Primaries [P]                                              //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor primary() {
@@ -612,14 +599,14 @@ class ColorSpec2025 extends ColorSpec2021 {
                           s.isDark
                               ? (Hct.isCyan(s.primaryPalette.getHue()) ? 88 : 98)
                               : (Hct.isYellow(s.primaryPalette.getHue()) ? 25 : 98));
-                    } else { // WATCH
+                    } else {
                       return tMaxC(s.primaryPalette);
                     }
-                  } else { // VIBRANT
+                  } else {
                     if (s.platform == PHONE) {
                       return tMaxC(
                           s.primaryPalette, 0, Hct.isCyan(s.primaryPalette.getHue()) ? 88 : 98);
-                    } else { // WATCH
+                    } else {
                       return tMaxC(s.primaryPalette);
                     }
                   }
@@ -703,7 +690,7 @@ class ColorSpec2025 extends ColorSpec2021 {
                         ? tMinC(s.primaryPalette, 30, 93)
                         : tMaxC(
                             s.primaryPalette, 78, Hct.isCyan(s.primaryPalette.getHue()) ? 88 : 90);
-                  } else { // VIBRANT
+                  } else {
                     return s.isDark
                         ? tMinC(s.primaryPalette, 66, 93)
                         : tMaxC(
@@ -763,10 +750,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Secondaries [Q]                                            //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor secondary() {
     DynamicColor color2025 =
@@ -781,7 +764,7 @@ class ColorSpec2025 extends ColorSpec2021 {
                     return s.isDark ? tMinC(s.secondaryPalette, 0, 98) : tMaxC(s.secondaryPalette);
                   } else if (s.variant == VIBRANT) {
                     return tMaxC(s.secondaryPalette, 0, s.isDark ? 90 : 98);
-                  } else { // EXPRESSIVE and TONAL_SPOT
+                  } else {
                     return s.isDark ? 80.0 : tMaxC(s.secondaryPalette);
                   }
                 })
@@ -902,10 +885,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Tertiaries [T]                                             //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor tertiary() {
     DynamicColor color2025 =
@@ -921,11 +900,11 @@ class ColorSpec2025 extends ColorSpec2021 {
                   } else if (s.variant == EXPRESSIVE || s.variant == VIBRANT) {
                     return tMaxC(
                         s.tertiaryPalette,
-                        /* lowerBound= */ 0,
-                        /* upperBound= */ Hct.isCyan(s.tertiaryPalette.getHue())
+                         0,
+                         Hct.isCyan(s.tertiaryPalette.getHue())
                             ? 88
                             : (s.isDark ? 98 : 100));
-                  } else { // NEUTRAL and TONAL_SPOT
+                  } else {
                     return s.isDark ? tMaxC(s.tertiaryPalette, 0, 98) : tMaxC(s.tertiaryPalette);
                   }
                 })
@@ -1007,11 +986,11 @@ class ColorSpec2025 extends ColorSpec2021 {
                     } else if (s.variant == EXPRESSIVE) {
                       return tMaxC(
                           s.tertiaryPalette,
-                          /* lowerBound= */ 75,
-                          /* upperBound= */ Hct.isCyan(s.tertiaryPalette.getHue())
+                           75,
+                           Hct.isCyan(s.tertiaryPalette.getHue())
                               ? 88
                               : (s.isDark ? 93 : 100));
-                    } else { // VIBRANT
+                    } else {
                       return s.isDark
                           ? tMaxC(s.tertiaryPalette, 0, 93)
                           : tMaxC(s.tertiaryPalette, 72, 100);
@@ -1055,10 +1034,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Errors [E]                                                 //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor error() {
@@ -1172,10 +1147,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Primary Fixed Colors [PF]                                  //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor primaryFixed() {
     DynamicColor color2025 =
@@ -1185,7 +1156,7 @@ class ColorSpec2025 extends ColorSpec2021 {
             .setTone(
                 (s) -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return primaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -1249,10 +1220,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Secondary Fixed Colors [QF]                                //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor secondaryFixed() {
     DynamicColor color2025 =
@@ -1262,7 +1229,7 @@ class ColorSpec2025 extends ColorSpec2021 {
             .setTone(
                 (s) -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return secondaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -1326,10 +1293,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Tertiary Fixed Colors [TF]                                 //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor tertiaryFixed() {
     DynamicColor color2025 =
@@ -1339,7 +1302,7 @@ class ColorSpec2025 extends ColorSpec2021 {
             .setTone(
                 (s) -> {
                   DynamicScheme tempS =
-                      DynamicScheme.from(s, /* isDark= */ false, /* contrastLevel= */ 0.0);
+                      DynamicScheme.from(s,  false,  0.0);
                   return tertiaryContainer().getTone(tempS);
                 })
             .setIsBackground(true)
@@ -1403,13 +1366,8 @@ class ColorSpec2025 extends ColorSpec2021 {
         .build();
   }
 
-  /*////////////////////////////////////////////////////////////////
-  // Android-only Colors                                          //
-  //////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor controlActivated() {
-    // Remapped to primaryContainer for 2025 spec.
     DynamicColor color2025 = primaryContainer().toBuilder().setName("control_activated").build();
     return super.controlActivated().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
@@ -1418,7 +1376,6 @@ class ColorSpec2025 extends ColorSpec2021 {
 
   @Override
   public DynamicColor controlNormal() {
-    // Remapped to onSurfaceVariant for 2025 spec.
     DynamicColor color2025 = onSurfaceVariant().toBuilder().setName("control_normal").build();
     return super.controlNormal().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
@@ -1427,16 +1384,11 @@ class ColorSpec2025 extends ColorSpec2021 {
 
   @Override
   public DynamicColor textPrimaryInverse() {
-    // Remapped to inverseOnSurface for 2025 spec.
     DynamicColor color2025 = inverseOnSurface().toBuilder().setName("text_primary_inverse").build();
     return super.textPrimaryInverse().toBuilder()
         .extendSpecVersion(SpecVersion.SPEC_2025, color2025)
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Other                                                      //
-  ////////////////////////////////////////////////////////////////*/
 
   private static double findBestToneForChroma(
       double hue, double chroma, double tone, boolean byDecreasingTone) {
@@ -1498,23 +1450,12 @@ class ColorSpec2025 extends ColorSpec2021 {
     } else if (defaultContrast == 21) {
       return new ContrastCurve(21, 21, 21, 21);
     } else {
-      // Shouldn't happen.
       return new ContrastCurve(defaultContrast, defaultContrast, 7, 21);
     }
   }
 
-  /*///////////////////////////////////////////////////////////////
-  // Color value calculations                                    //
-  /////////////////////////////////////////////////////////////////*/
-
   @Override
   public Hct getHct(DynamicScheme scheme, DynamicColor color) {
-    // This is crucial for aesthetics: we aren't simply taking the standard color
-    // and changing its tone for contrast. Rather, we find the tone for contrast, then
-    // use the specified chroma from the palette to construct a new color.
-    //
-    // For example, this enables colors with standard tone of T90, which has limited chroma, to
-    // "recover" intended chroma as contrast increases.
     TonalPalette palette = color.palette.apply(scheme);
     double tone = getTone(scheme, color);
     double chromaMultiplier =
@@ -1535,7 +1476,6 @@ class ColorSpec2025 extends ColorSpec2021 {
     ToneDeltaPair toneDeltaPair =
         color.toneDeltaPair == null ? null : color.toneDeltaPair.apply(scheme);
 
-    // Case 0: tone delta pair.
     if (toneDeltaPair != null) {
       DynamicColor roleA = toneDeltaPair.getRoleA();
       DynamicColor roleB = toneDeltaPair.getRoleB();
@@ -1594,8 +1534,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         }
       }
 
-      // This can avoid the awkward tones for background colors including the access fixed colors.
-      // Accent fixed dim colors should not be adjusted.
       if (color.isBackground && !color.name.endsWith("_fixed_dim")) {
         if (selfTone >= 57) {
           selfTone = MathUtils.clampDouble(65, 100, selfTone);
@@ -1606,29 +1544,23 @@ class ColorSpec2025 extends ColorSpec2021 {
 
       return selfTone;
     } else {
-      // Case 1: No tone delta pair; just solve for itself.
       double answer = color.tone.apply(scheme);
 
       if (color.background == null
           || color.background.apply(scheme) == null
           || color.contrastCurve == null
           || color.contrastCurve.apply(scheme) == null) {
-        return answer; // No adjustment for colors with no background.
+        return answer;
       }
 
       double bgTone = color.background.apply(scheme).getTone(scheme);
       double desiredRatio = color.contrastCurve.apply(scheme).get(scheme.contrastLevel);
 
-      // Recalculate the tone from desired contrast ratio if the current
-      // contrast ratio is not enough or desired contrast level is decreasing
-      // (<0).
       answer =
           Contrast.ratioOfTones(bgTone, answer) >= desiredRatio && scheme.contrastLevel >= 0
               ? answer
               : DynamicColor.foregroundTone(bgTone, desiredRatio);
 
-      // This can avoid the awkward tones for background colors including the access fixed colors.
-      // Accent fixed dim colors should not be adjusted.
       if (color.isBackground && !color.name.endsWith("_fixed_dim")) {
         if (answer >= 57) {
           answer = MathUtils.clampDouble(65, 100, answer);
@@ -1641,7 +1573,6 @@ class ColorSpec2025 extends ColorSpec2021 {
         return answer;
       }
 
-      // Case 2: Adjust for dual backgrounds.
       double bgTone1 = color.background.apply(scheme).getTone(scheme);
       double bgTone2 = color.secondBackground.apply(scheme).getTone(scheme);
       double upper = max(bgTone1, bgTone2);
@@ -1652,15 +1583,10 @@ class ColorSpec2025 extends ColorSpec2021 {
         return answer;
       }
 
-      // The darkest light tone that satisfies the desired ratio,
-      // or -1 if such ratio cannot be reached.
       double lightOption = Contrast.lighter(upper, desiredRatio);
 
-      // The lightest dark tone that satisfies the desired ratio,
-      // or -1 if such ratio cannot be reached.
       double darkOption = Contrast.darker(lower, desiredRatio);
 
-      // Tones suitable for the foreground.
       ArrayList<Double> availables = new ArrayList<>();
       if (lightOption != -1) {
         availables.add(lightOption);
@@ -1681,10 +1607,6 @@ class ColorSpec2025 extends ColorSpec2021 {
       return (darkOption < 0) ? 0 : darkOption;
     }
   }
-
-  /*////////////////////////////////////////////////////////////////
-  // Scheme Palettes                                              //
-  //////////////////////////////////////////////////////////////////*/
 
   @Override
   public TonalPalette getPrimaryPalette(

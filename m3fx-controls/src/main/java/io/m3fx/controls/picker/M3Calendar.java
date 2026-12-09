@@ -27,24 +27,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/**
- * M3 calendar month grid: weekday header, day cells with a primary-circle selected state, and
- * month navigation.
- *
- * <p>See <a href="https://m3.material.io/components/date-pickers/overview">M3 date pickers</a>.
- * Surface-container-high dialog styling comes from CSS; the week starts on the locale's first day.
- * Selecting a day sets {@link #selectedDateProperty()} and fires an action event. Today's cell
- * carries the {@code :today} pseudo-class, dates outside {@link #minDateProperty()}/
- * {@link #maxDateProperty()} are disabled, and the grid is keyboard navigable (arrows move the
- * selection by day/week, {@code Home}/{@code End} jump within the month, {@code PgUp}/{@code PgDn}
- * change month, {@code Enter} fires the action).
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3Calendar extends Control {
 
@@ -63,7 +45,6 @@ public class M3Calendar extends Control {
     private final ObjectProperty<LocalDate> maxDate =
             new SimpleObjectProperty<>(this, "maxDate");
 
-    /** Creates a calendar on the current month with today selected. */
     public M3Calendar() {
         getStyleClass().add("m3-calendar");
         setFocusTraversable(true);
@@ -72,40 +53,26 @@ public class M3Calendar extends Control {
         setOnKeyPressed(this::handleKey);
     }
 
-    /** Returns the visible month property. */
     public ObjectProperty<YearMonth> yearMonthProperty() {
         return yearMonth;
     }
 
-    /** Returns the visible month. */
     public YearMonth getYearMonth() {
         return yearMonth.get();
     }
 
-    /**
-     * Sets the visible month.
-     *
-     * @param yearMonth the month to show
-     */
     public void setYearMonth(YearMonth yearMonth) {
         this.yearMonth.set(yearMonth == null ? YearMonth.now() : yearMonth);
     }
 
-    /** Returns the selected date property. */
     public ObjectProperty<LocalDate> selectedDateProperty() {
         return selectedDate;
     }
 
-    /** Returns the selected date. */
     public LocalDate getSelectedDate() {
         return selectedDate.get();
     }
 
-    /**
-     * Sets the selected date (and navigates to its month).
-     *
-     * @param selectedDate the date, may be {@code null} to clear
-     */
     public void setSelectedDate(LocalDate selectedDate) {
         this.selectedDate.set(selectedDate);
         if (selectedDate != null) {
@@ -113,72 +80,52 @@ public class M3Calendar extends Control {
         }
     }
 
-    /** Returns the first-day-of-week property (locale default). */
     public ObjectProperty<DayOfWeek> firstDayOfWeekProperty() {
         return firstDayOfWeek;
     }
 
-    /** Returns the day the week grid starts on. */
     public DayOfWeek getFirstDayOfWeek() {
         return firstDayOfWeek.get();
     }
 
-    /** Sets the day the week grid starts on (FXML: {@code firstDayOfWeek="MONDAY"}). */
     public void setFirstDayOfWeek(DayOfWeek day) {
         firstDayOfWeek.set(day);
     }
 
-    /** Returns the earliest selectable date, or {@code null} when unrestricted. */
     public LocalDate getMinDate() {
         return minDate.get();
     }
 
-    /**
-     * Sets the earliest selectable date; earlier day cells are disabled.
-     *
-     * @param minDate the minimum date, may be {@code null} to clear
-     */
     public void setMinDate(LocalDate minDate) {
         this.minDate.set(minDate);
     }
 
-    /** Returns the minimum date property. */
     public ObjectProperty<LocalDate> minDateProperty() {
         return minDate;
     }
 
-    /** Returns the latest selectable date, or {@code null} when unrestricted. */
     public LocalDate getMaxDate() {
         return maxDate.get();
     }
 
-    /**
-     * Sets the latest selectable date; later day cells are disabled.
-     *
-     * @param maxDate the maximum date, may be {@code null} to clear
-     */
     public void setMaxDate(LocalDate maxDate) {
         this.maxDate.set(maxDate);
     }
 
-    /** Returns the maximum date property. */
     public ObjectProperty<LocalDate> maxDateProperty() {
         return maxDate;
     }
 
-    /** Returns whether the date is outside the configured min/max range. */
     public boolean isDisabledDate(LocalDate date) {
         LocalDate min = minDate.get();
         LocalDate max = maxDate.get();
         return (min != null && date.isBefore(min)) || (max != null && date.isAfter(max));
     }
 
-    /** Shows the previous month. */
     public void previousMonth() {
         setYearMonth(getYearMonth().minusMonths(1));
     }
 
-    /** Shows the next month. */
     public void nextMonth() {
         setYearMonth(getYearMonth().plusMonths(1));
     }
@@ -198,8 +145,6 @@ public class M3Calendar extends Control {
             case HOME -> next = current.withDayOfMonth(1);
             case END -> next = current.withDayOfMonth(YearMonth.from(current).lengthOfMonth());
             case PAGE_UP -> {
-                // Same range guard as the header's previous-month button, so keyboard month
-                // navigation can never land on a month that is entirely disabled.
                 YearMonth target = getYearMonth().minusMonths(1);
                 if (getMinDate() == null || YearMonth.from(getMinDate()).compareTo(target) <= 0) {
                     setYearMonth(target);
@@ -218,7 +163,6 @@ public class M3Calendar extends Control {
                 event.consume();
             }
             default -> {
-                // Not a navigation key.
             }
         }
         if (next != null && !isDisabledDate(next)) {
@@ -244,7 +188,6 @@ public class M3Calendar extends Control {
         return new CalendarSkin(this);
     }
 
-    /** Skin: header with month label + nav arrows, weekday row, 6x7 day grid. */
     static final class CalendarSkin extends SkinBase<M3Calendar> {
         private final Label monthLabel = new Label();
         private final HBox weekdays = new HBox();
@@ -331,10 +274,6 @@ public class M3Calendar extends Control {
                     boolean selectedToday = date.equals(control.getSelectedDate())
                             && date.equals(LocalDate.now());
                     if (selectedToday) {
-                        // The stylesheet's :today rule ties with :selected and loads later, so
-                        // today+selected would render primary-on-primary (invisible). Keep the
-                        // on-primary text until the combined :selected:today rule lands in
-                        // m3fx.css (see CSS REQUESTS), which should replace this workaround.
                         dayButton.setStyle("-fx-text-fill: -md-sys-color-on-primary;");
                     } else {
                         dayButton.setStyle("");
@@ -352,12 +291,10 @@ public class M3Calendar extends Control {
                 }
             }
             days.setAlignment(Pos.CENTER);
-            // Disable month navigation when the adjacent month is entirely out of range.
             prev.setDisable(control.getMinDate() != null
                     && YearMonth.from(control.getMinDate()).compareTo(month) >= 0);
             next.setDisable(control.getMaxDate() != null
                     && YearMonth.from(control.getMaxDate()).compareTo(month) <= 0);
-            // Soft cross-fade on month change so the grid never pops; restart, never stack.
             if (fade != null) {
                 fade.stop();
             }

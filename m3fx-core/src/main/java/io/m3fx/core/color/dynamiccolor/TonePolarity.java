@@ -16,29 +16,13 @@
 
 package io.m3fx.core.color.dynamiccolor;
 
-/**
- * Describes the relationship in lightness between two colors.
- *
- * <p>'relative_darker' and 'relative_lighter' describes the tone adjustment relative to the surface
- * color trend (white in light mode; black in dark mode). For instance, ToneDeltaPair(A, B, 10,
- * 'relative_lighter', 'farther') states that A should be at least 10 lighter than B in light mode,
- * and at least 10 darker than B in dark mode.
- *
- * <p>See `ToneDeltaPair` for details.
- */
 public enum TonePolarity {
   DARKER,
   LIGHTER,
   RELATIVE_DARKER,
   RELATIVE_LIGHTER,
-  /**
-   * @deprecated Use {@link ToneDeltaPair.DeltaConstraint} instead.
-   */
   @Deprecated
   NEARER,
-  /**
-   * @deprecated Use {@link ToneDeltaPair.DeltaConstraint} instead.
-   */
   @Deprecated
   FARTHER;
 }

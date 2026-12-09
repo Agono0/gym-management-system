@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests verifying that all 12 3D procedural equipment models load,
- * have valid geometry hierarchies, and wireframe and camera states function correctly.
- */
 class M3ExpandedModelsTest {
 
     @BeforeAll
@@ -18,15 +14,9 @@ class M3ExpandedModelsTest {
         try {
             Platform.startup(() -> {});
         } catch (IllegalStateException ignored) {
-            // Toolkit already started
         }
     }
 
-    /**
-     * Runs the body on the JavaFX Application Thread: camera resets go through
-     * {@code SpringAnimation.animate}, which is FX-thread-bound. Assertions are unchanged;
-     * only the execution thread moves.
-     */
     private static void onFx(Runnable body) throws Exception {
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicReference<Throwable> err = new java.util.concurrent.atomic.AtomicReference<>();
@@ -59,7 +49,6 @@ class M3ExpandedModelsTest {
         ModelType[] types = ModelType.values();
         assertEquals(12, types.length, "Expected 12 distinct 3D gym equipment models in ModelType");
 
-        // Verify specific models are present
         assertNotNull(ModelType.valueOf("DUMBBELL"));
         assertNotNull(ModelType.valueOf("BARBELL"));
         assertNotNull(ModelType.valueOf("KETTLEBELL"));
@@ -79,7 +68,6 @@ class M3ExpandedModelsTest {
         M3ModelViewer3D viewer = new M3ModelViewer3D(ModelType.DUMBBELL);
         assertEquals(ModelType.DUMBBELL, viewer.getCurrentModel());
 
-        // Cycle through all 12 models and verify currentModel property updates
         for (ModelType type : ModelType.values()) {
             viewer.setCurrentModel(type);
             assertEquals(type, viewer.getCurrentModel(), "Model viewer should update to " + type);

@@ -11,13 +11,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The carousel must be at least as tall as its tallest card.
- *
- * <p>Regression: the minimum was a fixed 180 and the track is resized to exactly the control's
- * height, so a card whose content needs more lost its top rows instead of scrolling. The Arabic
- * membership tier cards wrap a line taller than the English ones and clipped their title row.
- */
 class M3CarouselContentHeightTest {
 
     private static final double TALL_CARD = 285;

@@ -1,8 +1,4 @@
-/** M3 controls: JavaFX components styled by the M3 theme. Public API only; internals hidden. */
 module io.m3fx.controls {
-    // 'transitive': the exported API (Node/Region signatures, ObjectProperty accessors, Skin
-    // returns, PressableControl superclasses, M3Theme parameters) exposes these modules' types,
-    // so readers of io.m3fx.controls must be able to read them too.
     requires transitive io.m3fx.core;
     requires transitive javafx.base;
     requires transitive javafx.graphics;

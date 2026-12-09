@@ -18,23 +18,9 @@ import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 
-/**
- * M3 Expressive Split Button: connects a primary action button with a dropdown menu button.
- *
- * <p>See <a href="https://m3.material.io/components/buttons/overview">M3 Split Buttons</a>.
- * The leading button triggers the primary action; the trailing button triggers an attached
- * {@link M3Menu} with animated chevron rotation driven by {@link SpringAnimation}.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3SplitButton extends HBox {
 
-    /** Split button sizing options. */
     public enum SplitButtonSize {
         SMALL(36, 18, 13),
         MEDIUM(40, 20, 14),
@@ -50,17 +36,14 @@ public class M3SplitButton extends HBox {
             this.fontSize = fontSize;
         }
 
-        /** Returns the total control height in px. */
         public double getHeight() {
             return height;
         }
 
-        /** Returns the icon size in px. */
         public double getIconSize() {
             return iconSize;
         }
 
-        /** Returns the label font size in px. */
         public double getFontSize() {
             return fontSize;
         }
@@ -81,18 +64,10 @@ public class M3SplitButton extends HBox {
     private final M3IconButton trailingButton;
     private final M3Icon chevronIcon = M3Icon.symbol("arrow_drop_down");
 
-    /** Creates an empty split button. */
     public M3SplitButton() {
         this("", ButtonVariant.FILLED, null);
     }
 
-    /**
-     * Creates a split button with text, variant, and attached menu.
-     *
-     * @param text label text
-     * @param variant visual variant
-     * @param menu attached dropdown menu
-     */
     public M3SplitButton(String text, ButtonVariant variant, M3Menu menu) {
         ButtonVariant safeVariant = variant == null ? ButtonVariant.FILLED : variant;
         getStyleClass().addAll("m3-split-button", "m3-split-button-" + safeVariant.name().toLowerCase(Locale.ROOT));
@@ -132,10 +107,6 @@ public class M3SplitButton extends HBox {
 
         trailingButton.setOnAction(e -> toggleMenu());
 
-        // The primary action lives on this node, not on the inner leading button: ActionEvents
-        // fired at the split button itself (keyboard activation, tests, FXML controllers) and
-        // ACTION events bubbling up from the leading button both invoke onAction exactly once.
-        // The trailing chevron's own action (opening the menu) bubbles here too and is excluded.
         this.addEventHandler(ActionEvent.ACTION, event -> {
             if (event.getSource() != this && event.getSource() != leadingButton) {
                 return;
@@ -147,22 +118,18 @@ public class M3SplitButton extends HBox {
         });
     }
 
-    /** Creates a filled split button. */
     public static M3SplitButton filled(String text, M3Menu menu) {
         return new M3SplitButton(text, ButtonVariant.FILLED, menu);
     }
 
-    /** Creates a tonal split button. */
     public static M3SplitButton tonal(String text, M3Menu menu) {
         return new M3SplitButton(text, ButtonVariant.TONAL, menu);
     }
 
-    /** Creates an outlined split button. */
     public static M3SplitButton outlined(String text, M3Menu menu) {
         return new M3SplitButton(text, ButtonVariant.OUTLINED, menu);
     }
 
-    /** Creates an elevated split button. */
     public static M3SplitButton elevated(String text, M3Menu menu) {
         return new M3SplitButton(text, ButtonVariant.ELEVATED, menu);
     }
@@ -206,128 +173,87 @@ public class M3SplitButton extends HBox {
             case OUTLINED -> IconButtonVariant.OUTLINED;
             case ELEVATED -> IconButtonVariant.FILLED;
             case TEXT -> IconButtonVariant.STANDARD;
-            // Liquid glass chevrons: plain standard icon button, prominent takes tonal emphasis.
             case GLASS -> IconButtonVariant.STANDARD;
             case GLASS_PROMINENT -> IconButtonVariant.TONAL;
         };
     }
 
-    /** Sets the primary action handler (leading button activation, or an ActionEvent fired at this split button). */
     public void setOnAction(EventHandler<ActionEvent> handler) {
         onAction.set(handler);
     }
 
-    /** Returns the primary action handler. */
     public EventHandler<ActionEvent> getOnAction() {
         return onAction.get();
     }
 
-    /** The primary action handler property. */
     public ObjectProperty<EventHandler<ActionEvent>> onActionProperty() {
         return onAction;
     }
 
-    /** Returns the variant property. */
     public ObjectProperty<ButtonVariant> variantProperty() {
         return variant;
     }
 
-    /** Returns the variant. */
     public ButtonVariant getVariant() {
         return variant.get();
     }
 
-    /**
-     * Sets the variant (restyles both halves; {@code null} falls back to {@code FILLED}).
-     *
-     * @param variant the new variant
-     */
     public void setVariant(ButtonVariant variant) {
         this.variant.set(variant == null ? ButtonVariant.FILLED : variant);
     }
 
-    /** Returns the size property. */
     public ObjectProperty<SplitButtonSize> sizeProperty() {
         return size;
     }
 
-    /** Returns the size. */
     public SplitButtonSize getSize() {
         return size.get();
     }
 
-    /**
-     * Sets the size (applies height to both halves).
-     *
-     * @param size the new size
-     */
     public void setSize(SplitButtonSize size) {
         this.size.set(size);
     }
 
-    /** Returns the label text property. */
     public StringProperty textProperty() {
         return text;
     }
 
-    /** Returns the label text. */
     public String getText() {
         return text.get();
     }
 
-    /**
-     * Sets the label text.
-     *
-     * @param text label text
-     */
     public void setText(String text) {
         this.text.set(text);
     }
 
-    /** Returns the leading icon property. */
     public ObjectProperty<Node> leadingIconProperty() {
         return leadingIcon;
     }
 
-    /** Returns the leading icon. */
     public Node getLeadingIcon() {
         return leadingIcon.get();
     }
 
-    /**
-     * Sets the leading icon shown in the primary half.
-     *
-     * @param icon icon node, may be {@code null}
-     */
     public void setLeadingIcon(Node icon) {
         this.leadingIcon.set(icon);
     }
 
-    /** Returns the attached menu property. */
     public ObjectProperty<M3Menu> menuProperty() {
         return menu;
     }
 
-    /** Returns the attached menu. */
     public M3Menu getMenu() {
         return menu.get();
     }
 
-    /**
-     * Attaches the dropdown menu shown by the trailing half.
-     *
-     * @param menu the menu, may be {@code null}
-     */
     public void setMenu(M3Menu menu) {
         this.menu.set(menu);
     }
 
-    /** Returns the primary action half. */
     public M3Button getLeadingButton() {
         return leadingButton;
     }
 
-    /** Returns the dropdown trigger half. */
     public M3IconButton getTrailingButton() {
         return trailingButton;
     }

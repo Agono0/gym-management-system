@@ -11,19 +11,8 @@ import io.m3fx.controls.internal.M3Fonts;
 import io.m3fx.core.token.TypeRole;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pins the stylesheet's Expressive size and shape rules to {@link ButtonSize},
- * {@link ButtonShape}, {@link IconButtonSize} and {@link IconButtonShape}. Plain text
- * assertions; no toolkit.
- *
- * <p>The library keeps the metrics in the enums (so code can lay a button out without a
- * stylesheet) and the visual radii and padding in {@code m3fx.css} (so a theme can restyle
- * them). Two homes for one number only stay honest if something compares them: this test is
- * that something, so a size step can no longer drift from the rule that draws it.
- */
 class ButtonSizeCssTest {
 
-    /** A style class name as a CSS selector. */
     private static String sel(String styleClass) {
         return "." + styleClass;
     }
@@ -39,7 +28,6 @@ class ButtonSizeCssTest {
         return v == null ? null : v.replace("\"", "").trim();
     }
 
-    /** The bundled face for a spec weight. */
     private static String faceFor(int weight) {
         return switch (weight) {
             case 400 -> M3Fonts.LATIN_REGULAR;
@@ -49,7 +37,6 @@ class ButtonSizeCssTest {
         };
     }
 
-    /** The Arabic face for a Latin one. */
     private static String arabicFor(String latin) {
         return switch (latin) {
             case M3Fonts.LATIN_REGULAR -> M3Fonts.ARABIC_REGULAR;
@@ -58,8 +45,6 @@ class ButtonSizeCssTest {
             default -> throw new IllegalArgumentException("unmapped face " + latin);
         };
     }
-
-    // ---- buttons ----
 
     @Test
     void everyButtonSizeHasItsHeight() {
@@ -127,8 +112,6 @@ class ButtonSizeCssTest {
         }
     }
 
-    // ---- icon buttons ----
-
     @Test
     void everyIconButtonSizeHasItsRestingPressedAndSquareCorner() {
         for (IconButtonSize s : IconButtonSize.values()) {
@@ -156,17 +139,13 @@ class ButtonSizeCssTest {
         }
     }
 
-    // ---- the default step is the button the library already shipped ----
-
     @Test
     void theDefaultStepsKeepTheShippedGeometry() {
-        // 40dp container, 20px corner, 20dp icon, label-large face, 8px icon gap.
         assertEquals(40, ButtonSize.SMALL.height(), 0.001);
         assertEquals(20, ButtonSize.SMALL.roundCorner(), 0.001);
         assertEquals(20, ButtonSize.SMALL.iconSize(), 0.001);
         assertEquals(14, ButtonSize.SMALL.labelRole().size(), 0.001);
         assertEquals(8, ButtonSize.SMALL.iconLabelSpace(), 0.001);
-        // 40dp circle in the 48dp touch target.
         assertEquals(40, IconButtonSize.SMALL.containerSize(), 0.001);
         assertEquals(40, IconButtonSize.SMALL.containerWidth(null), 0.001);
         assertEquals(24, IconButtonSize.SMALL.iconSize(), 0.001);

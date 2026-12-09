@@ -15,7 +15,6 @@
  */
 package io.m3fx.core.color.dynamiccolor;
 
-/** Themes for Dynamic Color. */
 public enum Variant {
   MONOCHROME,
   NEUTRAL,

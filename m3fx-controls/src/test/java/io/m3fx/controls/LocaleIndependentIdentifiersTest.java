@@ -37,20 +37,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * Style class names and command matching must not depend on the JVM's default locale.
- *
- * <p>Variant style classes are built from enum names ("m3-button-" + FILLED.name().toLowerCase()),
- * and the stylesheet matches those names literally. {@code String.toLowerCase()} without a locale
- * follows the default locale, so under Turkish ("tr") or Azerbaijani ("az") {@code FILLED} becomes
- * {@code fılled} with a dotless i, {@code OUTLINED} becomes {@code outlıned}, and every rule in
- * m3fx.css stops matching: the control keeps its base look and silently loses the variant. The
- * same class of bug hits the command palette, where a query is lowered with the default locale, so
- * "info" no longer matches a command titled "Info" in a Turkish JVM.
- *
- * <p>Arabic ("ar-EG") is included as a second, unrelated default locale: it must keep the same
- * ASCII identifiers, and it is the locale the app ships a bundle for.
- */
 class LocaleIndependentIdentifiersTest {
 
     @BeforeAll
@@ -64,7 +50,6 @@ class LocaleIndependentIdentifiersTest {
         assertTrue(latch.await(10, TimeUnit.SECONDS), "JavaFX toolkit must start");
     }
 
-    /** Runs the body on the FX thread with {@code locale} as the default, and always restores it. */
     private static void withDefaultLocale(Locale locale, Runnable body) throws Exception {
         CountDownLatch latch = new CountDownLatch(1);
         Throwable[] error = new Throwable[1];
@@ -138,7 +123,6 @@ class LocaleIndependentIdentifiersTest {
             M3Carousel carousel = new M3Carousel(M3Carousel.CarouselLayout.MULTI_BROWSE);
             assertTrue(carousel.getStyleClass().contains("m3-carousel-multi-browse"),
                     "carousel layout: " + carousel.getStyleClass());
-            // The underscore slug was published first and stays as an alias for existing apps.
             assertTrue(carousel.getStyleClass().contains("m3-carousel-multi_browse"),
                     "carousel layout alias: " + carousel.getStyleClass());
             carousel.setLayoutMode(M3Carousel.CarouselLayout.HERO);
@@ -173,7 +157,6 @@ class LocaleIndependentIdentifiersTest {
             M3CommandPalette palette = new M3CommandPalette();
             palette.registerAction("Navigation", "Info", "Show the panel", "info", () -> { });
             palette.registerAction("Navigation", "Members", "Open the member list", "group", () -> { });
-            // Skins must exist for the results to be reachable through the scene graph.
             new Scene(palette, 800, 600);
             palette.applyCss();
             palette.layout();

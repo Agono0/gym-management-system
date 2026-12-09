@@ -9,38 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Pins each component's text style to the typography token that defines it in
- * androidx.compose.material3 (VERSION 41.1.19 token sources), so a component rule can no longer
- * drift from the role it belongs to.
- *
- * <p>Why this exists: the stylesheet applied the type scale's <em>sizes</em> to components but
- * often dropped its <em>face</em>, so every medium-weight role (label-large, label-medium,
- * title-small) rendered regular, and the two expanded top-app-bar headline rows were one step
- * larger than their tokens. Both are invisible in a diff and obvious on screen, which is exactly
- * the kind of defect a plain-text assertion should hold down.
- *
- * <p>Source of each mapping, all in the androidx token package:
- * <ul>
- *   <li>{@code AppBarSmallTokens.TitleFont} = title-large; {@code AppBarMediumTokens.HeadlineFont}
- *       = headline-small; {@code AppBarLargeTokens.HeadlineFont} = headline-medium.
- *   <li>{@code NavigationBarTokens} label = label-medium (weight 500 in both states).
- *   <li>{@code PrimaryNavigationTabTokens}/{@code SecondaryNavigationTabTokens} = title-small.
- *   <li>{@code ChipsTokens} and the four chip variants = label-large.
- *   <li>{@code OutlinedSegmentedButtonTokens} = label-large.
- *   <li>{@code ListTokens}: label body-large, supporting text body-medium, overline label-small.
- *   <li>{@code DialogTokens}: headline headline-small, supporting body-medium.
- *   <li>{@code StatusStripTokens}: message body-medium, action label-large.
- *   <li>{@code PlainTooltipTokens} = body-small; {@code RichTooltipTokens} title title-small,
- *       content body-medium.
- *   <li>{@code BadgeTokens.LargeLabelTextFont} = label-small.
- *   <li>{@code SearchBarTokens}/{@code SearchViewTokens} text = body-large.
- *   <li>{@code DatePickerModalTokens.WeekdaysLabelTextFont} = body-large.
- * </ul>
- */
 class ComponentTypographyCssTest {
 
-    /** Component selector to the role its token names. */
     private static final Map<String, TypeRole> ROLES = roles();
 
     private static Map<String, TypeRole> roles() {
@@ -72,7 +42,6 @@ class ComponentTypographyCssTest {
         return map;
     }
 
-    /** The face a spec weight resolves to in the bundled Roboto faces. */
     private static String faceFor(int weight) {
         return switch (weight) {
             case 500 -> "Roboto Medium";
@@ -94,8 +63,6 @@ class ComponentTypographyCssTest {
     @Test
     void everyComponentUsesItsSpecFace() {
         for (Map.Entry<String, TypeRole> entry : ROLES.entrySet()) {
-            // Regular is the root face, so a 400-weight role may inherit it; a 500/700 role must
-            // name its face, because JavaFX resolves the family's default to the regular face.
             if (entry.getValue().weight() == 400) {
                 continue;
             }

@@ -19,19 +19,7 @@ package io.m3fx.core.color.hct;
 import io.m3fx.core.color.utils.ColorUtils;
 import io.m3fx.core.color.utils.MathUtils;
 
-/**
- * In traditional color spaces, a color can be identified solely by the observer's measurement of
- * the color. Color appearance models such as CAM16 also use information about the environment where
- * the color was observed, known as the viewing conditions.
- *
- * <p>For example, white under the traditional assumption of a midday sun white point is accurately
- * measured as a slightly chromatic blue by CAM16. (roughly, hue 203, chroma 3, lightness 100)
- *
- * <p>This class caches intermediate values of the CAM16 conversion process that depend only on
- * viewing conditions, enabling speed ups.
- */
 public final class ViewingConditions {
-  /** sRGB-like viewing conditions. */
   public static final ViewingConditions DEFAULT =
       ViewingConditions.defaultWithBackgroundLstar(50.0);
 
@@ -86,34 +74,13 @@ public final class ViewingConditions {
     return z;
   }
 
-  /**
-   * Create ViewingConditions from a simple, physically relevant, set of parameters.
-   *
-   * @param whitePoint White point, measured in the XYZ color space. default = D65, or sunny day
-   *     afternoon
-   * @param adaptingLuminance The luminance of the adapting field. Informally, how bright it is in
-   *     the room where the color is viewed. Can be calculated from lux by multiplying lux by
-   *     0.0586. default = 11.72, or 200 lux.
-   * @param backgroundLstar The lightness of the area surrounding the color. measured by L* in
-   *     L*a*b*. default = 50.0
-   * @param surround A general description of the lighting surrounding the color. 0 is pitch dark,
-   *     like watching a movie in a theater. 1.0 is a dimly light room, like watching TV at home at
-   *     night. 2.0 means there is no difference between the lighting on the color and around it.
-   *     default = 2.0
-   * @param discountingIlluminant Whether the eye accounts for the tint of the ambient lighting,
-   *     such as knowing an apple is still red in green light. default = false, the eye does not
-   *     perform this process on self-luminous objects like displays.
-   */
   public static ViewingConditions make(
       double[] whitePoint,
       double adaptingLuminance,
       double backgroundLstar,
       double surround,
       boolean discountingIlluminant) {
-    // A background of pure black is non-physical and leads to infinities that represent the idea
-    // that any color viewed in pure black can't be seen.
     backgroundLstar = Math.max(0.1, backgroundLstar);
-    // Transform white point XYZ to 'cone'/'rgb' responses
     double[][] matrix = Cam16.XYZ_TO_CAM16RGB;
     double[] xyz = whitePoint;
     double rW = (xyz[0] * matrix[0][0]) + (xyz[1] * matrix[0][1]) + (xyz[2] * matrix[0][2]);
@@ -160,11 +127,6 @@ public final class ViewingConditions {
     return new ViewingConditions(n, aw, nbb, ncb, c, nc, rgbD, fl, Math.pow(fl, 0.25), z);
   }
 
-  /**
-   * Create sRGB-like viewing conditions with a custom background lstar.
-   *
-   * <p>Default viewing conditions have a lstar of 50, midgray.
-   */
   public static ViewingConditions defaultWithBackgroundLstar(double lstar) {
     return ViewingConditions.make(
         ColorUtils.whitePointD65(),
@@ -174,12 +136,6 @@ public final class ViewingConditions {
         false);
   }
 
-  /**
-   * Parameters are intermediate values of the CAM16 conversion process. Their names are shorthand
-   * for technical color science terminology, this class would not benefit from documenting them
-   * individually. A brief overview is available in the CAM16 specification, and a complete overview
-   * requires a color science textbook, such as Fairchild's Color Appearance Models.
-   */
   private ViewingConditions(
       double n,
       double aw,

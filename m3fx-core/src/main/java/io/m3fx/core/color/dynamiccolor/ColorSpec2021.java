@@ -29,21 +29,8 @@ import io.m3fx.core.color.utils.MathUtils;
 import java.util.ArrayList;
 import java.util.Optional;
 
-/**
- * {@link ColorSpec} implementation for the 2021 spec.
- *
- * <p>Suppressed deprecation warnings are a false positive for a vendored algorithm port: upstream
- * material-color-utilities deprecates {@link TonePolarity} (pointing to the newer
- * {@code ToneDeltaPair.DeltaConstraint} API used by ColorSpec2025) while this 2021-spec
- * implementation still passes {@code TonePolarity.NEARER} by design. Migrating it would rewrite
- * the ported algorithm, which the repo rules forbid.
- */
 @SuppressWarnings("deprecation")
 class ColorSpec2021 implements ColorSpec {
-
-  /*//////////////////////////////////////////////////////////////
-  // Main Palettes                                              //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor primaryPaletteKeyColor() {
@@ -98,10 +85,6 @@ class ColorSpec2021 implements ColorSpec {
         .setTone((s) -> s.errorPalette.getKeyColor().getTone())
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Surfaces [S]                                               //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor background() {
@@ -326,10 +309,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Primaries [P]                                              //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor primary() {
     return new DynamicColor.Builder()
@@ -428,10 +407,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Secondaries [Q]                                            //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor secondary() {
     return new DynamicColor.Builder()
@@ -519,10 +494,6 @@ class ColorSpec2021 implements ColorSpec {
         .setContrastCurve((s) -> new ContrastCurve(3.0, 4.5, 7.0, 11.0))
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Tertiaries [T]                                             //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor tertiary() {
@@ -614,10 +585,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Errors [E]                                                 //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor error() {
     return new DynamicColor.Builder()
@@ -679,10 +646,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Primary Fixed Colors [PF]                                  //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor primaryFixed() {
     return new DynamicColor.Builder()
@@ -738,10 +701,6 @@ class ColorSpec2021 implements ColorSpec {
         .setContrastCurve((s) -> new ContrastCurve(3.0, 4.5, 7.0, 11.0))
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Secondary Fixed Colors [QF]                                //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor secondaryFixed() {
@@ -799,10 +758,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*//////////////////////////////////////////////////////////////
-  // Tertiary Fixed Colors [TF]                                 //
-  ////////////////////////////////////////////////////////////////*/
-
   @Override
   public DynamicColor tertiaryFixed() {
     return new DynamicColor.Builder()
@@ -859,23 +814,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  /*////////////////////////////////////////////////////////////////
-  // Android-only Colors                                          //
-  //////////////////////////////////////////////////////////////////*/
-
-  /**
-   * These colors were present in Android framework before Android U, and used by MDC controls. They
-   * should be avoided, if possible. It's unclear if they're used on multiple backgrounds, and if
-   * they are, they can't be adjusted for contrast.* For now, they will be set with no background,
-   * and those won't adjust for contrast, avoiding issues.
-   *
-   * <p>* For example, if the same color is on a white background _and_ black background, there's no
-   * way to increase contrast with either without losing contrast with the other.
-   */
-  // colorControlActivated documented as colorAccent in M3 & GM3.
-  // colorAccent documented as colorSecondary in M3 and colorPrimary in GM3.
-  // Android used Material's Container as Primary/Secondary/Tertiary at launch.
-  // Therefore, this is a duplicated version of Primary Container.
   @Override
   public DynamicColor controlActivated() {
     return new DynamicColor.Builder()
@@ -886,9 +824,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // colorControlNormal documented as textColorSecondary in M3 & GM3.
-  // In Material, textColorSecondary points to onSurfaceVariant in the non-disabled state,
-  // which is Neutral Variant T30/80 in light/dark.
   @Override
   public DynamicColor controlNormal() {
     return new DynamicColor.Builder()
@@ -898,14 +833,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // colorControlHighlight documented, in both M3 & GM3:
-  // Light mode: #1f000000 dark mode: #33ffffff.
-  // These are black and white with some alpha.
-  // 1F hex = 31 decimal; 31 / 255 = 12% alpha.
-  // 33 hex = 51 decimal; 51 / 255 = 20% alpha.
-  // DynamicColors do not support alpha currently, and _may_ not need it for this use case,
-  // depending on how MDC resolved alpha for the other cases.
-  // Returning black in dark mode, white in light mode.
   @Override
   public DynamicColor controlHighlight() {
     return new DynamicColor.Builder()
@@ -916,7 +843,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // textColorPrimaryInverse documented, in both M3 & GM3, documented as N10/N90.
   @Override
   public DynamicColor textPrimaryInverse() {
     return new DynamicColor.Builder()
@@ -926,8 +852,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // textColorSecondaryInverse and textColorTertiaryInverse both documented, in both M3 & GM3, as
-  // NV30/NV80
   @Override
   public DynamicColor textSecondaryAndTertiaryInverse() {
     return new DynamicColor.Builder()
@@ -937,7 +861,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // textColorPrimaryInverseDisableOnly documented, in both M3 & GM3, as N10/N90
   @Override
   public DynamicColor textPrimaryInverseDisableOnly() {
     return new DynamicColor.Builder()
@@ -947,8 +870,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // textColorSecondaryInverse and textColorTertiaryInverse in disabled state both documented,
-  // in both M3 & GM3, as N10/N90
   @Override
   public DynamicColor textSecondaryAndTertiaryInverseDisabled() {
     return new DynamicColor.Builder()
@@ -958,7 +879,6 @@ class ColorSpec2021 implements ColorSpec {
         .build();
   }
 
-  // textColorHintInverse documented, in both M3 & GM3, as N10/N90
   @Override
   public DynamicColor textHintInverse() {
     return new DynamicColor.Builder()
@@ -967,10 +887,6 @@ class ColorSpec2021 implements ColorSpec {
         .setTone((s) -> s.isDark ? 10.0 : 90.0)
         .build();
   }
-
-  /*//////////////////////////////////////////////////////////////
-  // Other                                                      //
-  ////////////////////////////////////////////////////////////////*/
 
   @Override
   public DynamicColor highestSurface(DynamicScheme s) {
@@ -1014,18 +930,8 @@ class ColorSpec2021 implements ColorSpec {
     return answer;
   }
 
-  /*///////////////////////////////////////////////////////////////
-  // Color value calculations                                    //
-  /////////////////////////////////////////////////////////////////*/
-
   @Override
   public Hct getHct(DynamicScheme scheme, DynamicColor color) {
-    // This is crucial for aesthetics: we aren't simply taking the standard color
-    // and changing its tone for contrast. Rather, we find the tone for contrast, then
-    // use the specified chroma from the palette to construct a new color.
-    //
-    // For example, this enables colors with standard tone of T90, which has limited chroma, to
-    // "recover" intended chroma as contrast increases.
     double tone = getTone(scheme, color);
     return color.palette.apply(scheme).getHct(tone);
   }
@@ -1036,7 +942,6 @@ class ColorSpec2021 implements ColorSpec {
     ToneDeltaPair toneDeltaPair =
         color.toneDeltaPair == null ? null : color.toneDeltaPair.apply(scheme);
 
-    // Case 1: dual foreground, pair of colors with delta constraint.
     if (toneDeltaPair != null) {
       DynamicColor roleA = toneDeltaPair.getRoleA();
       DynamicColor roleB = toneDeltaPair.getRoleB();
@@ -1055,7 +960,6 @@ class ColorSpec2021 implements ColorSpec {
       double nTone = nearer.tone.apply(scheme);
       double fTone = farther.tone.apply(scheme);
 
-      // 1st round: solve to min, each
       if (color.background != null
           && nearer.contrastCurve != null
           && farther.contrastCurve != null) {
@@ -1067,40 +971,28 @@ class ColorSpec2021 implements ColorSpec {
           double fContrast = fContrastCurve.get(scheme.contrastLevel);
           double bgTone = bg.getTone(scheme);
 
-          // If a color is good enough, it is not adjusted.
-          // Initial and adjusted tones for `nearer`
           if (Contrast.ratioOfTones(bgTone, nTone) < nContrast) {
             nTone = DynamicColor.foregroundTone(bgTone, nContrast);
           }
-          // Initial and adjusted tones for `farther`
           if (Contrast.ratioOfTones(bgTone, fTone) < fContrast) {
             fTone = DynamicColor.foregroundTone(bgTone, fContrast);
           }
 
           if (decreasingContrast) {
-            // If decreasing contrast, adjust color to the "bare minimum"
-            // that satisfies contrast.
             nTone = DynamicColor.foregroundTone(bgTone, nContrast);
             fTone = DynamicColor.foregroundTone(bgTone, fContrast);
           }
         }
       }
 
-      // If constraint is not satisfied, try another round.
       if ((fTone - nTone) * expansionDir < delta) {
-        // 2nd round: expand farther to match delta.
         fTone = MathUtils.clampDouble(0, 100, nTone + delta * expansionDir);
-        // If constraint is not satisfied, try another round.
         if ((fTone - nTone) * expansionDir < delta) {
-          // 3rd round: contract nearer to match delta.
           nTone = MathUtils.clampDouble(0, 100, fTone - delta * expansionDir);
         }
       }
 
-      // Avoids the 50-59 awkward zone.
       if (50 <= nTone && nTone < 60) {
-        // If `nearer` is in the awkward zone, move it away, together with
-        // `farther`.
         if (expansionDir > 0) {
           nTone = 60;
           fTone = max(fTone, nTone + delta * expansionDir);
@@ -1110,8 +1002,6 @@ class ColorSpec2021 implements ColorSpec {
         }
       } else if (50 <= fTone && fTone < 60) {
         if (stayTogether) {
-          // Fixes both, to avoid two colors on opposite sides of the "awkward
-          // zone".
           if (expansionDir > 0) {
             nTone = 60;
             fTone = max(fTone, nTone + delta * expansionDir);
@@ -1120,7 +1010,6 @@ class ColorSpec2021 implements ColorSpec {
             fTone = min(fTone, nTone + delta * expansionDir);
           }
         } else {
-          // Not required to stay together; fixes just one.
           if (expansionDir > 0) {
             fTone = 60;
           } else {
@@ -1129,26 +1018,22 @@ class ColorSpec2021 implements ColorSpec {
         }
       }
 
-      // Returns `nTone` if this color is `nearer`, otherwise `fTone`.
       return amNearer ? nTone : fTone;
     } else {
-      // Case 2: No contrast pair; just solve for itself.
       double answer = color.tone.apply(scheme);
 
       if (color.background == null
           || color.background.apply(scheme) == null
           || color.contrastCurve == null
           || color.contrastCurve.apply(scheme) == null) {
-        return answer; // No adjustment for colors with no background.
+        return answer;
       }
 
       double bgTone = color.background.apply(scheme).getTone(scheme);
       double desiredRatio = color.contrastCurve.apply(scheme).get(scheme.contrastLevel);
 
       if (Contrast.ratioOfTones(bgTone, answer) >= desiredRatio) {
-        // Don't "improve" what's good enough.
       } else {
-        // Rough improvement.
         answer = DynamicColor.foregroundTone(bgTone, desiredRatio);
       }
 
@@ -1157,7 +1042,6 @@ class ColorSpec2021 implements ColorSpec {
       }
 
       if (color.isBackground && 50 <= answer && answer < 60) {
-        // Must adjust
         if (Contrast.ratioOfTones(49, bgTone) >= desiredRatio) {
           answer = 49;
         } else {
@@ -1169,7 +1053,6 @@ class ColorSpec2021 implements ColorSpec {
         return answer;
       }
 
-      // Case 3: Adjust for dual backgrounds.
       double bgTone1 = color.background.apply(scheme).getTone(scheme);
       double bgTone2 = color.secondBackground.apply(scheme).getTone(scheme);
 
@@ -1181,15 +1064,10 @@ class ColorSpec2021 implements ColorSpec {
         return answer;
       }
 
-      // The darkest light tone that satisfies the desired ratio,
-      // or -1 if such ratio cannot be reached.
       double lightOption = Contrast.lighter(upper, desiredRatio);
 
-      // The lightest dark tone that satisfies the desired ratio,
-      // or -1 if such ratio cannot be reached.
       double darkOption = Contrast.darker(lower, desiredRatio);
 
-      // Tones suitable for the foreground.
       ArrayList<Double> availables = new ArrayList<>();
       if (lightOption != -1) {
         availables.add(lightOption);
@@ -1210,10 +1088,6 @@ class ColorSpec2021 implements ColorSpec {
       return (darkOption == -1) ? 0 : darkOption;
     }
   }
-
-  /*////////////////////////////////////////////////////////////////
-  // Scheme Palettes                                              //
-  //////////////////////////////////////////////////////////////////*/
 
   @Override
   public TonalPalette getPrimaryPalette(
@@ -1293,7 +1167,7 @@ class ColorSpec2021 implements ColorSpec {
           TonalPalette.fromHct(
               DislikeAnalyzer.fixIfDisliked(
                   new TemperatureCache(sourceColorHct)
-                      .getAnalogousColors(/* count= */ 3, /* divisions= */ 6)
+                      .getAnalogousColors( 3,  6)
                       .get(2)));
       case FIDELITY ->
           TonalPalette.fromHct(

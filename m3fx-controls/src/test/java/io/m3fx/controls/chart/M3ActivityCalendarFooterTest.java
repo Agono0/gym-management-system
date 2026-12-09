@@ -16,12 +16,6 @@ import java.time.LocalDate;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Q7: the stats/legend footer is measured — below ~600px card width the two segments
- * no longer fit side by side, so the calendar stacks them (stats line, legend line) and
- * ellipsizes the stats copy; the full string stays on accessibleText. Verified at the
- * 420px card minimum via measured text bounds.
- */
 class M3ActivityCalendarFooterTest {
 
     @BeforeAll
@@ -29,7 +23,6 @@ class M3ActivityCalendarFooterTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // Toolkit already initialized
         }
         Platform.setImplicitExit(false);
     }
@@ -72,13 +65,10 @@ class M3ActivityCalendarFooterTest {
             cal.resize(420, 300);
             assertTrue(cal.footerStacked,
                     "420px card width must stack the stats line and the legend line");
-            // The full stats string survives on accessibleText.
             String accessible = cal.getAccessibleText();
             assertNotNull(accessible, "accessibleText must be populated");
             assertTrue(accessible.contains("total workouts") && accessible.contains("streak"),
                     "accessibleText must carry the full stats string");
-            // The drawn copy wraps onto several lines, each fitting the measured grid width,
-            // and no stat is truncated away (the narrow-card "Longest streak" clipping).
             double gridWidth = 420 - 32 - 12;
             java.util.List<String> lines = M3ActivityCalendar.footerLines(footerFont(), accessible, gridWidth);
             assertTrue(lines.size() > 1, "the stats copy must wrap instead of staying on one cut line");
@@ -130,9 +120,6 @@ class M3ActivityCalendarFooterTest {
 
     @Test
     void rtlStatsSegmentsAnchorRightAndStayInLogicalOrder() throws Throwable {
-        // One mixed-direction fillText lets digit runs hop across the neutral bullets and
-        // pairs numbers with the wrong labels in RTL; segments must be drawn separately,
-        // first logical segment anchored at the right edge, slots marching left, no overlap.
         runOnFx(() -> {
             Font font = footerFont();
             String ar = "عام 2026  •  60 تمرين إجمالاً  •  السلسلة الحالية 0 يوم  •  أطول سلسلة 3 يوم";
@@ -150,7 +137,6 @@ class M3ActivityCalendarFooterTest {
                 assertTrue(ltr[i][0] >= ltr[i - 1][0] + ltr[i - 1][1] - 0.5,
                         "LTR slots must march right without overlap");
             }
-            // Same logical line, same total span either direction.
             double rtlSpan = rtl[0][0] + rtl[0][1] - rtl[rtl.length - 1][0];
             double ltrSpan = ltr[ltr.length - 1][0] + ltr[ltr.length - 1][1] - ltr[0][0];
             assertEquals(rtlSpan, ltrSpan, 0.5, "RTL and LTR spans match");

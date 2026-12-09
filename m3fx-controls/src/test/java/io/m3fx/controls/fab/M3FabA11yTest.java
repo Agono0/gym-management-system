@@ -10,7 +10,6 @@ import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** An icon-only FAB must announce its icon; the caller's accessible text always wins. */
 class M3FabA11yTest {
 
     @BeforeAll
@@ -18,7 +17,6 @@ class M3FabA11yTest {
         try {
             Platform.startup(() -> { });
         } catch (IllegalStateException ignored) {
-            // toolkit already running
         }
     }
 

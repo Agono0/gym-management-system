@@ -24,16 +24,6 @@ import javafx.scene.transform.Scale;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Kinetic M3 Repetition Counter featuring spring-assisted scale bounce physics,
- * real-time cadence velocity estimation (reps/min), circular set progress, and target celebrations.
- */
-// Suppressed this-escape (false positives javac 27 cannot see across the module boundary):
-// (1) the JavaFX property-bean idiom new Simple*Property(this, ...) - the property
-// constructor only stores the bean reference, exactly like every built-in control;
-// (2) constructor calls to JavaFX final methods (getStyleClass(), setAccessibleRole())
-// - final, but javac does not honor ACC_FINAL for symbols from another module. This
-// class's own overridable methods are never called during construction.
 @SuppressWarnings("this-escape")
 public class M3RepCounter extends VBox {
 
@@ -50,17 +40,10 @@ public class M3RepCounter extends VBox {
 
     private final List<Long> repTimestamps = new ArrayList<>();
 
-    /** Creates a rep counter with standard 12 target reps across 4 sets. */
     public M3RepCounter() {
         this(12, 4);
     }
 
-    /**
-     * Creates a rep counter with configured targets.
-     *
-     * @param targetReps goal reps per set
-     * @param totalSets total workout sets
-     */
     public M3RepCounter(int targetReps, int totalSets) {
         getStyleClass().add("m3-rep-counter");
         setAlignment(Pos.CENTER);
@@ -79,7 +62,6 @@ public class M3RepCounter extends VBox {
         cadenceLabel.getStyleClass().add("body-small");
         cadenceLabel.setText(M3WorkoutText.text("workout.reps.cadence", "Cadence: {0} reps/min", "0"));
 
-        // Action Buttons
         M3Button repBtn = new M3Button(M3WorkoutText.text("workout.reps.count", "Count Rep (+1)"), ButtonVariant.FILLED);
         repBtn.setOnAction(e -> countRep());
 
@@ -90,7 +72,6 @@ public class M3RepCounter extends VBox {
         resetBtn.setOnAction(e -> reset());
 
         FlowPane buttonBar = new FlowPane(8, 8, repBtn, nextSetBtn, resetBtn);
-        // Wraps to a second line on narrow hosts instead of forcing the card wide.
         buttonBar.setAlignment(Pos.CENTER);
 
         getChildren().addAll(setLabel, canvas, cadenceLabel, buttonBar);
@@ -109,12 +90,10 @@ public class M3RepCounter extends VBox {
         redraw();
     }
 
-    /** Registers a completed repetition with spring bounce and cadence update. */
     public void countRep() {
         long now = System.currentTimeMillis();
         repTimestamps.add(now);
 
-        // Prune timestamps older than 30 seconds
         repTimestamps.removeIf(t -> now - t > 30_000);
 
         if (repTimestamps.size() >= 2) {
@@ -129,7 +108,6 @@ public class M3RepCounter extends VBox {
         setReps(getReps() + 1);
     }
 
-    /** Advances to the next set. */
     public void nextSet() {
         if (getCurrentSet() < getTotalSets()) {
             setCurrentSet(getCurrentSet() + 1);
@@ -140,7 +118,6 @@ public class M3RepCounter extends VBox {
         }
     }
 
-    /** Resets the counter. */
     public void reset() {
         setReps(0);
         setCurrentSet(1);
@@ -150,7 +127,6 @@ public class M3RepCounter extends VBox {
     }
 
     private void triggerBounce() {
-        // Kinetic scale impulse 1.0 -> 1.24 -> 1.0
         bounceScale.setX(1.24);
         bounceScale.setY(1.24);
         SpringAnimation.animate(bounceScale.xProperty(), 1.0, SpringAnimation.BOUNCY, null);
@@ -172,17 +148,14 @@ public class M3RepCounter extends VBox {
 
         int curReps = getReps();
         int target = Math.max(1, getTargetReps());
-        // Clamp: negative rep values would flip the arc direction and draw backwards.
         double progress = Math.max(0.0, Math.min(1.0, (double) curReps / target));
 
-        // Track Ring
         Color trackColor = ThemeColors.resolve(this, ColorRole.OUTLINE_VARIANT);
         gc.setStroke(Color.color(trackColor.getRed(), trackColor.getGreen(), trackColor.getBlue(), 0.3));
         gc.setLineWidth(trackW);
         gc.setLineCap(StrokeLineCap.ROUND);
         gc.strokeArc(cx - radius, cy - radius, radius * 2, radius * 2, 90, -360, ArcType.OPEN);
 
-        // Progress Arc
         Color primary = ThemeColors.resolve(this, ColorRole.PRIMARY);
         Color accent = (curReps >= target) ? ThemeColors.resolve(this, ColorRole.TERTIARY) : primary;
 
@@ -192,91 +165,74 @@ public class M3RepCounter extends VBox {
             gc.strokeArc(cx - radius, cy - radius, radius * 2, radius * 2, 90, -360 * progress, ArcType.OPEN);
         }
 
-        // Center Readout
         Color onSurface = ThemeColors.resolve(this, ColorRole.ON_SURFACE);
         Color onSurfaceVar = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
 
         gc.setTextAlign(TextAlignment.CENTER);
         gc.setTextBaseline(VPos.CENTER);
 
-        // Rep count
         gc.setFill(onSurface);
         gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 46));
         gc.fillText(String.valueOf(curReps), cx, cy - 8);
 
-        // Reps label
         gc.setFill(onSurfaceVar);
         gc.setFont(M3Fonts.face(this, FontWeight.BOLD, 12));
         String sub = (curReps >= target) ? M3WorkoutText.text("workout.reps.targetMet", "TARGET MET!") : M3WorkoutText.text("workout.reps.goal", "GOAL: {0}", String.valueOf(target));
         gc.fillText(sub, cx, cy + 28);
     }
 
-    /** The rep count in the current set, resetting on set change. */
     public IntegerProperty repsProperty() {
         return reps;
     }
 
-    /** Gets the rep count in the current set. */
     public int getReps() {
         return reps.get();
     }
 
-    /** Sets the rep count in the current set. */
     public void setReps(int reps) {
         this.reps.set(reps);
     }
 
-    /** The goal reps per set; the arc turns tertiary once reached. */
     public IntegerProperty targetRepsProperty() {
         return targetReps;
     }
 
-    /** Gets the goal reps per set. */
     public int getTargetReps() {
         return targetReps.get();
     }
 
-    /** Sets the goal reps per set. */
     public void setTargetReps(int targetReps) {
         this.targetReps.set(targetReps);
     }
 
-    /** The set currently in progress, starting at 1. */
     public IntegerProperty currentSetProperty() {
         return currentSet;
     }
 
-    /** Gets the set currently in progress, starting at 1. */
     public int getCurrentSet() {
         return currentSet.get();
     }
 
-    /** Sets the set currently in progress. */
     public void setCurrentSet(int currentSet) {
         this.currentSet.set(currentSet);
     }
 
-    /** The total number of sets in the workout. */
     public IntegerProperty totalSetsProperty() {
         return totalSets;
     }
 
-    /** Gets the total number of sets in the workout. */
     public int getTotalSets() {
         return totalSets.get();
     }
 
-    /** Sets the total number of sets in the workout. */
     public void setTotalSets(int totalSets) {
         this.totalSets.set(totalSets);
     }
 
-    /** Estimated tempo from recent reps in reps/minute (0 until two reps are recorded). */
     public DoubleProperty cadenceProperty() {
         return cadence;
     }
 
-    /** Gets the estimated cadence in reps/minute. */
     public double getCadence() {
         return cadence.get();
     }

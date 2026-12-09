@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Tests for interactive 3D perspective tilt, draggable lenses, and Apple button properties.
- */
 class GlassTiltAndDragTest {
 
     private static final double EPS = 1e-6;
