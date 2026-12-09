@@ -43,28 +43,6 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
-      - name: Capture the pages this round touched (temporary)
-        if: always()
-        env:
-          JAVA_TOOL_OPTIONS: -Dprism.order=sw
-        run: |
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            openbox &
-            sleep 2
-            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=login,launch-gate,app-shell,dashboard,trainer-list,trainer-profile,membership,progress,equipment,schedule,attendance,availability,workout,customer-profile --widths=1280 --themes=light,dark" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=customer-profile,trainer-profile --widths=1280 --themes=light,dark --customer=1 --trainer=1" -Dorg.gradle.jvmargs=-Xmx1g
-            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=medical-profile,staff --widths=1280 --themes=light,dark --medical=1 --signin-admin" -Dorg.gradle.jvmargs=-Xmx1g
-          '
-
-      - name: Upload the round-2 captures (temporary)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-round2
-          path: build/screens/*.png
-          if-no-files-found: ignore
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
