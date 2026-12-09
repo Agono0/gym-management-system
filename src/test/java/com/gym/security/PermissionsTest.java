@@ -5,11 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gym.dao.AdministratorDao;
 import com.gym.dao.CustomerDao;
+import com.gym.dao.PaymentDao;
 import com.gym.dao.TrainerDao;
+import com.gym.exception.PermissionDeniedException;
 import com.gym.exception.ValidationException;
+import com.gym.model.Administrator;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
+import com.gym.model.Payment;
 import com.gym.model.Permission;
 import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
@@ -23,6 +28,7 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import com.gym.support.NoOperator;
 
 /**
  * The permission matrix the user set: a manager runs staff accounts exactly as an admin does; a
@@ -84,14 +90,136 @@ class PermissionsTest {
         assertEquals(StaffRole.STAFF, Permission.BOOKING_WRITE.minimumRole());
     }
 
-    /** The loud one: a write with nobody signed in is refused, and says so. */
+    /**
+     * The loud one: a write with nobody signed in is refused, and says so. {@code @NoOperator} keeps
+     * the test extension from signing an admin in, so this is the real default and not a case the
+     * extension could have rescued.
+     */
     @Test
+    @NoOperator
     void aWriteWithNoOperatorIsRefused() {
-        SessionContext.signedOut();
-        ValidationException refused = assertThrows(ValidationException.class,
+        assertTrue(SessionContext.role() == null, "this test runs with nobody signed in");
+        PermissionDeniedException refused = assertThrows(PermissionDeniedException.class,
                 () -> new CustomerDao().insert(customer("01000000901")));
+        assertEquals(Permission.CUSTOMER_WRITE, refused.permission());
+        assertEquals(StaffRole.STAFF, refused.requiredRole());
+        assertTrue(refused.operatorRole() == null, "nobody is signed in");
         assertTrue(refused.getMessage().contains("no operator is signed in"), refused.getMessage());
         assertTrue(refused.getMessage().contains("change a member"), refused.getMessage());
+    }
+
+    /**
+     * The gate on a control and the refusal in the DAO must give the same answer for every role,
+     * or a screen would disable a button the DAO would have allowed, which is the same bug wearing
+     * a friendlier face. Both read the matrix, and this walks the writes the gate covers.
+     */
+    @Test
+    void theGateAndTheDaoAnswerTheSameForEveryRole() throws Exception {
+        record Guarded(String name, Permission permission, java.util.function.Supplier<Object> write) {
+        }
+        java.util.List<Guarded> writes = java.util.List.of(
+                new Guarded("staff account", Permission.STAFF_ACCOUNT_WRITE,
+                        () -> attempt(() -> new AdministratorDao().insert(staffAccount()))),
+                new Guarded("add a coach", Permission.TRAINER_CREATE,
+                        () -> attempt(() -> new TrainerDao().insert(coach()))),
+                new Guarded("edit a coach", Permission.TRAINER_EDIT, () -> attempt(() -> {
+                    Trainer existing = new TrainerDao().findById(1);
+                    existing.setHourlyRate(new BigDecimal("231.00"));
+                    new TrainerDao().update(existing);
+                })),
+                // Voiding is checked below with a fresh payment per role: a void is a one-way
+                // door, so one row cannot be voided again for the next role.
+                new Guarded("sell a plan", Permission.MEMBERSHIP_SELL, () -> attempt(() ->
+                        new com.gym.dao.MembershipDao().insert(sellableAgreement()))));
+
+        for (Guarded guarded : writes) {
+            for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
+                    StaffRole.ADMIN}) {
+                if (role == null) {
+                    SessionContext.signedOut();
+                } else {
+                    SessionContext.signedIn("agreement", role);
+                }
+                boolean allowed = guarded.write().get() == null;
+                assertEquals(Permissions.allows(role, guarded.permission()), allowed,
+                        guarded.name() + " for " + role + ": the DAO and the matrix disagree");
+            }
+        }
+        // A void is a one-way door (rule 19), so each role gets its own payment to void.
+        for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
+                StaffRole.ADMIN}) {
+            SessionContext.signedIn("fixture", StaffRole.ADMIN);
+            Payment fresh = new PaymentDao().insert(freshPayment());
+            if (role == null) {
+                SessionContext.signedOut();
+            } else {
+                SessionContext.signedIn("agreement", role);
+            }
+            boolean allowed = attempt(() -> {
+                fresh.setVoided(true);
+                fresh.setVoidReason("permission agreement test");
+                fresh.setVoidedDate(LocalDate.now().toString());
+                new PaymentDao().update(fresh);
+            }) == null;
+            assertEquals(Permissions.allows(role, Permission.PAYMENT_VOID), allowed,
+                    "void a payment for " + role + ": the DAO and the matrix disagree");
+        }
+        SessionContext.signedIn("test operator", StaffRole.ADMIN);
+    }
+
+    /** An agreement to sell, on a seeded member. */
+    private static com.gym.model.Membership sellableAgreement() {
+        com.gym.model.Membership agreement = new com.gym.model.Membership();
+        agreement.setCustomerId(1);
+        agreement.setPlan(com.gym.model.PlanType.MONTHLY);
+        agreement.setPrice(new BigDecimal("500.00"));
+        agreement.setStartDate(LocalDate.now().toString());
+        agreement.setEndDate(LocalDate.now().plusDays(30).toString());
+        agreement.setStatus(com.gym.model.MembershipStatus.ACTIVE);
+        agreement.setFrozenDays(0);
+        return agreement;
+    }
+
+    /** A payment with the fields the DAO requires, on a seeded member. */
+    private static Payment freshPayment() throws Exception {
+        Payment payment = new Payment();
+        payment.setCustomerId(1);
+        // Rule 12: a payment links to exactly one target. Seeded agreements can already be paid up,
+        // so each payment gets its own unsold agreement and 120 of its 500 left to settle.
+        com.gym.model.Membership agreement = new com.gym.dao.MembershipDao().insert(sellableAgreement());
+        payment.setMembershipId(agreement.getId());
+        payment.setAmount(new BigDecimal("120.00"));
+        payment.setMethod(com.gym.model.PaymentMethod.CASH);
+        payment.setDate(LocalDate.now().toString());
+        payment.setReceiptNo("PERM-" + System.nanoTime());
+        return payment;
+    }
+
+    /** Runs a write and reports whether it was allowed, without failing on a refusal. */
+    private static Object attempt(org.junit.jupiter.api.function.Executable write) {
+        try {
+            write.execute();
+            return null;
+        } catch (PermissionDeniedException refused) {
+            return refused;
+        } catch (Throwable other) {
+            // Not a permission answer: a broken fixture would otherwise read as a refusal and make
+            // the matrix look stricter than it is.
+            throw new IllegalStateException("the write failed for a reason other than permission: "
+                    + other, other);
+        }
+    }
+
+    private static Administrator staffAccount() {
+        Administrator admin = new Administrator();
+        admin.setFullName("Permission Staff");
+        long stamp = System.nanoTime();
+        admin.setUsername("perm-staff-" + stamp);
+        admin.setPhone("010" + String.format("%08d", (stamp / 1000) % 100000000L));
+        admin.setEmail("perm-staff@example.com");
+        admin.setPasswordHash("pbkdf2$test$permission-agreement");
+        admin.setRole(StaffRole.STAFF);
+        return admin;
     }
 
     /** A staff member keeps the desk running, and is stopped exactly at the admin's line. */
@@ -157,7 +285,10 @@ class PermissionsTest {
     }
 
     private static Trainer coach() {
-        return new Trainer(0, "Coach Permission", "01000000903", "permissions@example.com",
+        // A fresh phone each time: the same one twice would be a duplicate, which reads as a
+        // refusal and would look like the matrix disagreeing with itself.
+        String phone = "010" + String.format("%08d", (System.nanoTime() / 1000) % 100000000L);
+        return new Trainer(0, "Coach Permission", phone, "permissions@example.com",
                 "Strength", 5, "CPT", LocalDate.now().minusDays(30).toString(),
                 new BigDecimal("250.00"));
     }

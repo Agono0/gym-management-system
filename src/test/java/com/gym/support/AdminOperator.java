@@ -21,6 +21,15 @@ public class AdminOperator implements BeforeEachCallback {
 
     @Override
     public void beforeEach(ExtensionContext context) {
+        if (context.getTestMethod().map(m -> m.isAnnotationPresent(NoOperator.class))
+                .orElse(false)
+                || context.getTestClass().map(c -> c.isAnnotationPresent(NoOperator.class))
+                        .orElse(false)) {
+            // Nobody signed in means nobody, including whoever the previous test left signed in:
+            // the session is one per JVM, so signing out here is what makes the default real.
+            SessionContext.signedOut();
+            return;
+        }
         SessionContext.signedIn("test operator", StaffRole.ADMIN);
     }
 }

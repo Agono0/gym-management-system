@@ -298,6 +298,9 @@ public class TrainerProfileController implements ScreenController {
         // ("USD per session h…"): wrap it under the field instead.
         // The unit label carries the currency, which lives in Money rather than in the bundle.
         txtHourlyRate.setLabelText(I18n.tr("coach.rateLabel", Money.currency()));
+
+        // The rate lands on receipts, so editing coach data is a manager's call.
+        com.gym.ui.PermissionGate.apply(txtHourlyRate, com.gym.model.Permission.TRAINER_EDIT);
         if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
             rateSupport.setWrapText(true);
         }
@@ -509,7 +512,7 @@ public class TrainerProfileController implements ScreenController {
                 applyProfile(snapshot);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
-                    error.getMessage() == null ? error.toString() : error.getMessage(),
+                    com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error),
                     () -> loadProfile(trainerId))));
     }
 
@@ -804,7 +807,7 @@ public class TrainerProfileController implements ScreenController {
                     feedback.showStatus(I18n.tr("coach.status.saved"));
                 },
                 error -> feedback.showStatus(I18n.tr("coach.status.saveFailed",
-                        error.getMessage())));
+                        com.gym.ui.PermissionGate.message(error))));
     }
 
     /** Restores the selected coach's stored rate and clears validation feedback. */
@@ -906,7 +909,7 @@ public class TrainerProfileController implements ScreenController {
                     sideSheetMedicalProfile.setVisible(true);
                 },
                 error -> feedback.showStatus(I18n.tr("coach.status.medicalError",
-                        error.getMessage())));
+                        com.gym.ui.PermissionGate.message(error))));
     }
 
 }

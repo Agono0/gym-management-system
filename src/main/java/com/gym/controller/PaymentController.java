@@ -278,6 +278,8 @@ public class PaymentController implements ScreenController {
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
+        // Rule 19 keeps a voided payment as history; voiding one is a manager's call.
+        com.gym.ui.PermissionGate.apply(btnVoidPayment, com.gym.model.Permission.PAYMENT_VOID);
         closeBtn.setOnAction(e -> onCloseReceiptClick());
 
         // The glass chrome mirrors the sheet's visibility so every receiptBottomSheet.setVisible
@@ -428,7 +430,7 @@ public class PaymentController implements ScreenController {
                 applySnapshot(snapshot);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
-                    error.getMessage() == null ? error.toString() : error.getMessage(),
+                    com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error),
                     this::loadPayments)));
     }
 
@@ -670,7 +672,7 @@ public class PaymentController implements ScreenController {
                             money(outstanding)));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
-                        error.getMessage())));
+                        com.gym.ui.PermissionGate.message(error))));
     }
 
     /**
@@ -762,7 +764,7 @@ public class PaymentController implements ScreenController {
                     applyAthletePresence(false);
                     loadPayments();
                 },
-                error -> feedback.showStatus(I18n.tr("payment.status.recordFailed", error.getMessage())));
+                error -> feedback.showStatus(I18n.tr("payment.status.recordFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
     /**
@@ -864,7 +866,7 @@ public class PaymentController implements ScreenController {
                         offerReplacementPayment(voided);
                         loadPayments();
                     },
-                    error -> feedback.showStatus(I18n.tr("payment.status.voidFailed", error.getMessage())));
+                    error -> feedback.showStatus(I18n.tr("payment.status.voidFailed", com.gym.ui.PermissionGate.message(error))));
         });
         feedback.showDialog(dialog);
     }
@@ -899,7 +901,7 @@ public class PaymentController implements ScreenController {
                         loadPayments();
                     },
                     error -> feedback.showStatus(I18n.tr("payment.status.replaceFailed",
-                            error.getMessage())));
+                            com.gym.ui.PermissionGate.message(error))));
         });
         feedback.showDialog(dialog);
     }
@@ -928,7 +930,7 @@ public class PaymentController implements ScreenController {
                     feedback.showStatus(I18n.tr("payment.status.receiptOpened", payment.getReceiptNo()));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.receiptFailed",
-                        error.getMessage())));
+                        com.gym.ui.PermissionGate.message(error))));
     }
 
     public void onShowReceiptClick() {
@@ -946,7 +948,7 @@ public class PaymentController implements ScreenController {
                     }
                     showReceipt(payment);
                 },
-                error -> notice(I18n.tr("payment.status.receiptLoadFailed", error.getMessage())));
+                error -> notice(I18n.tr("payment.status.receiptLoadFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
     /** Renders the real, itemized payment row into the receipt sheet. */

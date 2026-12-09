@@ -234,6 +234,8 @@ public class TrainerListController implements ScreenController {
             carouselEdgeFade.visibleProperty().bind(nextArrow.disabledProperty().not());
         }
         btnAddTrainer.setOnAction(e -> onAdd());
+        // Adding a coach is an admin's call (see Permission.TRAINER_CREATE).
+        com.gym.ui.PermissionGate.apply(btnAddTrainer, com.gym.model.Permission.TRAINER_CREATE);
     }
 
 
@@ -374,7 +376,7 @@ public class TrainerListController implements ScreenController {
                 applySnapshot(roster);
             },
             error -> contentHost.getChildren().setAll(UiKit.errorState(
-                    error.getMessage() == null ? error.toString() : error.getMessage(),
+                    com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error),
                     this::loadTrainers)));
     }
 
@@ -1003,7 +1005,7 @@ public class TrainerListController implements ScreenController {
                         loadTrainers();
                     },
                     error -> feedback.showStatus(I18n.tr("trainers.status.onboardError",
-                            error.getMessage())));
+                            com.gym.ui.PermissionGate.message(error))));
         });
         feedback.showDialog(dialog);
         nameField.getInput().requestFocus();
@@ -1070,7 +1072,7 @@ public class TrainerListController implements ScreenController {
                         loadTrainers();
                     },
                     error -> feedback.showStatus(I18n.tr("trainers.status.removeError",
-                            error.getMessage())));
+                            com.gym.ui.PermissionGate.message(error))));
         });
         feedback.showDialog(dialog);
     }

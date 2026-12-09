@@ -1,6 +1,6 @@
 package com.gym.security;
 
-import com.gym.exception.ValidationException;
+import com.gym.exception.PermissionDeniedException;
 import com.gym.model.Permission;
 import com.gym.model.StaffRole;
 import com.gym.ui.SessionContext;
@@ -43,14 +43,15 @@ public final class Permissions {
      * Refuses unless the signed-in operator may perform the action.
      *
      * @param permission the action being attempted
-     * @throws ValidationException naming the action and the role that would be allowed
+     * @throws PermissionDeniedException naming the action and the role that would be allowed
      */
-    public static void require(Permission permission) throws ValidationException {
+    public static void require(Permission permission) throws PermissionDeniedException {
         StaffRole role = SessionContext.role();
         if (allows(role, permission)) {
             return;
         }
-        throw new ValidationException(denial(permission, role));
+        throw new PermissionDeniedException(denial(permission, role), permission,
+                permission.minimumRole(), role);
     }
 
     /** The refusal text: what was attempted, who may do it, and who is asking. */
