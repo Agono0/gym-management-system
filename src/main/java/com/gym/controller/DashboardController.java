@@ -8,6 +8,7 @@ import com.gym.dao.PaymentDao;
 import com.gym.dao.SessionDao;
 import com.gym.dao.TrainerAvailabilityDao;
 import com.gym.dao.TrainerDao;
+import com.gym.data.AttendanceLedger;
 import com.gym.model.Attendance;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
@@ -505,7 +506,7 @@ public class DashboardController implements ScreenController {
         double[] memberTrend = activeMembersTrend(customers, memberships, today);
         AttendanceDao attendanceDao = new AttendanceDao();
         int checkedInToday = attendanceDao.countOn(today);
-        int insideNow = attendanceDao.countInsideOn(today);
+        int insideNow = AttendanceLedger.insideNow(attendance);
         for (Attendance record : attendance) {
             if (record.getDate() == null || record.getCheckIn() == null) {
                 continue;

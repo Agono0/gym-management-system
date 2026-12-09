@@ -28,6 +28,7 @@ neither one has to import the other, and a rule change breaks the seeder in one 
 | Class | Calls | Called by |
 |---|---|---|
 | `SampleDataSeeder` | all 13 `com.gym.dao.*` classes, `DatabaseConnection`, the model classes | `com.gym.ui.DemoSeeder.seedIfEmpty`, `com.gym.cli.GymCliApp`, `com.gym.cli.FacilityAdminCliMenu`, `com.gym.cli.TaShowcaseRunner` |
+| `AttendanceLedger` | `com.gym.model.Attendance` | `AttendanceController` (occupancy card, daily report), `DashboardController` (inside-now KPI) |
 
 ## 4. Checklist for a change here
 
