@@ -633,8 +633,10 @@ public class TrainerListController implements ScreenController {
         for (int i = 0; i < chips.length; i++) {
             if (i < top.size()) {
                 String canonical = top.get(i);
+                // The filter key stays lower case because the roster match lowercases the stored
+                // row; the label is the domain's own name, localized where the bundle has it.
                 chips[i].setUserData(canonical);
-                chips[i].setText(domainLabel(capitalize(canonical)));
+                chips[i].setText(domainLabel(domainName(canonical)));
             } else {
                 chips[i].setUserData(null);
                 chips[i].setText(I18n.tr("trainers.chip.domainFallback", i + 1));
@@ -690,6 +692,43 @@ public class TrainerListController implements ScreenController {
     }
 
     /**
+     * The stored English spelling of each domain in the gym vocabulary. These are the names the
+     * roster, the chips and the radar all key on; the localized label comes from
+     * {@link #DOMAIN_KEYS} on top of them.
+     */
+    private static final Map<String, String> DOMAIN_NAMES = Map.ofEntries(
+            Map.entry("strength", "Strength"),
+            Map.entry("conditioning", "Conditioning"),
+            Map.entry("hiit", "HIIT"),
+            Map.entry("mobility", "Mobility"),
+            Map.entry("olympic", "Olympic"),
+            Map.entry("lifting", "Lifting"),
+            Map.entry("yoga", "Yoga"),
+            Map.entry("crossfit", "CrossFit"),
+            Map.entry("endurance", "Endurance"),
+            Map.entry("rehab", "Rehab"),
+            Map.entry("pre/postnatal", "Pre/Postnatal"));
+
+    /**
+     * The name the rest of the app uses for one specialization word. A word in the gym vocabulary
+     * takes the vocabulary's own spelling, so "HIIT" and "Pre/Postnatal" keep their capitals. Any
+     * other word is free text and keeps the capitals its author typed: only a missing leading
+     * capital is added. Lowercasing the word and re-capitalizing it used to flatten
+     * "Pre/Postnatal" into "Pre/postnatal" and put that mangled name on a radar axis.
+     *
+     * @param word one word of a specialization string
+     * @return the domain name, or null when the word is blank
+     */
+    static String domainName(String word) {
+        if (word == null || word.isBlank()) {
+            return null;
+        }
+        String trimmed = word.trim();
+        String known = DOMAIN_NAMES.get(trimmed.toLowerCase(Locale.ROOT));
+        return known != null ? known : capitalize(trimmed);
+    }
+
+    /**
      * Fills the radar (real domain coverage counts) and the heatmap from the CONFIRMED sessions
      * already counted in the snapshot.
      *
@@ -697,30 +736,28 @@ public class TrainerListController implements ScreenController {
      * @param density  the week's CONFIRMED sessions per {@code [day][hour]} cell
      */
     private void populateCharts(List<TrainerSnapshot> coaches, int[][] density) {
-        // Domain coverage: coaches counted per real specialization keyword, normalized to 100.
-        Map<String, Integer> domainCounts = new TreeMap<>();
+        // Domain coverage: coaches counted per real specialization keyword, plotted as counts.
+        List<String> specializations = new ArrayList<>();
         for (TrainerSnapshot coach : coaches) {
-            // Split on spaces and ampersands only: "Rehab & Pre/Postnatal" is three domains,
-            // not four, and a slash pair is one domain.
-            for (String word : coach.specialization().split("[ &]+")) {
-                String key = capitalize(word.toLowerCase(Locale.ROOT));
-                if (key.length() > 2) {
-                    domainCounts.merge(key, 1, Integer::sum);
-                }
-            }
+            specializations.add(coach.specialization());
         }
+        Map<String, Integer> domainCounts = domainCounts(specializations);
         List<String> axes = new ArrayList<>();
-        List<Double> normalized = new ArrayList<>();
-        int max = domainCounts.values().stream().max(Integer::sum).orElse(0);
+        List<Integer> counts = new ArrayList<>();
+        int busiestDomain = 0;
         for (Map.Entry<String, Integer> entry : domainCounts.entrySet()) {
             axes.add(domainLabel(entry.getKey()));
-            normalized.add(max == 0 ? 0 : entry.getValue() * 100.0 / max);
+            counts.add(entry.getValue());
+            busiestDomain = Math.max(busiestDomain, entry.getValue());
         }
+        // The radar's tooltip prints the point value ("Coaches per domain / Strength: 4.0"), so
+        // the series carries the real coach counts and the web is scaled to the biggest domain.
+        chartSpecialization.setMaxValue(Math.max(1, busiestDomain));
         chartSpecialization.getAxes().setAll(axes);
         chartSpecialization.getSeriesList().clear();
         M3DataSeries coverage = new M3DataSeries(I18n.tr("trainers.radar.series"));
         for (int i = 0; i < axes.size(); i++) {
-            coverage.getData().add(new M3DataPoint(axes.get(i), normalized.get(i)));
+            coverage.getData().add(new M3DataPoint(axes.get(i), counts.get(i)));
         }
         chartSpecialization.getSeriesList().addAll(coverage);
 
@@ -732,17 +769,49 @@ public class TrainerListController implements ScreenController {
                 I18n.tr("trainers.day.tue"), I18n.tr("trainers.day.wed"),
                 I18n.tr("trainers.day.thu"), I18n.tr("trainers.day.fri"),
                 I18n.tr("trainers.day.sat"), I18n.tr("trainers.day.sun")));
-        int peak = 1;
+        // Busiest single weekday-hour cell of the week, in sessions. It is a different quantity
+        // from the radar's busiest domain above (coaches per specialization), which is why the two
+        // are named apart.
+        int busiestCell = 1;
         for (int day = 0; day < 7; day++) {
             for (int slot = 0; slot < DENSITY_HOURS; slot++) {
-                peak = Math.max(peak, density[day][slot]);
+                busiestCell = Math.max(busiestCell, density[day][slot]);
             }
         }
         for (int day = 0; day < 7; day++) {
             for (int slot = 0; slot < DENSITY_HOURS; slot++) {
-                heatmapBookingDensity.setValue(day, slot, density[day][slot] * 1.0 / peak);
+                heatmapBookingDensity.setValue(day, slot, density[day][slot] * 1.0 / busiestCell);
             }
         }
+    }
+
+    /**
+     * Coaches per specialization domain, sorted by domain name. The radar plots these counts
+     * directly: it used to receive every count scaled to the biggest one, so a roster with four
+     * coaches in its most common domain read "Coaches per domain / Strength: 100.0".
+     *
+     * @param specializations the roster's free-text specialization strings
+     * @return domain name to coach count
+     */
+    static Map<String, Integer> domainCounts(List<String> specializations) {
+        Map<String, Integer> counts = new TreeMap<>();
+        if (specializations == null) {
+            return counts;
+        }
+        for (String specialization : specializations) {
+            if (specialization == null) {
+                continue;
+            }
+            // Split on spaces and ampersands only: "Rehab & Pre/Postnatal" is two domains,
+            // not four, and a slash pair is one domain.
+            for (String word : specialization.split("[ &]+")) {
+                String name = domainName(word);
+                if (name != null && name.length() > 2) {
+                    counts.merge(name, 1, Integer::sum);
+                }
+            }
+        }
+        return counts;
     }
 
     /** Returns the requested pipe field of a roster row, or an empty string when missing. */
