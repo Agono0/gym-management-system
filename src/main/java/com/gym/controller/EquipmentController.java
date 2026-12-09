@@ -212,10 +212,10 @@ public class EquipmentController implements ScreenController {
                 // Rack", "Hex Dumbbell Rack (5-40kg)") wrap only when this column is squeezed, and
                 // a wrapped row is taller than the page's flat row height. Every column's minimum
                 // is its single-line width so a squeezed table never wraps a cell it need not.
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 180)
-                        .withMinWidth(168),
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 94)
-                        .withMinWidth(88),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 166)
+                        .withMinWidth(154),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 110)
+                        .withMinWidth(104),
                 new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 82)
                         .withMinWidth(78),
                 new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 112)
