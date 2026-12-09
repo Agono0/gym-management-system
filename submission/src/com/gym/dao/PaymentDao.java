@@ -6,6 +6,7 @@ import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Payment;
 import com.gym.model.PaymentMethod;
+import com.gym.ui.I18n;
 import com.gym.util.DatabaseConnection;
 
 import java.math.BigDecimal;
@@ -379,7 +380,7 @@ public class PaymentDao {
             links++;
         }
         if (links != 1) {
-            throw new ValidationException("Rule 12: Payment must link to exactly one target (membership, subscription, or session)");
+            throw new ValidationException(I18n.tr("payment.error.oneTarget"));
         }
 
         if (p.getMembershipId() != null) {
@@ -397,19 +398,17 @@ public class PaymentDao {
             Payment existing = findById(p.getId());
             if (existing != null && existing.isVoided()) {
                 if (!p.isVoided()) {
-                    throw new ValidationException("Rule 19: Payment #" + p.getId()
-                            + " is voided and cannot be un-voided; record a replacement payment instead");
+                    throw new ValidationException(I18n.tr("payment.error.voidedImmutable",
+                            p.getId()));
                 }
                 if (existing.getAmount() != null && p.getAmount() != null
                         && existing.getAmount().compareTo(p.getAmount()) != 0) {
-                    throw new ValidationException("Rule 19: Payment #" + p.getId()
-                            + " is voided, so its amount cannot be edited (was EGP "
-                            + existing.getAmount().toPlainString() + ")");
+                    throw new ValidationException(I18n.tr("payment.error.voidedAmount",
+                            p.getId(), existing.getAmount().toPlainString()));
                 }
                 if (correctsSettlement(existing, p)) {
-                    throw new ValidationException("Rule 19: Payment #" + p.getId()
-                            + " is voided, so its method, receipt number and date are history and"
-                            + " cannot be edited; record a replacement payment instead");
+                    throw new ValidationException(I18n.tr("payment.error.voidedSettlement",
+                            p.getId()));
                 }
             }
         }
@@ -565,6 +564,16 @@ public class PaymentDao {
         }
     }
 
+    /** What a payment can link to, in the operator's words rather than the table's. */
+    private static String targetLabel(String table) {
+        return switch (table) {
+            case "memberships" -> I18n.tr("payment.target.membership");
+            case "trainer_subscriptions" -> I18n.tr("payment.target.subscription");
+            case "sessions" -> I18n.tr("payment.target.session");
+            default -> I18n.tr("payment.target.item");
+        };
+    }
+
     private void verifyLinkedOwner(String table, int targetId, int expectedCustomerId)
             throws ValidationException, DatabaseException {
         String sql = "SELECT customer_id FROM " + table + " WHERE id = ?";
@@ -573,11 +582,12 @@ public class PaymentDao {
             ps.setInt(1, targetId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new ValidationException("Rule 12: Linked record does not exist in " + table + " with id " + targetId);
+                    throw new ValidationException(I18n.tr("payment.error.targetMissing",
+                            targetLabel(table), targetId));
                 }
                 if (rs.getInt("customer_id") != expectedCustomerId) {
-                    throw new ValidationException("Rule 12: Payment customerId (" + expectedCustomerId
-                            + ") does not match linked record owner (" + rs.getInt("customer_id") + ")");
+                    throw new ValidationException(I18n.tr("payment.error.ownerMismatch",
+                            expectedCustomerId, rs.getInt("customer_id")));
                 }
             }
         } catch (SQLException e) {

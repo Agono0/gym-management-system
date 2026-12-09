@@ -144,6 +144,10 @@ public class SessionDao {
             throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
         boolean override = requireOverride(overrideReason);
+        Session stored = findById(session.getId());
+        if (stored != null && priceMoved(stored, session)) {
+            Permissions.require(Permission.PAYMENT_REPRICE);
+        }
         validate(session, true, override);
         String sql = "UPDATE sessions SET customer_id = ?, trainer_id = ?, session_date = ?, start_time = ?, "
                 + "duration_min = ?, status = ?, availability_id = ?, subscription_id = ?, "
@@ -281,6 +285,15 @@ public class SessionDao {
         }
         Permissions.require(Permission.BOOKING_OVERRIDE);
         return true;
+    }
+
+    private static boolean priceMoved(Session stored, Session requested) {
+        BigDecimal before = stored.getPrice();
+        BigDecimal after = requested.getPrice();
+        if (before == null || after == null) {
+            return !java.util.Objects.equals(before, after);
+        }
+        return before.compareTo(after) != 0;
     }
 
     private void validate(Session s, boolean isUpdate, boolean override)

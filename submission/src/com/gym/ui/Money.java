@@ -51,6 +51,49 @@ public final class Money {
     }
 
     /**
+     * Sums amounts exactly.
+     *
+     * <p>Money is BigDecimal end to end (DECISIONS 31), so a KPI total has to be the ledger total.
+     * Adding amounts as double makes a sum that is exactly 30,600.00 come out as
+     * 30,600.000000000007 and disagree with the rows it was added from.
+     *
+     * @param amounts the amounts to add; nulls are skipped
+     * @return the exact total, zero for an empty collection
+     */
+    public static BigDecimal sum(Iterable<BigDecimal> amounts) {
+        BigDecimal total = BigDecimal.ZERO;
+        if (amounts != null) {
+            for (BigDecimal amount : amounts) {
+                if (amount != null) {
+                    total = total.add(amount);
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * The mean of amounts, rounded once here to the two decimals money is shown in.
+     *
+     * @param amounts the amounts to average; nulls are skipped
+     * @return the mean, zero when there is nothing to average
+     */
+    public static BigDecimal average(java.util.Collection<BigDecimal> amounts) {
+        BigDecimal total = BigDecimal.ZERO;
+        int count = 0;
+        if (amounts != null) {
+            for (BigDecimal amount : amounts) {
+                if (amount != null) {
+                    total = total.add(amount);
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? BigDecimal.ZERO
+                : total.divide(BigDecimal.valueOf(count), 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    /**
      * Returns the currency marker on its own, for copy that carries its own number.
      *
      * @return the marker, {@code EGP}

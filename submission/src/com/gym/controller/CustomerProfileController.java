@@ -986,24 +986,7 @@ public class CustomerProfileController implements ScreenController {
             return;
         }
         Data.submit(
-                () -> {
-                    Membership current = new MembershipDao().findById(membership.getId());
-                    if (current == null) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("profile.error.membershipGone"));
-                    }
-                    if (current.getStatus() != MembershipStatus.FROZEN) {
-                        throw new com.gym.exception.ValidationException(
-                                I18n.tr("profile.error.unfreezeState"));
-                    }
-                    LocalDate newEnd = LocalDate.parse(current.getEndDate())
-                            .plusDays(Math.min(current.getFrozenDays(), MembershipDao.MAX_FROZEN_DAYS));
-                    current.setEndDate(newEnd.toString());
-                    current.setFrozenDays(0);
-                    current.setStatus(MembershipStatus.ACTIVE);
-                    new MembershipDao().update(current);
-                    return current;
-                },
+                () -> com.gym.data.MemberLifecycle.unfreeze(membership.getId()),
                 unfrozen -> {
                     overlay.showStatus(I18n.tr("profile.status.unfrozen",
                             unfrozen.getEndDate()));

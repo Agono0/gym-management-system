@@ -511,24 +511,16 @@ public class AttendanceController implements ScreenController {
     /** Opens the daily report dialog computed from the real today rows. */
     public void showDailyReport(String date) {
         int inside = parseInside();
-        int checkIns = 0;
-        int checkOuts = 0;
-        var members = new java.util.HashSet<String>();
-        for (AttendanceRow row : attendanceDataTable.getItems()) {
-            members.add(row.member());
-            if (I18n.tr("attendance.status.checkedIn").equals(row.status())) {
-                checkIns++;
-            } else {
-                checkOuts++;
-            }
-        }
+        DailyReportCounts counts = dailyReportCounts(loadedRows);
         Label intro = new Label(I18n.tr("attendance.report.intro", date));
         intro.setWrapText(true);
         VBox content = new VBox(8, intro,
                 reportLine(I18n.tr("attendance.report.uniqueMembers"),
-                        I18n.tr("attendance.report.distinct", members.size())),
-                reportLine(I18n.tr("attendance.report.checkIns"), String.valueOf(checkIns)),
-                reportLine(I18n.tr("attendance.report.checkOuts"), String.valueOf(checkOuts)),
+                        I18n.tr("attendance.report.distinct", counts.distinctMembers())),
+                reportLine(I18n.tr("attendance.report.checkIns"),
+                        String.valueOf(counts.checkIns())),
+                reportLine(I18n.tr("attendance.report.checkOuts"),
+                        String.valueOf(counts.checkOuts())),
                 reportLine(I18n.tr("attendance.report.currentlyInside"),
                         I18n.tr("attendance.report.capValue", inside, SAFETY_CAP)));
         content.setPrefWidth(380);
@@ -537,6 +529,32 @@ public class AttendanceController implements ScreenController {
         dialog.setDefaultAction(close::activate);
         close.setOnAction(e -> dialog.hide());
         feedback.showDialog(dialog);
+    }
+
+    record DailyReportCounts(int checkIns, int checkOuts, int distinctMembers) {
+    }
+
+    static DailyReportCounts dailyReportCounts(List<AttendanceRow> rows) {
+        if (rows == null) {
+            return new DailyReportCounts(0, 0, 0);
+        }
+        String checkedIn = I18n.tr("attendance.status.checkedIn");
+        int checkIns = 0;
+        int checkOuts = 0;
+        java.util.Set<String> members = new java.util.HashSet<>();
+        for (AttendanceRow row : rows) {
+            if (row == null) {
+                continue;
+            }
+            checkIns++;
+            if (!checkedIn.equals(row.status())) {
+                checkOuts++;
+            }
+            if (row.member() != null) {
+                members.add(row.member());
+            }
+        }
+        return new DailyReportCounts(checkIns, checkOuts, members.size());
     }
 
     /** Opens the correction dialog for the stream row the member activated (rule 19). */

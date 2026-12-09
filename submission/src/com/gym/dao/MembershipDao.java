@@ -24,6 +24,8 @@ import java.util.List;
 // Database operations for memberships
 public class MembershipDao {
 
+
+
     public static final int MAX_FROZEN_DAYS = 365;
 
     /**
@@ -234,14 +236,13 @@ public class MembershipDao {
             throw new ValidationException("Frozen days cannot be negative");
         }
         if (m.getFrozenDays() > MAX_FROZEN_DAYS) {
-            throw new ValidationException("Rule 7: a freeze cannot exceed " + MAX_FROZEN_DAYS
-                    + " days (this membership asks for " + m.getFrozenDays() + ")");
+            throw new ValidationException(I18n.tr("membership.error.freezeRange",
+                    m.getFrozenDays(), MAX_FROZEN_DAYS));
         }
         if (isUpdate) {
             Membership existing = findById(m.getId());
-            if (existing != null && existing.getStatus() == MembershipStatus.CANCELLED
-                    && m.getStatus() != MembershipStatus.CANCELLED) {
-                throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+            if (existing != null) {
+                validateTransition(existing, m);
             }
             // A frozen agreement carries the days it is owed in frozen_days, and unfreezing is
             // what pays them back by shifting the end date. Going ACTIVE while the counter is
@@ -258,6 +259,47 @@ public class MembershipDao {
                 && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
             throw new ValidationException(I18n.tr("membership.error.freezeExpired",
                     m.getEndDate()));
+        }
+        // The freeze dialog offers 1 - 365 days, and that window is a rule here rather than
+        // supporting text under a box. The upper half is the cap above, which every caller
+        // inherits; this is the lower half, which only a frozen row can break, and both halves
+        // refuse with the same sentence so an operator reads one rule, not two.
+        if (m.getStatus() == MembershipStatus.FROZEN && m.getFrozenDays() < 1) {
+            throw new ValidationException(I18n.tr("membership.error.freezeRange",
+                    m.getFrozenDays(), MAX_FROZEN_DAYS));
+        }
+    }
+
+    private void validateTransition(Membership existing, Membership next) throws ValidationException {
+        MembershipStatus from = existing.getStatus();
+        MembershipStatus to = next.getStatus();
+        if (from == null || to == null || from == to) {
+            return;
+        }
+        if (from == MembershipStatus.CANCELLED) {
+            throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+        }
+        if (to == MembershipStatus.FROZEN && from != MembershipStatus.ACTIVE) {
+            throw new ValidationException("Rule 7: Only an ACTIVE membership can be frozen (current: " + from + ")");
+        }
+        if (from == MembershipStatus.FROZEN && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
+            throw new ValidationException("Rule 7: Unfreezing must move the end date forward by the frozen days");
+        }
+        if (from == MembershipStatus.EXPIRED && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
+            throw new ValidationException("Rule 7: Reactivating an expired membership needs a renewal, "
+                    + "which moves the end date forward");
+        }
+    }
+
+    private static boolean extendsTerm(Membership existing, Membership next) throws ValidationException {
+        if (existing.getEndDate() == null || next.getEndDate() == null) {
+            return false;
+        }
+        try {
+            return LocalDate.parse(next.getEndDate().trim())
+                    .isAfter(LocalDate.parse(existing.getEndDate().trim()));
+        } catch (DateTimeParseException notADate) {
+            throw new ValidationException("Membership end date must be in yyyy-MM-dd format");
         }
     }
 
