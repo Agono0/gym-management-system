@@ -155,7 +155,7 @@
                                  the rotated trigger's own 12px corner. M3SpeedDial re-measures the
                                  whole open dial and nudges it in when a narrower window needs it. -->
                             <StackPane.margin>
-                                <Insets top="0" right="96" bottom="64" left="0"/>
+                                <Insets top="0" right="96" bottom="40" left="0"/>
                             </StackPane.margin>
                         </M3SpeedDial>
                     </children>

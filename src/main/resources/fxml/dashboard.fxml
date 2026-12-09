@@ -339,7 +339,7 @@
             pickOnBounds="false"
             StackPane.alignment="BOTTOM_RIGHT">
             <StackPane.margin>
-                <Insets top="0" right="96" bottom="64" left="0"/>
+                <Insets top="0" right="96" bottom="40" left="0"/>
             </StackPane.margin>
         </M3SpeedDial>
         <M3Overlay fx:id="overlay"/>
