@@ -469,7 +469,7 @@ public final class ScreenShooter extends Application {
         // operator on sign-in (AppShellController.setSignedInUser). A capture run has no gate, so
         // the harness records the seeded admin the same way: without it the medical record can
         // only ever be photographed as the restricted state.
-        if (signInAsAdmin || signInAsManager) {
+        if (signInAsAdmin || signInAsManager || signInAsStaff) {
             com.gym.ui.SessionContext.signedIn(signedInName(), signedInRole());
         } else {
             com.gym.ui.SessionContext.signedOut();
