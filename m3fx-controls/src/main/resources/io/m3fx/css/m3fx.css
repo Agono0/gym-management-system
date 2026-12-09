@@ -2285,3 +2285,8 @@
     .root.rtl .title-small-emphasized {
   -fx-font-family: "Cairo Bold";
 }
+
+.m3-search-panel .m3-search-suggestions {
+  -fx-background-color: transparent;
+  -fx-background-radius: 0 0 16px 16px;
+}

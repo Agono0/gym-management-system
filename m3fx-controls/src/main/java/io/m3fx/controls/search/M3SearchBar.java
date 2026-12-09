@@ -95,6 +95,11 @@ public class M3SearchBar extends VBox {
             }
         });
         input.textProperty().addListener((obs, oldV, newV) -> showSuggestions(newV));
+        input.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+                hideSuggestions();
+            }
+        });
         input.focusedProperty().addListener((obs, oldV, focused) -> {
             if (focused) {
                 focusLostHide.stop();
@@ -194,6 +199,10 @@ public class M3SearchBar extends VBox {
 
     private void showSuggestions(String query) {
         if (masterSuggestions.isEmpty() || !input.isFocused()) {
+            hideSuggestions();
+            return;
+        }
+        if (query == null || query.isBlank()) {
             hideSuggestions();
             return;
         }
