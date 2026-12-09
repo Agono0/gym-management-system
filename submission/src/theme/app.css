@@ -754,3 +754,34 @@
 .coach-rail-list .list-cell:empty .text {
     -fx-opacity: 0;
 }
+
+/* Trainer scheduling: the week's hours as rows you can open, and the grid legend. */
+.hours-row {
+    -fx-background-color: -md-sys-color-surface-container-low;
+    -fx-background-radius: 14px;
+    -fx-padding: 12px 16px 12px 16px;
+    -fx-cursor: hand;
+}
+
+.hours-row:hover {
+    -fx-background-color: -md-sys-color-surface-container;
+}
+
+.legend-swatch {
+    -fx-background-radius: 4px;
+}
+
+.legend-swatch-none {
+    -fx-background-color: -md-sys-color-surface-container-high;
+}
+
+.legend-swatch-published {
+    -fx-background-color: -md-sys-color-surface-container-lowest;
+    -fx-border-color: -md-sys-color-outline-variant;
+    -fx-border-radius: 4px;
+    -fx-border-width: 1px;
+}
+
+.legend-swatch-booked {
+    -fx-background-color: -md-sys-color-primary;
+}
