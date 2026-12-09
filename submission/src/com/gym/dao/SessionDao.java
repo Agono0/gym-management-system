@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Session;
@@ -13,17 +15,55 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for personal training sessions
 public class SessionDao {
 
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
+
+    /** Rule 10: a cancellation is free when it is made at least two hours before the start. */
+    public static final int FREE_CANCEL_MINUTES = 120;
+
+    /**
+     * Rule 10: minutes between {@code now} and the session start. Negative once the session has
+     * started, so a caller can tell "late" from "already past" if it wants to.
+     *
+     * The CLI helper and the schedule screen both compute this inline today, which is why the rule
+     * lived in two places and was tested in neither. This is the one implementation.
+     */
+    public long cancelNoticeMinutes(Session session, LocalDateTime now) throws ValidationException {
+        if (session == null || session.getDate() == null || session.getStartTime() == null) {
+            throw new ValidationException("Session date and start time are required to work out cancellation notice");
+        }
+        String date = session.getDate().trim();
+        String time = session.getStartTime().trim();
+        if (!isValidDate(date) || !isValidTime(time)) {
+            throw new ValidationException("Session date and start time must be yyyy-MM-dd and HH:mm");
+        }
+        LocalDateTime start = LocalDateTime.of(LocalDate.parse(date), LocalTime.parse(time));
+        return Duration.between(now, start).toMinutes();
+    }
+
+    /** Rule 10: a late cancellation is still allowed, it is just not free. */
+    public boolean isFreeCancellation(Session session, LocalDateTime now) throws ValidationException {
+        return cancelNoticeMinutes(session, now) >= FREE_CANCEL_MINUTES;
+    }
+
     public Session insert(Session session) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         validate(session, false);
+        if (session.getId() != 0) {
+            throw new ValidationException("Session #" + session.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO sessions (customer_id, trainer_id, session_date, start_time, duration_min, "
                 + "status, availability_id, subscription_id, price, cancel_reason, session_notes) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -36,7 +76,7 @@ public class SessionDao {
             ps.setString(3, session.getDate());
             ps.setString(4, session.getStartTime());
             ps.setInt(5, session.getDurationMin());
-            ps.setString(6, session.getStatus() != null ? session.getStatus().name() : SessionStatus.REQUESTED.name());
+            ps.setString(6, session.getStatus().name());
             if (session.getAvailabilityId() != null) {
                 ps.setInt(7, session.getAvailabilityId());
             } else {
@@ -68,6 +108,7 @@ public class SessionDao {
     }
 
     public void update(Session session) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         validate(session, true);
         String sql = "UPDATE sessions SET customer_id = ?, trainer_id = ?, session_date = ?, start_time = ?, "
                 + "duration_min = ?, status = ?, availability_id = ?, subscription_id = ?, "
@@ -81,7 +122,7 @@ public class SessionDao {
             ps.setString(3, session.getDate());
             ps.setString(4, session.getStartTime());
             ps.setInt(5, session.getDurationMin());
-            ps.setString(6, session.getStatus() != null ? session.getStatus().name() : SessionStatus.REQUESTED.name());
+            ps.setString(6, session.getStatus().name());
             if (session.getAvailabilityId() != null) {
                 ps.setInt(7, session.getAvailabilityId());
             } else {
@@ -111,6 +152,7 @@ public class SessionDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.BOOKING_WRITE);
         String sql = "DELETE FROM sessions WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -172,7 +214,7 @@ public class SessionDao {
         }
     }
 
-    private Session mapRow(ResultSet rs) throws SQLException {
+    private Session mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Session s = new Session();
         s.setId(rs.getInt("id"));
         s.setCustomerId(rs.getInt("customer_id"));
@@ -180,14 +222,7 @@ public class SessionDao {
         s.setDate(rs.getString("session_date"));
         s.setStartTime(rs.getString("start_time"));
         s.setDurationMin(rs.getInt("duration_min"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(SessionStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(SessionStatus.REQUESTED);
-            }
-        }
+        s.setStatus(EnumColumn.require(SessionStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         int availId = rs.getInt("availability_id");
         s.setAvailabilityId(rs.wasNull() ? null : availId);
         int subId = rs.getInt("subscription_id");
@@ -209,10 +244,17 @@ public class SessionDao {
             throw new ValidationException("Trainer does not exist with id: " + s.getTrainerId());
         }
         if (s.getDate() == null || !isValidDate(s.getDate())) {
-            throw new ValidationException("Session date must be in yyyy-MM-dd format");
+            throw new ValidationException("Session date must be in yyyy-MM-dd format (Rule 9)");
         }
         if (s.getStartTime() == null || !isValidTime(s.getStartTime())) {
-            throw new ValidationException("Session start time must be in HH:mm format");
+            throw new ValidationException("Session start time must be in HH:mm format (Rule 9)");
+        }
+        if (!isUpdate && LocalDate.parse(s.getDate().trim()).isBefore(LocalDate.now())
+                && s.getStatus() != SessionStatus.COMPLETED
+                && s.getStatus() != SessionStatus.NO_SHOW
+                && s.getStatus() != SessionStatus.CANCELLED) {
+            throw new ValidationException("Rule 9: a session cannot be booked for "
+                    + s.getDate().trim() + "; only a completed, no-show or cancelled record may carry a past date");
         }
         if (s.getDurationMin() <= 0) {
             throw new ValidationException("Session durationMin must be greater than zero");
@@ -220,40 +262,188 @@ public class SessionDao {
         if (s.getPrice() != null && s.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Session price cannot be negative");
         }
+        requireAtMostTwoDecimals(s.getPrice(), "Session price");
         if (s.getSubscriptionId() != null) {
             verifySubscriptionMatch(s.getSubscriptionId().intValue(), s.getCustomerId(), s.getTrainerId());
             if (s.getPrice() != null && s.getPrice().compareTo(BigDecimal.ZERO) != 0) {
-                throw new ValidationException("Session covered by a subscription must have price == 0");
+                throw new ValidationException("Rule 11: Session covered by a subscription must have price == 0");
             }
         }
-        if (s.getAvailabilityId() != null && !recordExists("trainer_availability", s.getAvailabilityId().intValue())) {
-            throw new ValidationException("Availability slot does not exist with id: " + s.getAvailabilityId());
+        if (s.getAvailabilityId() != null) {
+            int slotId = s.getAvailabilityId().intValue();
+            if (!recordExists("trainer_availability", slotId)) {
+                throw new ValidationException("Availability slot does not exist with id: " + slotId);
+            }
+            // Rule 17: occupancy counts CONFIRMED sessions only, so a CONFIRMED booking must not
+            // push the slot past its maxCustomers. A REQUESTED session is outside the cap.
+            SessionStatus status = s.getStatus();
+            if (status == SessionStatus.CONFIRMED) {
+                requireSlotHasRoom(slotId, s.getId());
+            }
         }
+        // Rule 20: an ad-hoc session may not land on a coach who is already taken at that time.
+        requireTrainerIsFree(s);
         if (isUpdate) {
             Session existing = findById(s.getId());
-            SessionStatus newStatus = s.getStatus() != null ? s.getStatus() : SessionStatus.REQUESTED;
+            SessionStatus newStatus = s.getStatus();
             if (existing != null && existing.getStatus() != newStatus) {
                 validateTransition(existing.getStatus(), newStatus);
             }
         }
     }
 
+    /**
+     * Rule 18: the transition table lives on {@link SessionStatus#canTransitionTo(SessionStatus)},
+     * so the lifecycle is written once and the DAO asks it rather than restating it. This method
+     * only keeps the booking-specific wording of the refusal.
+     */
     private void validateTransition(SessionStatus oldStatus, SessionStatus newStatus) throws ValidationException {
-        if (newStatus == SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
-            throw new ValidationException("Only REQUESTED sessions may become CONFIRMED");
+        if (oldStatus == null) {
+            throw new ValidationException("Rule 18: Cannot change the status of a session whose "
+                    + "stored status is missing");
         }
-        if ((newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW)
-                && oldStatus != SessionStatus.CONFIRMED) {
-            throw new ValidationException("Only CONFIRMED sessions may become " + newStatus);
+        if (oldStatus.canTransitionTo(newStatus)) {
+            return;
         }
-        // A request that will not happen can be declined, so REQUESTED may also become CANCELLED
-        if (newStatus == SessionStatus.CANCELLED
-                && oldStatus != SessionStatus.CONFIRMED && oldStatus != SessionStatus.REQUESTED) {
+        if (newStatus == SessionStatus.CONFIRMED) {
+            throw new ValidationException("Rule 18: Only REQUESTED sessions may become CONFIRMED");
+        }
+        if (newStatus == SessionStatus.COMPLETED || newStatus == SessionStatus.NO_SHOW) {
+            throw new ValidationException("Rule 18: Only CONFIRMED sessions may become " + newStatus);
+        }
+        if (newStatus == SessionStatus.CANCELLED) {
             throw new ValidationException("Only CONFIRMED or REQUESTED sessions may become CANCELLED");
         }
-        if (newStatus == SessionStatus.REQUESTED && oldStatus != SessionStatus.REQUESTED) {
-            throw new ValidationException("Cannot revert a session back to REQUESTED");
+        throw new ValidationException("Rule 18: Cannot revert a session back to REQUESTED");
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
         }
+    }
+
+    /**
+     * Rule 17: a slot is full when its CONFIRMED sessions reach maxCustomers. The row being
+     * edited is left out of the count, so re-saving a confirmed session does not count twice.
+     */
+    private void requireSlotHasRoom(int availabilityId, int selfId) throws ValidationException, DatabaseException {
+        String sql = "SELECT max_customers FROM trainer_availability WHERE id = ?";
+        int maxCustomers;
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ValidationException("Availability slot does not exist with id: " + availabilityId);
+                }
+                maxCustomers = rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the capacity of slot: " + availabilityId, e);
+        }
+        int booked = countConfirmedInSlot(availabilityId, selfId);
+        if (booked >= maxCustomers) {
+            throw new ValidationException("Rule 17: Slot #" + availabilityId + " is FULL ("
+                    + booked + "/" + maxCustomers + ")");
+        }
+    }
+
+    private int countConfirmedInSlot(int availabilityId, int excludeSessionId) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM sessions WHERE availability_id = ? AND status = 'CONFIRMED' AND id <> ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, availabilityId);
+            ps.setInt(2, excludeSessionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count confirmed sessions in slot: " + availabilityId, e);
+        }
+    }
+
+    /**
+     * Rule 20: a coach takes one session at a time. An ad-hoc session (one with no published slot)
+     * is refused when it overlaps a session that already holds the same coach, and the refusal
+     * names the sessions that block it, the way {@link TrainerAvailabilityDao#delete(int)} names the
+     * bookings that block a slot.
+     *
+     * <p>What holds the coach: {@code CONFIRMED}, {@code COMPLETED} and {@code NO_SHOW}. A confirmed
+     * session has the time reserved, and a completed or no-show one used it. What does not:
+     * {@code REQUESTED} is only an ask (rule 18: nothing is reserved until a coach confirms), so two
+     * members may ask for the same hour and the second one is refused at the moment it is confirmed;
+     * {@code CANCELLED} gives the time back (rule 17).</p>
+     *
+     * <p>Published-slot bookings are left to rule 17: several members share one slot up to its
+     * {@code maxCustomers}, so {@link #requireSlotHasRoom} is their guard, and a slot booking is not
+     * the "two places at once" case this rule refuses.</p>
+     */
+    private void requireTrainerIsFree(Session s) throws ValidationException, DatabaseException {
+        if (s.getAvailabilityId() != null || !holdsTrainer(s.getStatus())) {
+            return;
+        }
+        List<String> blockers = sessionsHoldingTrainer(s);
+        if (!blockers.isEmpty()) {
+            throw new ValidationException("Rule 20: Trainer #" + s.getTrainerId()
+                    + " is already booked at that time: " + String.join(", ", blockers)
+                    + ". Move or cancel that session before saving another one at the same time.");
+        }
+    }
+
+    /** Rule 20: the statuses in which a session keeps the coach's time. */
+    private boolean holdsTrainer(SessionStatus status) {
+        return status == SessionStatus.CONFIRMED
+                || status == SessionStatus.COMPLETED
+                || status == SessionStatus.NO_SHOW;
+    }
+
+    /**
+     * Rule 20: the sessions for this coach on this day that overlap the one being saved, labelled
+     * "Session #12 (CONFIRMED, 2026-12-10 10:00-11:00)" so a refusal can point at them. The row
+     * being saved is left out by id.
+     */
+    private List<String> sessionsHoldingTrainer(Session s) throws DatabaseException {
+        List<String> blockers = new ArrayList<>();
+        LocalDate day = LocalDate.parse(s.getDate().trim());
+        LocalDateTime start = LocalDateTime.of(day, LocalTime.parse(s.getStartTime().trim()));
+        LocalDateTime end = start.plusMinutes(s.getDurationMin());
+        String sql = "SELECT id, start_time, duration_min, status FROM sessions "
+                + "WHERE trainer_id = ? AND session_date = ? AND id <> ? "
+                + "AND status IN ('CONFIRMED', 'COMPLETED', 'NO_SHOW') ORDER BY start_time ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, s.getTrainerId());
+            ps.setString(2, day.toString());
+            ps.setInt(3, s.getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String otherStartText = rs.getString("start_time");
+                    if (!isValidTime(otherStartText)) {
+                        continue;
+                    }
+                    LocalDateTime otherStart = LocalDateTime.of(day,
+                            LocalTime.parse(otherStartText.trim()));
+                    LocalDateTime otherEnd = otherStart.plusMinutes(rs.getInt("duration_min"));
+                    if (start.isBefore(otherEnd) && otherStart.isBefore(end)) {
+                        blockers.add("Session #" + rs.getInt("id") + " (" + rs.getString("status")
+                                + ", " + day + " " + otherStart.toLocalTime() + "-"
+                                + otherEnd.toLocalTime() + ")");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to check the trainer's sessions on " + day, e);
+        }
+        return blockers;
     }
 
     private void verifySubscriptionMatch(int subId, int customerId, int trainerId) throws ValidationException, DatabaseException {
@@ -266,7 +456,7 @@ public class SessionDao {
                     throw new ValidationException("Trainer subscription does not exist with id: " + subId);
                 }
                 if (rs.getInt("customer_id") != customerId || rs.getInt("trainer_id") != trainerId) {
-                    throw new ValidationException("Session customer/trainer must match the linked subscription");
+                    throw new ValidationException("Rule 11: Session customer/trainer must match the linked subscription");
                 }
             }
         } catch (SQLException e) {
@@ -296,12 +486,11 @@ public class SessionDao {
         }
     }
 
+    /**
+     * Rule 9: session times are HH:mm exactly. LocalTime.parse alone would also accept
+     * "09:00:30", which then sorts and compares as a different value in the SQLite text column.
+     */
     private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
-            return false;
-        }
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chart.M3ActivityCalendar?>
+<?import io.m3fx.controls.chart.M3DonutChart?>
+<?import io.m3fx.controls.chart.M3ScatterPlot?>
+<?import io.m3fx.controls.chart.M3SplineChart?>
+<?import io.m3fx.controls.common.M3Badge?>
+<?import io.m3fx.controls.data.M3StatCard?>
+<?import io.m3fx.controls.data.M3Timeline?>
+<?import io.m3fx.controls.effect.M3ParticleCanvas?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.overlay.M3Overlay?>
+<?import io.m3fx.controls.segmented.M3SegmentedButton?>
+<?import io.m3fx.controls.sheet.M3BottomSheet?>
+<?import io.m3fx.controls.slider.M3Slider?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.ProgressController"
+    fx:id="rootPane">
+    <styleClass>
+        <String fx:value="member-progress-root"/>
+    </styleClass>
+    <children>
+        <BorderPane fx:id="mainLayout">
+            <center>
+                <StackPane fx:id="workspaceStateHost">
+                    <children>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                            <content>
+                                <VBox fx:id="workspace" spacing="20">
+                                    <padding>
+                                        <Insets top="20" right="24" bottom="64" left="24"/>
+                                    </padding>
+                                    <children>
+                                        <HBox fx:id="telemetryRibbon" spacing="16">
+                                            <children>
+                                                <M3StatCard
+                                                    fx:id="statCurrentWeight"
+                                                    deltaText="%progress.stat.noReadings"
+                                                    title="%progress.stat.currentWeight"
+                                                    value="—"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="statBodyFat"
+                                                    deltaText="%progress.stat.noReadings"
+                                                    title="%progress.stat.bodyFat"
+                                                    value="—"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="statLeanMass"
+                                                    deltaText="%progress.stat.derivedFromLatest"
+                                                    title="%progress.stat.leanMass"
+                                                    value="—"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="statVbtMax"
+                                                    deltaText="%progress.stat.noVbt"
+                                                    title="%progress.stat.vbtMax"
+                                                    value="—"
+                                                    HBox.hgrow="ALWAYS"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="midRow" spacing="20">
+                                            <children>
+                                                <M3Card fx:id="splineCard" HBox.hgrow="ALWAYS">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%progress.chart.trajectory" wrapText="true">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3SplineChart fx:id="splineBiometrics" minWidth="0" prefHeight="320"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                                <VBox
+                                                    fx:id="densityColumn"
+                                                    minWidth="380"
+                                                    prefWidth="420"
+                                                    spacing="16">
+                                                    <children>
+                                                        <M3Card variant="OUTLINED">
+                                                            <content>
+                                                                <VBox spacing="10">
+                                                                    <padding>
+                                                                        <Insets topRightBottomLeft="14"/>
+                                                                    </padding>
+                                                                    <children>
+                                                                        <HBox alignment="CENTER_LEFT">
+                                                                            <children>
+                                                                                <Label text="%progress.chart.density">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="title-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                                <Region HBox.hgrow="ALWAYS"/>
+                                                                                <Label text="%progress.chart.densityHelper" wrapText="true">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="label-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                            </children>
+                                                                        </HBox>
+                                                                        <M3ActivityCalendar fx:id="activityHeatmap" minWidth="0" prefHeight="130"/>
+                                                                    </children>
+                                                                </VBox>
+                                                            </content>
+                                                        </M3Card>
+                                                        <M3Card variant="OUTLINED">
+                                                            <content>
+                                                                <HBox alignment="CENTER" spacing="16">
+                                                                    <padding>
+                                                                        <Insets top="12" right="14" bottom="12" left="14"/>
+                                                                    </padding>
+                                                                    <children>
+                                                                        <M3DonutChart fx:id="donutComposition" prefHeight="140" prefWidth="140"/>
+                                                                        <VBox fx:id="compositionLegend" alignment="CENTER_LEFT" spacing="6">
+                                                                            <children>
+                                                                                <Label text="%progress.chart.composition">
+                                                                                    <styleClass>
+                                                                                        <String fx:value="title-small"/>
+                                                                                    </styleClass>
+                                                                                </Label>
+                                                                            </children>
+                                                                        </VBox>
+                                                                    </children>
+                                                                </HBox>
+                                                            </content>
+                                                        </M3Card>
+                                                    </children>
+                                                </VBox>
+                                            </children>
+                                        </HBox>
+                                        <HBox fx:id="lowerRow" spacing="20">
+                                            <children>
+                                                <M3Card fx:id="vbtCard" HBox.hgrow="ALWAYS">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <HBox alignment="CENTER_LEFT">
+                                                                    <children>
+                                                                        <Label text="%progress.chart.vbt" wrapText="true">
+                                                                            <styleClass>
+                                                                                <String fx:value="title-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                        <Region HBox.hgrow="ALWAYS"/>
+                                                                        <Label fx:id="lblRegressionStats" text="%progress.stat.noVbt">
+                                                                            <styleClass>
+                                                                                <String fx:value="label-small"/>
+                                                                            </styleClass>
+                                                                        </Label>
+                                                                    </children>
+                                                                </HBox>
+                                                                <M3ScatterPlot fx:id="scatterVbt" prefHeight="280"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                                <M3Card
+                                                    fx:id="tapeCard"
+                                                    minWidth="380"
+                                                    prefWidth="420"
+                                                    variant="OUTLINED">
+                                                    <content>
+                                                        <VBox spacing="12">
+                                                            <padding>
+                                                                <Insets topRightBottomLeft="16"/>
+                                                            </padding>
+                                                            <children>
+                                                                <Label text="%progress.chart.tape">
+                                                                    <styleClass>
+                                                                        <String fx:value="title-small"/>
+                                                                    </styleClass>
+                                                                </Label>
+                                                                <M3Timeline fx:id="timelineAnthropometrics" prefHeight="260"/>
+                                                            </children>
+                                                        </VBox>
+                                                    </content>
+                                                </M3Card>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </children>
+                </StackPane>
+            </center>
+            <top>
+                <VBox fx:id="headerHost">
+                    <children>
+                        <HBox fx:id="appBarRow" alignment="CENTER_LEFT">
+                            <styleClass>
+                                <String fx:value="app-bar-container"/>
+                            </styleClass>
+                            <children>
+                                <M3TopAppBar
+                                    fx:id="topAppBar"
+                                    title="%progress.header.title"
+                                    variant="CENTER_ALIGNED"
+                                    HBox.hgrow="ALWAYS">
+                                    <navigationIcon>
+                                        <M3IconButton fx:id="btnBack" accessibleText="%progress.a11y.back">
+                                            <graphic>
+                                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </navigationIcon>
+                                </M3TopAppBar>
+                                <HBox fillHeight="false" fx:id="appActions" alignment="CENTER_RIGHT" spacing="12">
+                                    <padding>
+                                        <Insets top="0" right="16" bottom="0" left="0"/>
+                                    </padding>
+                                    <children>
+                                        <M3Button fx:id="btnCustomerPicker" text="%progress.picker.select" variant="OUTLINED">
+                                        </M3Button>
+                                        <M3SegmentedButton fx:id="segTimeHorizon"/>
+                                        <M3Button fx:id="btnLogEntry" text="%progress.action.logEntry">
+                                            <graphic>
+                                                <M3Icon accessibleText="stats" symbolName="stats"/>
+                                            </graphic>
+                                        </M3Button>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </top>
+        </BorderPane>
+        <M3ParticleCanvas fx:id="celebrationCanvas" mouseTransparent="true" visible="false"/>
+        <M3BottomSheet fx:id="sheetLogEntry" visible="false" StackPane.alignment="BOTTOM_CENTER">
+            <content>
+                <VBox prefWidth="480" spacing="16">
+                    <padding>
+                        <Insets top="20" right="24" bottom="24" left="24"/>
+                    </padding>
+                    <children>
+                        <HBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%progress.sheet.title">
+                                    <styleClass>
+                                        <String fx:value="title-medium"/>
+                                    </styleClass>
+                                </Label>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="closeLogBtn" accessibleText="%progress.a11y.closeSheet">
+                                    <graphic>
+                                        <M3Icon accessibleText="close" symbolName="close"/>
+                                    </graphic>
+                                </M3IconButton>
+                            </children>
+                        </HBox>
+                        <M3TextField
+                            fx:id="txtEntryDate"
+                            labelText="%progress.field.entryDate"
+                            supportingText="%progress.field.entryDateHint"
+                            variant="OUTLINED"/>
+                        <M3TextField
+                            fx:id="txtWeight"
+                            labelText="%progress.field.weight"
+                            supportingText="%progress.field.weightHint"
+                            variant="OUTLINED"/>
+                        <M3Slider
+                            fx:id="sliderWeight"
+                            accessibleLabel="%progress.a11y.weightSlider"
+                            max="160"
+                            min="40"
+                            value="84.2"/>
+                        <M3TextField
+                            fx:id="txtBodyFat"
+                            labelText="%progress.field.bodyFat"
+                            supportingText="%progress.field.bodyFatHint"
+                            variant="OUTLINED"/>
+                        <M3TextField
+                            fx:id="txtTargetWeight"
+                            labelText="%progress.field.target"
+                            supportingText="%progress.field.targetHint"
+                            variant="OUTLINED"/>
+                        <M3TextField
+                            fx:id="txtMeasurements"
+                            labelText="%progress.field.measurements"
+                            supportingText="%progress.field.measurementsHint"
+                            variant="OUTLINED"/>
+                        <M3Button fx:id="saveEntryBtn" maxWidth="1.7976931348623157E308" text="%progress.action.save"/>
+                    </children>
+                </VBox>
+            </content>
+        </M3BottomSheet>
+        <StackPane fx:id="workspaceStateOverlay" visible="false">
+            <styleClass>
+                <String fx:value="progress-state-overlay"/>
+            </styleClass>
+        </StackPane>
+        <M3Overlay fx:id="overlay"/>
+        <!-- Compact counterpart of the stat ribbon: the same four KPI cards in a 2x2 grid.
+             Declared here, empty, so the file carries every container of the screen;
+             applyHeaderLayout() fills it and puts it at the top of the workspace below the
+             expanded width class, and leaves it unmanaged and invisible otherwise. -->
+        <GridPane fx:id="telemetryGrid" hgap="16" vgap="16" pickOnBounds="false">
+            <columnConstraints>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+                <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
+            </columnConstraints>
+        </GridPane>
+    </children>
+</StackPane>

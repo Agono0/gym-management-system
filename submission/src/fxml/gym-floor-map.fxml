@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.effect.M3GlassPane?>
+<?import io.m3fx.controls.floorplan.M3GymFloorMap?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.progress.M3CircularProgress?>
+<?import io.m3fx.controls.scene3d.M3ModelViewer3D?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
+
+<!-- Exported from the Java-built GymFloorMapController (tools/FxmlExporter) and fixed up by
+     hand: unnamed buttons got fx:ids, the legend dot fills are theme roles reapplied in
+     wireView() (markup cannot call UiKit.themeRole), and handlers/tooltips moved into
+     wireView(). -->
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.GymFloorMapController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="floor-map-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <bottom>
+                <HBox alignment="CENTER_RIGHT" spacing="16">
+                    <padding>
+                        <Insets top="12" right="24" bottom="16" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="blueprint-bottom-dock"/>
+                    </styleClass>
+                    <children>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <M3Button fx:id="placePinBtn" disable="true" text="%floor.action.placePin">
+                        </M3Button>
+                    </children>
+                </HBox>
+            </bottom>
+            <center>
+                <StackPane fx:id="canvasStackPane">
+                    <styleClass>
+                        <String fx:value="blueprint-canvas-container"/>
+                    </styleClass>
+                    <children>
+                        <M3GymFloorMap fx:id="gymFloorMap" prefHeight="520" prefWidth="800"/>
+                        <M3GlassPane glassShape="RECT" cornerRadius="24"
+                            fx:id="inspectionGlassCard"
+                            maxHeight="440"
+                            maxWidth="380"
+                            visible="false"
+                            StackPane.alignment="CENTER">
+                            <content>
+                                <VBox spacing="10">
+                                    <padding>
+                                        <Insets topRightBottomLeft="16"/>
+                                    </padding>
+                                    <styleClass>
+                                        <String fx:value="popover-inner-box"/>
+                                    </styleClass>
+                                    <children>
+                                        <HBox alignment="CENTER_LEFT">
+                                            <children>
+                                                <Label fx:id="inspectEquipmentNameLabel" text="%floor.inspect.empty">
+                                                    <styleClass>
+                                                        <String fx:value="popover-title"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Region HBox.hgrow="ALWAYS"/>
+                                                <M3IconButton fx:id="closeInspectBtn" accessibleText="%floor.inspect.closeAccessible">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="%floor.inspect.closeAccessible" symbolName="close"/>
+                                                    </graphic>
+                                                    <styleClass>
+                                                        <String fx:value="popover-close-btn"/>
+                                                    </styleClass>
+                                                </M3IconButton>
+                                            </children>
+                                        </HBox>
+                                        <HBox spacing="8">
+                                            <children>
+                                                <M3Chip fx:id="inspectStatusChip" text="%floor.inspect.emptyStatus">
+                                                    <styleClass>
+                                                        <String fx:value="chip-status-available"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip fx:id="inspectConditionChip" text="%floor.inspect.conditionGood">
+                                                    <styleClass>
+                                                        <String fx:value="chip-condition-good"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                            </children>
+                                        </HBox>
+                                        <StackPane>
+                                            <children>
+                                                <M3ModelViewer3D fx:id="inspectModelViewer3D" prefHeight="220" prefWidth="340">
+                                                    <styleClass>
+                                                        <String fx:value="popover-3d-viewport"/>
+                                                    </styleClass>
+                                                </M3ModelViewer3D>
+                                                <Label fx:id="inspect3dPlaceholder" visible="false" managed="false"
+                                                       wrapText="true"
+                                                       alignment="CENTER" textAlignment="CENTER">
+                                                    <styleClass>
+                                                        <String fx:value="popover-subtext"/>
+                                                    </styleClass>
+                                                </Label>
+                                            </children>
+                                        </StackPane>
+                                        <Label fx:id="inspectLastMaintLabel" text="%floor.inspect.emptyMaintenance">
+                                            <styleClass>
+                                                <String fx:value="popover-subtext"/>
+                                            </styleClass>
+                                        </Label>
+                                        <HBox alignment="CENTER" spacing="10">
+                                            <children>
+                                                <M3Button fx:id="markMaintenanceBtn" text="%floor.action.markMaintenance" variant="TONAL">
+                                                    <styleClass>
+                                                        <String fx:value="tonal-btn-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                                <M3Button fx:id="fullAssetBtn" text="%floor.action.fullAsset">
+                                                    <styleClass>
+                                                        <String fx:value="filled-btn-compact"/>
+                                                    </styleClass>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                    </children>
+                                </VBox>
+                            </content>
+                            <styleClass>
+                                <String fx:value="pin-popover-glass"/>
+                            </styleClass>
+                        </M3GlassPane>
+                    </children>
+                </StackPane>
+            </center>
+            <right>
+                <VBox prefWidth="300" spacing="14">
+                    <padding>
+                        <Insets top="8" right="24" bottom="48" left="16"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="spatial-telemetry-rail"/>
+                    </styleClass>
+                    <children>
+                        <Label text="%floor.telemetry.title">
+                            <styleClass>
+                                <String fx:value="telemetry-section-title"/>
+                            </styleClass>
+                        </Label>
+                        <!-- No cards here on purpose: GymFloorMapController.rebuildZoneCards
+                             clears this box and adds one card per zone from the loaded equipment
+                             rows. The loading state it used to hold was replaced on the first
+                             load, so it only ever showed in the preview. -->
+                        <VBox fx:id="zoneCardsBox" spacing="14"/>
+                        <Region VBox.vgrow="ALWAYS"/>
+                        <VBox spacing="8">
+                            <styleClass>
+                                <String fx:value="quick-legend-box"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%floor.legend.title">
+                                    <styleClass>
+                                        <String fx:value="legend-header"/>
+                                    </styleClass>
+                                </Label>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <Circle fx:id="legendAvailableDot" radius="6"/>
+                                        <Label text="%floor.legend.available">
+                                            <styleClass>
+                                                <String fx:value="legend-text"/>
+                                            </styleClass>
+                                        </Label>
+                                    </children>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <Circle fx:id="legendOccupiedDot" radius="6"/>
+                                        <Label text="%floor.legend.occupied">
+                                            <styleClass>
+                                                <String fx:value="legend-text"/>
+                                            </styleClass>
+                                        </Label>
+                                    </children>
+                                </HBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                        <Circle fx:id="legendMaintenanceDot" radius="6"/>
+                                        <Label text="%floor.legend.maintenance">
+                                            <styleClass>
+                                                <String fx:value="legend-text"/>
+                                            </styleClass>
+                                        </Label>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </right>
+            <top>
+                <VBox spacing="8">
+                    <padding>
+                        <Insets top="16" right="24" bottom="12" left="24"/>
+                    </padding>
+                    <styleClass>
+                        <String fx:value="top-bar-box"/>
+                    </styleClass>
+                    <children>
+                        <HBox alignment="CENTER_LEFT" spacing="16">
+                            <styleClass>
+                                <String fx:value="header-row"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%floor.title" wrapText="true">
+                                    <styleClass>
+                                        <String fx:value="header-title-text"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Chip fx:id="occupancyChip" text="%floor.header.occupancyLoading">
+                                    <styleClass>
+                                        <String fx:value="occupancy-badge"/>
+                                    </styleClass>
+                                </M3Chip>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="zoomOutBtn" accessibleText="%floor.a11y.zoomOut">
+                                    <graphic>
+                                        <M3Icon accessibleText="%floor.a11y.zoomOut" symbolName="remove"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="zoom-btn"/>
+                                    </styleClass>
+                                </M3IconButton>
+                                <Label
+                                    fx:id="zoomPercentLabel"
+                                    alignment="CENTER"
+                                    minWidth="44">
+                                    <styleClass>
+                                        <String fx:value="zoom-label"/>
+                                    </styleClass>
+                                </Label>
+                                <M3IconButton fx:id="zoomInBtn" accessibleText="%floor.a11y.zoomIn">
+                                    <graphic>
+                                        <M3Icon accessibleText="%floor.a11y.zoomIn" symbolName="add"/>
+                                    </graphic>
+                                    <styleClass>
+                                        <String fx:value="zoom-btn"/>
+                                    </styleClass>
+                                </M3IconButton>
+                                <Separator orientation="VERTICAL"/>
+                                <M3Button fx:id="resetViewBtn" text="%floor.action.resetView" variant="TEXT">
+                                    <styleClass>
+                                        <String fx:value="text-btn-compact"/>
+                                    </styleClass>
+                                </M3Button>
+                            </children>
+                        </HBox>
+                        <FlowPane alignment="CENTER_LEFT" hgap="8" vgap="8">
+                            <styleClass>
+                                <String fx:value="layer-toggle-strip"/>
+                            </styleClass>
+                            <children>
+                                <Label text="%floor.layers.label">
+                                    <styleClass>
+                                        <String fx:value="layer-label"/>
+                                    </styleClass>
+                                </Label>
+                                <!-- Disabled: no machine pin can stand for a stored row (equipment records
+                                     carry no floor position), so there is no pin layer to toggle. The
+                                     caption under this strip says so in words. -->
+                                <M3Chip
+                                    fx:id="layerPinsChip"
+                                    disable="true"
+                                    text="%floor.layer.pins"
+                                    variant="FILTER"/>
+                                <M3Chip
+                                    fx:id="layerHeatmapChip"
+                                    disable="true"
+                                    selected="true"
+                                    text="%floor.layer.heatmap"
+                                    variant="FILTER"/>
+                                <M3Chip
+                                    fx:id="layerZonesChip"
+                                    disable="true"
+                                    selected="true"
+                                    text="%floor.layer.zones"
+                                    variant="FILTER"/>
+                                <M3Chip
+                                    fx:id="layerSensorsChip"
+                                    disable="true"
+                                    text="%floor.layer.sensors"
+                                    variant="FILTER"/>
+                            </children>
+                        </FlowPane>
+                        <!-- The note the canvas used to carry as a floating card. It sits in the
+                             card's top block, above the drawing, so it never covers a zone and the
+                             page's floating status strip can never reach it. -->
+                        <Label fx:id="mapNotice" text="%floor.map.noPins" wrapText="true">
+                            <styleClass>
+                                <String fx:value="map-caption"/>
+                            </styleClass>
+                        </Label>
+                    </children>
+                </VBox>
+            </top>
+            <styleClass>
+                <String fx:value="floor-map-layout"/>
+            </styleClass>
+        </BorderPane>
+    </children>
+</StackPane>

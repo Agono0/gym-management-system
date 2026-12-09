@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.SubscriptionStatus;
@@ -21,7 +23,12 @@ import java.util.List;
 public class TrainerSubscriptionDao {
 
     public TrainerSubscription insert(TrainerSubscription sub) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.SUBSCRIPTION_WRITE);
         validate(sub, false);
+        if (sub.getId() != 0) {
+            throw new ValidationException("TrainerSubscription #" + sub.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO trainer_subscriptions (customer_id, trainer_id, start_date, end_date, "
                 + "rate_per_period, status) VALUES (?, ?, ?, ?, ?, ?)";
 
@@ -33,7 +40,7 @@ public class TrainerSubscriptionDao {
             ps.setString(3, sub.getStartDate());
             ps.setString(4, sub.getEndDate());
             ps.setBigDecimal(5, sub.getRatePerPeriod());
-            ps.setString(6, sub.getStatus() != null ? sub.getStatus().name() : SubscriptionStatus.ACTIVE.name());
+            ps.setString(6, sub.getStatus().name());
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -48,6 +55,7 @@ public class TrainerSubscriptionDao {
     }
 
     public void update(TrainerSubscription sub) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.SUBSCRIPTION_WRITE);
         validate(sub, true);
         String sql = "UPDATE trainer_subscriptions SET customer_id = ?, trainer_id = ?, start_date = ?, "
                 + "end_date = ?, rate_per_period = ?, status = ? WHERE id = ?";
@@ -60,7 +68,7 @@ public class TrainerSubscriptionDao {
             ps.setString(3, sub.getStartDate());
             ps.setString(4, sub.getEndDate());
             ps.setBigDecimal(5, sub.getRatePerPeriod());
-            ps.setString(6, sub.getStatus() != null ? sub.getStatus().name() : SubscriptionStatus.ACTIVE.name());
+            ps.setString(6, sub.getStatus().name());
             ps.setInt(7, sub.getId());
 
             int rows = ps.executeUpdate();
@@ -73,6 +81,7 @@ public class TrainerSubscriptionDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.SUBSCRIPTION_WRITE);
         String sql = "DELETE FROM trainer_subscriptions WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -134,7 +143,7 @@ public class TrainerSubscriptionDao {
         }
     }
 
-    private TrainerSubscription mapRow(ResultSet rs) throws SQLException {
+    private TrainerSubscription mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         TrainerSubscription s = new TrainerSubscription();
         s.setId(rs.getInt("id"));
         s.setCustomerId(rs.getInt("customer_id"));
@@ -142,14 +151,7 @@ public class TrainerSubscriptionDao {
         s.setStartDate(rs.getString("start_date"));
         s.setEndDate(rs.getString("end_date"));
         s.setRatePerPeriod(rs.getBigDecimal("rate_per_period"));
-        String statusStr = rs.getString("status");
-        if (statusStr != null) {
-            try {
-                s.setStatus(SubscriptionStatus.valueOf(statusStr));
-            } catch (IllegalArgumentException e) {
-                s.setStatus(SubscriptionStatus.ACTIVE);
-            }
-        }
+        s.setStatus(EnumColumn.require(SubscriptionStatus.class, rs.getString("status"), "status", rs.getInt("id")));
         return s;
     }
 
@@ -166,7 +168,7 @@ public class TrainerSubscriptionDao {
         }
         // Trainer match applies at creation only; later reassignment keeps old subscriptions valid
         if (!isUpdate && (assignedTrainerId == null || assignedTrainerId.intValue() != s.getTrainerId())) {
-            throw new ValidationException("Subscription trainerId must match customer's assigned trainerId");
+            throw new ValidationException("Rule 11: Subscription trainerId must match customer's assigned trainerId");
         }
         if (s.getStartDate() == null || !isValidDate(s.getStartDate()) || s.getEndDate() == null || !isValidDate(s.getEndDate())) {
             throw new ValidationException("Subscription start and end dates must be in yyyy-MM-dd format");
@@ -178,6 +180,18 @@ public class TrainerSubscriptionDao {
         }
         if (s.getRatePerPeriod() == null || s.getRatePerPeriod().compareTo(BigDecimal.ZERO) < 0) {
             throw new ValidationException("Subscription rate cannot be negative");
+        }
+        requireAtMostTwoDecimals(s.getRatePerPeriod(), "Subscription rate");
+    }
+
+    /**
+     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
+     * three would leave a remainder that no payment is allowed to clear (rule 6).
+     */
+    private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
+        if (amount != null && amount.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException(label + " can have at most 2 decimal places: "
+                    + amount.toPlainString());
         }
     }
 

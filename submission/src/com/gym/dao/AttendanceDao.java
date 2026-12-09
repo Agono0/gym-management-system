@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Attendance;
@@ -17,12 +19,20 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Database operations for attendance check-ins
 public class AttendanceDao {
 
+    private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
+
     public Attendance insert(Attendance attendance) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         validate(attendance, false);
+        if (attendance.getId() != 0) {
+            throw new ValidationException("Attendance #" + attendance.getId()
+                    + " is already saved; update it instead of inserting it again.");
+        }
         String sql = "INSERT INTO attendance (customer_id, attendance_date, check_in, check_out) VALUES (?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -31,7 +41,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
 
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -46,6 +56,7 @@ public class AttendanceDao {
     }
 
     public void update(Attendance attendance) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         validate(attendance, true);
         String sql = "UPDATE attendance SET customer_id = ?, attendance_date = ?, check_in = ?, check_out = ? WHERE id = ?";
 
@@ -55,7 +66,7 @@ public class AttendanceDao {
             ps.setInt(1, attendance.getCustomerId());
             ps.setString(2, attendance.getDate());
             ps.setString(3, attendance.getCheckIn());
-            ps.setString(4, attendance.getCheckOut());
+            ps.setString(4, blankToNull(attendance.getCheckOut()));
             ps.setInt(5, attendance.getId());
 
             int rows = ps.executeUpdate();
@@ -68,6 +79,7 @@ public class AttendanceDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.ATTENDANCE_WRITE);
         String sql = "DELETE FROM attendance WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -129,6 +141,17 @@ public class AttendanceDao {
         }
     }
 
+    /**
+     * A blank check-out means the member is still inside. Storing "" instead of NULL would make
+     * the row look checked out to every caller that tests for null.
+     */
+    private String blankToNull(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return value.trim();
+    }
+
     private Attendance mapRow(ResultSet rs) throws SQLException {
         Attendance a = new Attendance();
         a.setId(rs.getInt("id"));
@@ -158,14 +181,14 @@ public class AttendanceDao {
             }
             LocalTime inTime = LocalTime.parse(a.getCheckIn().trim());
             LocalTime outTime = LocalTime.parse(a.getCheckOut().trim());
-            if (outTime.isBefore(inTime)) {
+            if (outTime.isBefore(inTime) && !closesAfterMidnight(a.getDate())) {
                 throw new ValidationException("Check-out time cannot precede check-in time");
             }
         }
         if (!isUpdate) {
             checkCustomerAndMembershipEligibility(a.getCustomerId(), a.getDate().trim());
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), -1)) {
-                throw new ValidationException("Member already checked in on " + a.getDate() + " (reuse existing row)");
+                throw new ValidationException("Rule 5: Member already checked in on " + a.getDate() + " (reuse existing row)");
             }
         } else {
             // Correcting a row must not create a second row for the same member and day
@@ -173,6 +196,38 @@ public class AttendanceDao {
                 throw new ValidationException("Member already has another attendance row on " + a.getDate());
             }
         }
+    }
+
+    /**
+     * Rule 5, in one place: a check-in for a member who already has a row that day updates that row
+     * instead of inserting a second one.
+     *
+     * The first check-in time is kept, because it is the record of when the member arrived, and a
+     * recorded check-out is cleared, because they are inside again. The GUI and the CLI each had
+     * their own version of this and disagreed: both overwrote the first arrival time, and only one
+     * of them cleared the check-out.
+     */
+    public Attendance recordCheckIn(int customerId, String date, String time)
+            throws DatabaseException, ValidationException {
+        String day = date == null ? "" : date.trim();
+        String at = time == null ? "" : time.trim();
+        if (!isValidDate(day)) {
+            throw new ValidationException("Attendance date must be in yyyy-MM-dd format");
+        }
+        if (!isValidTime(at)) {
+            throw new ValidationException("Check-in time must be in HH:mm format");
+        }
+        checkCustomerAndMembershipEligibility(customerId, day);
+        List<Attendance> existingRows = findByCustomerId(customerId);
+        for (int i = 0; i < existingRows.size(); i++) {
+            Attendance row = existingRows.get(i);
+            if (day.equals(row.getDate())) {
+                row.setCheckOut(null);
+                update(row);
+                return findById(row.getId());
+            }
+        }
+        return insert(new Attendance(0, customerId, day, at, null));
     }
 
     private void checkCustomerAndMembershipEligibility(int customerId, String date)
@@ -187,7 +242,7 @@ public class AttendanceDao {
                 }
                 String status = rs.getString("status");
                 if (!CustomerStatus.ACTIVE.name().equals(status)) {
-                    throw new ValidationException("Check-in blocked - customer status is " + status);
+                    throw new ValidationException("Rule 5: Check-in blocked - customer status is " + status);
                 }
             }
         } catch (SQLException e) {
@@ -202,7 +257,7 @@ public class AttendanceDao {
             ps.setString(3, date);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new ValidationException("Check-in blocked - no ACTIVE unexpired membership for " + date);
+                    throw new ValidationException("Rule 5: Check-in blocked - no ACTIVE unexpired membership for " + date);
                 }
             }
         } catch (SQLException e) {
@@ -238,12 +293,21 @@ public class AttendanceDao {
         }
     }
 
-    private boolean isValidTime(String value) {
-        try {
-            LocalTime.parse(value.trim());
-            return true;
-        } catch (DateTimeParseException e) {
+    /**
+     * Rule 9: attendance times are HH:mm exactly, the same shape the rest of the app stores.
+     */
+    private static boolean closesAfterMidnight(String date) {
+        if (date == null || date.isBlank()) {
             return false;
         }
+        try {
+            return LocalDate.parse(date.trim()).isBefore(LocalDate.now());
+        } catch (DateTimeParseException notADate) {
+            return false;
+        }
+    }
+
+    private boolean isValidTime(String value) {
+        return value != null && HH_MM.matcher(value.trim()).matches();
     }
 }

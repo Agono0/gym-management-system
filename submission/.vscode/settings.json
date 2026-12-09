@@ -1,0 +1,10 @@
+{
+  "java.project.sourcePaths": ["src"],
+  "java.project.outputPath": "out",
+  "java.project.referencedLibraries": ["lib/**/*.jar"],
+  "files.exclude": {
+    "console": true,
+    "out": true,
+    "bin": true
+  }
+}

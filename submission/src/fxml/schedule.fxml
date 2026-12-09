@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.m3fx.controls.appbar.M3TopAppBar?>
+<?import io.m3fx.controls.button.M3Button?>
+<?import io.m3fx.controls.button.M3SplitButton?>
+<?import io.m3fx.controls.card.M3Card?>
+<?import io.m3fx.controls.chart.M3DonutChart?>
+<?import io.m3fx.controls.chip.M3Chip?>
+<?import io.m3fx.controls.data.M3Timeline?>
+<?import io.m3fx.controls.icon.M3Icon?>
+<?import io.m3fx.controls.iconbutton.M3IconButton?>
+<?import io.m3fx.controls.textfield.M3TextField?>
+<?import java.lang.String?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane
+    xmlns="http://javafx.com/javafx/21"
+    xmlns:fx="http://javafx.com/fxml/1"
+    fx:controller="com.gym.controller.ScheduleController"
+    fx:id="viewRoot">
+    <styleClass>
+        <String fx:value="schedule-root"/>
+    </styleClass>
+    <children>
+        <BorderPane>
+            <center>
+                <SplitPane fx:id="inspectorSplit" dividerPositions="0.17,0.78">
+                    <items>
+                        <VBox minWidth="210" spacing="16">
+                            <padding>
+                                <Insets topRightBottomLeft="16"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="filter-rail"/>
+                            </styleClass>
+                            <children>
+                                <M3TextField fx:id="searchTrainerField" labelText="%schedule.search.label" supportingText="%schedule.search.helper"/>
+                                <Label text="%schedule.rail.title">
+                                    <styleClass>
+                                        <String fx:value="m3-list-overline"/>
+                                    </styleClass>
+                                </Label>
+                                <ListView fx:id="trainerListView" VBox.vgrow="ALWAYS">
+                                    <placeholder>
+                                        <Label text="%schedule.rail.empty"/>
+                                    </placeholder>
+                                </ListView>
+                                <M3Button
+                                    fx:id="btnShowAvailableTrainers"
+                                    maxWidth="1.7976931348623157E308"
+                                    text="%schedule.action.availableMatrix"
+                                    variant="OUTLINED"/>
+                            </children>
+                        </VBox>
+                        <VBox spacing="8">
+                            <padding>
+                                <Insets topRightBottomLeft="12"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="calendar-matrix-pane"/>
+                            </styleClass>
+                            <children>
+                                <FlowPane hgap="8" vgap="4">
+                                    <children>
+                                        <M3Chip
+                                            fx:id="chipFilterConfirmed"
+                                            accessibleText="%schedule.filter.confirmed"
+                                            selected="true"
+                                            text="%schedule.filter.confirmed"
+                                            variant="FILTER"/>
+                                        <M3Chip
+                                            fx:id="chipFilterRequested"
+                                            accessibleText="%schedule.filter.requested"
+                                            selected="true"
+                                            text="%schedule.filter.requested"
+                                            variant="FILTER"/>
+                                        <M3Chip fx:id="chipFilterCancelled" accessibleText="%schedule.filter.cancelled" text="%schedule.filter.cancelled" variant="FILTER"/>
+                                    </children>
+                                </FlowPane>
+                                <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
+                                    <VBox.margin>
+                                        <Insets bottom="56"/>
+                                    </VBox.margin>
+                                    <children>
+                                        <ScrollPane fx:id="agendaView" fitToWidth="true">
+                                            <content>
+                                                <GridPane fx:id="agendaGrid" hgap="8" vgap="8">
+                                                    <padding>
+                                                        <Insets bottom="8"/>
+                                                    </padding>
+                                                    <styleClass>
+                                                        <String fx:value="agenda-grid-container"/>
+                                                    </styleClass>
+                                                </GridPane>
+                                            </content>
+                                        </ScrollPane>
+                                    </children>
+                                </StackPane>
+                            </children>
+                        </VBox>
+                        <VBox
+                            fx:id="inspectorContainer"
+                            maxWidth="380"
+                            minWidth="280"
+                            spacing="16">
+                            <padding>
+                                <Insets topRightBottomLeft="20"/>
+                            </padding>
+                            <styleClass>
+                                <String fx:value="sidesheet-surface"/>
+                            </styleClass>
+                            <children>
+                                <HBox alignment="CENTER_LEFT">
+                                    <children>
+                                        <Label fx:id="lblInspectorTitle" text="%schedule.inspector.title">
+                                            <styleClass>
+                                                <String fx:value="m3-list-headline"/>
+                                            </styleClass>
+                                        </Label>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <M3IconButton fx:id="btnCloseInspector" accessibleText="%schedule.a11y.closeInspector">
+                                            <graphic>
+                                                <M3Icon accessibleText="close" symbolName="close"/>
+                                            </graphic>
+                                        </M3IconButton>
+                                    </children>
+                                </HBox>
+                                <M3Card variant="OUTLINED">
+                                    <content>
+                                        <VBox spacing="10">
+                                            <padding>
+                                                <Insets topRightBottomLeft="14"/>
+                                            </padding>
+                                            <children>
+                                                <Label fx:id="lblSessionStatus" managed="false" visible="false">
+                                                    <styleClass>
+                                                        <String fx:value="badge-confirmed"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblAthleteName" text="%schedule.inspector.none">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-headline"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblCoachName">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblSessionTime">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblPriceOrSub">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <Label fx:id="lblNotes" wrapText="true">
+                                                    <styleClass>
+                                                        <String fx:value="m3-list-supporting"/>
+                                                    </styleClass>
+                                                </Label>
+                                                <M3DonutChart fx:id="slotDonutChart" prefHeight="120" prefWidth="120"/>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                    <styleClass>
+                                        <String fx:value="inspector-summary-card"/>
+                                    </styleClass>
+                                </M3Card>
+                                <Label text="%schedule.inspector.auditTrail">
+                                    <styleClass>
+                                        <String fx:value="m3-list-overline"/>
+                                    </styleClass>
+                                </Label>
+                                <M3Timeline fx:id="sessionTimeline" VBox.vgrow="ALWAYS"/>
+                                <VBox spacing="8">
+                                    <children>
+                                        <M3Button fx:id="btnConfirmAction" maxWidth="1.7976931348623157E308" text="%schedule.action.confirm"/>
+                                        <M3Button
+                                            fx:id="btnCompleteAction"
+                                            maxWidth="1.7976931348623157E308"
+                                            text="%schedule.action.complete"
+                                            variant="TONAL"/>
+                                        <M3Button
+                                            fx:id="btnNoShowAction"
+                                            maxWidth="1.7976931348623157E308"
+                                            text="%schedule.action.noShow"
+                                            variant="OUTLINED"/>
+                                        <M3Button
+                                            fx:id="btnCancelAction"
+                                            maxWidth="1.7976931348623157E308"
+                                            text="%schedule.action.cancel"
+                                            variant="TEXT">
+                                        </M3Button>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </items>
+                </SplitPane>
+            </center>
+            <top>
+                <VBox fx:id="topBarContainer" spacing="8">
+                    <styleClass>
+                        <String fx:value="top-bar-container"/>
+                    </styleClass>
+                    <children>
+                        <M3TopAppBar title="%schedule.title" variant="SMALL">
+                            <navigationIcon>
+                                <M3Icon accessibleText="arrow_back" symbolName="arrow_back"/>
+                            </navigationIcon>
+                        </M3TopAppBar>
+                        <HBox fillHeight="false" fx:id="timeNavRow" alignment="CENTER_LEFT" spacing="8">
+                            <padding>
+                                <Insets top="4" right="16" bottom="12" left="24"/>
+                            </padding>
+                            <children>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <M3IconButton fx:id="btnPrevWeek" accessibleText="%schedule.a11y.prevWeek">
+                                    <graphic>
+                                        <M3Icon accessibleText="chevron_left" symbolName="chevron_left"/>
+                                    </graphic>
+                                </M3IconButton>
+                                <Label fx:id="lblCurrentDateRange" minWidth="-Infinity">
+                                    <styleClass>
+                                        <String fx:value="m3-list-headline"/>
+                                    </styleClass>
+                                </Label>
+                                <M3IconButton fx:id="btnNextWeek" accessibleText="%schedule.a11y.nextWeek">
+                                    <graphic>
+                                        <M3Icon accessibleText="chevron_right" symbolName="chevron_right"/>
+                                    </graphic>
+                                </M3IconButton>
+                                <M3Button fx:id="btnToday" text="%schedule.action.today" variant="TONAL"/>
+                                <M3Button fx:id="btnCustomRange" text="%schedule.action.range" variant="OUTLINED"/>
+                                <Separator orientation="VERTICAL"/>
+                                <M3SplitButton fx:id="actionSplitButton" text="%schedule.action.book"/>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </top>
+        </BorderPane>
+
+        <!-- Responsive counterpart of the desktop time navigation row: the subtitle moves onto a
+             row of its own below it. Declared here, empty, so the file carries the node;
+             applyHeaderLayout() puts the subtitle in it and mounts it below the time row when the
+             window is narrow, and it takes no space until then. -->
+        <Label fx:id="headerSubtitle" text="%schedule.subtitle" wrapText="true" pickOnBounds="false"/>
+        <HBox fx:id="subtitleRow" alignment="CENTER_LEFT" pickOnBounds="false">
+            <padding>
+                <Insets bottom="0" left="24" right="16" top="4"/>
+            </padding>
+        </HBox>
+    </children>
+</StackPane>
