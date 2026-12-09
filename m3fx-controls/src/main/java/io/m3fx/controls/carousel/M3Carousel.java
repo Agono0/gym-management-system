@@ -129,8 +129,15 @@ public class M3Carousel extends Region {
         items.addListener((ListChangeListener<Node>) c -> {
             track.getChildren().setAll(items);
             updateNavState();
+            // The cards have no measured width until the next layout pass, and getTotalTrackWidth()
+            // falls back to their pref width until then. So the state computed here can report
+            // "nothing to scroll" — both arrows hidden and disabled — while the strip is already
+            // wider than the viewport and a card is clipped at the edge. Recompute once the layout
+            // has run, and again whenever the viewport itself resizes.
+            javafx.application.Platform.runLater(this::updateNavState);
             updateCarouselAccessibleText();
         });
+        viewport.widthProperty().addListener((obs, oldW, newW) -> updateNavState());
 
         prevButton.setOnAction(e -> scrollPrev());
         nextButton.setOnAction(e -> scrollNext());
