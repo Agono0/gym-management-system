@@ -685,6 +685,12 @@ public class PaymentController implements ScreenController {
         }
     }
 
+    /** Capture proof: the still columns the first Latin and the first Arabic name begin at. */
+    public String measureLookupNameColumnsForCapture(int[] pixels, int width, int height,
+                                                     double offX, double offY) {
+        return customerTypeahead.measureNameColumnsForCapture(pixels, width, height, offX, offY);
+    }
+
     /** Capture seam: true once a balance lookup has resolved a customer. */
     public boolean lookupReadyForCapture() {
         return resolvedCustomer != null;

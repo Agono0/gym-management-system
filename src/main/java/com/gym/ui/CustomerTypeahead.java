@@ -263,6 +263,8 @@ public final class CustomerTypeahead {
         label.setTextAlignment(TextAlignment.LEFT);
         label.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         label.setMaxWidth(Region.USE_PREF_SIZE);
+        // Inline, because a stylesheet rule on the label would otherwise win over the setters.
+        label.setStyle("-fx-text-alignment: left; -fx-alignment: center-left;");
         return label;
     }
 
@@ -470,6 +472,95 @@ public final class CustomerTypeahead {
                     // load costs the typeahead, not the lookup.
                     requested = false;
                 });
+    }
+
+    /**
+     * Capture proof: where the name line of the first Latin row and of the first Arabic row begins,
+     * as the leftmost column that carries ink in the still itself.
+     *
+     * @param pixels the still's pixels, row-major
+     * @param width the still's width
+     * @param height the still's height
+     * @param offX the scene x the still's first column holds
+     * @param offY the scene y the still's first row holds
+     * @return the two columns as "l&lt;latin&gt;xa&lt;arabic&gt;", -1 where a row was not found
+     */
+    public String measureNameColumnsForCapture(int[] pixels, int width, int height,
+                                               double offX, double offY) {
+        int latin = -1;
+        int arabic = -1;
+        for (int i = 0; i < rows.size() && (latin < 0 || arabic < 0); i++) {
+            if (!(rows.get(i) instanceof VBox row) || row.getChildren().isEmpty()
+                    || !(row.getChildren().get(0) instanceof Label name)) {
+                continue;
+            }
+            boolean rightToLeft = isArabic(shown.get(i).getFullName());
+            if ((rightToLeft && arabic >= 0) || (!rightToLeft && latin >= 0)) {
+                continue;
+            }
+            int column = leftmostInk(pixels, width, height,
+                    row.localToScene(row.getBoundsInLocal()),
+                    name.localToScene(name.getBoundsInLocal()), offX, offY);
+            if (rightToLeft) {
+                arabic = column;
+            } else {
+                latin = column;
+            }
+        }
+        return "l" + latin + "xa" + arabic;
+    }
+
+    /** The leftmost column of a row band that carries ink, measured against the band's own ground. */
+    private static int leftmostInk(int[] pixels, int width, int height, Bounds rowBounds,
+                                   Bounds lineBounds, double offX, double offY) {
+        if (rowBounds == null || lineBounds == null) {
+            return -1;
+        }
+        int x0 = Math.max(0, (int) Math.floor(rowBounds.getMinX() - offX));
+        int x1 = Math.min(width, (int) Math.ceil(rowBounds.getMaxX() - offX));
+        int y0 = Math.max(0, (int) Math.floor(lineBounds.getMinY() - offY) + 2);
+        int y1 = Math.min(height, (int) Math.ceil(lineBounds.getMaxY() - offY) - 2);
+        if (x1 <= x0 || y1 <= y0) {
+            return -1;
+        }
+        java.util.Map<Integer, Integer> counts = new java.util.HashMap<>();
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) {
+                counts.merge(pixels[y * width + x] & 0xFFFFFF, 1, Integer::sum);
+            }
+        }
+        int ground = counts.entrySet().stream()
+                .max(java.util.Map.Entry.comparingByValue())
+                .map(java.util.Map.Entry::getKey).orElse(0);
+        for (int x = x0; x < x1; x++) {
+            for (int y = y0; y < y1; y++) {
+                if (colourDistance(pixels[y * width + x] & 0xFFFFFF, ground) > 60) {
+                    return x;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /** How far apart two packed RGB colours are, summed over the three channels. */
+    private static int colourDistance(int a, int b) {
+        return Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF))
+                + Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF))
+                + Math.abs((a & 0xFF) - (b & 0xFF));
+    }
+
+    /** True when the text holds a character from the Arabic block. */
+    private static boolean isArabic(String text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 0x0600 && c <= 0x06FF) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

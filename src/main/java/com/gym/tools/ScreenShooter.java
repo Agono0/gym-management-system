@@ -1291,6 +1291,13 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
+        if ("number".equals(paymentLookup)
+                && pageController instanceof com.gym.controller.PaymentController payment) {
+            javafx.geometry.Point2D origin = root.localToScene(0, 0);
+            System.out.println("ROWCOL-PROBE " + payment.measureLookupNameColumnsForCapture(
+                    pixels, width, height,
+                    origin == null ? 0 : origin.getX(), origin == null ? 0 : origin.getY()));
+        }
         Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
         written.add(file);
