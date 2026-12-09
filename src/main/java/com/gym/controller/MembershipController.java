@@ -9,6 +9,7 @@ import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -477,7 +478,7 @@ public class MembershipController implements ScreenController {
         // honor wrapped-content minimums), so the amount renders alone and the caption
         // carries the unit on its own line.
         Label headline = styledLabel(sold == 0 ? I18n.tr("membership.tier.noSales")
-                : String.format(Locale.ROOT, "$%,.2f", avgPrice),
+                : Money.format(avgPrice),
                 "headline-medium");
         Region bodySpacer = new Region();
         VBox.setVgrow(bodySpacer, Priority.ALWAYS);
@@ -611,7 +612,7 @@ public class MembershipController implements ScreenController {
                     lblInspectorDates.setText(I18n.tr("membership.inspector.dates",
                             orEmpty(membership.getStartDate()), orEmpty(membership.getEndDate())));
                     lblInspectorOutstanding.setText(I18n.tr("membership.inspector.outstanding",
-                            String.format(Locale.ROOT, "$%,.2f", outstanding)));
+                            Money.format(outstanding)));
                 },
                 error -> lblInspectorCustomer.setText(I18n.tr("membership.error.loadFailed",
                         error.getMessage())));

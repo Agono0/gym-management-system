@@ -38,6 +38,7 @@ import com.gym.model.TrainerSubscription;
 import com.gym.model.WorkoutProgram;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import javafx.scene.control.Tab;
@@ -295,6 +296,8 @@ public class TrainerProfileController implements ScreenController {
 
         // The supporting text rides the field's width and used to truncate at compact widths
         // ("USD per session h…"): wrap it under the field instead.
+        // The unit label carries the currency, which lives in Money rather than in the bundle.
+        txtHourlyRate.setLabelText(I18n.tr("coach.rateLabel", Money.currency()));
         if (txtHourlyRate.lookup(".m3-text-field-support") instanceof Label rateSupport) {
             rateSupport.setWrapText(true);
         }

@@ -19,6 +19,7 @@ import com.gym.model.SubscriptionStatus;
 import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.button.M3Button;
@@ -252,6 +253,11 @@ public class PaymentController implements ScreenController {
     private void wireView() {
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
+        // The tender pad's labels carry the currency, which lives in Money: the bundle holds the
+        // amount and the marker comes from the one place it is decided.
+        tender20.setText(I18n.tr("payment.tender.20", Money.currency()));
+        tender50.setText(I18n.tr("payment.tender.50", Money.currency()));
+        tender100.setText(I18n.tr("payment.tender.100", Money.currency()));
         tender20.setOnAction(e -> onTender20());
         tender50.setOnAction(e -> onTender50());
         tender100.setOnAction(e -> onTender100());
@@ -390,12 +396,12 @@ public class PaymentController implements ScreenController {
         return I18n.tr(voided ? "payment.status.voided" : "payment.status.paid");
     }
 
-    /** Money as the screen shows it: the one place the symbol and the grouping are decided. */
+    /** Money as the screen shows it, through the app's one money format. */
     private static String money(BigDecimal value) {
-        return String.format(Locale.ROOT, "$%,.2f", value == null ? BigDecimal.ZERO : value);
+        return Money.format(value);
     }
 
-    /** Money without a symbol, for copy whose i18n key already carries one. */
+    /** Money without a currency marker, for the amount fields the user types into. */
     private static String amountText(BigDecimal value) {
         return String.format(Locale.ROOT, "%.2f", value == null ? BigDecimal.ZERO : value);
     }
@@ -658,10 +664,10 @@ public class PaymentController implements ScreenController {
                     lblCustomerName.setText(I18n.tr("payment.customer.found", hit.getFullName(),
                             String.format("%04d", hit.getId())));
                     lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
-                            amountText(outstanding)));
+                            money(outstanding)));
                     applyAthletePresence(true);
                     feedback.showStatus(I18n.tr("payment.status.balance", hit.getFullName(),
-                            amountText(outstanding)));
+                            money(outstanding)));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
                         error.getMessage())));
@@ -719,7 +725,7 @@ public class PaymentController implements ScreenController {
                 }),
                 recorded -> {
                     feedback.showStatus(I18n.tr("payment.status.recorded",
-                            chargeTypeLabel(type), amountText(amount),
+                            chargeTypeLabel(type), money(amount),
                             method, resolvedCustomer.getFullName(), recorded.getReceiptNo()));
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
@@ -795,7 +801,7 @@ public class PaymentController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.void.title"),
                 new VBox(10,
                         new Label(I18n.tr("payment.void.body", memberLabel(row),
-                                methodLabel(row.method()), amountText(row.amount()))),
+                                methodLabel(row.method()), money(row.amount()))),
                         reasonField),
                 cancel, voidButton);
         dialog.setDefaultAction(voidButton::activate);
@@ -827,7 +833,7 @@ public class PaymentController implements ScreenController {
                     },
                     voided -> {
                         feedback.showStatus(I18n.tr("payment.status.voided",
-                                voided.getReceiptNo(), amountText(voided.getPreviousAmount())));
+                                voided.getReceiptNo(), money(voided.getPreviousAmount())));
                         // A void re-opens whatever the payment covered, so the unpaid items the
                         // register holds for the resolved athlete are stale now. Drop them rather
                         // than letting Record charge against a list that no longer matches the DB.
@@ -857,7 +863,7 @@ public class PaymentController implements ScreenController {
         M3Button replace = M3Button.text(I18n.tr("payment.dialog.replace"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.dialog.replaceTitle"),
                 new Label(I18n.tr("payment.dialog.replaceBody",
-                        amountText(voided.getPreviousAmount()))),
+                        money(voided.getPreviousAmount()))),
                 later, replace);
         dialog.setDefaultAction(replace::activate);
         later.setOnAction(e -> dialog.hide());
@@ -999,7 +1005,7 @@ public class PaymentController implements ScreenController {
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
                 .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
                 .append(I18n.tr("payment.receipt.method", method)).append('\n')
-                .append(I18n.tr("payment.receipt.amount", amountText(payment.getAmount())))
+                .append(I18n.tr("payment.receipt.amount", money(payment.getAmount())))
                 .append('\n')
                 .append(I18n.tr("payment.receipt.status", status)).append('\n');
         if (payment.getVoidReason() != null) {

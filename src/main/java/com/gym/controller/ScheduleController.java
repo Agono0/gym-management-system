@@ -14,6 +14,7 @@ import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
@@ -869,7 +870,8 @@ public class ScheduleController implements ScreenController {
     private static String priceLine(String price) {
         return I18n.tr("schedule.inspector.price",
                 price == null || price.isBlank()
-                        ? I18n.tr("schedule.inspector.notesNone") : "$" + price);
+                        ? I18n.tr("schedule.inspector.notesNone")
+                        : Money.currency() + " " + price);
     }
 
     /** Loads a real session into the inspector with rule-18-aware lifecycle buttons. */

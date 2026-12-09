@@ -21,6 +21,7 @@ import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
@@ -660,7 +661,7 @@ public class DashboardController implements ScreenController {
         checkableCustomers = snapshot.checkableCustomers();
 
         statActiveMembers.setValue(String.valueOf(snapshot.activeMembers()));
-        statDailyRevenue.setValue(String.format("$%,.2f", snapshot.revenueToday()));
+        statDailyRevenue.setValue(Money.format(snapshot.revenueToday()));
         statTodaySessions.setValue(I18n.tr("dashboard.kpi.sessions.value", snapshot.agendaRows().size()));
         double operational = snapshot.equipmentTotal() == 0 ? 0
                 : snapshot.equipmentAvailable() * 100.0 / snapshot.equipmentTotal();
