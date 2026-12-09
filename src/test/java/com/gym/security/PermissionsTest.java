@@ -130,7 +130,20 @@ class PermissionsTest {
                 // Voiding is checked below with a fresh payment per role: a void is a one-way
                 // door, so one row cannot be voided again for the next role.
                 new Guarded("sell a plan", Permission.MEMBERSHIP_SELL, () -> attempt(() ->
-                        new com.gym.dao.MembershipDao().insert(sellableAgreement()))));
+                        new com.gym.dao.MembershipDao().insert(sellableAgreement()))),
+                new Guarded("change a membership", Permission.MEMBERSHIP_WRITE, () -> attempt(() -> {
+                    com.gym.model.Membership existing =
+                            new com.gym.dao.MembershipDao().findById(1);
+                    existing.setFrozenDays(existing.getFrozenDays());
+                    new com.gym.dao.MembershipDao().update(existing);
+                })),
+                new Guarded("change a member", Permission.CUSTOMER_WRITE, () -> attempt(() ->
+                        new CustomerDao().insert(customer("0100000" + (9000 + ROLE_SEQ.incrementAndGet()))))),
+                new Guarded("record a payment", Permission.PAYMENT_WRITE, () -> attempt(() -> {
+                    com.gym.model.Membership agreement =
+                            new com.gym.dao.MembershipDao().insert(sellableAgreement());
+                    new PaymentDao().insert(freshPayment(agreement.getId()));
+                })));
 
         for (Guarded guarded : writes) {
             for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
@@ -149,7 +162,8 @@ class PermissionsTest {
         for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
                 StaffRole.ADMIN}) {
             SessionContext.signedIn("fixture", StaffRole.ADMIN);
-            Payment fresh = new PaymentDao().insert(freshPayment());
+            Payment fresh = new PaymentDao().insert(freshPayment(
+                    new com.gym.dao.MembershipDao().insert(sellableAgreement()).getId()));
             if (role == null) {
                 SessionContext.signedOut();
             } else {
@@ -180,14 +194,17 @@ class PermissionsTest {
         return agreement;
     }
 
-    /** A payment with the fields the DAO requires, on a seeded member. */
-    private static Payment freshPayment() throws Exception {
+    /** A counter so each role's fixture row carries a phone no other test has used. */
+    private static final java.util.concurrent.atomic.AtomicInteger ROLE_SEQ =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** A payment with the fields the DAO requires, against the agreement it settles. */
+    private static Payment freshPayment(int membershipId) {
         Payment payment = new Payment();
         payment.setCustomerId(1);
-        // Rule 12: a payment links to exactly one target. Seeded agreements can already be paid up,
-        // so each payment gets its own unsold agreement and 120 of its 500 left to settle.
-        com.gym.model.Membership agreement = new com.gym.dao.MembershipDao().insert(sellableAgreement());
-        payment.setMembershipId(agreement.getId());
+        // Rule 12: a payment links to exactly one target, and the caller owns the agreement, so
+        // this method never invents one behind the test's back.
+        payment.setMembershipId(membershipId);
         payment.setAmount(new BigDecimal("120.00"));
         payment.setMethod(com.gym.model.PaymentMethod.CASH);
         payment.setDate(LocalDate.now().toString());
