@@ -203,6 +203,12 @@ public class CustomerProfileController implements ScreenController {
         topAppBar.setId("topAppBar");
         btnBack.setId("btnBack");
         btnSaveProfile.setId("btnSaveProfile");
+        // The standing is a background read, and the button is the one control whose label is
+        // also the action: "Suspend" on an already-suspended member is a wrong click, not just a
+        // wrong word. So the control exists under its selector from the first pulse, disabled,
+        // and only applyStandingButton turns it on once the standing is known.
+        btnMemberStanding.setId("btnMemberStanding");
+        btnMemberStanding.setDisable(true);
         identityPassHost.setId("holographicPass");
         statWeight.setId("statWeight");
         statBodyFat.setId("statBodyFat");
@@ -856,7 +862,10 @@ public class CustomerProfileController implements ScreenController {
         int customerId = loadedCustomer.getId();
         Data.submit(() -> com.gym.data.MemberLifecycle.standingOf(customerId),
                 this::applyStandingButton,
-                error -> applyStandingButton(com.gym.data.MemberStanding.ACTIVE));
+                error -> {
+                    // The read failed, so the standing is unknown: the button stays disabled
+                    // rather than offering an action that may be the wrong one.
+                });
     }
 
     /** Applies one standing to the button's copy and its action. */
@@ -873,6 +882,12 @@ public class CustomerProfileController implements ScreenController {
         };
         btnMemberStanding.setText(I18n.tr(action));
         btnMemberStanding.setOnAction(e -> onMemberStanding());
+        // Label and action are in place now; the permission gate decides whether this operator
+        // may press it, and it is the only thing that enables the control.
+        // setDisabled, not apply: apply only ever takes an action away, and this control starts
+        // disabled by design, so the gate has to be able to give it back.
+        com.gym.ui.PermissionGate.setDisabled(btnMemberStanding,
+                com.gym.model.Permission.CUSTOMER_WRITE, false);
     }
 
     /**
