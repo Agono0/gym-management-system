@@ -1149,6 +1149,27 @@ public class AppShellController implements ScreenController {
     }
 
     /**
+     * Capture seam: opens Quick Command, types the query and activates the first matching row, so a
+     * still can show the destination page with the palette gone. Not part of the shell's behaviour.
+     *
+     * @param query the text to type into the palette
+     */
+    public void openQuickCommandForCapture(String query) {
+        onOpenCommandPalette();
+        commandPalette.getSearchField().setText(query == null ? "" : query);
+        Node row = commandPalette.lookup(".m3-command-palette-row");
+        if (row == null) {
+            return;
+        }
+        // The row's own click handler, fired directly: a capture cannot move a real pointer, and
+        // the handler is the thing under test.
+        javafx.event.Event.fireEvent(row, new javafx.scene.input.MouseEvent(
+                javafx.scene.input.MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
+                javafx.scene.input.MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null));
+    }
+
+    /**
      * I18n: flips English ↔ العربية, mirrors the whole scene (RTL for Arabic) and reloads the
      * current screen so every {@code tr()} string re-reads in the new language. The rail and
      * top-bar labels re-translate through the same re-render.

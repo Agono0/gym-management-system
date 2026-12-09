@@ -82,6 +82,8 @@ public final class ScreenShooter extends Application {
     };
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";
+    /** The shell's own screen key: the page the command palette navigates inside. */
+    private static final String APP_SHELL_KEY = "app-shell";
     /**
      * The Cyber Analytics page, which is built in Java rather than from FXML and so cannot join the
      * {@link Screen} registry (every entry there is a screen the editor can round-trip). It gets a
@@ -145,6 +147,9 @@ public final class ScreenShooter extends Application {
 
     /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
     private String paymentLookup;
+
+    /** Types into Quick Command and activates the first row (--quickcommand=), then photographs it. */
+    private String quickCommand;
 
     /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
@@ -220,6 +225,8 @@ public final class ScreenShooter extends Application {
                 lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
             } else if (arg.startsWith("--payment-lookup=")) {
                 paymentLookup = arg.substring("--payment-lookup=".length());
+            } else if (arg.startsWith("--quickcommand=")) {
+                quickCommand = arg.substring("--quickcommand=".length());
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -283,7 +290,8 @@ public final class ScreenShooter extends Application {
         // The analytics page is the m3fx gallery, not a gym screen: it ships in the same capture set
         // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
         // counted as an app surface by anyone reviewing the output.
-        String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key : key;
+        String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key
+                : (quickCommand != null && APP_SHELL_KEY.equals(key) ? "quickcommand" : key);
         return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
     }
 
@@ -306,6 +314,9 @@ public final class ScreenShooter extends Application {
         }
         if (paymentLookup != null && "payment".equals(key)) {
             return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
+        }
+        if (quickCommand != null && APP_SHELL_KEY.equals(key)) {
+            return "_nav";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -494,6 +505,11 @@ public final class ScreenShooter extends Application {
             } catch (ReflectiveOperationException | RuntimeException ex) {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
+        }
+        if (quickCommand != null
+                && controller instanceof com.gym.controller.AppShellController shell) {
+            // After setScene: the palette builds its rows against a live scene.
+            pendingPageState = () -> shell.openQuickCommandForCapture(quickCommand);
         }
         if (paymentLookup != null
                 && controller instanceof com.gym.controller.PaymentController payment) {
