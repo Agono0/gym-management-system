@@ -1054,13 +1054,43 @@ public class MembershipController implements ScreenController {
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
         results.getItems().setAll(sellable);
+        Runnable choose = () -> {
+            Customer picked = results.getSelectionModel().getSelectedItem();
+            if (picked == null) {
+                feedback.showStatus(I18n.tr("membership.picker.none"));
+                return;
+            }
+            closeCustomerPicker();
+            if (fixedPlan != null) {
+                sellAgreement(picked.getId(), fixedPlan);
+            } else {
+                M3Menu planMenu = new M3Menu();
+                for (PlanType plan : PlanType.values()) {
+                    planMenu.item(I18n.tr("membership.menu.customerPlan",
+                            picked.getFullName(), planLabel(plan)),
+                            () -> sellAgreement(picked.getId(), plan));
+                }
+                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
+            }
+        };
         results.setCellFactory(view -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(Customer customer, boolean empty) {
                 super.updateItem(customer, empty);
                 setText(empty || customer == null ? null
-                        : customer.getFullName() + "  ·  " + customer.getPhone()
-                                + "  ·  M-" + String.format("%04d", customer.getId()));
+                        : customer.getFullName() + "  \u00b7  " + customer.getPhone()
+                                + "  \u00b7  M-" + String.format("%04d", customer.getId()));
+            }
+
+            {
+                // The row answers on the first click. Waiting for a second click or a press on the
+                // choose button is what made a row look like it did nothing.
+                setOnMouseClicked(clicked -> {
+                    if (getItem() != null) {
+                        view.getSelectionModel().select(getItem());
+                        choose.run();
+                    }
+                });
             }
         });
         javafx.scene.control.Button sell = new javafx.scene.control.Button(
@@ -1082,31 +1112,7 @@ public class MembershipController implements ScreenController {
             }
             results.getItems().setAll(matches);
         });
-        Runnable choose = () -> {
-            Customer picked = results.getSelectionModel().getSelectedItem();
-            if (picked == null) {
-                feedback.showStatus(I18n.tr("membership.picker.none"));
-                return;
-            }
-            closeCustomerPicker();
-            if (fixedPlan != null) {
-                sellAgreement(picked.getId(), fixedPlan);
-            } else {
-                M3Menu planMenu = new M3Menu();
-                for (PlanType plan : PlanType.values()) {
-                    planMenu.item(I18n.tr("membership.menu.customerPlan",
-                            picked.getFullName(), planLabel(plan)),
-                            () -> sellAgreement(picked.getId(), plan));
-                }
-                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
-            }
-        };
         sell.setOnAction(e -> choose.run());
-        results.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                choose.run();
-            }
-        });
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
         javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12, title, search, results, buttons);
         panel.setId("memberPickerPanel");

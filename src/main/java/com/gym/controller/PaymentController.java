@@ -1152,7 +1152,8 @@ public class PaymentController implements ScreenController {
                 .append(SettingsService.get().gymName()).append('\n')
                 .append(I18n.tr("payment.receipt.line1", orEmpty(payment.getReceiptNo()))).append('\n')
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
-                .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
+                .append(I18n.tr("payment.receipt.customer",
+                        receiptCustomer(payment.getCustomerId()))).append('\n')
                 .append(I18n.tr("payment.receipt.method", method)).append('\n')
                 .append(I18n.tr("payment.receipt.amount", money(payment.getAmount())))
                 .append('\n')
@@ -1164,6 +1165,23 @@ public class PaymentController implements ScreenController {
             receipt.append(I18n.tr("payment.receipt.voidedOn", payment.getVoidedDate())).append('\n');
         }
         return receipt.append(I18n.tr("payment.receipt.linked", linked)).toString();
+    }
+
+    /**
+     * The name a customer reads on the receipt they are handed. The row is the only source for it,
+     * so a member whose row is gone prints as the number the ledger still has instead of a blank.
+     */
+    private String receiptCustomer(Integer customerId) {
+        try {
+            Customer customer = new CustomerDao().findById(customerId);
+            if (customer != null && customer.getFullName() != null
+                    && !customer.getFullName().isBlank()) {
+                return customer.getFullName();
+            }
+        } catch (Exception ignored) {
+            // falls through to the id the receipt can still print
+        }
+        return String.valueOf(customerId);
     }
 
     /** A headless-safe status message answer (the feedback layer attaches once a scene exists). */
