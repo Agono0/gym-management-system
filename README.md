@@ -126,14 +126,14 @@ The 19 business rules in [`docs/UML.md`](docs/UML.md) are unchanged.
 
 | Layer      | Technology |
 |------------|------------|
-| Language   | Java 21 bytecode (`options.release = 21` in `build.gradle`, compiled on OpenJDK 27); strict COMP 301 Lectures 1–6 beginner backend style |
+| Language   | Java 21 bytecode (`options.release = 21`); Java toolchain 21 by default, overridable with `-PjavaVersion=NN`; strict COMP 301 Lectures 1–6 beginner backend style |
 | UI         | JavaFX 21.0.4 (`javafx.controls` + `javafx.fxml` — 19 screens via `Screen`/`ScreenController`, each loading its own `.fxml` through `FxmlSupport`) |
 | Design     | Material Design 3 via the in-repo **m3fx** library (`m3fx-core` + `m3fx-controls`, see §2b); M3 expressive motion where supported |
-| Build      | Gradle 9.8.0 via the committed wrapper (`gradlew`/`gradlew.bat` — never install Gradle by hand; see [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)) + `application` and JavaFX plugins |
+| Build      | Gradle 9.9.3 via the committed wrapper; Foojay resolver convention 1.0.0 provisions a missing toolchain JDK (Java 21 by default, overridable with `-PjavaVersion=NN`; see [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md)) |
 | Database & Binary I/O | **SQLite** via `org.xerial:sqlite-jdbc:3.45.1.0` (`DatabaseConnection.initializeDatabase()` creates all 13 tables in runtime `gym.db`) + `SerializationUtil` (`ObjectOutputStream` / `ObjectInputStream`). the screens call those DAOs directly; the rows are the seeded demo dataset |
 | Error handling | Backend checked hierarchy `GymException` → `ValidationException` / `DatabaseException` (`com.gym.exception`); demo screens use inline field errors, snackbars and dialogs (`README` §11) |
 | Testing    | JUnit 5 everywhere: 28 test classes under `src/test/java/com/gym/` (`cli/`, `controller/`, `dao/`, `ui/`, `util/`) plus the `:m3fx-core` and `:m3fx-controls` suites (`./gradlew test`) |
-| IDE        | IntelliJ IDEA (project SDK: `openjdk-27`, see `.idea/misc.xml`) |
+| IDE        | IntelliJ IDEA (see `.idea/misc.xml`; its project SDK is separate from the Gradle compiler toolchain) |
 
 ## 4. Project Structure / Files Map
 
@@ -170,9 +170,7 @@ describes the screen controllers, the FXML they load and the DAOs they call. Sta
 
 ## 5. Installation & Running
 
-Requirements: **JDK 27** and the **committed Gradle wrapper** (Gradle 9.8.0 — do not install Gradle by
-hand). On Windows use `.\gradlew.bat`; the `.\` is required in PowerShell. Full walkthrough, IntelliJ
-setup and troubleshooting: [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md).
+Requirements: the committed Gradle wrapper (Gradle 9.9.3). The build uses a Java 21 toolchain by default (`-PjavaVersion=NN` overrides it); if that JDK is not installed, the Foojay resolver downloads it when network access is available. On Windows use `.\gradlew.bat`; the `.\` is required in PowerShell. Full walkthrough, IntelliJ setup and troubleshooting: [`docs/BUILD_AND_RUN.md`](docs/BUILD_AND_RUN.md).
 
 ```bash
 git clone https://github.com/Agono0/gym-management-system.git
