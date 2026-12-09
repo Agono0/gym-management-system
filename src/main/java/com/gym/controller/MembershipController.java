@@ -8,6 +8,7 @@ import com.gym.dao.PaymentDao;
 import com.gym.model.Customer;
 import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
+import com.gym.model.PaymentMethod;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
@@ -20,6 +21,7 @@ import io.m3fx.controls.carousel.M3Carousel;
 import io.m3fx.controls.chart.M3BarChart;
 import io.m3fx.controls.chart.M3DataPoint;
 import io.m3fx.controls.chart.M3DataSeries;
+import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.data.M3DataTable;
@@ -1112,7 +1114,8 @@ public class MembershipController implements ScreenController {
         back.setId("btnMemberPickerClose");
         back.setOnAction(e -> closeCustomerPicker());
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, back);
-        panel.getChildren().setAll(pickerHeading(member.getFullName()), rows, buttons);
+        panel.getChildren().setAll(pickerHeading(member.getFullName()), methodChips(), rows,
+                buttons);
     }
 
     /** One plan as the operator reads it: what it is, what it costs, how long it lasts. */
@@ -1157,6 +1160,45 @@ public class MembershipController implements ScreenController {
         return new javafx.scene.layout.VBox(2, title, subtitle);
     }
 
+    private PaymentMethod chosenMethod = PaymentMethod.CARD;
+
+    private javafx.scene.control.ToggleGroup methodGroup;
+    private M3Chip chipMethodCard;
+    private M3Chip chipMethodCash;
+    private M3Chip chipMethodTransfer;
+
+    private javafx.scene.layout.HBox methodChips() {
+        chipMethodCard = new M3Chip(I18n.tr("payment.method.card"), ChipVariant.FILTER);
+        chipMethodCash = new M3Chip(I18n.tr("payment.method.cash"), ChipVariant.FILTER);
+        chipMethodTransfer = new M3Chip(I18n.tr("payment.method.transfer"), ChipVariant.FILTER);
+        methodGroup = new javafx.scene.control.ToggleGroup();
+        methodGroup.getToggles().addAll(chipMethodCard, chipMethodCash, chipMethodTransfer);
+        chipMethodCard.setSelected(true);
+        chosenMethod = PaymentMethod.CARD;
+        methodGroup.selectedToggleProperty().addListener((obs, previous, current) -> {
+            if (current == null && previous != null) {
+                previous.setSelected(true);
+            }
+        });
+        javafx.scene.layout.HBox row = new javafx.scene.layout.HBox(8,
+                chipMethodCard, chipMethodCash, chipMethodTransfer);
+        row.setId("planMethodChips");
+        row.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        return row;
+    }
+
+    private PaymentMethod chosenMethod() {
+        javafx.scene.control.Toggle selected =
+                methodGroup == null ? null : methodGroup.getSelectedToggle();
+        if (selected == chipMethodCash) {
+            return PaymentMethod.CASH;
+        }
+        if (selected == chipMethodTransfer) {
+            return PaymentMethod.TRANSFER;
+        }
+        return PaymentMethod.CARD;
+    }
+
     private javafx.scene.control.Label pickerTitle(String text) {
         javafx.scene.control.Label title = new javafx.scene.control.Label(text);
         title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
@@ -1187,8 +1229,9 @@ public class MembershipController implements ScreenController {
      * inventing a number.
      */
     private void sellAgreement(int customerId, PlanType plan) {
+        PaymentMethod method = chosenMethod();
         Data.submit(
-                () -> com.gym.data.MembershipSales.sellForReceipt(customerId, plan),
+                () -> com.gym.data.MembershipSales.sellForReceipt(customerId, plan, method),
                 sale -> {
                     com.gym.model.Membership sold = sale.membership();
                     feedback.showStatus(I18n.tr("membership.status.sold", planLabel(sold.getPlan()),
