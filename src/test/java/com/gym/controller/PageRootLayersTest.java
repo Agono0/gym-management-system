@@ -3,10 +3,13 @@ package com.gym.controller;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.InputStream;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
@@ -22,15 +25,17 @@ import org.w3c.dom.NodeList;
  * container silently swallowed every click on the page underneath it - the dashboard, schedule,
  * plan, equipment and finance pages all shipped that way.
  *
- * <p>This test reads every page FXML and asserts the property that keeps it from coming back: any
+ * <p>This test reads the page FXMLs and asserts the property that keeps it from coming back: any
  * layer in the page root other than the content host, a known overlay control, or a layer that
  * declares itself invisible must declare {@code pickOnBounds="false"}, so clicks fall through it
  * to the page. It is a static check on the markup, which is where the defect lived, so it needs no
- * toolkit and covers all pages at once.
+ * toolkit. The file list is discovered from the resources folder the same way
+ * {@link SceneBuilderContractTest} discovers it, so a page added later is covered without anyone
+ * remembering to add it here.
  */
 class PageRootLayersTest {
 
-    /** Pages that are not a routed page root (the sign-in overlay and the tab shell). */
+    /** Files that are not a routed page root: the sign-in overlay and the tabbed showcase. */
     private static final Set<String> NOT_PAGE_ROOTS = Set.of("launch-gate", "main");
 
     /** Controls that are overlay layers by design: they take clicks only where they draw. */
@@ -38,16 +43,10 @@ class PageRootLayersTest {
             "M3Overlay", "M3SideSheet", "M3BottomSheet", "M3CommandPalette",
             "M3ParticleCanvas", "M3GlassPane");
 
-    private static final List<String> PAGES = List.of(
-            "app-shell", "attendance", "availability", "customer-list", "customer-profile",
-            "dashboard", "equipment", "gym-floor-map", "login", "medical-profile", "membership",
-            "payment", "progress", "schedule", "settings", "staff", "trainer-list",
-            "trainer-profile", "workout");
-
     @Test
     void noLayerAboveAPageTakesItsClicks() throws Exception {
         List<String> offenders = new ArrayList<>();
-        for (String page : PAGES) {
+        for (String page : pages()) {
             if (NOT_PAGE_ROOTS.contains(page)) {
                 continue;
             }
@@ -79,6 +78,29 @@ class PageRootLayersTest {
         }
         assertTrue(offenders.isEmpty(),
                 "Page layers that can swallow clicks must declare pickOnBounds=\"false\": " + offenders);
+    }
+
+    /** Every shipped page file, discovered from the resources folder (the editor's own list). */
+    private static Set<String> pages() {
+        URL dir = PageRootLayersTest.class.getResource("/fxml");
+        Set<String> keys = new TreeSet<>();
+        if (dir != null && "file".equals(dir.getProtocol())) {
+            File[] files = new File(dir.getPath()).listFiles((d, name) -> name.endsWith(".fxml"));
+            if (files != null) {
+                for (File file : files) {
+                    String name = file.getName();
+                    keys.add(name.substring(0, name.length() - ".fxml".length()));
+                }
+            }
+        }
+        if (keys.isEmpty()) {
+            // Jar-packaged resources cannot be listed; fall back to the screen registry.
+            for (Screen screen : Screen.values()) {
+                keys.add(screen.key());
+            }
+        }
+        assertTrue(!keys.isEmpty(), "no page FXML found under /fxml");
+        return keys;
     }
 
     private static Element root(String page) throws Exception {
