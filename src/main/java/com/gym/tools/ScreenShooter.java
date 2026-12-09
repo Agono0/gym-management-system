@@ -2050,8 +2050,19 @@ public final class ScreenShooter extends Application {
                 failures.add("expect-tooltip — #" + id + " is not on the page");
                 continue;
             }
+            // The gate's reason is a tooltip it shows from the parent's pointer events, because a
+            // disabled control cannot show one itself: read it wherever the gate parked it rather
+            // than only from Control.getTooltip, which is the arrangement that did not work.
             javafx.scene.control.Tooltip tooltip = node instanceof javafx.scene.control.Control control
                     ? control.getTooltip() : null;
+            if (tooltip == null) {
+                for (Object value : node.getProperties().values()) {
+                    if (value instanceof javafx.scene.control.Tooltip parked) {
+                        tooltip = parked;
+                        break;
+                    }
+                }
+            }
             String text = tooltip == null ? null : tooltip.getText();
             System.out.println("[ScreenShooter] tooltip #" + id + " disabled=" + node.isDisabled()
                     + " text=\"" + text + "\" expected \"" + want + "\"");
