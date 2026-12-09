@@ -182,15 +182,6 @@ public class Payment implements Serializable {
      * Rule 12 at assignment: the link being set may be the payment's only one. A second, different
      * link is refused rather than silently replacing the first.
      */
-    private static String linkName(String field) {
-        return switch (field) {
-            case "membershipId" -> "membership";
-            case "subscriptionId" -> "subscription";
-            case "sessionId" -> "session";
-            default -> "item";
-        };
-    }
-
     private void requireSingleLink(Integer value, String fieldName) {
         if (value == null) {
             return;
@@ -215,6 +206,15 @@ public class Payment implements Serializable {
             throw new InvalidFieldException("Payment #" + id + " already covers " + linkName(otherName)
                     + " #" + other + ", so it cannot also cover " + linkName(fieldName) + " #" + value);
         }
+    }
+
+    private static String linkName(String field) {
+        return switch (field) {
+            case "membershipId" -> "membership";
+            case "subscriptionId" -> "subscription";
+            case "sessionId" -> "session";
+            default -> "item";
+        };
     }
 
     public BigDecimal getAmount() {
