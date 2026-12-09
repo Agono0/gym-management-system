@@ -374,6 +374,6 @@
              width. It is declared here, empty, so the file carries every container of the
              screen; applyEquipmentLayout() fills it and swaps it into the layout's centre when
              the window narrows, and leaves it unmanaged and invisible otherwise. -->
-        <VBox fx:id="compactWorkspace" spacing="16"/>
+        <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>

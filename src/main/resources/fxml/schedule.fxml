@@ -252,8 +252,8 @@
              row of its own below it. Declared here, empty, so the file carries the node;
              applyHeaderLayout() puts the subtitle in it and mounts it below the time row when the
              window is narrow, and it takes no space until then. -->
-        <Label fx:id="headerSubtitle" text="%schedule.subtitle" wrapText="true"/>
-        <HBox fx:id="subtitleRow" alignment="CENTER_LEFT">
+        <Label fx:id="headerSubtitle" text="%schedule.subtitle" wrapText="true" pickOnBounds="false"/>
+        <HBox fx:id="subtitleRow" alignment="CENTER_LEFT" pickOnBounds="false">
             <padding>
                 <Insets bottom="0" left="24" right="16" top="4"/>
             </padding>

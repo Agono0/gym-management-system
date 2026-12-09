@@ -317,12 +317,12 @@
              nodes stacked full width. Declared here, empty, so the file carries every container
              of the screen; applyMembershipLayout() fills them and mounts them on the first
              compact swap, and they take no space until then. -->
-        <VBox fx:id="topStack" spacing="12">
+        <VBox fx:id="topStack" spacing="12" pickOnBounds="false">
             <padding>
                 <Insets bottom="16" left="24" right="24" top="16"/>
             </padding>
         </VBox>
-        <HBox fx:id="controlsRow" spacing="16"/>
-        <VBox fx:id="splitStack" spacing="16"/>
+        <HBox fx:id="controlsRow" spacing="16" pickOnBounds="false"/>
+        <VBox fx:id="splitStack" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>

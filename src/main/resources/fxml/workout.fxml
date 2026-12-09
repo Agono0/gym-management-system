@@ -332,6 +332,6 @@
              full width. Declared here, empty, so the file carries every container of the screen;
              applyWorkoutLayout() fills it and mounts it on the first compact swap, and it takes no
              space until then. -->
-        <VBox fx:id="compactRails" spacing="16"/>
+        <VBox fx:id="compactRails" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>
