@@ -43,6 +43,33 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
+      - name: Capture the Arabic staff and settings screens (temporary)
+        id: probe
+        if: always()
+        env:
+          JAVA_TOOL_OPTIONS: -Dprism.order=sw
+        run: |
+          mkdir -p build/probe
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            openbox &
+            sleep 2
+            ./gradlew seedScreens --no-daemon -Dorg.gradle.jvmargs=-Xmx1g
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=staff --signin-admin --lang=ar --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/staff-1280.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=staff --signin-admin --lang=ar --widths=1100 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/staff-1100.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=settings --lang=ar --widths=1280 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/settings-1280.log
+            ./gradlew screenshots --no-daemon -PshooterArgs="--screens=settings --lang=ar --widths=1100 --themes=light" -Dorg.gradle.jvmargs=-Xmx1g | tee build/probe/settings-1100.log
+          '
+
+      - name: Upload the Arabic captures (temporary)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-ar-staff-admin
+          path: |
+            build/screens/*.png
+            build/probe/*.log
+          if-no-files-found: ignore
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v7
