@@ -243,6 +243,10 @@ public class PaymentController implements ScreenController {
         formSections.setManaged(present);
         actionDock.setVisible(present);
         actionDock.setManaged(present);
+        // With no athlete there is no form to scroll: the empty state stands on its own, so the
+        // body is out of the layout entirely instead of leaving a scroll edge to cut its button.
+        registerBodyScroll.setVisible(present);
+        registerBodyScroll.setManaged(present);
         settleEmptyState.setVisible(!present);
         settleEmptyState.setManaged(!present);
         actionSplitButton.setDisable(!present);

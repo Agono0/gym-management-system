@@ -217,21 +217,6 @@
                                                                             </children>
                                                                         </VBox>
 
-                                                                        <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
-                                                                            <children>
-                                                                                <Label text="%payment.empty.title">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="title-medium"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                                <Label text="%payment.empty.body" wrapText="true">
-                                                                                    <styleClass>
-                                                                                        <String fx:value="body-small"/>
-                                                                                    </styleClass>
-                                                                                </Label>
-                                                                                <M3Button fx:id="emptyLookupBtn" text="%payment.empty.action" variant="TONAL"/>
-                                                                            </children>
-                                                                        </VBox>
 
                                                                     </children>
                                                                 </VBox>
@@ -240,6 +225,23 @@
 
                                                         <!-- The money row and the action are pinned together: nobody scrolls to find the
                                                              amount field, the quick tender chips or Record Payment. -->
+                                                        <!-- The empty state sits outside the scrolling body: with no athlete there is no
+                                                             form to scroll, and a state that scrolls can leave its own button half cut at the edge. -->
+                                                            <VBox fx:id="settleEmptyState" spacing="8" visible="false" managed="false">
+                                                                <children>
+                                                                    <Label text="%payment.empty.title">
+                                                                        <styleClass>
+                                                                            <String fx:value="title-medium"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <Label text="%payment.empty.body" wrapText="true">
+                                                                        <styleClass>
+                                                                            <String fx:value="body-small"/>
+                                                                        </styleClass>
+                                                                    </Label>
+                                                                    <M3Button fx:id="emptyLookupBtn" text="%payment.empty.action" variant="TONAL"/>
+                                                                </children>
+                                                            </VBox>
                                                         <VBox fx:id="actionDock" spacing="8">
                                                             <children>
                                                                 <VBox spacing="8">
