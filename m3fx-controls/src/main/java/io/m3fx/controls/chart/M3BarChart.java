@@ -297,7 +297,9 @@ public class M3BarChart extends Region {
      */
     private static void fillPillBar(GraphicsContext gc, double x, double y, double w, double h,
                                     double radius, boolean roundTop) {
-        double r = Math.max(0.0, Math.min(radius, Math.min(w / 2.0, h)));
+        // A short bar used to take its full half-width as the corner radius, so a low value drew
+        // as a dome instead of a bar. Half the bar's own height is the most a corner can be.
+        double r = Math.max(0.0, Math.min(radius, Math.min(w / 2.0, h / 2.0)));
         gc.beginPath();
         if (roundTop) {
             gc.moveTo(x, y + h);

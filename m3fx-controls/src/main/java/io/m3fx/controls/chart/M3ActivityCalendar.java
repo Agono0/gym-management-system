@@ -538,9 +538,15 @@ public class M3ActivityCalendar extends Region {
         double gridH = h - padTop - padBottom;
         if (gridW <= 0 || gridH <= 0) return;
 
-        double cellSize = Math.min((gridW / WEEKS) - 2.5, (gridH / DAYS_IN_WEEK) - 2.5);
-        if (cellSize < 4.0) cellSize = 4.0;
+        // The cell size is solved from the space the grid actually has, gaps included, so the
+        // 53-week year always ends inside its card. The old formula floored the cell at 4px,
+        // which made the grid 344px wide in a ~350px card: the last columns and the December
+        // label were drawn past the card edge and clipped.
         double gap = 2.5;
+        double cellSize = Math.min(
+                (gridW - (WEEKS - 1) * gap) / WEEKS,
+                (gridH - (DAYS_IN_WEEK - 1) * gap) / DAYS_IN_WEEK);
+        if (cellSize < 2.0) cellSize = 2.0;
 
         Color textColor = ThemeColors.resolve(this, ColorRole.ON_SURFACE_VARIANT);
         // Right-to-left locales mirror the grid: the first week sits at the right edge, the day
