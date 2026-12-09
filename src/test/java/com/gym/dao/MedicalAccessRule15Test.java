@@ -8,13 +8,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.gym.cli.GymRulesHelper;
+import com.gym.exception.PermissionDeniedException;
 import com.gym.exception.ValidationException;
 import com.gym.model.Customer;
 import com.gym.model.CustomerStatus;
 import com.gym.model.MedicalProfile;
+import com.gym.model.Permission;
 import com.gym.model.StaffRole;
 import com.gym.model.Trainer;
+import com.gym.security.Permissions;
 import com.gym.ui.Data;
+import com.gym.ui.SessionContext;
 import com.gym.util.DatabaseConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,8 +40,14 @@ import org.junit.jupiter.api.Test;
  * {@code GymRulesHelper.getMedicalProfileForTrainer}, which only the CLI menus call, and the
  * ADMIN-only deletion nowhere at all — so every JavaFX screen read clinical rows with no check
  * and any signed-in operator could create, edit or delete one. These tests pin the answers the
- * DAO gives now: the assigned trainer or an ADMIN/MANAGER operator reads, the same set writes,
- * and only an ADMIN deletes.
+ * DAO gives now: the assigned trainer or an ADMIN/MANAGER operator reads, an ADMIN or MANAGER
+ * operator writes, and only an ADMIN deletes.
+ *
+ * <p>The write and delete answers are not spelled out here as a second copy of the rule. They are
+ * the matrix's answers ({@link Permissions#allows}), and the matrix itself is pinned row by row in
+ * {@code com.gym.security.PermissionsTest}. A DAO predicate that disagrees with the guard the DAO
+ * actually runs is how this defect started, so the predicate is compared with the matrix, and the
+ * refusal is checked for the action and role it carries, not just for its wording.
  */
 class MedicalAccessRule15Test {
 
@@ -54,6 +64,10 @@ class MedicalAccessRule15Test {
         tempDir = Files.createTempDirectory("gym-medical-access-test");
         DatabaseConnection.setDbUrl("jdbc:sqlite:"
                 + tempDir.resolve("gym.db").toAbsolutePath().toString().replace('\\', '/'));
+        // The bootstrap writes rows, and the DAO writes ask the matrix first. The admin the other
+        // tests run as is signed in per test, after this method, so without this line the fixture
+        // only built when an earlier test class happened to leave a session behind.
+        SessionContext.signedIn("test operator", StaffRole.ADMIN);
         Data.ensureReady();
         List<Trainer> trainers = new TrainerDao().findAll();
         assertTrue(trainers.size() >= 2, "seeded trainers expected");
@@ -66,6 +80,7 @@ class MedicalAccessRule15Test {
 
     @AfterAll
     static void releaseDatabase() throws Exception {
+        SessionContext.signedOut();
         DatabaseConnection.resetDbUrl();
         try (var files = Files.walk(tempDir)) {
             files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
@@ -165,10 +180,14 @@ class MedicalAccessRule15Test {
         MedicalProfile profile = new MedicalProfile(0, member, "A+", "None", "None", "None",
                 "None", "Dr. Hany", "01000000023", "Notes", LocalDate.now().toString());
 
-        ValidationException refusedInsert = assertThrows(ValidationException.class, () ->
-                new MedicalProfileDao().insert(profile, StaffRole.STAFF));
+        PermissionDeniedException refusedInsert = assertThrows(PermissionDeniedException.class,
+                () -> new MedicalProfileDao().insert(profile, StaffRole.STAFF));
         assertTrue(refusedInsert.getMessage().startsWith("Rule 15: Access denied"),
                 refusedInsert.getMessage());
+        assertEquals(Permission.MEDICAL_WRITE, refusedInsert.permission(),
+                "the refusal names the action, so a screen can say it in its own language");
+        assertEquals(Permission.MEDICAL_WRITE.minimumRole(), refusedInsert.requiredRole());
+        assertEquals(StaffRole.STAFF, refusedInsert.operatorRole());
         assertThrows(ValidationException.class, () ->
                 new MedicalProfileDao().insert(profile, null));
 
@@ -176,10 +195,11 @@ class MedicalAccessRule15Test {
         assertTrue(saved.getId() > 0, "a manager records the profile");
 
         saved.setBloodType("AB-");
-        ValidationException refusedUpdate = assertThrows(ValidationException.class, () ->
-                new MedicalProfileDao().update(saved, StaffRole.STAFF));
+        PermissionDeniedException refusedUpdate = assertThrows(PermissionDeniedException.class,
+                () -> new MedicalProfileDao().update(saved, StaffRole.STAFF));
         assertTrue(refusedUpdate.getMessage().startsWith("Rule 15: Access denied"),
                 refusedUpdate.getMessage());
+        assertEquals(Permission.MEDICAL_WRITE, refusedUpdate.permission());
 
         new MedicalProfileDao().update(saved, StaffRole.ADMIN);
         assertEquals("AB-", new MedicalProfileDao()
@@ -193,10 +213,13 @@ class MedicalAccessRule15Test {
         int member = insertMember("Rule 16 Delete", assignedTrainerId);
         MedicalProfile saved = insertProfile(member, StaffRole.ADMIN);
 
-        ValidationException managerRefused = assertThrows(ValidationException.class, () ->
-                new MedicalProfileDao().delete(saved.getId(), StaffRole.MANAGER));
+        PermissionDeniedException managerRefused = assertThrows(PermissionDeniedException.class,
+                () -> new MedicalProfileDao().delete(saved.getId(), StaffRole.MANAGER));
         assertTrue(managerRefused.getMessage().startsWith("Rule 16: Access denied"),
                 managerRefused.getMessage());
+        assertEquals(Permission.MEDICAL_DELETE, managerRefused.permission());
+        assertEquals(StaffRole.ADMIN, managerRefused.requiredRole());
+        assertEquals(StaffRole.MANAGER, managerRefused.operatorRole());
         assertThrows(ValidationException.class, () ->
                 new MedicalProfileDao().delete(saved.getId(), StaffRole.STAFF));
         assertThrows(ValidationException.class, () ->
@@ -215,14 +238,16 @@ class MedicalAccessRule15Test {
         assertFalse(MedicalProfileDao.operatorMayRead(StaffRole.STAFF));
         assertFalse(MedicalProfileDao.operatorMayRead(null));
 
-        assertTrue(MedicalProfileDao.operatorMayWrite(StaffRole.ADMIN));
-        assertTrue(MedicalProfileDao.operatorMayWrite(StaffRole.MANAGER));
-        assertFalse(MedicalProfileDao.operatorMayWrite(StaffRole.STAFF));
-        assertFalse(MedicalProfileDao.operatorMayWrite(null));
-
-        assertTrue(MedicalProfileDao.operatorMayDelete(StaffRole.ADMIN));
-        assertFalse(MedicalProfileDao.operatorMayDelete(StaffRole.MANAGER));
-        assertFalse(MedicalProfileDao.operatorMayDelete(StaffRole.STAFF));
-        assertFalse(MedicalProfileDao.operatorMayDelete(null));
+        // Rule 15 and rule 16 answer through the matrix, so this walks the same four callers and
+        // holds each answer to the matrix row rather than to a constant written out again here.
+        for (StaffRole role : new StaffRole[] {null, StaffRole.STAFF, StaffRole.MANAGER,
+                StaffRole.ADMIN}) {
+            assertEquals(Permissions.allows(role, Permission.MEDICAL_WRITE),
+                    MedicalProfileDao.operatorMayWrite(role),
+                    "rule 15 write for " + role + ": the predicate and the matrix disagree");
+            assertEquals(Permissions.allows(role, Permission.MEDICAL_DELETE),
+                    MedicalProfileDao.operatorMayDelete(role),
+                    "rule 16 delete for " + role + ": the predicate and the matrix disagree");
+        }
     }
 }

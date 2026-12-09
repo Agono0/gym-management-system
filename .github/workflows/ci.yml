@@ -40,7 +40,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           # openbox gives JavaFX windows real focus, which the focus-state tests need.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             openbox &
             sleep 2
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
@@ -53,7 +53,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           mkdir -p build/probe
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             set -o pipefail
             fail=0
             openbox &
@@ -123,7 +123,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
           mkdir -p build/probe
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+          xvfb-run -a -s "-screen 0 1600x1400x24" bash -c '
             set -o pipefail
             fail=0
             openbox &
@@ -148,6 +148,14 @@ jobs:
             # language the run is in, not the English ones.
             shot tooltip-denied-1280 --screens=staff --signin-staff --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
             shot tooltip-denied-1280-ar --screens=staff --signin-staff --lang=ar --widths=1280 --themes=light --height=900 --screen-capture --late-shot=staff --late-delay=1500 --act=hover:#btnTopAddStaff --expect-on-screen=#btnTopAddStaff --expect-tooltip=#btnTopAddStaff=permission:STAFF_ACCOUNT_WRITE
+            # Who may write a medical record, seen from each role that can reach the console at all.
+            # The rule 15 read gate is ADMIN/MANAGER, so a staff operator never sees the console: the
+            # screen answers with the restricted state, which is what these two stills photograph.
+            # A manager reads and writes but never deletes (rule 16 hides the control), an admin does both.
+            shot medical-staff-1280 --screens=medical-profile --medical=1 --signin-staff --widths=1280 --themes=light --height=1000 --expect-on-screen=#emptyStateContainer
+            shot medical-staff-1280-ar --screens=medical-profile --medical=1 --signin-staff --lang=ar --widths=1280 --themes=light --height=1000 --expect-on-screen=#emptyStateContainer
+            shot medical-manager-1280 --screens=medical-profile --medical=1 --signin-manager --widths=1280 --themes=light --height=1000 --expect-on-screen=#btnSaveProfile --expect-prop=#btnSaveProfile.disabled=false --expect-prop=#btnDeleteProfile.visible=false
+            shot medical-admin-1280 --screens=medical-profile --medical=1 --signin-admin --widths=1280 --themes=light --height=1000 --expect-on-screen=#btnSaveProfile --expect-prop=#btnSaveProfile.disabled=false --expect-prop=#btnDeleteProfile.visible=true
             # The page the user circled: the register at the widths a till actually runs, in both
             # themes, and in Arabic, which is the language the operator reads.
             shot register-1280 --screens=payment --signin-admin --widths=1280 --themes=light --height=800 --expect-on-screen=#settleEmptyState

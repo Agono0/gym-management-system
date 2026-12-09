@@ -1,9 +1,12 @@
 package com.gym.dao;
 
 import com.gym.exception.DatabaseException;
+import com.gym.exception.PermissionDeniedException;
 import com.gym.exception.ValidationException;
 import com.gym.model.MedicalProfile;
+import com.gym.model.Permission;
 import com.gym.model.StaffRole;
+import com.gym.security.Permissions;
 import com.gym.util.DatabaseConnection;
 import com.gym.util.PhoneUtil;
 
@@ -146,12 +149,14 @@ public class MedicalProfileDao {
      * answer {@link #findByCustomerIdForTrainer}'s assignment check as well.
      */
     public static boolean operatorMayWrite(StaffRole role) {
-        return role == StaffRole.ADMIN || role == StaffRole.MANAGER;
+        // The matrix is the answer, not a second copy of it: a row that nothing reads, disagreeing
+        // with the guard that actually runs, is how an access rule drifts without anyone noticing.
+        return Permissions.allows(role, Permission.MEDICAL_WRITE);
     }
 
     /** Rule 16: only an ADMIN deletes a medical profile. */
     public static boolean operatorMayDelete(StaffRole role) {
-        return role == StaffRole.ADMIN;
+        return Permissions.allows(role, Permission.MEDICAL_DELETE);
     }
 
     /**
@@ -210,24 +215,30 @@ public class MedicalProfileDao {
                 + " may not read the medical profile" + (subject.isEmpty() ? "s" : subject));
     }
 
-    /** Refuses a write when the caller's role may not write medical data (rule 15). */
+    /**
+     * Refuses a write when the caller's role may not write medical data (rule 15). The sentence
+     * stays for logs, the console and the tests; the action and the role travel as fields so the
+     * screen can say the same thing in the operator's own language.
+     */
     private static void requireOperatorMayWrite(StaffRole role, int customerId)
             throws ValidationException {
         if (operatorMayWrite(role)) {
             return;
         }
-        throw new ValidationException("Rule 15: Access denied - " + describe(role)
-                + " may not write the medical profile of customer #" + customerId);
+        throw new PermissionDeniedException("Rule 15: Access denied - " + describe(role)
+                + " may not write the medical profile of customer #" + customerId,
+                Permission.MEDICAL_WRITE, Permission.MEDICAL_WRITE.minimumRole(), role);
     }
 
-    /** Refuses a delete when the caller is not an ADMIN (rule 16). */
+    /** Refuses a delete when the caller may not delete medical data (rule 16). */
     private static void requireOperatorMayDelete(StaffRole role, int id)
             throws ValidationException {
         if (operatorMayDelete(role)) {
             return;
         }
-        throw new ValidationException("Rule 16: Access denied - " + describe(role)
-                + " may not delete medical profile #" + id);
+        throw new PermissionDeniedException("Rule 16: Access denied - " + describe(role)
+                + " may not delete medical profile #" + id,
+                Permission.MEDICAL_DELETE, Permission.MEDICAL_DELETE.minimumRole(), role);
     }
 
     /** How a refused caller is named in a rule message. */
