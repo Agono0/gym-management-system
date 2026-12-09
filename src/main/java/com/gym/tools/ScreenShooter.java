@@ -137,6 +137,12 @@ public final class ScreenShooter extends Application {
     /** Reveal the login password (--reveal-password): typed, then the eye is pressed. */
     private boolean revealPassword;
 
+    /** A second photograph of one screen, taken later (--late-shot=), so a still can show motion. */
+    private String lateShotKey;
+
+    /** How long after the first photograph the second one is taken (--late-delay=, ms). */
+    private long lateDelayMs = 1500;
+
     /** The characters the revealed-login shot types. Not a real credential. */
     private static final String CAPTURE_PASSWORD = "GymPass2026";
 
@@ -205,6 +211,10 @@ public final class ScreenShooter extends Application {
                 scrollBottom = true;
             } else if (arg.equals("--reveal-password")) {
                 revealPassword = true;
+            } else if (arg.startsWith("--late-shot=")) {
+                lateShotKey = arg.substring("--late-shot=".length());
+            } else if (arg.startsWith("--late-delay=")) {
+                lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -381,7 +391,22 @@ public final class ScreenShooter extends Application {
                 if (scrollBottom) {
                     scrollToBottom(root);
                 }
-                writeSnapshot(stage, capture);
+                writeSnapshot(stage, capture, "");
+                if (lateShotKey != null && lateShotKey.equals(capture.key())) {
+                    // The same live scene, photographed again a moment later: one still cannot show
+                    // that a control has stopped moving, two frames of the same page can.
+                    PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
+                    late.setOnFinished(ignored -> {
+                        try {
+                            writeSnapshot(stage, capture, "_late");
+                        } catch (Exception ex) {
+                            failures.add(capture.shot() + "_late — snapshot failed: " + ex);
+                        }
+                        renderNext(stage, captures, index + 1);
+                    });
+                    late.play();
+                    return;
+                }
             } catch (Exception ex) {
                 failures.add(capture.shot() + " — snapshot failed: " + ex);
             }
@@ -529,7 +554,7 @@ public final class ScreenShooter extends Application {
     }
 
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
-    private void writeSnapshot(Stage stage, Capture capture) throws Exception {
+    private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
         Parent root = stage.getScene().getRoot();
         WritableImage image = root.snapshot(null, null);
         int width = (int) image.getWidth();
@@ -539,7 +564,7 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
-        Path file = outDir.resolve(capture.shot() + ".png");
+        Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
         written.add(file);
     }
