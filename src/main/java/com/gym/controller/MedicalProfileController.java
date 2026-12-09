@@ -85,6 +85,11 @@ public class MedicalProfileController implements ScreenController {
     @FXML private M3IconButton btnResetCamera;
     @FXML private M3AnatomyViewer3D anatomyViewer;
     @FXML private Label lblActiveInjuryDetail;
+    /** The three console columns and the hosts that re-flow them at a narrow width. */
+    @FXML private javafx.scene.layout.VBox columnsStack;
+    @FXML private javafx.scene.layout.HBox topRow;
+    @FXML private javafx.scene.layout.VBox bottomSlot;
+    @FXML private javafx.scene.layout.VBox columnRight;
     @FXML private M3TextField txtBloodType;
     @FXML private M3TextField txtConditions;
     @FXML private M3TextField txtAllergies;
@@ -106,6 +111,15 @@ public class MedicalProfileController implements ScreenController {
      * The loaded records by member id. A delete removes its entry, so the console cannot show a
      * record that no longer exists and Save cannot update a row that is gone.
      */
+    /**
+     * Below this width the three console columns cannot sit side by side: the form column is
+     * 380, the anatomy column needs 420 for its 3D viewer and the right column is 420, so the
+     * row needs about 1260 plus the 20 px gaps. At 1100 the row used to overflow the scroll
+     * body and cut the left card, in both languages. Under the breakpoint the right column
+     * drops below the other two and takes the full width instead of being clipped.
+     */
+    private static final double COLUMN_STACK_BREAKPOINT = 1200;
+
     private Map<Integer, MedicalProfile> profileByCustomer = new HashMap<>();
     /**
      * The designed rule-3 empty state exactly as the FXML built it. The container is also the
@@ -127,6 +141,13 @@ public class MedicalProfileController implements ScreenController {
         rootPane = FxmlSupport.load(this, "medical-profile");
         designedEmptyState.addAll(emptyStateContainer.getChildren());
         wireView();
+        columnsStack.widthProperty().addListener((obs, oldWidth, newWidth) -> {
+            double w = newWidth.doubleValue();
+            if (w <= 0) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> applyColumnLayout(w));
+        });
         // Former build order, kept for parity: the step index clamps to 0 while the stepper
         // has no titles, so the titles must be added after this call.
         stepperClearance.setCurrentStep(3);
@@ -145,6 +166,36 @@ public class MedicalProfileController implements ScreenController {
             btnDeleteProfile.setManaged(false);
         }
         loadMedical();
+    }
+
+    /**
+     * Re-flows the three console columns for the current width. Wide keeps the single row; narrow
+     * moves the right column under the other two so no card is cut. The move is guarded because a
+     * node that is already a child of the target cannot be added again.
+     */
+    private void applyColumnLayout(double width) {
+        boolean stacked = width > 0 && width < COLUMN_STACK_BREAKPOINT;
+        if (stacked) {
+            if (topRow.getChildren().contains(columnRight)) {
+                topRow.getChildren().remove(columnRight);
+            }
+            if (!bottomSlot.getChildren().contains(columnRight)) {
+                bottomSlot.getChildren().add(columnRight);
+            }
+            columnRight.setPrefWidth(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+            columnRight.setMaxWidth(Double.MAX_VALUE);
+        } else {
+            if (bottomSlot.getChildren().contains(columnRight)) {
+                bottomSlot.getChildren().remove(columnRight);
+            }
+            if (!topRow.getChildren().contains(columnRight)) {
+                topRow.getChildren().add(columnRight);
+            }
+            columnRight.setPrefWidth(420);
+            columnRight.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        }
+        bottomSlot.setManaged(stacked);
+        bottomSlot.setVisible(stacked);
     }
 
     /**
