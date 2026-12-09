@@ -95,7 +95,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="person" symbolName="person"/>
+                                        <M3Icon accessibleText="sports_gymnastics" symbolName="sports_gymnastics"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -117,7 +117,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="favorite" symbolName="favorite"/>
+                                        <M3Icon accessibleText="star" symbolName="star"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -128,7 +128,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="stats" symbolName="stats"/>
+                                        <M3Icon accessibleText="fitness_center" symbolName="fitness_center"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -139,7 +139,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="check" symbolName="check"/>
+                                        <M3Icon accessibleText="assignment_turned_in" symbolName="assignment_turned_in"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -150,7 +150,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="money" symbolName="money"/>
+                                        <M3Icon accessibleText="credit_card" symbolName="credit_card"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -162,7 +162,7 @@
                                         <fx:reference source="railNavGroup"/>
                                     </toggleGroup>
                                     <graphic>
-                                        <M3Icon accessibleText="lock" symbolName="lock"/>
+                                        <M3Icon accessibleText="person" symbolName="person"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>
@@ -174,17 +174,6 @@
                                     </toggleGroup>
                                     <graphic>
                                         <M3Icon accessibleText="settings" symbolName="settings"/>
-                                    </graphic>
-                                    <styleClass>
-                                        <String fx:value="m3-navigation-item"/>
-                                    </styleClass>
-                                </ToggleButton>
-                                <ToggleButton fx:id="navHelp" alignment="CENTER_LEFT" maxWidth="Infinity" selected="false" text="%shell.rail.help">
-                                    <toggleGroup>
-                                        <fx:reference source="railNavGroup"/>
-                                    </toggleGroup>
-                                    <graphic>
-                                        <M3Icon accessibleText="info" symbolName="info"/>
                                     </graphic>
                                     <styleClass>
                                         <String fx:value="m3-navigation-item"/>

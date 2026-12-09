@@ -239,11 +239,7 @@ class ArabicBundleBidiTest {
      */
     private static final Set<String> NEUTRAL_KEYS = Set.of(
             "attendance.report.line",      // "{0}: {1}" format only
-            "shell.help.keys.admin",       // demo credentials
-            "shell.help.keys.confirm",     // "Enter / Esc"
-            "shell.help.keys.oldstaff",    // demo credentials
             "shell.help.keys.palette",     // "Ctrl + K"
-            "shell.help.keys.product",     // product name
             "shell.status.language.ar",  // already Arabic in both bundles
             "shell.telemetry.db",          // "DB: WAL ONLINE"
             "shell.title.long",            // "GYM // ENTERPRISE 2026"

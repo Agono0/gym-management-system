@@ -14,6 +14,7 @@ import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.button.M3Button;
@@ -28,6 +29,7 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
+import io.m3fx.controls.picker.M3DatePicker;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.core.theme.ColorRole;
 import javafx.application.Platform;
@@ -80,8 +82,13 @@ import java.util.Map;
  */
 public class ScheduleController implements ScreenController {
 
-    /** Day columns of the agenda matrix — the whole week, Mon through Sun. */
+    /** Days in the quick window: the whole week, Mon through Sun, which the stepper walks. */
     private static final int DAY_COLUMNS = 7;
+    /**
+     * The longest custom range the matrix draws. A month of day columns is already 31 columns
+     * wide and scrolls sideways; a longer pick would be a spreadsheet, not an agenda.
+     */
+    private static final int MAX_RANGE_DAYS = 31;
     /** First hour row before a week is read: the app's working day opens at 07:00. */
     private static final int FIRST_HOUR = 7;
     /** Last hour row before a week is read: the app's working day closes at 20:00. */
@@ -127,6 +134,8 @@ public class ScheduleController implements ScreenController {
     @FXML private Label lblCurrentDateRange;
     @FXML private M3IconButton btnNextWeek;
     @FXML private M3Button btnToday;
+    /** Opens the custom range picker beside the week stepper. */
+    @FXML private M3Button btnCustomRange;
     @FXML private M3Button btnShowAvailableTrainers;
     @FXML private M3Chip chipFilterConfirmed;
     @FXML private M3Chip chipFilterRequested;
@@ -137,7 +146,16 @@ public class ScheduleController implements ScreenController {
     @FXML private M3IconButton btnCloseInspector;
 
     /** Start (Monday) of the week shown in the header; refreshed by the navigation buttons. */
+    /** The quick window's anchor: the Monday the week stepper works from. */
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
+    /** The first day the agenda draws: the week's Monday until a custom range is picked. */
+    private LocalDate rangeStart = weekStart;
+    /** The last day the agenda draws. */
+    private LocalDate rangeEnd = weekStart.plusDays(DAY_COLUMNS - 1);
+    /** The window a capture asked for, so a snapshot can wait for that render and not an older one. */
+    private LocalDate[] captureWindow;
+    /** False from the moment a load starts until its agenda is drawn. */
+    private boolean rangeRenderComplete;
 
     /** First hour row of the rendered week: 07:00 unless the week holds an earlier session. */
     private int firstHour = FIRST_HOUR;
@@ -219,6 +237,7 @@ public class ScheduleController implements ScreenController {
         btnPrevWeek.setOnAction(e -> onPrevWeek());
         btnNextWeek.setOnAction(e -> onNextWeek());
         btnToday.setOnAction(e -> onToday());
+        btnCustomRange.setOnAction(e -> onCustomRange());
         actionSplitButton.setOnAction(e -> onBook());
         btnShowAvailableTrainers.setOnAction(e -> showAvailableTrainers());
         btnCloseInspector.setOnAction(e -> onCloseInspector());
@@ -374,8 +393,15 @@ public class ScheduleController implements ScreenController {
         return value == null || value.isBlank() ? I18n.tr("schedule.rail.general") : value;
     }
 
+    /** Whether a date falls inside the window the agenda is drawing right now. */
     private boolean inRenderedWeek(LocalDate date) {
-        return !date.isBefore(weekStart) && !date.isAfter(weekStart.plusDays(6));
+        return inRange(date, rangeStart, rangeEnd);
+    }
+
+    /** How many day columns the agenda draws: the window's length, capped for the matrix. */
+    private int dayCount() {
+        long days = java.time.temporal.ChronoUnit.DAYS.between(rangeStart, rangeEnd) + 1;
+        return (int) Math.max(1, Math.min(MAX_RANGE_DAYS, days));
     }
 
     /** Wires the three status chips so the agenda reacts to filtering immediately. */
@@ -409,6 +435,116 @@ public class ScheduleController implements ScreenController {
             card.setManaged(show);
         }
         updateAgendaEmptyState();
+    }
+
+    /**
+     * The custom range picker: two dates beside the week stepper, applied as one window. The
+     * stepper keeps walking whole windows, so a picked range stays navigable.
+     */
+    public void onCustomRange() {
+        M3DatePicker fromField = new M3DatePicker(rangeStart);
+        M3DatePicker toField = new M3DatePicker(rangeEnd);
+        fromField.setMaxWidth(Double.MAX_VALUE);
+        toField.setMaxWidth(Double.MAX_VALUE);
+        M3Button cancel = M3Button.text(I18n.tr("schedule.dialog.cancel"));
+        M3Button apply = M3Button.text(I18n.tr("schedule.range.apply"));
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("schedule.range.title"),
+                new VBox(10,
+                        new Label(I18n.tr("schedule.range.hint")),
+                        new VBox(4, new Label(I18n.tr("schedule.range.from")), fromField),
+                        new VBox(4, new Label(I18n.tr("schedule.range.to")), toField)),
+                cancel, apply);
+        dialog.setDefaultAction(apply::activate);
+        cancel.setOnAction(e -> dialog.hide());
+        apply.setOnAction(e -> {
+            LocalDate start = fromField.getValue();
+            LocalDate end = toField.getValue();
+            if (start == null || end == null) {
+                feedback.showStatus(I18n.tr("schedule.range.incomplete"));
+                return;
+            }
+            if (java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1 > MAX_RANGE_DAYS) {
+                feedback.showStatus(I18n.tr("schedule.range.tooLong", MAX_RANGE_DAYS));
+                return;
+            }
+            dialog.hide();
+            setRange(start, end);
+        });
+        feedback.showDialog(dialog);
+    }
+
+    /** Capture hook: applies a custom range the way the picker does, for a still of that window. */
+    public void applyRangeForCapture(LocalDate start, LocalDate end) {
+        captureWindow = new LocalDate[] {start, end};
+        setRange(start, end);
+    }
+
+    /**
+     * Capture hook: whether the agenda has finished drawing, and drew the window a capture asked
+     * for when it asked for one. A snapshot waits on this instead of trusting the settle pause.
+     *
+     * @return true when the render a picture would show is the render the flag asked for
+     */
+    public boolean agendaReadyForCapture() {
+        if (!rangeRenderComplete) {
+            return false;
+        }
+        if (captureWindow != null
+                && (!rangeStart.equals(captureWindow[0]) || !rangeEnd.equals(captureWindow[1]))) {
+            return false;
+        }
+        return agendaCards.stream().anyMatch(Node::isVisible);
+    }
+
+    /**
+     * Capture hook: leaves exactly one status chip selected and re-renders, so a still shows the
+     * filter doing its job. Pressing the chips reaches the same method.
+     *
+     * @param status the only status the agenda should show
+     */
+    public void showOnlyStatusForCapture(SessionStatus status) {
+        // A cancelled-only agenda would be empty from the seeded data alone, and an empty still
+        // proves nothing: cancel the window's first confirmed session through the DAO first, then
+        // reload so the card draws the status the database now holds.
+        if (status == SessionStatus.CANCELLED) {
+            cancelFirstConfirmedForCapture();
+        }
+        syncingStatusFilters = true;
+        try {
+            chipFilterConfirmed.setSelected(status == SessionStatus.CONFIRMED);
+            chipFilterRequested.setSelected(status == SessionStatus.REQUESTED);
+            chipFilterCancelled.setSelected(status == SessionStatus.CANCELLED);
+        } finally {
+            syncingStatusFilters = false;
+        }
+        loadSchedule();
+    }
+
+    /** Cancels one confirmed session in the drawn window, when nothing is cancelled there yet. */
+    private void cancelFirstConfirmedForCapture() {
+        for (SessionRecord record : weekSessions) {
+            if (record.status() == SessionStatus.CANCELLED) {
+                return;
+            }
+        }
+        for (SessionRecord record : weekSessions) {
+            if (record.status() != SessionStatus.CONFIRMED) {
+                continue;
+            }
+            try {
+                Session session = new SessionDao().findById(record.sessionId());
+                if (session != null) {
+                    session.setStatus(SessionStatus.CANCELLED);
+                    session.setCancelReason(I18n.tr("schedule.filter.cancelled"));
+                    new SessionDao().update(session);
+                }
+            } catch (com.gym.exception.DatabaseException
+                     | com.gym.exception.ValidationException ex) {
+                // A capture convenience must never fail the run: the still shows what stands.
+                feedback.showStatus(String.valueOf(ex.getMessage()));
+            }
+            return;
+        }
     }
 
     /** Turns all three status chips back on: the way out of a filtered-empty agenda. */
@@ -461,24 +597,47 @@ public class ScheduleController implements ScreenController {
     }
 
     private void updateDateRangeLabel() {
-        lblCurrentDateRange.setText(rangeStartFmt().format(weekStart)
-                + " - " + rangeEndFmt().format(weekStart.plusDays(6)));
+        lblCurrentDateRange.setText(rangeStartFmt().format(rangeStart)
+                + " - " + rangeEndFmt().format(rangeEnd));
     }
 
     public void onPrevWeek() {
-        weekStart = weekStart.minusWeeks(1);
-        updateDateRangeLabel();
-        loadSchedule();
+        shiftRange(-dayCount());
     }
 
     public void onNextWeek() {
-        weekStart = weekStart.plusWeeks(1);
-        updateDateRangeLabel();
-        loadSchedule();
+        shiftRange(dayCount());
     }
 
     public void onToday() {
-        weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
+        LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
+        setRange(monday, monday.plusDays(DAY_COLUMNS - 1));
+    }
+
+    /** Moves the drawn window by whole windows, so the stepper keeps working on any range. */
+    private void shiftRange(int days) {
+        setRange(rangeStart.plusDays(days), rangeEnd.plusDays(days));
+    }
+
+    /**
+     * Makes {@code [start, end]} the window the agenda draws: the quick week anchor, the header
+     * label and a reload, in that order. A reversed pair is swapped rather than refused, and a
+     * range longer than {@link #MAX_RANGE_DAYS} is trimmed to it.
+     */
+    private void setRange(LocalDate start, LocalDate end) {
+        LocalDate from = start == null ? LocalDate.now() : start;
+        LocalDate to = end == null ? from.plusDays(DAY_COLUMNS - 1) : end;
+        if (to.isBefore(from)) {
+            LocalDate swap = from;
+            from = to;
+            to = swap;
+        }
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS) {
+            to = from.plusDays(MAX_RANGE_DAYS - 1);
+        }
+        rangeStart = from;
+        rangeEnd = to;
+        weekStart = from.with(DayOfWeek.MONDAY);
         updateDateRangeLabel();
         loadSchedule();
     }
@@ -518,10 +677,11 @@ public class ScheduleController implements ScreenController {
      * failure.
      */
     private void loadSchedule() {
+        rangeRenderComplete = false;
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
-                return buildWeekSnapshot(weekStart);
+                return buildWeekSnapshot(rangeStart, rangeEnd);
             },
             snapshot -> {
                 // One clean host: the agenda, plus the empty state on top when the week has
@@ -539,9 +699,9 @@ public class ScheduleController implements ScreenController {
      * display strings and the booking flows). Runs on the background thread — no JavaFX types
      * touched here.
      */
-    private WeekSnapshot buildWeekSnapshot(LocalDate monday) throws Exception {
+    private WeekSnapshot buildWeekSnapshot(LocalDate start, LocalDate end) throws Exception {
         Data.ensureReady();
-        LocalDate weekEnd = monday.plusDays(6);
+        LocalDate weekEnd = end;
 
         List<Session> allSessions = new SessionDao().findAll();
         List<TrainerAvailability> slots = new TrainerAvailabilityDao().findAll();
@@ -572,7 +732,7 @@ public class ScheduleController implements ScreenController {
         List<SessionRecord> records = new ArrayList<>();
         for (Session session : allSessions) {
             if (session.getDate() == null
-                    || !inRange(LocalDate.parse(session.getDate()), monday, weekEnd)) {
+                    || !inRange(LocalDate.parse(session.getDate()), start, weekEnd)) {
                 continue;
             }
             Integer slotCap = session.getAvailabilityId() == null
@@ -621,6 +781,7 @@ public class ScheduleController implements ScreenController {
 
         renderWeek();
         applyCoachRail();
+        rangeRenderComplete = true;
         // The previous week's session must not survive a reload: clear before collapsing, so a
         // reopened inspector never shows a row from another week.
         clearInspector();
@@ -653,7 +814,7 @@ public class ScheduleController implements ScreenController {
         dayCol.setHgrow(Priority.ALWAYS);
         List<ColumnConstraints> columns = new ArrayList<>();
         columns.add(timeCol);
-        for (int d = 0; d < DAY_COLUMNS; d++) {
+        for (int d = 0; d < dayCount(); d++) {
             columns.add(dayCol);
         }
         agendaGrid.getColumnConstraints().setAll(columns);
@@ -676,8 +837,8 @@ public class ScheduleController implements ScreenController {
         }
         agendaGrid.getRowConstraints().setAll(rows);
 
-        for (int d = 0; d < DAY_COLUMNS; d++) {
-            Label header = new Label(dayFmt().format(weekStart.plusDays(d)));
+        for (int d = 0; d < dayCount(); d++) {
+            Label header = new Label(dayFmt().format(rangeStart.plusDays(d)));
             header.getStyleClass().add("m3-list-headline");
             header.setWrapText(true);
             GridPane.setHalignment(header, HPos.CENTER);
@@ -697,10 +858,15 @@ public class ScheduleController implements ScreenController {
             if (hour < 0 || hour > 23) {
                 continue;
             }
+            // The column is the session's distance from the window's first day, so a custom
+            // range draws its own days instead of the calendar week's.
+            int column = (int) java.time.temporal.ChronoUnit.DAYS.between(rangeStart, session.date()) + 1;
+            if (column < 1 || column > dayCount()) {
+                continue;
+            }
             M3Card card = createSessionCard(session);
             agendaCards.add(card);
-            agendaGrid.add(card, session.date().getDayOfWeek().getValue() - DayOfWeek.MONDAY.getValue() + 1,
-                    hour - firstHour + 1);
+            agendaGrid.add(card, column, hour - firstHour + 1);
         }
         applyAgendaFilter();
     }
@@ -869,7 +1035,8 @@ public class ScheduleController implements ScreenController {
     private static String priceLine(String price) {
         return I18n.tr("schedule.inspector.price",
                 price == null || price.isBlank()
-                        ? I18n.tr("schedule.inspector.notesNone") : "$" + price);
+                        ? I18n.tr("schedule.inspector.notesNone")
+                        : Money.currency() + " " + price);
     }
 
     /** Loads a real session into the inspector with rule-18-aware lifecycle buttons. */
@@ -1033,7 +1200,7 @@ public class ScheduleController implements ScreenController {
         for (Trainer trainer : trainerRoster) {
             menu.item(trainer.getFullName() + " — " + displayValue(trainer.getSpecialization()),
                     () -> openCustomerMenu(trainer.getId(), target, null,
-                            weekStart.plusDays(1).toString(), "10:00"));
+                            rangeStart.plusDays(1).toString(), "10:00"));
         }
         showMenuBelow(actionSplitButton, menu, I18n.tr("schedule.status.bookingWindow"));
     }
@@ -1320,7 +1487,7 @@ public class ScheduleController implements ScreenController {
                                 : I18n.tr("schedule.rule.lateCancel");
                     },
                     verdict -> {
-                        feedback.showStatus(I18n.tr("schedule.status.cancelled", verdict));
+                        feedback.showStatus(I18n.tr("schedule.status.cancelledNotice", verdict));
                         loadSchedule();
                     },
                     error -> feedback.showStatus(

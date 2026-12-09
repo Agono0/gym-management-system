@@ -261,7 +261,11 @@ public class MembershipBillingCliMenu {
             return;
         }
         BigDecimal price = input.readBigDecimal("Price", defPrice);
-        String start = input.readIsoDate("Start Date", LocalDate.now().toString());
+        // A member still in term buys the next term on top of what they have left, so the term
+        // starts at their current expiry rather than today.
+        LocalDate termStart = com.gym.dao.MembershipDao.termBase(
+                latestExpiry(cid), LocalDate.now());
+        String start = input.readIsoDate("Start Date", termStart.toString());
         if (start == null || price == null) {
             return;
         }
@@ -273,6 +277,23 @@ public class MembershipBillingCliMenu {
         Membership m = membershipDao.insert(new Membership(0, cid.intValue(), plan, price,
                 start, end, MembershipStatus.ACTIVE, 0));
         CliTheme.printSuccess("Sold Membership #" + m.getId() + " (" + plan + ") for Customer #" + cid);
+    }
+
+    /** The latest expiry among a customer's live agreements, or null when there is none. */
+    private LocalDate latestExpiry(int customerId) throws DatabaseException {
+        LocalDate latest = null;
+        for (Membership membership : membershipDao.findByCustomerId(customerId)) {
+            if (membership.getStatus() == MembershipStatus.CANCELLED
+                    || membership.getEndDate() == null
+                    || membership.getEndDate().isBlank()) {
+                continue;
+            }
+            LocalDate end = LocalDate.parse(membership.getEndDate());
+            if (latest == null || end.isAfter(latest)) {
+                latest = end;
+            }
+        }
+        return latest;
     }
 
     private void recordValidPayment() throws DatabaseException, ValidationException {

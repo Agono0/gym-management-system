@@ -3,9 +3,11 @@ package com.gym.tools;
 import com.gym.controller.AppShellController;
 import com.gym.controller.Screen;
 import com.gym.ui.AppTheme;
+import com.gym.ui.ThemePalette;
 import com.gym.ui.ThemeManager;
 import com.gym.ui.ThemePreferences;
 import io.m3fx.controls.M3Stylesheets;
+import io.m3fx.controls.internal.M3Fonts;
 import io.m3fx.core.theme.M3Theme;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -82,6 +84,8 @@ public final class ScreenShooter extends Application {
     };
 
     private static final String SHELL_DASHBOARD_KEY = "shell-dashboard";
+    /** The shell's own screen key: the page the command palette navigates inside. */
+    private static final String APP_SHELL_KEY = "app-shell";
     /**
      * The Cyber Analytics page, which is built in Java rather than from FXML and so cannot join the
      * {@link Screen} registry (every entry there is a screen the editor can round-trip). It gets a
@@ -98,6 +102,13 @@ public final class ScreenShooter extends Application {
      * motion while every other surface moved onto the shared helpers.
      */
     private static final String LAUNCH_GATE_KEY = "launch-gate";
+
+    /**
+     * Every catalog symbol on one page, each beside the label it is used with. A name is a claim
+     * about a glyph, and the only way to check the claim is to look at the drawing: a still of the
+     * catalog answers "does this name draw that symbol" without trusting the name.
+     */
+    private static final String ICON_SHEET_KEY = "icon-sheet";
 
     private com.gym.controller.LaunchGateController pendingGate;
     private final List<String> failures = new ArrayList<>();
@@ -126,13 +137,115 @@ public final class ScreenShooter extends Application {
     private int customerId;
     /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
     private boolean membershipSheet;
-    private boolean palette;
+    private boolean paletteShowcase;
     private boolean memberDialog;
     /** Records the seeded admin as the signed-in operator (--signin-admin). */
     private boolean signInAsAdmin;
 
     /** Scroll the photographed page to its end (--scroll-bottom), so a tall page shows its last card. */
     private boolean scrollBottom;
+
+    /** Reveal the login password (--reveal-password): typed, then the eye is pressed. */
+    private boolean revealPassword;
+
+    /** A second photograph of one screen, taken later (--late-shot=), so a still can show motion. */
+    private String lateShotKey;
+
+    /** How long after the first photograph the second one is taken (--late-delay=, ms). */
+    private long lateDelayMs = 1500;
+
+    /** Types into the payment lookup field (--payment-lookup=name|number) to show its suggestions. */
+    private String paymentLookup;
+    private String paymentPick;
+
+    /** Types into the attendance gateway field (--attendance-lookup=name|number). */
+    private String attendanceLookup;
+
+    /** Types into Quick Command and activates the first row (--quickcommand=), then photographs it. */
+    private String quickCommand;
+
+    /**
+     * Edits one asset's status through the equipment inspector and photographs the ledger after
+     * the write (--equipment-status=assetId). The row has to show the new status: that is the one
+     * thing a stale table cannot fake.
+     */
+    private String equipmentStatus;
+
+    /**
+     * Leaves one status chip on the schedule page (--schedule-filter=confirmed|requested|
+     * cancelled) and reloads, so a still shows the filter actually filtering the grid.
+     */
+    private String scheduleFilter;
+
+    /**
+     * Applies a custom window to the schedule page (--schedule-range=from:to). Either side is a
+     * yyyy-MM-dd date or a day offset from today (-3, +10), so a capture can sit around the
+     * seeded sessions instead of a fixed calendar day.
+     */
+    private String scheduleRange;
+
+    /**
+     * Sells a plan on the dashboard capture (--sell-plan=MONTHLY|QUARTERLY|YEARLY): the first
+     * still is the figure before the sale, the second the same live page after it.
+     */
+    private String sellPlan;
+
+    /**
+     * Sells one plan before a screen is built (--sale-before=MONTHLY), so a still shows a page
+     * that was opened after a sale the way a user sees it after walking over from plans.
+     */
+    private String saleBefore;
+
+    /** Set once the --sale-before plan is sold, so a multi-capture run sells exactly one. */
+    private boolean saleBeforeDone;
+
+    /**
+     * Renews a live agreement between the two stills of a run (--renew-membership), so the pair
+     * shows the expiry before and after the term is stacked.
+     */
+    private boolean renewMembership;
+
+    /** Suffix of the late snapshot (--late-shot); the dashboard sale run names it after. */
+    private String lateSuffix = "_late";
+
+    /** Runs just before the late snapshot's pause, for state that has to change between stills. */
+    private Runnable pendingLateState;
+
+    /** The screen controller the current capture built, so a late step can reach its page. */
+    private Object pageController;
+
+    /** The dashboard's revenue before the capture sale, to prove the second still moved. */
+    private double revenueBeforeSale = Double.NaN;
+
+    /** Renames a still (--shot-tag=nav_ar), for a run whose name is the question it answers. */
+    private String shotTag;
+
+    /**
+     * Paints the right-to-left faces in another Arabic family (--arabic-face=cairo|noto|plex),
+     * so the same screen can be photographed in each candidate. The shipped family is Cairo and
+     * needs no flag; the other two are stills-only faces under {@code /fonts/compare/}.
+     */
+    private String arabicFace;
+
+    /**
+     * Set when a page state has to finish before the snapshot: the settle step re-checks it and
+     * shoots only once it answers true (or records a failure when it never does).
+     */
+    private java.util.function.BooleanSupplier pendingPageReady;
+
+    /**
+     * The palette the capture runs in (--palette=teal, or --palette=custom:#0f6e5c). It goes
+     * through {@link ThemeManager#selectPalette}, the same call Settings makes, so a still can
+     * prove a colour change that needs no restart.
+     */
+    private String palette;
+
+    /** Prefixes the shot name as theme_&lt;screen&gt;_&lt;label&gt; (--theme-shot=a). */
+    private String themeShot;
+
+    /** The characters the revealed-login shot types. Not a real credential. */
+    private static final String CAPTURE_PASSWORD = "GymPass2026";
+
     /** A page state to apply once the scene exists (a dialog cannot open before then). */
     private Runnable pendingPageState;
 
@@ -189,13 +302,47 @@ public final class ScreenShooter extends Application {
             } else if (arg.equals("--membership-sheet")) {
                 membershipSheet = true;
             } else if (arg.equals("--palette")) {
-                palette = true;
+                paletteShowcase = true;
             } else if (arg.equals("--member-dialog")) {
                 memberDialog = true;
             } else if (arg.equals("--signin-admin")) {
                 signInAsAdmin = true;
             } else if (arg.equals("--scroll-bottom")) {
                 scrollBottom = true;
+            } else if (arg.equals("--reveal-password")) {
+                revealPassword = true;
+            } else if (arg.startsWith("--late-shot=")) {
+                lateShotKey = arg.substring("--late-shot=".length());
+            } else if (arg.startsWith("--late-delay=")) {
+                lateDelayMs = Long.parseLong(arg.substring("--late-delay=".length()));
+            } else if (arg.startsWith("--payment-lookup=")) {
+                paymentLookup = arg.substring("--payment-lookup=".length());
+            } else if (arg.startsWith("--payment-pick=")) {
+                paymentPick = arg.substring("--payment-pick=".length());
+            } else if (arg.startsWith("--attendance-lookup=")) {
+                attendanceLookup = arg.substring("--attendance-lookup=".length());
+            } else if (arg.startsWith("--quickcommand=")) {
+                quickCommand = arg.substring("--quickcommand=".length());
+            } else if (arg.startsWith("--equipment-status=")) {
+                equipmentStatus = arg.substring("--equipment-status=".length());
+            } else if (arg.startsWith("--schedule-filter=")) {
+                scheduleFilter = arg.substring("--schedule-filter=".length());
+            } else if (arg.startsWith("--schedule-range=")) {
+                scheduleRange = arg.substring("--schedule-range=".length());
+            } else if (arg.startsWith("--sell-plan=")) {
+                sellPlan = arg.substring("--sell-plan=".length());
+            } else if (arg.startsWith("--sale-before=")) {
+                saleBefore = arg.substring("--sale-before=".length());
+            } else if (arg.equals("--renew-membership")) {
+                renewMembership = true;
+            } else if (arg.startsWith("--shot-tag=")) {
+                shotTag = arg.substring("--shot-tag=".length());
+            } else if (arg.startsWith("--arabic-face=")) {
+                arabicFace = arg.substring("--arabic-face=".length());
+            } else if (arg.startsWith("--palette=")) {
+                palette = arg.substring("--palette=".length());
+            } else if (arg.startsWith("--theme-shot=")) {
+                themeShot = arg.substring("--theme-shot=".length());
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -240,6 +387,7 @@ public final class ScreenShooter extends Application {
         keys.add(SHELL_DASHBOARD_KEY);
         keys.add(ANALYTICS_KEY);
         keys.add(LAUNCH_GATE_KEY);
+        keys.add(ICON_SHEET_KEY);
 
         for (boolean dark : darkFlags) {
             for (int width : widths) {
@@ -259,13 +407,45 @@ public final class ScreenShooter extends Application {
         // The analytics page is the m3fx gallery, not a gym screen: it ships in the same capture set
         // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
         // counted as an app surface by anyone reviewing the output.
-        String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key : key;
+        String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key
+                : (quickCommand != null && APP_SHELL_KEY.equals(key) ? "quickcommand" : key);
+        if (themeShot != null) {
+            // The same screen in another palette: its own name keeps it from overwriting the
+            // plain shot of that screen.
+            shot = "theme_" + key + "_" + themeShot;
+        }
         return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+    }
+
+    /**
+     * Reads a {@code from:to} window where either side is a {@code yyyy-MM-dd} date or a day
+     * offset from today ({@code -3} or {@code +10}).
+     *
+     * @param value the flag value
+     * @return the two dates, or null when the value is not a window
+     */
+    private java.time.LocalDate[] parseRangeWindow(String value) {
+        String[] parts = value.split(":");
+        if (parts.length != 2) {
+            return null;
+        }
+        java.time.LocalDate[] window = new java.time.LocalDate[2];
+        for (int i = 0; i < 2; i++) {
+            String side = parts[i].trim();
+            try {
+                window[i] = side.startsWith("+") || side.startsWith("-")
+                        ? java.time.LocalDate.now().plusDays(Long.parseLong(side))
+                        : java.time.LocalDate.parse(side);
+            } catch (NumberFormatException | java.time.format.DateTimeParseException bad) {
+                return null;
+            }
+        }
+        return window;
     }
 
     /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
     private String stateSuffix(String key) {
-        if (palette && "app-shell".equals(key)) {
+        if (paletteShowcase && "app-shell".equals(key)) {
             return "_palette";
         }
         if (memberDialog && "customer-list".equals(key)) {
@@ -274,8 +454,32 @@ public final class ScreenShooter extends Application {
         if (membershipSheet && "membership".equals(key)) {
             return "_sheet";
         }
-        if (scrollBottom && "availability".equals(key)) {
+        if (scrollBottom && ("availability".equals(key) || "settings".equals(key))) {
             return "_bottom";
+        }
+        if (revealPassword && "login".equals(key)) {
+            return "_revealed";
+        }
+        if (paymentPick != null && "payment".equals(key)) {
+            return "number".equals(paymentPick) ? "_picked_number" : "_picked_name";
+        }
+        if (paymentLookup != null && "payment".equals(key)) {
+            return "number".equals(paymentLookup) ? "_lookup_number" : "_lookup_name";
+        }
+        if (quickCommand != null && APP_SHELL_KEY.equals(key)) {
+            return "_nav";
+        }
+        if (attendanceLookup != null && "attendance".equals(key)) {
+            return "number".equals(attendanceLookup) ? "_lookup_number" : "_lookup_name";
+        }
+        if (equipmentStatus != null && "equipment".equals(key)) {
+            return "_status_after";
+        }
+        if (scheduleFilter != null && "schedule".equals(key)) {
+            return "_filter_" + scheduleFilter.trim().toLowerCase(java.util.Locale.ROOT);
+        }
+        if (scheduleRange != null && "schedule".equals(key)) {
+            return "_range";
         }
         if (customerId > 0 && "customer-profile".equals(key)) {
             return "_member";
@@ -320,13 +524,18 @@ public final class ScreenShooter extends Application {
             // harness selects the theme it is photographing instead of only painting it on.
             AppTheme captureTheme = capture.dark() ? AppTheme.DARK : AppTheme.LIGHT;
             ThemeManager.select(captureTheme);
+            ThemeManager.selectPalette(paletteForCapture());
             M3Theme theme = captureTheme.resolve();
 
+            pendingPageReady = null;
             Parent root = buildRoot(capture);
             Scene scene = new Scene(root, capture.width(), heightFor(capture.width()));
             M3Stylesheets.applyTo(scene, theme);
             if (textScale != 1.0) {
                 scene.getStylesheets().add(typeScaleStylesheet(textScale));
+            }
+            if (arabicFace != null) {
+                applyArabicFace(root, arabicFace);
             }
             // Mirror the scene for right-to-left locales (Arabic captures) and use the bundled
             // Arabic face, exactly like the production shell does.
@@ -358,24 +567,77 @@ public final class ScreenShooter extends Application {
 
         long settleMs = SHELL_DASHBOARD_KEY.equals(capture.key()) ? SHELL_SETTLE_MS : screenSettleMs;
         PauseTransition settle = new PauseTransition(Duration.millis(settleMs));
-        settle.setOnFinished(e -> {
-            try {
-                // Async screen loads (Data.loadAsync) can momentarily collapse the root's
-                // layout height (the loading state's pref is small), which produced sliver
-                // captures; force the root back to the capture size before snapping.
-                Parent root = stage.getScene().getRoot();
-                root.resize(capture.width(), heightFor(capture.width()));
-                root.applyCss();
-                if (scrollBottom) {
-                    scrollToBottom(root);
-                }
-                writeSnapshot(stage, capture);
-            } catch (Exception ex) {
-                failures.add(capture.shot() + " — snapshot failed: " + ex);
-            }
-            renderNext(stage, captures, index + 1);
-        });
+        settle.setOnFinished(e -> snapshotWhenPageReady(stage, capture, captures, index, 0));
         settle.play();
+    }
+
+    /** How long a page state may take before the still is taken anyway, with a recorded failure. */
+    private static final int PAGE_READY_RETRIES = 60;
+    private static final long PAGE_READY_STEP_MS = 120;
+
+    /**
+     * Takes the still once the page state has finished. A status edit is written on a background
+     * task, and photographing before it lands would show the row the capture exists to disprove.
+     */
+    private void snapshotWhenPageReady(Stage stage, Capture capture, List<Capture> captures,
+                                       int index, int attempt) {
+        java.util.function.BooleanSupplier ready = pendingPageReady;
+        if (ready != null && !ready.getAsBoolean()) {
+            if (attempt < PAGE_READY_RETRIES) {
+                PauseTransition again = new PauseTransition(Duration.millis(PAGE_READY_STEP_MS));
+                again.setOnFinished(e ->
+                        snapshotWhenPageReady(stage, capture, captures, index, attempt + 1));
+                again.play();
+                return;
+            }
+            failures.add(capture.shot()
+                    + " — the page state never finished, so the still does not show it");
+        }
+        pendingPageReady = null;
+        try {
+            // Async screen loads (Data.loadAsync) can momentarily collapse the root's
+            // layout height (the loading state's pref is small), which produced sliver
+            // captures; force the root back to the capture size before snapping.
+            Parent root = stage.getScene().getRoot();
+            root.resize(capture.width(), heightFor(capture.width()));
+            root.applyCss();
+            if (scrollBottom) {
+                scrollToBottom(root);
+            }
+            writeSnapshot(stage, tagShot(
+                    renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
+            if (lateShotKey != null && lateShotKey.equals(capture.key())) {
+                if (pendingLateState != null) {
+                    Runnable lateState = pendingLateState;
+                    pendingLateState = null;
+                    javafx.application.Platform.runLater(lateState);
+                }
+                // The same live scene, photographed again a moment later: one still cannot show
+                // that a control has stopped moving, two frames of the same page can.
+                PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
+                Capture lateCapture = renewShot(saleShot(revenueShot(capture, "after")), "after");
+                late.setOnFinished(ignored -> {
+                    try {
+                        if (!Double.isNaN(revenueBeforeSale)
+                                && pageController
+                                        instanceof com.gym.controller.DashboardController board
+                                && board.revenueForCapture() == revenueBeforeSale) {
+                            failures.add(lateCapture.shot()
+                                    + " — the revenue figure did not change after the sale");
+                        }
+                        writeSnapshot(stage, lateCapture, lateSuffix);
+                    } catch (Exception ex) {
+                        failures.add(capture.shot() + lateSuffix + " — snapshot failed: " + ex);
+                    }
+                    renderNext(stage, captures, index + 1);
+                });
+                late.play();
+                return;
+            }
+        } catch (Exception ex) {
+            failures.add(capture.shot() + " — snapshot failed: " + ex);
+        }
+        renderNext(stage, captures, index + 1);
     }
 
     /**
@@ -391,6 +653,53 @@ public final class ScreenShooter extends Application {
         }
     }
 
+    /**
+     * The catalog contact sheet: every symbol, its name, and the label the rail uses it with, so a
+     * still can answer whether a name draws the glyph it claims instead of trusting the name.
+     *
+     * @return the sheet as a scrollable page
+     */
+    private Parent buildIconSheet() {
+        java.util.Map<String, String> railLabels = new java.util.LinkedHashMap<>();
+        railLabels.put("home", "shell.rail.dashboard");
+        railLabels.put("group", "shell.rail.members");
+        railLabels.put("sports_gymnastics", "shell.rail.trainers");
+        railLabels.put("calendar", "shell.rail.schedule");
+        railLabels.put("star", "shell.rail.plans");
+        railLabels.put("fitness_center", "shell.rail.equipment");
+        railLabels.put("assignment_turned_in", "shell.rail.attendance");
+        railLabels.put("credit_card", "shell.rail.finance");
+        railLabels.put("person", "shell.rail.staff");
+        railLabels.put("settings", "shell.rail.settings");
+        javafx.scene.layout.FlowPane grid = new javafx.scene.layout.FlowPane(8, 8);
+        grid.setPrefWrapLength(1232);
+        for (String name : io.m3fx.controls.icon.M3Icons.names()) {
+            io.m3fx.controls.icon.M3Icon glyph = io.m3fx.controls.icon.M3Icon.symbol(name);
+            glyph.setSize(32);
+            javafx.scene.control.Label nameLabel = new javafx.scene.control.Label(name);
+            nameLabel.getStyleClass().add("body-small");
+            String key = railLabels.get(name);
+            javafx.scene.control.Label useLabel = new javafx.scene.control.Label(
+                    key == null ? "" : com.gym.ui.I18n.tr(key));
+            useLabel.getStyleClass().add("label-small");
+            javafx.scene.layout.VBox tile = new javafx.scene.layout.VBox(6, glyph, nameLabel,
+                    useLabel);
+            tile.setAlignment(javafx.geometry.Pos.CENTER);
+            tile.setPrefWidth(104);
+            tile.setStyle("-fx-border-color: #cccccc; -fx-border-radius: 8; -fx-padding: 8;");
+            grid.getChildren().add(tile);
+        }
+        javafx.scene.control.Label title = new javafx.scene.control.Label(
+                "Material Symbols catalog - " + io.m3fx.controls.icon.M3Icons.names().size()
+                        + " names");
+        title.getStyleClass().add("title-large");
+        javafx.scene.layout.VBox page = new javafx.scene.layout.VBox(12, title, grid);
+        page.setPadding(new javafx.geometry.Insets(24));
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(page);
+        scroll.setFitToWidth(true);
+        return scroll;
+    }
+
     /** Instantiates the screen controller for a capture key (registry keys or shell-dashboard). */
     private Parent buildRoot(Capture capture) throws Exception {
         if (LAUNCH_GATE_KEY.equals(capture.key())) {
@@ -400,13 +709,16 @@ public final class ScreenShooter extends Application {
             pendingGate = new com.gym.controller.LaunchGateController(shell);
             return shell.getRoot();
         }
+        if (ICON_SHEET_KEY.equals(capture.key())) {
+            return buildIconSheet();
+        }
         if (ANALYTICS_KEY.equals(capture.key())) {
             return com.gym.ui.AnalyticsPage.build();
         }
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
-            if (palette) {
+            if (paletteShowcase) {
                 shell.onOpenCommandPalette();
             }
             return shell.getRoot();
@@ -415,7 +727,18 @@ public final class ScreenShooter extends Application {
         if (screen == null) {
             throw new IllegalArgumentException("unknown screen key: " + capture.key());
         }
+        if (saleBefore != null && !saleBeforeDone) {
+            saleBeforeDone = true;
+            try {
+                com.gym.ui.Data.ensureReady();
+                sellOnePlan(com.gym.model.PlanType.valueOf(
+                        saleBefore.trim().toUpperCase(java.util.Locale.ROOT)));
+            } catch (Exception ex) {
+                failures.add(capture.key() + " — the capture sale failed: " + ex);
+            }
+        }
         var controller = screen.create();
+        pageController = controller;
         if (trainerId > 0 && controller instanceof com.gym.controller.TrainerProfileController profile) {
             // Seeded-coach capture: the roster handoff, then the requested tab (reflection keeps the
             // production controller free of a test-only tab setter).
@@ -450,6 +773,113 @@ public final class ScreenShooter extends Application {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
         }
+        if (quickCommand != null
+                && controller instanceof com.gym.controller.AppShellController shell) {
+            // After setScene: the palette builds its rows against a live scene.
+            pendingPageState = () -> shell.openQuickCommandForCapture(quickCommand);
+        }
+        if (paymentLookup != null
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: the suggestion list is anchored to a field that must be in a window.
+            pendingPageState = () -> payment.showLookupSuggestionsForCapture(
+                    lookupQuery(paymentLookup));
+        }
+        if (paymentPick != null
+                && controller instanceof com.gym.controller.PaymentController payment) {
+            // After setScene: type the prefix, pick the first suggestion, then the page's own
+            // balance lookup runs; the still waits until it has resolved a customer.
+            pendingPageState = () -> payment.pickSuggestionForCapture(lookupQuery(paymentPick));
+            pendingPageReady = payment::lookupReadyForCapture;
+        }
+        if (attendanceLookup != null
+                && controller instanceof com.gym.controller.AttendanceController gateway) {
+            // After setScene: the suggestion list is anchored to a field that must be in a window.
+            pendingPageState = () -> gateway.showLookupSuggestionsForCapture(
+                    lookupQuery(attendanceLookup));
+        }
+        if (equipmentStatus != null
+                && controller instanceof com.gym.controller.EquipmentController equipment) {
+            // After setScene: the press runs the page's own write path (status control -> DAO ->
+            // ledger row), and the snapshot waits until the row draws the new status.
+            int assetId = parseAssetId(equipmentStatus);
+            pendingPageState = () -> equipment.applyStatusForCapture(assetId);
+            pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
+        if (renewMembership
+                && controller instanceof com.gym.controller.MembershipController plans) {
+            // Two stills of the agreements table: the expiry as it stands, then the same live
+            // page after the page's own renew path has stacked a term on it.
+            lateSuffix = "";
+            lateShotKey = "membership";
+            lateDelayMs = Math.max(lateDelayMs, 2000);
+            pendingLateState = () -> {
+                int id = futureMembershipId();
+                if (id > 0) {
+                    plans.renewForCapture(id);
+                } else {
+                    failures.add("membership — no live agreement to renew");
+                }
+            };
+        }
+        if (sellPlan != null
+                && controller instanceof com.gym.controller.DashboardController board) {
+            // Two stills from one live page: the figure as it stands, then the same page after a
+            // real sale, so the pair proves the write reaches the number the dashboard draws.
+            com.gym.model.PlanType plan = null;
+            try {
+                plan = com.gym.model.PlanType.valueOf(
+                        sellPlan.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException unknown) {
+                failures.add("dashboard — --sell-plan=" + sellPlan + " is not a plan type");
+            }
+            if (plan != null) {
+                com.gym.model.PlanType chosen = plan;
+                lateSuffix = "";
+                lateShotKey = "dashboard";
+                lateDelayMs = Math.max(lateDelayMs, 2500);
+                pendingLateState = () -> {
+                    revenueBeforeSale = board.revenueForCapture();
+                    try {
+                        board.sellPlanForCapture(chosen);
+                    } catch (Exception ex) {
+                        failures.add("dashboard — the capture sale failed: " + ex);
+                    }
+                    board.refreshData();
+                };
+            }
+        }
+        if (scheduleFilter != null
+                && controller instanceof com.gym.controller.ScheduleController agenda) {
+            // The page's own filter control: set the one status the flag names and reload, then
+            // wait for that render before the snapshot.
+            try {
+                com.gym.model.SessionStatus only = com.gym.model.SessionStatus.valueOf(
+                        scheduleFilter.trim().toUpperCase(java.util.Locale.ROOT));
+                pendingPageState = () -> agenda.showOnlyStatusForCapture(only);
+                pendingPageReady = agenda::agendaReadyForCapture;
+            } catch (IllegalArgumentException unknown) {
+                failures.add("schedule — --schedule-filter=" + scheduleFilter
+                        + " is not a session status");
+            }
+        }
+        if (scheduleRange != null
+                && controller instanceof com.gym.controller.ScheduleController agenda) {
+            // The window the picker would apply, so a still shows a range that is not a calendar
+            // week and the header label that follows it.
+            java.time.LocalDate[] window = parseRangeWindow(scheduleRange);
+            if (window == null) {
+                failures.add("schedule — --schedule-range=" + scheduleRange
+                        + " is not from:to as yyyy-MM-dd dates or day offsets");
+            } else {
+                pendingPageState = () -> agenda.applyRangeForCapture(window[0], window[1]);
+                pendingPageReady = agenda::agendaReadyForCapture;
+            }
+        }
+        if (revealPassword && controller instanceof com.gym.controller.LoginController login) {
+            // Deferred to the settle step, which runs after setScene: the field's input row only
+            // exists once the page is in a scene.
+            pendingPageState = () -> login.revealPasswordForCapture(CAPTURE_PASSWORD);
+        }
         if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
             // The add-member dialog goes on the page's overlay layer, and a dialog shown before the
             // root is in a scene never reaches the picture: the first attempt fired the button here
@@ -463,13 +893,47 @@ public final class ScreenShooter extends Application {
                 }
             };
         }
-        if (palette && controller instanceof com.gym.controller.AppShellController shell) {
+        if (paletteShowcase
+                && controller instanceof com.gym.controller.AppShellController shell) {
             shell.onOpenCommandPalette();
         }
         if (membershipSheet && controller instanceof com.gym.controller.MembershipController membership) {
             openMembershipSheetWhenLoaded(membership);
         }
         return controller.getRoot();
+    }
+
+    /**
+     * The palette a capture runs in: the quick theme named by --palette, the custom seed after
+     * {@code custom:#rrggbb}, and the palette in force when the flag is absent.
+     */
+    private ThemePalette paletteForCapture() {
+        if (palette == null) {
+            return ThemeManager.palette();
+        }
+        String value = palette.trim();
+        if (value.toLowerCase(java.util.Locale.ROOT).startsWith("custom:")) {
+            try {
+                return ThemePalette.custom(javafx.scene.paint.Color.web(
+                        value.substring("custom:".length()).trim()));
+            } catch (IllegalArgumentException notAColour) {
+                failures.add("--palette=" + palette + " is not a colour; using the default palette");
+                return ThemePalette.DEFAULT;
+            }
+        }
+        return ThemePalette.byId(value).orElseGet(() -> {
+            failures.add("--palette=" + palette + " is not a quick theme; using the default palette");
+            return ThemePalette.DEFAULT;
+        });
+    }
+
+    /** The asset id behind --equipment-status; anything unreadable falls back to the seeded row 1. */
+    private static int parseAssetId(String raw) {
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            return 1;
+        }
     }
 
     /**
@@ -511,8 +975,240 @@ public final class ScreenShooter extends Application {
         }.start();
     }
 
+    /**
+     * The name a dashboard still carries in a sale run: the pair reads before and after in the
+     * file name, so the two stills sort next to each other.
+     *
+     * @param capture the render being photographed
+     * @param when "before" or "after" the capture sale
+     * @return the capture with its own shot name, or the original when this is not a sale run
+     */
+    /**
+     * Renames a still when a run asks for its own name, so the file says what it answers.
+     *
+     * @param capture the render being photographed
+     * @return the capture with the tag as its shot name, or the original
+     */
+    private Capture tagShot(Capture capture) {
+        if (shotTag == null) {
+            return capture;
+        }
+        // A run that photographs several screens needs the screen in the name, or every still in
+        // the run lands on the same file. A single-screen run keeps the bare tag.
+        String screen = screenFilter.size() > 1 ? "_" + capture.key() : "";
+        return new Capture(shotTag + screen + "_" + (capture.dark() ? "dark" : "light")
+                + "_w" + capture.width(), capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * Paints the right-to-left faces in a candidate Arabic family. The shipped stylesheets name
+     * their faces, so the override is a copy of both sheets with the family swapped, added to
+     * the root last: equal-specificity rules then resolve to it.
+     *
+     * @param root the scene root
+     * @param face "cairo", "noto" or "plex"
+     */
+    private void applyArabicFace(Parent root, String face) {
+        String family;
+        switch (face.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "cairo" -> family = M3Fonts.ARABIC_FAMILY;
+            case "noto" -> {
+                family = "Noto Sans Arabic";
+                loadCompareFonts("NotoSansArabic-Regular.ttf", "NotoSansArabic-Medium.ttf",
+                        "NotoSansArabic-Bold.ttf");
+            }
+            case "plex" -> {
+                family = "IBM Plex Sans Arabic";
+                loadCompareFonts("IBMPlexSansArabic-Regular.ttf", "IBMPlexSansArabic-Medium.ttf",
+                        "IBMPlexSansArabic-Bold.ttf");
+            }
+            default -> {
+                failures.add("arabic face — --arabic-face=" + face + " is not a candidate");
+                return;
+            }
+        }
+        if (M3Fonts.ARABIC_FAMILY.equals(family)) {
+            return;
+        }
+        try {
+            StringBuilder css = new StringBuilder();
+            for (String path : new String[] {"/io/m3fx/css/m3fx.css", "/theme/app.css"}) {
+                try (var in = getClass().getResourceAsStream(path)) {
+                    if (in != null) {
+                        css.append(new String(in.readAllBytes(),
+                                java.nio.charset.StandardCharsets.UTF_8)).append('\n');
+                    }
+                }
+            }
+            String text = css.toString()
+                    .replace(M3Fonts.ARABIC_MEDIUM, family + " Medium")
+                    .replace(M3Fonts.ARABIC_BOLD, family + " Bold")
+                    .replace(M3Fonts.ARABIC_REGULAR, family);
+            java.nio.file.Path file = java.nio.file.Files.createTempFile("arabic-face", ".css");
+            java.nio.file.Files.writeString(file, text);
+            root.getStylesheets().add(file.toUri().toString());
+        } catch (Exception ex) {
+            failures.add("arabic face — could not build the override stylesheet: " + ex);
+        }
+    }
+
+    /**
+     * Registers the comparison faces, which live in the app's resources rather than the
+     * library's, so a capture can photograph them without them being the shipped face.
+     *
+     * @param files the face files under {@code /fonts/compare/}
+     */
+    private void loadCompareFonts(String... files) {
+        for (String file : files) {
+            try (var in = getClass().getResourceAsStream("/fonts/compare/" + file)) {
+                if (in != null) {
+                    javafx.scene.text.Font.loadFont(in, 12);
+                } else {
+                    failures.add("arabic face — /fonts/compare/" + file + " is missing");
+                }
+            } catch (Exception ex) {
+                failures.add("arabic face — could not load " + file + ": " + ex);
+            }
+        }
+    }
+
+    /**
+     * The name a renewal still carries: the pair reads before and after in the file name.
+     *
+     * @param capture the render being photographed
+     * @param when "before" or "after" the renewal
+     * @return the capture with its own shot name, or the original when this is not a renew run
+     */
+    private Capture renewShot(Capture capture, String when) {
+        if (!renewMembership || !"membership".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("renew_" + when + "_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * The first live agreement in the database: a member whose expiry is still ahead, which is
+     * the case a renewal has to stack on.
+     *
+     * @return its id, or 0 when nothing is live
+     */
+    private int futureMembershipId() {
+        try {
+            java.time.LocalDate today = java.time.LocalDate.now();
+            for (com.gym.model.Membership membership
+                    : new com.gym.dao.MembershipDao().findAll()) {
+                String end = membership.getEndDate();
+                if (end != null && !end.isBlank()
+                        && java.time.LocalDate.parse(end).isAfter(today)
+                        && membership.getStatus() != com.gym.model.MembershipStatus.CANCELLED) {
+                    return membership.getId();
+                }
+            }
+        } catch (Exception ex) {
+            failures.add("membership — could not read the agreements: " + ex);
+        }
+        return 0;
+    }
+
+    /**
+     * The name a finance still carries when it follows a sale: the page is the payments screen,
+     * but the still that answers "did the sale reach finance" is named for that question.
+     *
+     * @param capture the render being photographed
+     * @return the capture with the after-sale name, or the original
+     */
+    private Capture saleShot(Capture capture) {
+        if (saleBefore == null || !"payment".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("finance_after_sale_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * Sells one plan to the first ACTIVE customer, through the app's own sale path.
+     *
+     * @param plan the plan to sell
+     * @throws Exception when the sale is refused
+     */
+    private void sellOnePlan(com.gym.model.PlanType plan) throws Exception {
+        for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {
+            if (customer.getStatus() == com.gym.model.CustomerStatus.ACTIVE) {
+                com.gym.data.MembershipSales.sell(customer.getId(), plan);
+                return;
+            }
+        }
+        throw new IllegalStateException("no ACTIVE customer to sell a plan to");
+    }
+
+    private Capture revenueShot(Capture capture, String when) {
+        if (sellPlan == null || !"dashboard".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("dashboard_revenue_" + when + "_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
+    }
+
     /** Renders the scene root into a PNG via node snapshot (stage opacity does not affect it). */
-    private void writeSnapshot(Stage stage, Capture capture) throws Exception {
+    /**
+     * The partial query a --payment-lookup or --attendance-lookup shot types: a name prefix for
+     * "name", a phone prefix for "number", read from the seeded directory so the shot always has a
+     * match to show.
+     *
+     * @param mode the flag's value: "name" or "number"
+     * @return the partial query to type
+     */
+    private String lookupQuery(String mode) {
+        boolean byNumber = "number".equals(mode);
+        try {
+            com.gym.ui.Data.ensureReady();
+            java.util.List<com.gym.model.Customer> directory =
+                    new com.gym.dao.CustomerDao().findAll();
+            if (byNumber) {
+                for (com.gym.model.Customer customer : directory) {
+                    String phone = customer.getPhone() == null ? "" : customer.getPhone();
+                    if (phone.length() >= 4) {
+                        return phone.substring(0, 4);
+                    }
+                }
+            } else {
+                // A still has to show a list, not one row: take the first Latin fragment of a name
+                // that at least two people match, so the panel has candidates under the field.
+                for (com.gym.model.Customer customer : directory) {
+                    String name = customer.getFullName() == null ? "" : customer.getFullName();
+                    for (int start = 0; start + 2 <= name.length(); start++) {
+                        for (int len = 2; len <= 4 && start + len <= name.length(); len++) {
+                            String fragment = name.substring(start, start + len);
+                            if (!fragment.matches("[A-Za-z]+")) {
+                                continue;
+                            }
+                            int hits = 0;
+                            for (com.gym.model.Customer other : directory) {
+                                String otherName =
+                                        other.getFullName() == null ? "" : other.getFullName();
+                                if (otherName.toLowerCase(java.util.Locale.ROOT)
+                                        .contains(fragment.toLowerCase(java.util.Locale.ROOT))) {
+                                    hits++;
+                                }
+                            }
+                            if (hits >= 2 && hits <= 5) {
+                                return fragment;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            failures.add("payment lookup query: " + ex);
+        }
+        return byNumber ? "010" : "a";
+    }
+
+    private void writeSnapshot(Stage stage, Capture capture, String nameSuffix) throws Exception {
         Parent root = stage.getScene().getRoot();
         WritableImage image = root.snapshot(null, null);
         int width = (int) image.getWidth();
@@ -522,7 +1218,7 @@ public final class ScreenShooter extends Application {
                 PixelFormat.getIntArgbInstance(), pixels, 0, width);
         BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         buffered.setRGB(0, 0, width, height, pixels, 0, width);
-        Path file = outDir.resolve(capture.shot() + ".png");
+        Path file = outDir.resolve(capture.shot() + nameSuffix + ".png");
         ImageIO.write(buffered, "png", file.toFile());
         written.add(file);
     }

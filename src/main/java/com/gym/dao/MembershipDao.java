@@ -21,6 +21,21 @@ import java.util.List;
 // Database operations for memberships
 public class MembershipDao {
 
+    /**
+     * The date a new term runs from: the later of today and the agreement's current expiry.
+     *
+     * <p>A member who is still in term stacks the new term on what they have left; a member
+     * whose agreement has lapsed starts again today. Every path that sells or renews a term
+     * asks here, so no screen can eat the remaining days of a live agreement.
+     *
+     * @param currentEnd the agreement's expiry, or null when there is none
+     * @param today the day the term is bought
+     * @return the day the new term starts
+     */
+    public static LocalDate termBase(LocalDate currentEnd, LocalDate today) {
+        return currentEnd != null && currentEnd.isAfter(today) ? currentEnd : today;
+    }
+
     public Membership insert(Membership membership) throws DatabaseException, ValidationException {
         validate(membership, false);
         if (membership.getId() != 0) {

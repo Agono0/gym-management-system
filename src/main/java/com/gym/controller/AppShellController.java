@@ -14,7 +14,6 @@ import io.m3fx.controls.button.M3SplitButton;
 import io.m3fx.controls.chip.ChipVariant;
 import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.command.M3CommandPalette;
-import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.effect.M3PulseBeacon;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.IconButtonVariant;
@@ -22,12 +21,10 @@ import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.internal.MotionUtil;
 import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.layout.WindowSizeClass;
-import io.m3fx.controls.list.M3ListItem;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.nav.M3NavDestination;
 import io.m3fx.controls.nav.M3NavigationBar;
 import io.m3fx.controls.nav.M3NavigationRail;
-import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.core.token.MotionTokens;
 import javafx.animation.KeyFrame;
@@ -152,13 +149,6 @@ public class AppShellController implements ScreenController {
     private Object lastLoadedController;
 
     /**
-     * Lazy overlay host for shell-level dialogs (the Documentation window). Attached to the scene
-     * root on first use, mirroring the {@code installFeedbackLayer} pattern of the trainer
-     * screens. Status feedback does not go through it: see {@link #statusBar}.
-     */
-    private M3Overlay shellFeedback;
-
-    /**
      * The shell's status bar: the row under the content area that every screen's feedback lands
      * on. Created by {@link #installStatusBar()} in {@link #wireView()}.
      */
@@ -201,7 +191,6 @@ public class AppShellController implements ScreenController {
     @FXML private ToggleButton navPayments;
     @FXML private ToggleButton navStaff;
     @FXML private ToggleButton navSettings;
-    @FXML private ToggleButton navHelp;
 
     @FXML private StackPane contentArea;
     @FXML private M3CommandPalette commandPalette;
@@ -282,7 +271,6 @@ public class AppShellController implements ScreenController {
         navPayments.setOnAction(e -> onNavPayments());
         navStaff.setOnAction(e -> onNavStaff());
         navSettings.setOnAction(e -> onNavSettings());
-        navHelp.setOnAction(e -> onNavHelp());
         commandPalette.setVisible(false);
         commandPalette.setManaged(false);
         // B/Q3: Ctrl+K opens the command palette from anywhere in the shell scene (the
@@ -479,14 +467,12 @@ public class AppShellController implements ScreenController {
      */
     private void openCompactMoreMenu() {
         M3Menu menu = new M3Menu();
-        menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("favorite"), () -> navigateFromCompact("navMemberships"));
-        menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("stats"), () -> navigateFromCompact("navEquipment"));
-        menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("check"), () -> navigateFromCompact("navAttendance"));
-        menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("money"), () -> navigateFromCompact("navPayments"));
-        menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("lock"), () -> navigateFromCompact("navStaff"));
+        menu.item(I18n.tr("shell.rail.plans"), M3Icon.symbol("star"), () -> navigateFromCompact("navMemberships"));
+        menu.item(I18n.tr("shell.rail.equipment"), M3Icon.symbol("fitness_center"), () -> navigateFromCompact("navEquipment"));
+        menu.item(I18n.tr("shell.rail.attendance"), M3Icon.symbol("assignment_turned_in"), () -> navigateFromCompact("navAttendance"));
+        menu.item(I18n.tr("shell.rail.finance"), M3Icon.symbol("credit_card"), () -> navigateFromCompact("navPayments"));
+        menu.item(I18n.tr("shell.rail.staff"), M3Icon.symbol("person"), () -> navigateFromCompact("navStaff"));
         menu.item(I18n.tr("shell.rail.settings"), M3Icon.symbol("settings"), () -> navigateFromCompact("navSettings"));
-        menu.divider();
-        menu.item(I18n.tr("shell.rail.help"), M3Icon.symbol("info"), this::onNavHelp);
         menu.popup().setOnHidden(e -> navBar.setSelectedIndex(compactPrimaryIndex));
         ToggleButton moreButton = compactNavBarButton(COMPACT_PRIMARY_KEYS.length);
         if (moreButton != null) {
@@ -525,7 +511,6 @@ public class AppShellController implements ScreenController {
         navButtons.add(navPayments);
         navButtons.add(navStaff);
         navButtons.add(navSettings);
-        navButtons.add(navHelp);
 
         for (ToggleButton btn : navButtons) {
             btn.setMinHeight(48.0);
@@ -716,7 +701,6 @@ public class AppShellController implements ScreenController {
             case "navPayments" -> navPayments;
             case "navStaff" -> navStaff;
             case "navSettings" -> navSettings;
-            case "navHelp" -> navHelp;
             default -> null;
         };
     }
@@ -1149,6 +1133,27 @@ public class AppShellController implements ScreenController {
     }
 
     /**
+     * Capture seam: opens Quick Command, types the query and activates the first matching row, so a
+     * still can show the destination page with the palette gone. Not part of the shell's behaviour.
+     *
+     * @param query the text to type into the palette
+     */
+    public void openQuickCommandForCapture(String query) {
+        onOpenCommandPalette();
+        commandPalette.getSearchField().setText(query == null ? "" : query);
+        Node row = commandPalette.lookup(".m3-command-palette-row");
+        if (row == null) {
+            return;
+        }
+        // The row's own click handler, fired directly: a capture cannot move a real pointer, and
+        // the handler is the thing under test.
+        javafx.event.Event.fireEvent(row, new javafx.scene.input.MouseEvent(
+                javafx.scene.input.MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
+                javafx.scene.input.MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null));
+    }
+
+    /**
      * I18n: flips English ↔ العربية, mirrors the whole scene (RTL for Arabic) and reloads the
      * current screen so every {@code tr()} string re-reads in the new language. The rail and
      * top-bar labels re-translate through the same re-render.
@@ -1173,7 +1178,6 @@ public class AppShellController implements ScreenController {
         navAttendance.setText(I18n.tr("shell.rail.attendance"));
         navPayments.setText(I18n.tr("shell.rail.finance"));
         navStaff.setText(I18n.tr("shell.rail.staff"));
-        navHelp.setText(I18n.tr("shell.rail.help"));
         // The compact bar's labels travel with its destinations, so the bar is rebuilt from the
         // bundle. setDestinations rebuilds the buttons in place and keeps the selected index, so
         // the same node stays where the layout put it and its selection listener stays attached.
@@ -1327,77 +1331,4 @@ public class AppShellController implements ScreenController {
         loadScreen(Screen.SETTINGS);
     }
 
-    /**
-     * The Documentation destination: a real about-and-help dialog (keyboard shortcuts, the
-     * seeded admin credentials from the login hint, version, and where the business rules
-     * live) — no navigation to a random screen. The rail destination itself stays selected so
-     * the highlight pill lands on Documentation.
-     */
-    public void onNavHelp() {
-        M3Overlay overlay = shellOverlay();
-        if (overlay == null) {
-            showShellStatus(I18n.tr("shell.status.helpWindow"));
-            return;
-        }
-        M3Button close = M3Button.text(I18n.tr("shell.dialog.close"));
-        M3Dialog dialog = M3Dialog.basic(I18n.tr("shell.dialog.help.title"), helpContent(), close);
-        close.setOnAction(e -> dialog.hide());
-        dialog.setDefaultAction(close::activate);
-        overlay.showDialog(dialog);
-    }
-
-    /** The shell's lazily-created overlay host, or null when there is no scene yet. */
-    private M3Overlay shellOverlay() {
-        if (!(rootShellPane.getScene() != null
-                && rootShellPane.getScene().getRoot() instanceof javafx.scene.layout.Pane sceneRoot)) {
-            return null;
-        }
-        if (shellFeedback == null) {
-            shellFeedback = new M3Overlay();
-        }
-        if (!sceneRoot.getChildren().contains(shellFeedback)) {
-            sceneRoot.getChildren().add(shellFeedback);
-        }
-        return shellFeedback;
-    }
-
-    /**
-     * The help dialog's content: keyboard shortcuts, version, where the business rules live, and
-     * the seeded demo logins only when the demo flag is on. Those logins are real working
-     * passwords the seeder writes into every empty database, so a shipped build must not print
-     * them; {@code -Dgym.demoCredentials=true} is the explicit ask for the hint.
-     */
-    private VBox helpContent() {
-        Label shortcuts = new Label(I18n.tr("shell.help.keyboard"));
-        shortcuts.getStyleClass().add("title-medium");
-        Label about = new Label(I18n.tr("shell.help.about"));
-        about.getStyleClass().add("title-medium");
-
-        List<Node> rows = new ArrayList<>();
-        rows.add(shortcuts);
-        rows.add(helpRow("keyboard", I18n.tr("shell.help.keys.palette"), I18n.tr("shell.help.palette.support")));
-        rows.add(helpRow("keyboard_arrow_down", I18n.tr("shell.help.keys.arrows"), I18n.tr("shell.help.arrows.support")));
-        rows.add(helpRow("check", I18n.tr("shell.help.keys.confirm"), I18n.tr("shell.help.confirm.support")));
-        if (com.gym.GymApp.SHOW_DEMO_CREDENTIALS) {
-            Label accounts = new Label(I18n.tr("shell.help.accounts"));
-            accounts.getStyleClass().add("title-medium");
-            rows.add(accounts);
-            rows.add(helpRow("person", I18n.tr("shell.help.keys.admin"), I18n.tr("shell.help.admin.support")));
-            rows.add(helpRow("info", I18n.tr("shell.help.keys.oldstaff"), I18n.tr("shell.help.oldstaff.support")));
-        }
-        rows.add(about);
-        rows.add(helpRow("star", I18n.tr("shell.help.keys.product"), I18n.tr("shell.help.version.support")));
-        rows.add(helpRow("event", I18n.tr("shell.help.keys.rules"), I18n.tr("shell.help.rules.support")));
-
-        VBox box = new VBox(8, rows.toArray(new Node[0]));
-        box.setPrefWidth(420);
-        return box;
-    }
-
-    /** One two-line help row with a leading icon (same pattern as the screen-level lists). */
-    private M3ListItem helpRow(String symbol, String headline, String supporting) {
-        M3ListItem item = new M3ListItem(headline, supporting, M3ListItem.TWO_LINES);
-        item.setLeading(M3Icon.symbol(symbol));
-        return item;
-    }
 }

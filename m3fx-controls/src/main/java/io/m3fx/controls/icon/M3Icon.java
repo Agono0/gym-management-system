@@ -1,5 +1,6 @@
 package io.m3fx.controls.icon;
 
+import io.m3fx.controls.internal.M3Fonts;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javafx.beans.property.DoubleProperty;
@@ -36,6 +37,15 @@ public final class M3Icon extends StackPane {
     private static final String UNKNOWN_PLACEHOLDER_PATH =
             "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zm0 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 1 1 0-15z";
 
+    /**
+     * Symbols whose meaning is a direction. In a right-to-left layout they point the other way;
+     * every other glyph in the catalog is an object or a state and is never mirrored, because a
+     * flipped person or barbell is a defect rather than localisation.
+     */
+    private static final Set<String> DIRECTIONAL = Set.of(
+            "arrow_back", "arrow_forward", "chevron_left", "chevron_right", "back", "undo",
+            "logout");
+
     /** Unknown names already warned about, so each distinct name logs exactly one warning. */
     private static final Set<String> WARNED_UNKNOWN_NAMES = ConcurrentHashMap.newKeySet();
 
@@ -52,6 +62,9 @@ public final class M3Icon extends StackPane {
         // FXML/Scene Builder friendly: <M3Icon symbolName="search"/> renders the catalog icon.
         symbolNameProperty().addListener((obs, oldV, name) -> renderSymbol(name));
         getChildren().addListener((javafx.collections.ListChangeListener<javafx.scene.Node>) c -> applySizeScale());
+        // The scene root's orientation changes when the language does, and a direction-bearing
+        // glyph has to follow it without the screen being rebuilt.
+        effectiveNodeOrientationProperty().addListener((obs, oldV, newV) -> applySizeScale());
         size.addListener((obs, oldV, v) -> {
             double d = v.doubleValue();
             if (d > 0 && !Double.isInfinite(d)) {
@@ -221,10 +234,33 @@ public final class M3Icon extends StackPane {
             return;
         }
         double k = d / DEFAULT_SIZE;
+        // A null name is the normal case for raw SVG and glyph icons, and Set.of throws on a null
+        // lookup key, so the name is tested before the set is asked about it.
+        String name = getSymbolName();
+        boolean mirrored = name != null && DIRECTIONAL.contains(name) && M3Fonts.isRtl(this);
         for (javafx.scene.Node n : getChildren()) {
             // Every child kind (catalog/SVG path, glyph label, custom node) follows the size.
-            n.setScaleX(k);
+            n.setScaleX(mirrored ? -k : k);
             n.setScaleY(k);
+        }
+    }
+
+    /**
+     * Re-applies size and direction to every icon under {@code root}. The right-to-left marker is
+     * a style class on the scene root as well as a node orientation, and a style class added to an
+     * ancestor does not reach a node listener, so the app refreshes the tree when it applies a
+     * language instead of relying on the orientation property alone.
+     *
+     * @param root the subtree to refresh, may be {@code null}
+     */
+    public static void refreshAll(Node root) {
+        if (root instanceof M3Icon icon) {
+            icon.applySizeScale();
+        }
+        if (root instanceof javafx.scene.Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                refreshAll(child);
+            }
         }
     }
 

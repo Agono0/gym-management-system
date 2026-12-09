@@ -7,7 +7,7 @@
 - [x] Color / dynamic color (9 variants, all roles, contrast levels)
 - [x] Dark theme (M3Theme dark flag + demo toggle)
 - [x] Contrast levels (0.0 / 0.5 / 1.0 passthrough)
-- [x] Typography (15 roles + 15 emphasized, Roboto and Noto Sans Arabic bundling hook via M3Fonts; every component rule pinned to its androidx typography token by `ComponentTypographyCssTest`, see `SPEC_NOTES/conformance-pass.md`)
+- [x] Typography (15 roles + 15 emphasized, Roboto and Cairo bundling hook via M3Fonts; every component rule pinned to its androidx typography token by `ComponentTypographyCssTest`, see `SPEC_NOTES/conformance-pass.md`)
 - [x] Shape (7 sizes + 2 Expressive)
 - [x] Elevation (levels 0-5 → DropShadow + animate)
 - [x] State layers (CSS layered alpha vars + shared overlay helper, focus rings everywhere)

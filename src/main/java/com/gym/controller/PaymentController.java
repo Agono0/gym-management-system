@@ -16,8 +16,10 @@ import com.gym.model.Session;
 import com.gym.model.SessionStatus;
 import com.gym.model.TrainerSubscription;
 import com.gym.model.SubscriptionStatus;
+import com.gym.ui.CustomerTypeahead;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.UiKit;
 import com.gym.util.PhoneUtil;
 import io.m3fx.controls.button.M3Button;
@@ -161,12 +163,13 @@ public class PaymentController implements ScreenController {
     /** Current window width class driving the top-bar, balance and workspace swaps. */
     private WindowSizeClass billingWidthClass = WindowSizeClass.EXPANDED;
 
-    /** Customers of the current snapshot, kept for the lookup flow. */
-    private final List<Customer> customerDirectory = new ArrayList<>();
     /** The customer resolved by the last balance lookup, or null. */
     private Customer resolvedCustomer;
     /** The resolved customer's unpaid items by type (rule 6), refreshed with every lookup. */
     private final Map<String, List<UnpaidItem>> unpaidByType = new HashMap<>();
+
+    /** The lookup field's typeahead: name, member id or phone, shared with the other pages. */
+    private CustomerTypeahead customerTypeahead;
 
     /** One unpaid rule-6 item (the record-payment target). */
     private record UnpaidItem(String type, int itemId, BigDecimal outstanding) {
@@ -250,12 +253,28 @@ public class PaymentController implements ScreenController {
     private void wireView() {
         lookupReceiptBtn.setOnAction(e -> onReceiptLookupClick());
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
+        // The tender pad's labels carry the currency, which lives in Money: the bundle holds the
+        // amount and the marker comes from the one place it is decided.
+        tender20.setText(I18n.tr("payment.tender.20", Money.currency()));
+        tender50.setText(I18n.tr("payment.tender.50", Money.currency()));
+        tender100.setText(I18n.tr("payment.tender.100", Money.currency()));
         tender20.setOnAction(e -> onTender20());
         tender50.setOnAction(e -> onTender50());
         tender100.setOnAction(e -> onTender100());
         tenderExact.setOnAction(e -> onTenderExact());
         actionSplitButton.setOnAction(e -> onRecord());
         emptyLookupBtn.setOnAction(e -> txtCustomerLookup.requestFocus());
+        // The same typeahead the attendance gateway uses: typing filters the directory by name,
+        // member id or phone and the matches open under the field. Picking one fills the field with
+        // the member id and runs the balance lookup the button runs, so nothing downstream changes.
+        customerTypeahead = CustomerTypeahead.install(txtCustomerLookup, feedback,
+                customer -> String.format("M-%04d", customer.getId()),
+                picked -> onCheckBalanceClick());
+        // Enter in the field means what the button means, with the list out of the way.
+        txtCustomerLookup.getInput().setOnAction(e -> {
+            customerTypeahead.hide();
+            onCheckBalanceClick();
+        });
         applyAthletePresence(false);
         btnShowReceipt.setOnAction(e -> onShowReceiptClick());
         btnVoidPayment.setOnAction(e -> onVoidClick());
@@ -377,12 +396,12 @@ public class PaymentController implements ScreenController {
         return I18n.tr(voided ? "payment.status.voided" : "payment.status.paid");
     }
 
-    /** Money as the screen shows it: the one place the symbol and the grouping are decided. */
+    /** Money as the screen shows it, through the app's one money format. */
     private static String money(BigDecimal value) {
-        return String.format(Locale.ROOT, "$%,.2f", value == null ? BigDecimal.ZERO : value);
+        return Money.format(value);
     }
 
-    /** Money without a symbol, for copy whose i18n key already carries one. */
+    /** Money without a currency marker, for the amount fields the user types into. */
     private static String amountText(BigDecimal value) {
         return String.format(Locale.ROOT, "%.2f", value == null ? BigDecimal.ZERO : value);
     }
@@ -645,13 +664,40 @@ public class PaymentController implements ScreenController {
                     lblCustomerName.setText(I18n.tr("payment.customer.found", hit.getFullName(),
                             String.format("%04d", hit.getId())));
                     lblCustomerBalance.setText(I18n.tr("payment.balance.rule6",
-                            amountText(outstanding)));
+                            money(outstanding)));
                     applyAthletePresence(true);
                     feedback.showStatus(I18n.tr("payment.status.balance", hit.getFullName(),
-                            amountText(outstanding)));
+                            money(outstanding)));
                 },
                 error -> feedback.showStatus(I18n.tr("payment.status.lookupFailed",
                         error.getMessage())));
+    }
+
+    /**
+     * Capture seam: fills the lookup field from the first suggestion and then runs the balance
+     * lookup the button runs, so a still shows the field filled and the balance live.
+     *
+     * @param query the partial text to type before picking
+     */
+    public void pickSuggestionForCapture(String query) {
+        if (customerTypeahead.pickFirstSuggestionForCapture(query)) {
+            onCheckBalanceClick();
+        }
+    }
+
+    /** Capture seam: true once a balance lookup has resolved a customer. */
+    public boolean lookupReadyForCapture() {
+        return resolvedCustomer != null;
+    }
+
+    /**
+     * Capture seam: fills the lookup field the way typing does, with the suggestion list open, so a
+     * still can show the typeahead. Not part of the page's behaviour.
+     *
+     * @param query the partial text to put in the field
+     */
+    public void showLookupSuggestionsForCapture(String query) {
+        customerTypeahead.showSuggestionsForCapture(query);
     }
 
     /**
@@ -696,7 +742,7 @@ public class PaymentController implements ScreenController {
                 }),
                 recorded -> {
                     feedback.showStatus(I18n.tr("payment.status.recorded",
-                            chargeTypeLabel(type), amountText(amount),
+                            chargeTypeLabel(type), money(amount),
                             method, resolvedCustomer.getFullName(), recorded.getReceiptNo()));
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
@@ -737,20 +783,12 @@ public class PaymentController implements ScreenController {
 
     /** True when the DAO refused the row because its receipt number was already taken. */
     private static boolean isDuplicateReceipt(ValidationException refusal) {
-        String message = refusal.getMessage();
-        return message != null && message.startsWith("Duplicate receipt number");
+        return com.gym.dao.PaymentDao.isDuplicateReceipt(refusal);
     }
 
     /** Issues the next unique receipt number from the existing rows (REC-####). */
     private static String nextReceiptNumber(List<Payment> payments) {
-        int max = 1000;
-        for (Payment payment : payments) {
-            String receipt = payment.getReceiptNo() == null ? "" : payment.getReceiptNo().trim();
-            if (receipt.matches("REC-\\d+")) {
-                max = Math.max(max, Integer.parseInt(receipt.substring(4)));
-            }
-        }
-        return "REC-" + (max + 1);
+        return com.gym.dao.PaymentDao.nextReceiptNumber(payments);
     }
 
     /**
@@ -772,7 +810,7 @@ public class PaymentController implements ScreenController {
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.void.title"),
                 new VBox(10,
                         new Label(I18n.tr("payment.void.body", memberLabel(row),
-                                methodLabel(row.method()), amountText(row.amount()))),
+                                methodLabel(row.method()), money(row.amount()))),
                         reasonField),
                 cancel, voidButton);
         dialog.setDefaultAction(voidButton::activate);
@@ -803,8 +841,8 @@ public class PaymentController implements ScreenController {
                         return current;
                     },
                     voided -> {
-                        feedback.showStatus(I18n.tr("payment.status.voided",
-                                voided.getReceiptNo(), amountText(voided.getPreviousAmount())));
+                        feedback.showStatus(I18n.tr("payment.status.voidedNotice",
+                                voided.getReceiptNo(), money(voided.getPreviousAmount())));
                         // A void re-opens whatever the payment covered, so the unpaid items the
                         // register holds for the resolved athlete are stale now. Drop them rather
                         // than letting Record charge against a list that no longer matches the DB.
@@ -834,7 +872,7 @@ public class PaymentController implements ScreenController {
         M3Button replace = M3Button.text(I18n.tr("payment.dialog.replace"));
         M3Dialog dialog = M3Dialog.basic(I18n.tr("payment.dialog.replaceTitle"),
                 new Label(I18n.tr("payment.dialog.replaceBody",
-                        amountText(voided.getPreviousAmount()))),
+                        money(voided.getPreviousAmount()))),
                 later, replace);
         dialog.setDefaultAction(replace::activate);
         later.setOnAction(e -> dialog.hide());
@@ -976,7 +1014,7 @@ public class PaymentController implements ScreenController {
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
                 .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
                 .append(I18n.tr("payment.receipt.method", method)).append('\n')
-                .append(I18n.tr("payment.receipt.amount", amountText(payment.getAmount())))
+                .append(I18n.tr("payment.receipt.amount", money(payment.getAmount())))
                 .append('\n')
                 .append(I18n.tr("payment.receipt.status", status)).append('\n');
         if (payment.getVoidReason() != null) {

@@ -7,7 +7,6 @@
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.overlay.M3Overlay?>
 <?import io.m3fx.controls.scene3d.M3ModelViewer3D?>
-<?import io.m3fx.controls.selection.M3Switch?>
 <?import io.m3fx.controls.sheet.M3SideSheet?>
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
@@ -99,12 +98,6 @@
                                                         <String fx:value="model-title"/>
                                                     </styleClass>
                                                 </Label>
-                                                <Label text="%equipment.inspector.wireframe">
-                                                    <styleClass>
-                                                        <String fx:value="switch-label"/>
-                                                    </styleClass>
-                                                </Label>
-                                                <M3Switch fx:id="wireframeToggleSwitch"/>
                                                 <M3Button fx:id="resetCamBtn" text="%equipment.action.resetCam" variant="OUTLINED">
                                                     <styleClass>
                                                         <String fx:value="text-btn-compact"/>

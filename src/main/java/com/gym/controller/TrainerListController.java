@@ -12,6 +12,7 @@ import com.gym.model.Trainer;
 import com.gym.model.TrainerAvailability;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
+import com.gym.ui.Money;
 import com.gym.ui.SessionContext;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
@@ -262,7 +263,7 @@ public class TrainerListController implements ScreenController {
         columns.add(new M3DataTable.Column<>(colName.getText(), r -> field(r, 1), colName.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colSpecialization.getText(), r -> field(r, 2), colSpecialization.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colExperience.getText(), r -> field(r, 3), colExperience.getPrefWidth()));
-        columns.add(new M3DataTable.Column<>(colRate.getText(), r -> "$" + field(r, 4), colRate.getPrefWidth()));
+        columns.add(new M3DataTable.Column<>(colRate.getText(), r -> Money.currency() + " " + field(r, 4), colRate.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colAssignedAthletes.getText(), r -> field(r, 5), colAssignedAthletes.getPrefWidth()));
         columns.add(new M3DataTable.Column<>(colCapacityGauge.getText(), r -> field(r, 6), colCapacityGauge.getPrefWidth()));
         columns.add(new M3DataTable.Column<String>(colActions.getText(), r -> "", colActions.getPrefWidth())
@@ -550,15 +551,15 @@ public class TrainerListController implements ScreenController {
                         String.format(Locale.ROOT, "%.1f", confirmedToday * 100.0 / todayCap)));
         // An empty roster has no rate to average: the placeholder, not a $0.00 nobody earns.
         statAverageRate.setValue(coaches.isEmpty() ? NOT_AVAILABLE
-                : String.format(Locale.ROOT, "$%,.2f", avgRate));
+                : Money.format(avgRate));
         if (coaches.isEmpty()) {
             statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateHint"));
         } else {
             double minRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).min().orElse(0);
             double maxRate = coaches.stream().mapToDouble(TrainerSnapshot::rate).max().orElse(0);
             statAverageRate.setDeltaText(I18n.tr("trainers.stat.rateRange",
-                    String.format(Locale.ROOT, "%,.2f", minRate),
-                    String.format(Locale.ROOT, "%,.2f", maxRate)));
+                    Money.format(minRate),
+                    Money.format(maxRate)));
         }
 
         // Carousel: one real card per coach with slots today (the on-duty coaches).
@@ -853,7 +854,7 @@ public class TrainerListController implements ScreenController {
     /** Parses a numeric roster field (rate, years, percent) tolerantly for sorting. */
     private static double parseNumber(String raw) {
         try {
-            return Double.parseDouble(raw.replace("%", "").replace("$", ""));
+            return Double.parseDouble(raw.replace("%", "").replace(Money.currency(), ""));
         } catch (NumberFormatException e) {
             return 0;
         }

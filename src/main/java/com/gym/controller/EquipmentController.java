@@ -17,20 +17,23 @@ import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.scene3d.M3ModelViewer3D;
 import io.m3fx.controls.scene3d.M3ModelViewer3D.ModelType;
 import io.m3fx.controls.chip.M3Chip;
-import io.m3fx.controls.selection.M3Switch;
 import io.m3fx.controls.sheet.M3SideSheet;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
 import io.m3fx.controls.layout.WindowSizeClass;
+import javafx.animation.AnimationTimer;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -64,6 +67,9 @@ import java.util.List;
  */
 public class EquipmentController implements ScreenController {
 
+    /** The ledger's status column, counted from the id column in {@link #populateEquipmentColumns()}. */
+    private static final int STATUS_COLUMN_INDEX = 4;
+
     // ---- View fields (injected from equipment.fxml) ----
     @FXML private StackPane viewRoot;
     @FXML private BorderPane layout;
@@ -76,7 +82,6 @@ public class EquipmentController implements ScreenController {
     @FXML private Label viewerEmptyHint;
     @FXML private Label selectedModelTitleLabel;
     @FXML private M3ModelViewer3D modelViewer3D;
-    @FXML private M3Switch wireframeToggleSwitch;
     @FXML private M3Chip conditionNewChip;
     @FXML private M3Chip conditionGoodChip;
     @FXML private M3Chip conditionFairChip;
@@ -255,8 +260,8 @@ public class EquipmentController implements ScreenController {
 
     /**
      * Applies the current width class to the workspace by swapping between the desktop
-     * 56/44 split and the compact full-width stack (both panes share nodes across swaps;
-     * idempotent fills keep repeated swaps safe).
+     * 56/44 split and the compact full-width stack. The two panes are the same nodes in both
+     * arrangements, so each swap has to reparent them explicitly in both directions.
      */
     private void applyEquipmentLayout() {
         boolean compact = equipmentWidthClass != WindowSizeClass.EXPANDED;
@@ -265,7 +270,19 @@ public class EquipmentController implements ScreenController {
             layout.setCenter(compactWorkspace);
             return;
         }
-        if (workspaceSplit.getItems().isEmpty()) {
+        // Coming back to the split has to hand both panes over explicitly. The compact stack
+        // reparents them out of the split pane's content while the split's item list still
+        // names them, so "items is empty" is never true on this path: guarding the re-add on
+        // it left the split mounted with its divider and nothing on either side, which is how
+        // the ledger, the 3D viewer and the inspector all vanished after a status write
+        // resized the page back to the wide class. Take the panes out of the stack first, so
+        // the re-add is a plain reparent instead of a "node already has a parent" failure.
+        boolean stacked = compactWorkspace.getChildren().contains(ledgerPane)
+                || compactWorkspace.getChildren().contains(inspectorPane);
+        if (stacked) {
+            compactWorkspace.getChildren().clear();
+        }
+        if (stacked || workspaceSplit.getItems().isEmpty()) {
             workspaceSplit.getItems().setAll(ledgerPane, inspectorPane);
             workspaceSplit.setDividerPositions(0.56);
         }
@@ -488,13 +505,19 @@ public class EquipmentController implements ScreenController {
         }
         Data.submit(
                 () -> {
-                    new EquipmentDao().update(item);
-                    return item;
+                    EquipmentDao dao = new EquipmentDao();
+                    dao.update(item);
+                    // Read the row back: what the ledger shows is what the database holds, not the
+                    // object this screen hoped it wrote.
+                    Equipment stored = dao.findById(item.getId());
+                    return stored == null ? item : stored;
                 },
                 updated -> {
                     overlay.showStatus(I18n.tr("equipment.status.updated", updated.getName(), what));
-                    // Rebase the selection onto the freshly written row (keeps the 3D twin honest).
-                    selectEquipment(updated);
+                    // The table draws from its item list, so the written row has to land in the
+                    // list: mutating an item in place left the old status on the row until a
+                    // reload, which is the stale ledger the status edit was reported for.
+                    replaceLedgerRow(updated);
                 },
                 error -> {
                     // Surface the DAO's verdict verbatim, then put the row back: it used to be
@@ -509,6 +532,93 @@ public class EquipmentController implements ScreenController {
                     overlay.showStatus(I18n.tr("equipment.status.updateFailed", what, error.getMessage()));
                     selectEquipment(item);
                 });
+    }
+
+    /**
+     * Puts the row the database now holds in place of the one on screen, keeping the selection
+     * on the same asset (the inspector chips and the 3D twin follow it). The list change is what
+     * makes {@link M3DataTable} rebuild the row, so this is the refresh the ledger was missing.
+     */
+    private void replaceLedgerRow(Equipment fresh) {
+        List<Equipment> rows = new ArrayList<>(loaded);
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).getId() == fresh.getId()) {
+                rows.set(i, fresh);
+                break;
+            }
+        }
+        loaded = rows;
+        ObservableList<Equipment> drawn = equipmentTableView.getItems();
+        for (int i = 0; i < drawn.size(); i++) {
+            if (drawn.get(i).getId() == fresh.getId()) {
+                drawn.set(i, fresh);
+                break;
+            }
+        }
+        selectEquipment(fresh);
+    }
+
+    // ------------------------------------------------------------------
+    // Capture hooks (ScreenShooter)
+    // ------------------------------------------------------------------
+
+    /** The asset the status capture edits, and the status its row drew before the press. */
+    private int captureStatusAssetId;
+    private EquipmentStatus captureStatusBefore;
+
+    /**
+     * Capture hook: selects the seeded asset and presses the real status control, so the still
+     * shows the path the receptionist uses rather than a state set behind its back. The target is
+     * always a status the row does not draw yet: a press that changes nothing would photograph a
+     * row that proves nothing about the refresh.
+     *
+     * @param equipmentId the asset to edit (1 is the seeded treadmill, AVAILABLE)
+     */
+    public void applyStatusForCapture(int equipmentId) {
+        new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                Equipment item = loaded.stream().filter(e -> e.getId() == equipmentId)
+                        .findFirst().orElse(null);
+                if (item == null) {
+                    return; // the ledger is still loading
+                }
+                stop();
+                captureStatusAssetId = equipmentId;
+                captureStatusBefore = item.getStatus();
+                selectEquipment(item);
+                boolean toMaintenance = captureStatusBefore == EquipmentStatus.AVAILABLE;
+                (toMaintenance ? statusMaintChip : statusAvailChip).fire();
+            }
+        }.start();
+    }
+
+    /**
+     * True once the ledger's drawn row for the captured asset shows a status the press changed,
+     * read off the row the table actually draws rather than off the data behind it.
+     */
+    public boolean ledgerShowsCaptureChange() {
+        EquipmentStatus drawn = drawnStatus(captureStatusAssetId);
+        return drawn != null && captureStatusBefore != null && drawn != captureStatusBefore;
+    }
+
+    /** The status the ledger's drawn row shows for one asset, or null when no row draws it. */
+    public EquipmentStatus drawnStatus(int equipmentId) {
+        for (Node row : equipmentTableView.lookupAll(".m3-data-table-row")) {
+            if (!(row instanceof HBox cells) || cells.getChildren().size() <= STATUS_COLUMN_INDEX
+                    || !(cells.getChildren().get(0) instanceof Label idCell)
+                    || !String.valueOf(equipmentId).equals(idCell.getText())) {
+                continue;
+            }
+            if (cells.getChildren().get(STATUS_COLUMN_INDEX) instanceof Label statusCell) {
+                for (EquipmentStatus candidate : EquipmentStatus.values()) {
+                    if (labelOf(candidate).equals(statusCell.getText())) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------

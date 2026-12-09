@@ -128,7 +128,11 @@
                                                 <RowConstraints vgrow="ALWAYS"/>
                                             </rowConstraints>
                                             <children>
-                                                <VBox spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                                <!-- The distribution card keeps its own height: the roster beside it is
+                                                     taller, and a stretched card reads as an empty panel with a chart
+                                                     stuck at the top of it. -->
+                                                <VBox spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
+                                                      GridPane.valignment="TOP" maxHeight="-Infinity">
                                                     <padding>
                                                         <Insets topRightBottomLeft="16"/>
                                                     </padding>
@@ -155,7 +159,7 @@
                                                             fx:id="conversionFunnelChart"
                                                             minHeight="350"
                                                             prefHeight="390"
-                                                            VBox.vgrow="ALWAYS"/>
+                                                            maxHeight="-Infinity"/>
                                                     </children>
                                                 </VBox>
                                                 <VBox

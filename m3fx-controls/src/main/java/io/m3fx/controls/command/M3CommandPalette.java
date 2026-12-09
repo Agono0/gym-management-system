@@ -67,6 +67,10 @@ public class M3CommandPalette extends StackPane {
     private final ScrollPane scrollPane = new ScrollPane(resultsContainer);
 
     private int selectedIndex = 0;
+    /** The rows currently on screen, so selection can move without rebuilding them. */
+    private final List<HBox> renderedRows = new ArrayList<>();
+    /** Each rendered row's run hint, painted with the selection. */
+    private final List<Label> renderedHints = new ArrayList<>();
     private final BooleanProperty open = new SimpleBooleanProperty(this, "open", false);
     private Node previousFocus;
 
@@ -224,7 +228,10 @@ public class M3CommandPalette extends StackPane {
         int clamped = Math.max(0, Math.min(filteredActions.size() - 1, index));
         if (clamped != selectedIndex) {
             selectedIndex = clamped;
-            ensureSelectedVisible(renderResults());
+            applySelectionStyles();
+            if (selectedIndex < renderedRows.size()) {
+                ensureSelectedVisible(renderedRows.get(selectedIndex));
+            }
         }
     }
 
@@ -251,26 +258,27 @@ public class M3CommandPalette extends StackPane {
             }
         }
         selectedIndex = 0;
-        ensureSelectedVisible(renderResults());
+        renderResults();
+        if (!renderedRows.isEmpty()) {
+            ensureSelectedVisible(renderedRows.get(0));
+        }
     }
 
-    /**
-     * Rebuilds the result rows; returns the selected row (or {@code null} when nothing matches),
-     * so keyboard callers can scroll it into view while mouse callers skip the scroll.
-     */
-    private HBox renderResults() {
+    /** Rebuilds the result rows for the current filter and paints the selection onto them. */
+    private void renderResults() {
         resultsContainer.getChildren().clear();
+        renderedRows.clear();
+        renderedHints.clear();
 
         if (filteredActions.isEmpty()) {
             Label empty = new Label(M3ControlText.text(
                     "control.commandPalette.empty", "No matching commands found"));
             empty.getStyleClass().add("m3-command-palette-empty");
             resultsContainer.getChildren().add(empty);
-            return null;
+            return;
         }
 
         String currentCat = "";
-        HBox selectedRow = null;
 
         for (int i = 0; i < filteredActions.size(); i++) {
             CommandAction act = filteredActions.get(i);
@@ -283,17 +291,12 @@ public class M3CommandPalette extends StackPane {
                 resultsContainer.getChildren().add(catHeader);
             }
 
-            boolean isSelected = (i == selectedIndex);
             final int actionIndex = i;
 
             HBox row = new HBox(12);
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(8, 12, 8, 12));
             row.getStyleClass().add("m3-command-palette-row");
-            if (isSelected) {
-                row.getStyleClass().add("selected");
-                selectedRow = row;
-            }
 
             M3Icon icon = M3Icon.symbol(act.iconName != null ? act.iconName : "arrow_forward");
 
@@ -307,7 +310,7 @@ public class M3CommandPalette extends StackPane {
             textCol.getChildren().addAll(title, sub);
             HBox.setHgrow(textCol, Priority.ALWAYS);
 
-            Label runHint = new Label(isSelected ? "↵" : "");
+            Label runHint = new Label();
             runHint.getStyleClass().add("m3-command-palette-run-hint");
 
             row.getChildren().addAll(icon, textCol, runHint);
@@ -317,10 +320,11 @@ public class M3CommandPalette extends StackPane {
             row.setAccessibleText(act.title
                     + (act.subtitle == null || act.subtitle.isBlank() ? "" : " — " + act.subtitle));
 
-            row.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> {
-                selectedIndex = actionIndex;
-                renderResults();
-            });
+            // Hovering moves the highlight in place. It used to re-render the whole list, which
+            // replaced the row under the pointer mid-gesture: the press landed on one row and the
+            // release on its replacement, so the click never reached any row and the palette
+            // navigated nowhere.
+            row.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> selectRow(actionIndex));
 
             row.addEventHandler(MouseEvent.MOUSE_CLICKED, e -> {
                 selectedIndex = actionIndex;
@@ -328,9 +332,33 @@ public class M3CommandPalette extends StackPane {
             });
 
             resultsContainer.getChildren().add(row);
+            renderedRows.add(row);
+            renderedHints.add(runHint);
         }
+        applySelectionStyles();
+    }
 
-        return selectedRow;
+    /** Moves the highlight to a row already on screen, without touching the node tree. */
+    private void selectRow(int index) {
+        if (index == selectedIndex) {
+            return;
+        }
+        selectedIndex = index;
+        applySelectionStyles();
+    }
+
+    /** Paints the selected style and the run hint onto the rows that are already rendered. */
+    private void applySelectionStyles() {
+        for (int i = 0; i < renderedRows.size(); i++) {
+            boolean isSelected = i == selectedIndex;
+            HBox row = renderedRows.get(i);
+            if (isSelected && !row.getStyleClass().contains("selected")) {
+                row.getStyleClass().add("selected");
+            } else if (!isSelected) {
+                row.getStyleClass().remove("selected");
+            }
+            renderedHints.get(i).setText(isSelected ? "↵" : "");
+        }
     }
 
     /**

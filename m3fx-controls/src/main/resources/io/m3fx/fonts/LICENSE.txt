@@ -6,7 +6,11 @@ Roboto-Regular.ttf, Roboto-Medium.ttf and Roboto-Bold.ttf are the hinted static 
 the upstream Roboto release (https://github.com/googlefonts/roboto), bundled so the M3 type
 scale renders the same on every platform instead of depending on a system font.
 
-NotoSansArabic-Regular.ttf, NotoSansArabic-Medium.ttf and NotoSansArabic-Bold.ttf are Noto Sans
-Arabic, Copyright 2015-2024 Google Inc., licensed under the SIL Open Font License, Version 1.1
-(https://openfontlicense.org). They are bundled so Arabic text is shaped and measured by the same
-font the app draws it with, instead of a per-machine system fallback whose metrics differ.
+Cairo-Regular.ttf, Cairo-Medium.ttf and Cairo-Bold.ttf are Cairo, Copyright 2009 The Cairo
+Project Authors (https://github.com/Gue3bara/Cairo), licensed under the SIL Open Font License,
+Version 1.1 (https://openfontlicense.org) and taken unmodified from the Google Fonts release
+(https://fonts.google.com/specimen/Cairo, files served by fonts.gstatic.com). They are bundled
+so Arabic text is shaped and measured by the same font the app draws it with, instead of a
+per-machine system fallback whose metrics differ. Cairo names each weight as its own family
+(Cairo, Cairo Medium, Cairo Bold); that naming is upstream's, not something this repository
+applies to the files.

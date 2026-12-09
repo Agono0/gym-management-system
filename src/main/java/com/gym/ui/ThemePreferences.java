@@ -27,6 +27,12 @@ public final class ThemePreferences {
     /** Property key of the stored theme id. */
     public static final String THEME_KEY = "appearance.theme";
 
+    /** Property key of the stored palette id (a quick theme's id, or {@code custom}). */
+    public static final String PALETTE_KEY = "appearance.palette";
+
+    /** Property key of the stored custom seed, as {@code #rrggbb}. */
+    public static final String SEED_KEY = "appearance.seed";
+
     /** System property that points the store at another file. */
     public static final String FILE_PROPERTY = "gym.preferences";
 
@@ -76,17 +82,8 @@ public final class ThemePreferences {
      * @return the theme the app should open with
      */
     public AppTheme load() {
-        if (file == null || Files.notExists(file)) {
-            return AppTheme.DEFAULT;
-        }
-        Properties stored = new Properties();
-        try (InputStream in = Files.newInputStream(file)) {
-            stored.load(in);
-        } catch (IOException unreadable) {
-            System.err.println("[theme] could not read " + file + ": " + unreadable);
-            return AppTheme.DEFAULT;
-        } catch (IllegalArgumentException malformed) {
-            System.err.println("[theme] " + file + " is not a valid properties file: " + malformed);
+        Properties stored = read();
+        if (stored == null) {
             return AppTheme.DEFAULT;
         }
         String id = stored.getProperty(THEME_KEY);
@@ -102,6 +99,38 @@ public final class ThemePreferences {
     }
 
     /**
+     * The stored palette, or {@link ThemePalette#DEFAULT} when there is nothing usable to read.
+     * A quick theme is remembered by its id; the custom seed by its id and its {@code #rrggbb}
+     * value, so the pick comes back after a relaunch instead of the default colour.
+     *
+     * @return the palette the app should open with
+     */
+    public ThemePalette loadPalette() {
+        Properties stored = read();
+        if (stored == null) {
+            return ThemePalette.DEFAULT;
+        }
+        return ThemePalette.fromStored(
+                stored.getProperty(PALETTE_KEY), stored.getProperty(SEED_KEY));
+    }
+
+    /**
+     * Stores the chosen palette, keeping any other property already in the file.
+     *
+     * @param palette the palette to remember
+     * @return {@code true} when the file now holds the choice
+     */
+    public boolean savePalette(ThemePalette palette) {
+        if (file == null || palette == null) {
+            return false;
+        }
+        Properties values = writable();
+        values.setProperty(PALETTE_KEY, palette.id());
+        values.setProperty(SEED_KEY, palette.seedHex());
+        return write(values);
+    }
+
+    /**
      * Stores the chosen theme, keeping any other property already in the file.
      *
      * @param theme the theme to remember
@@ -112,15 +141,44 @@ public final class ThemePreferences {
         if (file == null || theme == null) {
             return false;
         }
+        Properties values = writable();
+        values.setProperty(THEME_KEY, theme.id());
+        return write(values);
+    }
+
+    /** The file's properties, or null when there is nothing readable (a missing file included). */
+    private Properties read() {
+        if (file == null || Files.notExists(file)) {
+            return null;
+        }
+        Properties stored = new Properties();
+        try (InputStream in = Files.newInputStream(file)) {
+            stored.load(in);
+        } catch (IOException unreadable) {
+            System.err.println("[theme] could not read " + file + ": " + unreadable);
+            return null;
+        } catch (IllegalArgumentException malformed) {
+            System.err.println("[theme] " + file + " is not a valid properties file: " + malformed);
+            return null;
+        }
+        return stored;
+    }
+
+    /** The properties to write: what the file already holds, minus anything unreadable. */
+    private Properties writable() {
         Properties values = new Properties();
-        if (Files.exists(file)) {
+        if (file != null && Files.exists(file)) {
             try (InputStream in = Files.newInputStream(file)) {
                 values.load(in);
             } catch (IOException | IllegalArgumentException ignored) {
                 // A damaged file is replaced by a good one rather than blocking the save.
             }
         }
-        values.setProperty(THEME_KEY, theme.id());
+        return values;
+    }
+
+    /** Writes the properties back, creating the folder when it does not exist yet. */
+    private boolean write(Properties values) {
         try {
             Path parent = file.getParent();
             if (parent != null) {

@@ -96,6 +96,10 @@ public class M3TextField extends VBox {
         // from the .m3-text-field-input rule in m3fx.css; no inline style.
         inputRow.getChildren().add(input);
         HBox.setHgrow(input, Priority.ALWAYS);
+        // The input gives up width before the row does: a leading or trailing icon is laid out in
+        // this row, and with the input's own preferred width as its minimum the row grew past the
+        // field's box and the icon was drawn outside the field, over the page behind it.
+        input.setMinWidth(0);
         input.textProperty().addListener((obs, oldV, newV) -> refreshStates());
         input.focusedProperty().addListener((obs, oldV, newV) -> refreshStates());
 
@@ -289,7 +293,12 @@ public class M3TextField extends VBox {
     public void setTrailingIcon(Node icon) {
         inputRow.getChildren().removeIf(n -> "m3-text-field-trailing".equals(n.getId()));
         if (icon != null) {
-            inputRow.getChildren().add(iconHitArea(icon, "m3-text-field-trailing"));
+            Node hit = iconHitArea(icon, "m3-text-field-trailing");
+            // The box insets its row by 16px on each side. The trailing hit target is pulled back
+            // to the field's own edge, which puts the icon inside it about 12px from the border:
+            // in the field, clear of the text, and no longer drawn over the page behind the field.
+            HBox.setMargin(hit, new Insets(0, -16, 0, 0));
+            inputRow.getChildren().add(hit);
         }
     }
 

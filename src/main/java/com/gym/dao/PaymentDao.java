@@ -21,6 +21,34 @@ import java.util.List;
 // Database operations for payments
 public class PaymentDao {
 
+    /**
+     * Issues the next unique receipt number from the existing rows (REC-####).
+     *
+     * @param payments the rows already stored
+     * @return the next number in the sequence
+     */
+    public static String nextReceiptNumber(List<Payment> payments) {
+        int max = 1000;
+        for (Payment payment : payments) {
+            String receipt = payment.getReceiptNo() == null ? "" : payment.getReceiptNo().trim();
+            if (receipt.matches("REC-\\d+")) {
+                max = Math.max(max, Integer.parseInt(receipt.substring(4)));
+            }
+        }
+        return "REC-" + (max + 1);
+    }
+
+    /**
+     * True when the DAO refused a row because its receipt number was already taken.
+     *
+     * @param refusal the validation refusal
+     * @return whether the refusal is a duplicate receipt
+     */
+    public static boolean isDuplicateReceipt(ValidationException refusal) {
+        String message = refusal == null ? null : refusal.getMessage();
+        return message != null && message.startsWith("Duplicate receipt number");
+    }
+
     public Payment insert(Payment payment) throws DatabaseException, ValidationException {
         validate(payment, false);
         if (payment.getId() != 0) {

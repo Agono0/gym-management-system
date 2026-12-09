@@ -914,10 +914,8 @@ public class CustomerProfileController implements ScreenController {
                             throw new com.gym.exception.ValidationException(
                                     I18n.tr("profile.error.renewCancelled"));
                         }
-                        LocalDate baseDate = LocalDate.parse(current.getEndDate());
-                        if (baseDate.isBefore(LocalDate.now())) {
-                            baseDate = LocalDate.now();
-                        }
+                        LocalDate baseDate = MembershipDao.termBase(
+                                LocalDate.parse(current.getEndDate()), LocalDate.now());
                         current.setEndDate(baseDate.plusDays(planDays(current.getPlan()))
                                 .toString());
                         current.setStatus(MembershipStatus.ACTIVE);
