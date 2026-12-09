@@ -60,10 +60,15 @@ class PaymentUnreadableDateTest {
         Data.ensureReady();
         SessionContext.signedIn("owner", StaffRole.ADMIN);
 
-        PaymentDao payments = new PaymentDao();
-        for (Payment seeded : payments.findAll()) {
-            payments.delete(seeded.getId());
+        // Through SQL rather than PaymentDao.delete: delete is an operator action that asks the
+        // signed-in role for PAYMENT_VOID first, so a fixture that called it would fail on who
+        // happens to be signed in when the class boots, not on the rule under test. The cleanup
+        // prepares a database; it is not the desk deleting receipts.
+        try (Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement("DELETE FROM payments")) {
+            statement.executeUpdate();
         }
+        PaymentDao payments = new PaymentDao();
         Customer customer = new CustomerDao().findAll().get(0);
         customerId = customer.getId();
         Membership agreement = new MembershipDao().insert(new Membership(0, customerId,

@@ -17,6 +17,8 @@ import com.gym.util.DatabaseConnection;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.util.Comparator;
 import org.junit.jupiter.api.AfterAll;
@@ -54,20 +56,18 @@ class SalePriceFromPlanTest {
 
     @BeforeEach
     void clearAgreements() throws Exception {
-        new PaymentDao().findAll().forEach(payment -> {
-            try {
-                new PaymentDao().delete(payment.getId());
-            } catch (Exception ignored) {
-                // a row this test did not write is not worth failing the test over
-            }
-        });
-        new MembershipDao().findAll().forEach(membership -> {
-            try {
-                new MembershipDao().delete(membership.getId());
-            } catch (Exception ignored) {
-                // same
-            }
-        });
+        // Through SQL rather than PaymentDao.delete / MembershipDao.delete: both are operator
+        // actions that ask the signed-in role first, and the old loop swallowed the refusal, so a
+        // cleanup that did nothing looked like a cleanup that worked. The cleanup prepares a
+        // database; it is not the desk deleting rows.
+        try (Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement("DELETE FROM payments")) {
+            statement.executeUpdate();
+        }
+        try (Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement("DELETE FROM memberships")) {
+            statement.executeUpdate();
+        }
     }
 
     private static int member(String name, String phone) throws Exception {
