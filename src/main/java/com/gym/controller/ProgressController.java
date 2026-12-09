@@ -7,6 +7,7 @@ import com.gym.dao.AttendanceDao;
 import com.gym.dao.CustomerDao;
 import com.gym.dao.ProgressRecordDao;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.UiKit;
 import io.m3fx.controls.appbar.M3TopAppBar;
@@ -343,7 +344,7 @@ public class ProgressController implements ScreenController {
         txtTargetWeight.setText(latest != null && latest.getTargetWeightKg() != null
                 ? String.format(Locale.ROOT, "%.1f", latest.getTargetWeightKg()) : "");
         sheetLogEntry.setVisible(true);
-        overlay.showSheet(sheetLogEntry);
+        Dialogs.showSheet(overlay, sheetLogEntry);
     }
 
     public void onCloseLogSheet() {

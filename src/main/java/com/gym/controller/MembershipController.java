@@ -12,6 +12,7 @@ import com.gym.model.MembershipStatus;
 import com.gym.model.PaymentMethod;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
+import com.gym.ui.Dialogs;
 import com.gym.ui.I18n;
 import com.gym.ui.Money;
 import com.gym.ui.UiKit;
@@ -706,7 +707,7 @@ public class MembershipController implements ScreenController {
                 dialog.hide();
                 renewAgreement(target.getId());
             });
-            feedback.showDialog(dialog);
+            Dialogs.show(feedback, dialog);
         } catch (Exception e) {
             feedback.showStatus(e.getMessage());
         }
@@ -758,7 +759,7 @@ public class MembershipController implements ScreenController {
                         error -> feedback.showStatus(I18n.tr("membership.status.freezeFailed",
                                 error.getMessage())));
             });
-            feedback.showDialog(dialog);
+            Dialogs.show(feedback, dialog);
         } catch (Exception e) {
             feedback.showStatus(e.getMessage());
         }
@@ -815,7 +816,7 @@ public class MembershipController implements ScreenController {
                         error -> feedback.showStatus(I18n.tr("membership.status.cancelFailed",
                                 error.getMessage())));
             });
-            feedback.showDialog(dialog);
+            Dialogs.show(feedback, dialog, Dialogs.Dismiss.EXPLICIT);
         } catch (Exception e) {
             feedback.showStatus(e.getMessage());
         }
@@ -867,11 +868,9 @@ public class MembershipController implements ScreenController {
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
         results.getItems().setAll(sellable);
-        javafx.scene.control.Button sell = new javafx.scene.control.Button(
-                I18n.tr("membership.picker.choose"));
+        M3Button sell = new M3Button(I18n.tr("membership.picker.choose"), ButtonVariant.FILLED);
         sell.setId("btnMemberPickerChoose");
-        javafx.scene.control.Button close = new javafx.scene.control.Button(
-                I18n.tr("membership.picker.cancel"));
+        M3Button close = M3Button.text(I18n.tr("membership.picker.cancel"));
         close.setId("btnMemberPickerClose");
         close.setOnAction(e -> closeCustomerPicker());
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
@@ -922,7 +921,7 @@ public class MembershipController implements ScreenController {
         sell.setOnAction(e -> choose.run());
         panel.getChildren().setAll(pickerTitle(I18n.tr("membership.picker.title")), search, results,
                 buttons);
-        viewRoot.getChildren().add(panel);
+        Dialogs.showPanel(feedback, panel, Dialogs.Dismiss.LIGHT, this::closeCustomerPicker);
     }
 
     private void showPlanChooser(javafx.scene.layout.VBox panel, Customer member) {
@@ -931,13 +930,14 @@ public class MembershipController implements ScreenController {
         for (PlanType plan : PlanType.values()) {
             rows.getChildren().add(planRow(panel, member, plan));
         }
-        javafx.scene.control.Button back = new javafx.scene.control.Button(
-                I18n.tr("membership.picker.cancel"));
+        M3Button back = M3Button.text(I18n.tr("membership.picker.cancel"));
         back.setId("btnMemberPickerClose");
         back.setOnAction(e -> closeCustomerPicker());
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, back);
         panel.getChildren().setAll(pickerHeading(member.getFullName()), methodChips(), rows,
                 buttons);
+        // The member is chosen and one click commits the sale: from here only the buttons close it.
+        Dialogs.setDismiss(panel, Dialogs.Dismiss.EXPLICIT);
     }
 
     private javafx.scene.Node planRow(javafx.scene.layout.VBox panel, Customer member,
@@ -1032,7 +1032,7 @@ public class MembershipController implements ScreenController {
     }
 
     private void closeCustomerPicker() {
-        viewRoot.getChildren().removeIf(node -> "memberPickerPanel".equals(node.getId()));
+        feedback.dismiss();
     }
 
     private void sellAgreement(int customerId, PlanType plan) {
@@ -1078,7 +1078,7 @@ public class MembershipController implements ScreenController {
         dialog.setMaxWidth(Region.USE_PREF_SIZE);
         dialog.setDefaultAction(done::activate);
         done.setOnAction(e -> dialog.hide());
-        feedback.showDialog(dialog);
+        Dialogs.show(feedback, dialog);
     }
 
     private Region receiptRule() {

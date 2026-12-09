@@ -49,6 +49,7 @@ public final class UiKit {
     public static M3Overlay installFeedback(Pane root) {
         M3Overlay overlay = new M3Overlay();
         root.getChildren().add(overlay);
+        Dialogs.keepWheelOffThePage(overlay);
         return overlay;
     }
 
@@ -65,7 +66,7 @@ public final class UiKit {
             onConfirm.run();
         });
         cancel.setOnAction(e -> dialog.hide());
-        overlay.showDialog(dialog);
+        Dialogs.show(overlay, dialog, Dialogs.Dismiss.EXPLICIT);
     }
 
     public static VBox emptyState(String message, String actionLabel, Runnable action) {
