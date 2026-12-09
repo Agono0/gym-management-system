@@ -887,6 +887,7 @@ public class PaymentController implements ScreenController {
                     txtPaymentAmount.setText("");
                     resolvedCustomer = null;
                     unpaidByType.clear();
+                    showReceipt(recorded);
                     showAthlete(null, null);
                     applyAthletePresence(false);
                     loadPayments();

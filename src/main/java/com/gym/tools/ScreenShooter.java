@@ -844,11 +844,15 @@ public final class ScreenShooter extends Application {
                     // No interaction to wait for, so each property is read once, right here.
                     checkProps(stage);
                 }
+                if (!probeIds.isEmpty()) {
+                    runActionScript(stage);
+                }
+                }
             }
             writeSnapshot(stage, tagShot(
                     renewShot(saleShot(revenueShot(capture, "before")), "before")), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
-                if (!actionScript.isEmpty()) {
+                if (!actionScript.isEmpty() || !probeIds.isEmpty()) {
                     runActionScript(stage);
                 } else if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
@@ -1559,12 +1563,14 @@ public final class ScreenShooter extends Application {
     private void runActionScript(Stage stage) {
         Thread worker = new Thread(() -> {
           try {
-            javafx.scene.robot.Robot robot;
-            try {
-                robot = robotOnFx();
-            } catch (Exception ex) {
-                failures.add("act script — no robot on this display: " + ex);
-                return;
+            javafx.scene.robot.Robot robot = null;
+            if (!actionScript.isEmpty()) {
+                try {
+                    robot = robotOnFx();
+                } catch (Exception ex) {
+                    failures.add("act script — no robot on this display: " + ex);
+                    return;
+                }
             }
             javafx.application.Platform.runLater(() -> {
                 stage.toFront();
@@ -1591,6 +1597,10 @@ public final class ScreenShooter extends Application {
                     continue;
                 }
                 try {
+                    if (robot == null) {
+                        failures.add("act script — a gesture step needs a robot and this run has none");
+                        continue;
+                    }
                     if (step.startsWith("wait:")) {
                         Thread.sleep(Long.parseLong(step.substring("wait:".length()).trim()));
                     } else if (step.startsWith("click:")) {
