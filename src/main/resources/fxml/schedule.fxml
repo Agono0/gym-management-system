@@ -88,10 +88,16 @@
                                     </children>
                                 </FlowPane>
                                 <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
+                                    <VBox.margin>
+                                        <Insets bottom="56"/>
+                                    </VBox.margin>
                                     <children>
-                                        <ScrollPane fx:id="agendaView">
+                                        <ScrollPane fx:id="agendaView" fitToWidth="true">
                                             <content>
                                                 <GridPane fx:id="agendaGrid" hgap="8" vgap="8">
+                                                    <padding>
+                                                        <Insets bottom="8"/>
+                                                    </padding>
                                                     <styleClass>
                                                         <String fx:value="agenda-grid-container"/>
                                                     </styleClass>

@@ -559,8 +559,10 @@ public class ProgressController implements ScreenController {
         // error role.
         donutComposition.addRing(I18n.tr("progress.ring.lean"), lean, latest.getWeightKg(),
                 UiKit.themeRole(ColorRole.TERTIARY));
+        // Fat mass is the second slice, not a fault: the error role painted the ring with the
+        // same red the app uses for failures, so the reading looked like an error state.
         donutComposition.addRing(I18n.tr("progress.ring.fat"), fat, latest.getWeightKg(),
-                UiKit.themeRole(ColorRole.ERROR));
+                UiKit.themeRole(ColorRole.SECONDARY));
         compositionLegend.getChildren().addAll(
                 styledLabel(I18n.tr("progress.legend.lean",
                         String.format(Locale.ROOT, "%.1f", lean)), "body-small"),

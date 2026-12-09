@@ -32,6 +32,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
@@ -240,6 +241,27 @@ public class MembershipController implements ScreenController {
         }
     }
 
+    /**
+     * The member cell draws the name over the membership id as two nodes.
+     *
+     * <p>Both used to sit in one text node as "name (M-0002)". A text node lays out from its first
+     * strong character, so a name in Arabic turned the whole cell right to left: the id moved to
+     * the left edge and the brackets wrapped the id instead of the name. Direction marks inside
+     * the string did not survive that layout. Two nodes cannot be reordered against each other:
+     * each draws its own run in its own direction, and the column order is the layout's, so the
+     * Arabic rows read like the Latin ones.
+     */
+    private static Node memberCell(String row) {
+        Label name = new Label(rowField(row, 0));
+        name.getStyleClass().add("m3-data-table-cell");
+        name.setWrapText(true);
+        Label code = new Label(rowField(row, 5));
+        code.getStyleClass().add("m3-list-supporting");
+        VBox cell = new VBox(2, name, code);
+        cell.setAlignment(Pos.CENTER_LEFT);
+        return cell;
+    }
+
     /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {
         Label label = new Label(text);
@@ -258,10 +280,16 @@ public class MembershipController implements ScreenController {
         // Widths sum to ~480px so the renewal dates render whole at the compact roster
         // card (the old 550px sum cut "2027-11-09" to "2027-11-" mid-value).
         membershipDataTable.getColumns().addAll(List.of(
-                new M3DataTable.Column<>(I18n.tr("membership.column.member"), r -> rowField(r, 0), 170),
-                new M3DataTable.Column<>(I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
-                new M3DataTable.Column<>(I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
-                new M3DataTable.Column<>(I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.member"),
+                        r -> rowField(r, 0) + " (" + rowField(r, 5) + ")", 240)
+                        .withCellFactory((row, value) -> memberCell(row)),
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.plan"), r -> rowField(r, 1), 100),
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.status"), r -> rowField(r, 2), 100),
+                new M3DataTable.Column<String>(
+                        I18n.tr("membership.column.renews"), r -> rowField(r, 3), 110)));
     }
 
     /** One pipe-separated roster field (the hidden 5th field carries the membership id). */
@@ -345,10 +373,9 @@ public class MembershipController implements ScreenController {
                 }
             }
             rows.add(new AgreementRow(membership.getId(),
-                    I18n.tr("membership.row.memberLabel",
-                            customerNames.getOrDefault(membership.getCustomerId(),
-                                    I18n.tr("membership.customerFallback", membership.getCustomerId())),
-                            I18n.isolate("M-" + String.format("%04d", membership.getCustomerId()))),
+                    customerNames.getOrDefault(membership.getCustomerId(),
+                            I18n.tr("membership.customerFallback", membership.getCustomerId())),
+                    "M-" + String.format("%04d", membership.getCustomerId()),
                     planLabel(plan), statusLabel(membership.getStatus(),
                             membership.getEndDate(), today),
                     membership.getEndDate() == null ? "-" : membership.getEndDate()));
@@ -408,8 +435,8 @@ public class MembershipController implements ScreenController {
     }
 
     /** The funnel/tier snapshot values, computed off the FX thread. */
-    private record AgreementRow(int membershipId, String memberLabel, String planLabel,
-                                String statusLabel, String renewsLabel) {
+    private record AgreementRow(int membershipId, String memberName, String memberCode,
+                                String planLabel, String statusLabel, String renewsLabel) {
     }
 
     private record MembershipSnapshot(List<AgreementRow> rows,
@@ -497,9 +524,9 @@ public class MembershipController implements ScreenController {
         rowMembershipIds.clear();
         masterLedger.clear();
         for (AgreementRow row : snapshot.rows()) {
-            String tableRow = row.memberLabel() + "|" + row.planLabel() + "|"
+            String tableRow = row.memberName() + "|" + row.planLabel() + "|"
                     + row.statusLabel() + "|" + row.renewsLabel() + "|"
-                    + row.membershipId();
+                    + row.membershipId() + "|" + row.memberCode();
             rowMembershipIds.put(tableRow, row.membershipId());
             masterLedger.add(tableRow);
         }

@@ -177,6 +177,11 @@
                                                 <String fx:value="anatomy-glass-viewport"/>
                                             </styleClass>
                                         </StackPane>
+                                        <Label text="%workout.anatomy.caption" wrapText="true">
+                                            <styleClass>
+                                                <String fx:value="m3-list-supporting"/>
+                                            </styleClass>
+                                        </Label>
                                         <M3Card>
                                             <content>
                                                 <VBox spacing="8">
@@ -215,7 +220,7 @@
                                                                 </Label>
                                                                 <Label text="%workout.telemetry.tonnageNoSource" wrapText="true">
                                                                     <styleClass>
-                                                                        <String fx:value="metric-value-accent"/>
+                                                                        <String fx:value="metric-value-muted"/>
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>
@@ -229,7 +234,7 @@
                                                                 </Label>
                                                                 <Label text="%workout.telemetry.intensityNoSource" wrapText="true">
                                                                     <styleClass>
-                                                                        <String fx:value="metric-value-warning"/>
+                                                                        <String fx:value="metric-value-muted"/>
                                                                     </styleClass>
                                                                 </Label>
                                                             </children>

@@ -32,6 +32,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -105,6 +106,7 @@ public class AvailabilityController implements ScreenController {
     @FXML private Label lblDensityStats;
     @FXML private M3Heatmap heatmapDensity;
     @FXML private M3ActivityCalendar calendarGrid;
+    @FXML private ScrollPane pageScroll;
     @FXML private StackPane bottomCommandBar;
     @FXML private Label lblSelectedSlotTitle;
     @FXML private Label lblSlotOccupancy;

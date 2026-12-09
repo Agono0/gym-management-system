@@ -119,13 +119,13 @@
                         <String fx:value="control-strip"/>
                     </styleClass>
                 </StackPane>
-                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <ScrollPane fx:id="pageScroll" fitToWidth="true" hbarPolicy="NEVER" minHeight="0" VBox.vgrow="ALWAYS">
                     <content>
                         <StackPane fx:id="contentHost">
                             <children>
                                 <VBox fx:id="workspaceView" spacing="16">
                                     <padding>
-                                        <Insets top="20" right="20" bottom="64" left="20"/>
+                                        <Insets top="20" right="20" bottom="104" left="20"/>
                                     </padding>
                                     <children>
                                         <M3Card fx:id="cardDensityBanner">
@@ -196,7 +196,7 @@
                                                         </Label>
                                                     </children>
                                                 </HBox>
-                                                <M3ActivityCalendar fx:id="calendarGrid" minHeight="540" VBox.vgrow="ALWAYS"/>
+                                                <M3ActivityCalendar fx:id="calendarGrid" maxHeight="Infinity" minHeight="0" minWidth="0" prefHeight="190" VBox.vgrow="ALWAYS"/>
                                             </children>
                                         </VBox>
                                     </children>

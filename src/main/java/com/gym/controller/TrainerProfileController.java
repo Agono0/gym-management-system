@@ -106,6 +106,8 @@ public class TrainerProfileController implements ScreenController {
     @FXML private Tab tabOverview;
     @FXML private M3Card cardRadar;
     @FXML private M3RadarChart chartCompetency;
+    /** Says the competency reading is missing instead of drawing an empty six-axis web. */
+    @FXML private Label lblRadarEmpty;
     @FXML private M3Card cardScheduleDensity;
     @FXML private M3Heatmap heatmapWeeklySchedule;
     @FXML private Tab tabAthletes;
@@ -605,6 +607,13 @@ public class TrainerProfileController implements ScreenController {
         // every coach, shown under the coach's own name. Same treatment as the athlete capacity
         // polygon: the instrument is drawn, the reading is absent.
         chartCompetency.getSeriesList().clear();
+        // An empty web with six axes reads as a real, all-zero score. The card says the reading
+        // is missing instead, the same way the VBT card does on the member progress screen.
+        boolean hasCompetencyData = !chartCompetency.getSeriesList().isEmpty();
+        chartCompetency.setVisible(hasCompetencyData);
+        chartCompetency.setManaged(hasCompetencyData);
+        lblRadarEmpty.setVisible(!hasCompetencyData);
+        lblRadarEmpty.setManaged(!hasCompetencyData);
     }
 
     /**

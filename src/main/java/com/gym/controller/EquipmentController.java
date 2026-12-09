@@ -73,7 +73,7 @@ public class EquipmentController implements ScreenController {
     @FXML private StackPane ledgerStateHost;
     @FXML private StackPane stateOverlay;
     @FXML private M3DataTable<Equipment> equipmentTableView;
-    @FXML private Label assetCountLabel;
+    @FXML private Label viewerEmptyHint;
     @FXML private Label selectedModelTitleLabel;
     @FXML private M3ModelViewer3D modelViewer3D;
     @FXML private M3Switch wireframeToggleSwitch;
@@ -206,22 +206,22 @@ public class EquipmentController implements ScreenController {
             return;
         }
         equipmentTableView.getColumns().setAll(
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 48)
-                        .withMinWidth(44),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.id"), e -> String.valueOf(e.getId()), 38)
+                        .withMinWidth(36),
                 // The name column owns the ledger's spare width: asset names ("Rogue Monster Squat
                 // Rack", "Hex Dumbbell Rack (5-40kg)") wrap only when this column is squeezed, and
                 // a wrapped row is taller than the page's flat row height. Every column's minimum
                 // is its single-line width so a squeezed table never wraps a cell it need not.
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 250)
-                        .withMinWidth(200),
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 105)
-                        .withMinWidth(90),
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 90)
-                        .withMinWidth(85),
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 105)
-                        .withMinWidth(95),
-                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 95)
-                        .withMinWidth(92));
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.name"), e -> nvl(e.getName()), 166)
+                        .withMinWidth(154),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.category"), e -> categoryLabel(e.getCategory()), 110)
+                        .withMinWidth(104),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.condition"), e -> labelOf(e.getCondition()), 82)
+                        .withMinWidth(78),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.status"), e -> labelOf(e.getStatus()), 112)
+                        .withMinWidth(106),
+                new M3DataTable.Column<Equipment>(I18n.tr("equipment.column.lastMaint"), e -> nvl(e.getLastMaintenance()), 90)
+                        .withMinWidth(86));
     }
 
     /** Wires one category filter chip; {@code category == null} is the "All Assets" chip. */
@@ -363,7 +363,6 @@ public class EquipmentController implements ScreenController {
             }
         }
         equipmentTableView.getItems().setAll(filtered);
-        assetCountLabel.setText(I18n.tr("equipment.footer.count", filtered.size(), loaded.size()));
         // Clear the current selection when it leaves the filtered view.
         if (selected.get() != null
                 && filtered.stream().noneMatch(e -> e.getId() == selected.get().getId())) {
@@ -406,10 +405,14 @@ public class EquipmentController implements ScreenController {
         if (item == null) {
             selectedModelTitleLabel.setText(I18n.tr("equipment.inspector.none"));
             modelViewer3D.setCurrentModel(ModelType.WORKOUT_BENCH);
+            viewerEmptyHint.setVisible(true);
+            viewerEmptyHint.setManaged(true);
             return;
         }
         selectedModelTitleLabel.setText(item.getName());
         modelViewer3D.setCurrentModel(modelForCategory(item.getCategory()));
+        viewerEmptyHint.setVisible(false);
+        viewerEmptyHint.setManaged(false);
     }
 
     /**

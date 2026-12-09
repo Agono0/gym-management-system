@@ -35,8 +35,7 @@
     <children>
         <M3TopAppBar
             fx:id="topAppBar"
-            title="%trainers.title"
-            variant="LARGE"/>
+            title="%trainers.title"/>
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
             <content>
                 <StackPane fx:id="contentHost">
@@ -92,7 +91,16 @@
                                                 </M3IconButton>
                                             </children>
                                         </HBox>
-                                        <M3Carousel fx:id="carouselCoaches" prefHeight="220"/>
+                                        <StackPane>
+                                            <children>
+                                                <M3Carousel fx:id="carouselCoaches" prefHeight="220"/>
+                                                <Region fx:id="carouselEdgeFade" maxHeight="Infinity" maxWidth="64" minWidth="64" mouseTransparent="true" prefWidth="64" StackPane.alignment="CENTER_RIGHT">
+                                                    <styleClass>
+                                                        <String fx:value="carousel-edge-fade"/>
+                                                    </styleClass>
+                                                </Region>
+                                            </children>
+                                        </StackPane>
                                     </children>
                                 </VBox>
                                 <StackPane fx:id="filterCard">

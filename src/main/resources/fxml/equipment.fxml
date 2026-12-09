@@ -69,18 +69,6 @@
                                         <VBox spacing="10">
                                             <children>
                                                 <M3DataTable fx:id="equipmentTableView" pageSize="12" VBox.vgrow="ALWAYS"/>
-                                                <HBox alignment="CENTER_LEFT" spacing="12">
-                                                    <styleClass>
-                                                        <String fx:value="table-footer-box"/>
-                                                    </styleClass>
-                                                    <children>
-                                                        <Label fx:id="assetCountLabel" text="%equipment.footer.loading">
-                                                            <styleClass>
-                                                                <String fx:value="footer-label"/>
-                                                            </styleClass>
-                                                        </Label>
-                                                    </children>
-                                                </HBox>
                                             </children>
                                         </VBox>
                                     </children>
@@ -124,15 +112,21 @@
                                                 </M3Button>
                                             </children>
                                         </HBox>
-                                        <M3ModelViewer3D
-                                            fx:id="modelViewer3D"
-                                            prefHeight="360"
-                                            prefWidth="520"
-                                            VBox.vgrow="ALWAYS">
-                                            <styleClass>
-                                                <String fx:value="viewport-3d-canvas"/>
-                                            </styleClass>
-                                        </M3ModelViewer3D>
+                                        <StackPane VBox.vgrow="ALWAYS">
+                                            <M3ModelViewer3D
+                                                fx:id="modelViewer3D"
+                                                prefHeight="360"
+                                                prefWidth="520">
+                                                <styleClass>
+                                                    <String fx:value="viewport-3d-canvas"/>
+                                                </styleClass>
+                                            </M3ModelViewer3D>
+                                            <Label fx:id="viewerEmptyHint" mouseTransparent="true" text="%equipment.inspector.emptyHint" textAlignment="CENTER" wrapText="true">
+                                                <styleClass>
+                                                    <String fx:value="m3-list-supporting"/>
+                                                </styleClass>
+                                            </Label>
+                                        </StackPane>
                                     </children>
                                 </VBox>
                                 <M3Card>

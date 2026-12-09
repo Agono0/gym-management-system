@@ -63,9 +63,9 @@
                                 <String fx:value="rail-scroll-pane"/>
                             </styleClass>
                             <content>
-                                <VBox alignment="TOP_CENTER" spacing="4">
+                                <VBox alignment="TOP_CENTER" spacing="2">
                                     <padding>
-                                        <Insets top="0" right="4" bottom="64" left="4"/>
+                                        <Insets top="0" right="4" bottom="24" left="4"/>
                                     </padding>
                                     <children>
                                 <ToggleButton fx:id="navDashboard" alignment="CENTER_LEFT" maxWidth="Infinity" selected="true" text="%shell.rail.dashboard">
