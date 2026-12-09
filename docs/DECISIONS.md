@@ -13,6 +13,9 @@
 4. **Theme via temp-file stylesheet, not data-URL.** `M3Stylesheets.applyTo(scene, theme)` writes
    `M3Theme.toCss()` to a temp file and puts it before `m3fx.css` in the scene stylesheets, so
    `-md-sys-color-*` lookups resolve for every control. Switching theme = one call.
+   A probe or a capture that builds a screen without that call photographs a component that is not
+   shipping: an M3TextField keeps its label at the resting 16px and the label lands on the value,
+   which reads as a component bug and is only a missing stylesheet.
 5. **Extend standard JavaFX controls instead of custom Control+Skin everywhere.** Only `M3Card`,
    `M3Switch`, `M3LinearProgress` use custom skins; the rest extend Button/ToggleButton/CheckBox/
    TabPane/etc. with variant properties + CSS. Same visuals, far less code, native keyboard and
