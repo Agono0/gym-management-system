@@ -550,7 +550,7 @@ public final class ScreenShooter extends Application {
                 // Two pulses: the first lets the scene lay the page out, the second opens the
                 // dialog onto a layer that has real bounds, so the settle pause then covers it.
                 javafx.application.Platform.runLater(() ->
-                        javafx.application.Platform.runLater(state));
+                        javafx.application.Platform.runLater(() -> runWhenWindowed(stage, state, 0)));
             }
             if (pendingGate != null) {
                 // The gate needs a live scene root to attach its overlay to, so it goes on after
@@ -569,6 +569,25 @@ public final class ScreenShooter extends Application {
         PauseTransition settle = new PauseTransition(Duration.millis(settleMs));
         settle.setOnFinished(e -> snapshotWhenPageReady(stage, capture, captures, index, 0));
         settle.play();
+    }
+
+    /**
+     * Runs a capture's page state once the page is in a window. A typeahead only anchors its list
+     * to a field that is on screen, so a state that runs before the scene has a window produces a
+     * still of the page with nothing open. Prints what it found, so a run can say which happened.
+     */
+    private void runWhenWindowed(Stage stage, Runnable state, int attempt) {
+        boolean hasScene = stage.getScene() != null;
+        boolean windowed = hasScene && stage.getScene().getWindow() != null;
+        System.out.println("WINDOW-PROBE attempt=" + attempt + " scene=" + hasScene
+                + " window=" + windowed + " showing=" + stage.isShowing());
+        if (windowed || attempt >= 20) {
+            state.run();
+            return;
+        }
+        PauseTransition again = new PauseTransition(Duration.millis(50));
+        again.setOnFinished(e -> runWhenWindowed(stage, state, attempt + 1));
+        again.play();
     }
 
     /** How long a page state may take before the still is taken anyway, with a recorded failure. */
@@ -594,6 +613,10 @@ public final class ScreenShooter extends Application {
                     + " — the page state never finished, so the still does not show it");
         }
         pendingPageReady = null;
+        if (paymentLookup != null
+                && pageController instanceof com.gym.controller.PaymentController paymentProbe) {
+            System.out.println("LOOKUP-PROBE " + paymentProbe.probeLookupForCapture());
+        }
         try {
             // Async screen loads (Data.loadAsync) can momentarily collapse the root's
             // layout height (the loading state's pref is small), which produced sliver

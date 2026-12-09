@@ -124,6 +124,22 @@ public final class CustomerTypeahead {
         return true;
     }
 
+    /** Capture probe: what the typeahead holds, for a still that has to prove the list opens. */
+    public String probeForCapture() {
+        String query = field.getText() == null ? "" : field.getText().trim();
+        String panelState = panel == null ? "none" : (panel.getScene() == null ? "detached" : "shown");
+        String bounds = "-";
+        if (panel != null && panel.getScene() != null) {
+            javafx.geometry.Bounds b = panel.localToScene(panel.getBoundsInLocal());
+            bounds = Math.round(b.getMinY()) + "x" + Math.round(b.getHeight());
+        }
+        System.out.println("SHOW-PROBE " + showLog + " panel=" + panelState
+                + " panelParent=" + parentName(panel) + " matches=" + matches(query).size()
+                + " fieldWindow=" + (field.getScene() != null && field.getScene().getWindow() != null));
+        return "mk" + (hostMarked ? 1 : 0) + "-" + showLog
+                + "-m" + matches(query).size() + "-b" + bounds + "-pan" + sceneFlag(panel);
+    }
+
     /** Rebuilds the suggestion list for the text in the field, and shows or hides it. */
     private void update(String rawQuery) {
         String query = rawQuery == null ? "" : rawQuery.trim();
@@ -197,16 +213,31 @@ public final class CustomerTypeahead {
         }
     }
 
+    /** Capture probe: what the last show saw, step by step. */
+    private final StringBuilder showLog = new StringBuilder("noshow");
+    /** Capture probe: true once the hosting method was entered at all. */
+    private boolean hostMarked;
+
     /** Anchors the list under the field, or leaves the open one to refresh its rows. */
     private void show() {
         if (panel == null || panel.getScene() != null) {
+            showLog.setLength(0);
+            showLog.append("skipped-").append(panel == null ? "nopanel" : "panelonscene");
             return;
         }
         if (field.getScene() == null || field.getScene().getWindow() == null) {
+            showLog.setLength(0);
+            showLog.append("early-s").append(sceneFlag(field)).append("-w")
+                    .append(field.getScene() != null && field.getScene().getWindow() != null ? "1" : "0");
             return; // nothing to anchor a panel to (headless preview)
         }
+        showLog.setLength(0);
+        showLog.append("r").append(nodeName(field.getScene().getRoot()));
         hostOverlayInScene();
         overlay.getLayer().showAnchored(field, panel, null);
+        showLog.append("-par").append(parentName(panel))
+                .append("-pars").append(panel.getParent() != null && panel.getParent().getScene() != null ? "1" : "0")
+                .append("-pan").append(sceneFlag(panel));
         // The anchored panel takes the focus; typing has to keep working while it is open.
         field.getInput().requestFocus();
     }
@@ -222,10 +253,17 @@ public final class CustomerTypeahead {
      * the shell.
      */
     private void hostOverlayInScene() {
+        hostMarked = true;
+        System.out.println("HOST-MARK enter overlayScene=" + sceneFlag(overlay)
+                + " overlayParent=" + parentName(overlay)
+                + " root=" + nodeName(field.getScene() == null ? null : field.getScene().getRoot()));
+        showLog.append("-ov").append(sceneFlag(overlay));
         if (overlay.getScene() != null) {
+            System.out.println("HOST-MARK kept: the overlay is already on the scene");
             return;
         }
         Pane host = hostPane();
+        System.out.println("HOST-MARK host=" + (host == null ? "none" : host.getClass().getName()));
         if (host == null) {
             return;
         }
@@ -233,6 +271,26 @@ public final class CustomerTypeahead {
             current.getChildren().remove(overlay);
         }
         host.getChildren().add(overlay);
+        showLog.append("-oa").append(sceneFlag(overlay));
+        System.out.println("HOST-MARK added overlayScene=" + sceneFlag(overlay)
+                + " overlayParent=" + parentName(overlay));
+    }
+
+    /** Capture probe: a node's class and identity, so two runs can be told apart. */
+    private static String nodeName(Node node) {
+        return node == null ? "none"
+                : node.getClass().getSimpleName() + Integer.toHexString(System.identityHashCode(node));
+    }
+
+    /** Capture probe: whether a node is on a scene. */
+    private static String sceneFlag(Node node) {
+        return node != null && node.getScene() != null ? "1" : "0";
+    }
+
+    /** Capture probe: the class of a node's parent, or none. */
+    private static String parentName(Node node) {
+        return node == null || node.getParent() == null ? "none"
+                : node.getParent().getClass().getSimpleName();
     }
 
     /** The pane that should carry the overlay: the scene root, else the field's nearest pane. */
