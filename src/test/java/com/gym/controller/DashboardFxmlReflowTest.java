@@ -141,7 +141,10 @@ class DashboardFxmlReflowTest {
             found = fx(() -> dash[0].getRoot().lookup("#bentoGrid"));
         }
         assertNotNull(found, "bentoGrid is the FXML fx:id");
-        await(() -> "kpiRow".equals(((javafx.scene.layout.VBox) found).getChildren().get(1).getId()),
+        // The lookup result is assigned in the poll loop above, so it is not effectively final:
+        // the assertions below run on a copy, which is final.
+        final Node grid = found;
+        await(() -> "kpiRow".equals(((javafx.scene.layout.VBox) grid).getChildren().get(1).getId()),
                 "wide layout starts with the KPI row");
         fx(() -> {
             assertLayersAboveThePageAreTransparent(dash[0]);
@@ -149,14 +152,14 @@ class DashboardFxmlReflowTest {
             host[0].requestLayout();
             return null;
         });
-        await(() -> ((javafx.scene.layout.VBox) found).getChildren().get(1) instanceof javafx.scene.layout.GridPane,
+        await(() -> ((javafx.scene.layout.VBox) grid).getChildren().get(1) instanceof javafx.scene.layout.GridPane,
                 "compact KPI cards form a 2x2 grid");
         fx(() -> {
             width[0] = 1400;
             host[0].requestLayout();
             return null;
         });
-        await(() -> ((javafx.scene.layout.VBox) found).getChildren().get(1) instanceof javafx.scene.layout.HBox,
+        await(() -> ((javafx.scene.layout.VBox) grid).getChildren().get(1) instanceof javafx.scene.layout.HBox,
                 "wide KPI cards return to the row");
         fx(() -> {
             assertLayersAboveThePageAreTransparent(dash[0]);
