@@ -474,9 +474,10 @@ public class DashboardController implements ScreenController {
 
         CustomerDao customerDao = new CustomerDao();
         int totalMembers = customerDao.countAll();
-        int activeMembers = customerDao.countActive();
         List<Customer> customers = customerDao.findAll();
         List<Membership> memberships = new MembershipDao().findAll();
+        int activeMembers = com.gym.data.MemberLifecycle
+                .standingCounts(customers, memberships, today).active();
         List<Payment> payments = new PaymentDao().findSince(today.minusDays(14));
         SessionDao sessionDao = new SessionDao();
         List<Session> todaysSessions = sessionDao.findOn(today);

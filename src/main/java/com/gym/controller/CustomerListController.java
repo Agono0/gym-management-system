@@ -6,6 +6,7 @@ import com.gym.dao.MembershipDao;
 import com.gym.dao.TrainerDao;
 import com.gym.model.Attendance;
 import com.gym.model.Customer;
+import com.gym.data.MemberLifecycle;
 import com.gym.data.MemberStanding;
 import com.gym.model.CustomerStatus;
 import com.gym.model.Membership;
@@ -513,8 +514,12 @@ public class CustomerListController implements ScreenController {
         Data.loadAsync(contentHost,
             () -> {
                 Data.ensureReady();
-                return buildRows(new CustomerDao().findAll(), new TrainerDao().findAll(),
-                        new MembershipDao().findAll(), new AttendanceDao().findAll());
+                List<Customer> customers = new CustomerDao().findAll();
+                List<Membership> memberships = new MembershipDao().findAll();
+                loadedCounts = MemberLifecycle.standingCounts(customers, memberships,
+                        LocalDate.now());
+                return buildRows(customers, new TrainerDao().findAll(),
+                        memberships, new AttendanceDao().findAll());
             },
             rows -> {
                 roster.clear();
@@ -597,33 +602,22 @@ public class CustomerListController implements ScreenController {
         return rows;
     }
 
-    /** Recomputes the KPI strip from the loaded roster so it always agrees with the table. */
+    private MemberLifecycle.StandingCounts loadedCounts = new MemberLifecycle.StandingCounts(0, 0, 0);
+
     private void applyKpis() {
-        int active = 0;
-        int suspended = 0;
-        int expiring = 0;
         int newThisMonth = 0;
         LocalDate today = LocalDate.now();
         String monthPrefix = today.getYear() + "-"
                 + String.format(Locale.ROOT, "%02d", today.getMonthValue());
         for (Object[] row : roster) {
-            MemberStanding standing = (MemberStanding) row[COL_STANDING];
-            if (standing == MemberStanding.ACTIVE || standing == MemberStanding.EXPIRING) {
-                active++;
-            }
-            if (standing == MemberStanding.EXPIRING) {
-                expiring++;
-            } else if (standing == MemberStanding.SUSPENDED) {
-                suspended++;
-            }
             if (String.valueOf(row[COL_JOINED]).startsWith(monthPrefix)) {
                 newThisMonth++;
             }
         }
-        cardTotalActive.setValue(String.valueOf(active));
+        cardTotalActive.setValue(String.valueOf(loadedCounts.active()));
         cardTotalActive.setDeltaText(I18n.tr("roster.kpi.active.deltaFull", roster.size()));
-        cardExpiringSoon.setValue(String.valueOf(expiring));
-        cardSuspended.setValue(String.valueOf(suspended));
+        cardExpiringSoon.setValue(String.valueOf(loadedCounts.expiring()));
+        cardSuspended.setValue(String.valueOf(loadedCounts.suspended()));
         cardNewThisMonth.setValue(String.valueOf(newThisMonth));
         cardNewThisMonth.setDeltaText(I18n.tr("roster.kpi.new.deltaFull",
                 today.getMonth().getDisplayName(TextStyle.SHORT, I18n.locale())));
