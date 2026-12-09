@@ -1611,6 +1611,13 @@ public final class ScreenShooter extends Application {
                     } else if (step.startsWith("hover:")) {
                         hoverForRobot(stage, robot, selector(step.substring("hover:".length())));
                         Thread.sleep(1200);
+                    } else if (step.startsWith("select:")) {
+                        // A roster row, chosen by what it says rather than where it sits: the row
+                        // whose first cell reads the given value, or row N with "#N" when the
+                        // value is not unique. This is how a step reaches one record in a
+                        // TableView that has no per-row node ids.
+                        selectRow(stage, step.substring("select:".length()));
+                        Thread.sleep(400);
                     } else {
                         failures.add("act script — unknown step: " + step);
                     }
@@ -1629,6 +1636,84 @@ public final class ScreenShooter extends Application {
         worker.setDaemon(true);
         actionWorker = worker;
         worker.start();
+    }
+
+    /**
+     * Selects one row of a TableView by its first cell, or by position when the value ends in
+     * {@code #N}. Runs on the FX thread, because selection is a control operation.
+     *
+     * <p>The spec is {@code #tableId=value} or {@code #tableId=#N}. A value that matches no row,
+     * or more than one, fails the step: a still of the wrong record photographs exactly like the
+     * right one.
+     *
+     * @param stage the capture stage
+     * @param spec the row specification from the act script
+     */
+    private void selectRow(Stage stage, String spec) {
+        String raw = spec.trim();
+        int eq = raw.indexOf('=');
+        if (eq <= 0) {
+            failures.add("act select — expected #table=value or #table=#N, got: " + raw);
+            return;
+        }
+        String id = selector(raw.substring(0, eq));
+        String want = raw.substring(eq + 1).trim();
+        java.util.concurrent.FutureTask<String> task = new java.util.concurrent.FutureTask<>(() -> {
+            javafx.scene.Node node = nodeById(stage, id);
+            if (!(node instanceof javafx.scene.control.TableView<?> table)) {
+                return "#" + id + " is not a table";
+            }
+            if (table.getColumns().isEmpty()) {
+                return "#" + id + " has no columns to read";
+            }
+            int chosen = -1;
+            if (want.startsWith("#")) {
+                try {
+                    chosen = Integer.parseInt(want.substring(1).trim()) - 1;
+                } catch (NumberFormatException nfe) {
+                    return "row position is not a number: " + want;
+                }
+                if (chosen < 0 || chosen >= table.getItems().size()) {
+                    return "row " + want + " is outside " + table.getItems().size() + " rows";
+                }
+            } else {
+                int matches = 0;
+                for (int i = 0; i < table.getItems().size(); i++) {
+                    Object value = table.getColumns().get(0).getCellData(i);
+                    String text = value == null ? "" : String.valueOf(value).trim();
+                    if (text.equalsIgnoreCase(want)) {
+                        matches++;
+                        chosen = i;
+                    }
+                }
+                if (matches == 0) {
+                    return "no row starts with \"" + want + "\"";
+                }
+                if (matches > 1) {
+                    return matches + " rows start with \"" + want + "\", so name one with #N";
+                }
+            }
+            table.getSelectionModel().clearAndSelect(chosen);
+            table.scrollTo(chosen);
+            Object first = table.getColumns().get(0).getCellData(chosen);
+            return "row " + (chosen + 1) + " of " + table.getItems().size() + " selected, first cell \""
+                    + (first == null ? "" : String.valueOf(first).trim()) + "\"";
+        });
+        javafx.application.Platform.runLater(task);
+        try {
+            String answer = task.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            if (answer != null && (answer.startsWith("no row") || answer.startsWith("row #")
+                    || answer.contains("is not a table") || answer.contains("no columns")
+                    || answer.contains("outside") || answer.contains("rows start")
+                    || answer.contains("not a number"))) {
+                failures.add("act select #" + id + " — " + answer);
+                System.out.println("[ScreenShooter] act select #" + id + " -> " + answer);
+            } else {
+                System.out.println("[ScreenShooter] act select #" + id + " -> " + answer);
+            }
+        } catch (Exception ex) {
+            failures.add("act select #" + id + " — " + ex);
+        }
     }
 
     /**
