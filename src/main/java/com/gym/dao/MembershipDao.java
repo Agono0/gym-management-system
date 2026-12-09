@@ -23,6 +23,8 @@ import java.util.List;
 
 public class MembershipDao {
 
+    static final int MAX_FREEZE_DAYS = 365;
+
     public static final int MAX_FROZEN_DAYS = 365;
 
     public static LocalDate termBase(LocalDate currentEnd, LocalDate today) {
@@ -231,6 +233,11 @@ public class MembershipDao {
                 && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
             throw new ValidationException(I18n.tr("membership.error.freezeExpired",
                     m.getEndDate()));
+        }
+        if (m.getStatus() == MembershipStatus.FROZEN
+                && (m.getFrozenDays() < 1 || m.getFrozenDays() > MAX_FREEZE_DAYS)) {
+            throw new ValidationException(I18n.tr("membership.error.freezeRange",
+                    m.getFrozenDays(), MAX_FREEZE_DAYS));
         }
     }
 

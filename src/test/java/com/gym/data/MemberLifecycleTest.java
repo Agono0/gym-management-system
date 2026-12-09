@@ -186,4 +186,44 @@ class MemberLifecycleTest {
         assertEquals(MemberStanding.ACTIVE, MemberLifecycle.standingOf(customerId),
                 "a new agreement is what brings a cancelled member back");
     }
+
+    @Test
+    void unfreezingTheLastAgreementBringsTheMemberBack() throws Exception {
+        int customerId = member("Back On The Floor", "01000000704");
+        Membership agreement = agreement(customerId, 20);
+        MemberLifecycle.suspend(customerId);
+        assertEquals(MemberStanding.SUSPENDED, MemberLifecycle.standingOf(customerId));
+
+        Membership frozen = new MembershipDao().findById(agreement.getId());
+        frozen.setEndDate(LocalDate.parse(frozen.getEndDate())
+                .plusDays(frozen.getFrozenDays()).toString());
+        frozen.setFrozenDays(0);
+        frozen.setStatus(MembershipStatus.ACTIVE);
+        new MembershipDao().update(frozen);
+        assertTrue(MemberLifecycle.reinstateWhenNothingIsFrozen(customerId));
+
+        assertEquals(CustomerStatus.ACTIVE, new CustomerDao().findById(customerId).getStatus(),
+                "unfreezing the agreement clears the suspension it came from");
+        assertEquals(MemberStanding.ACTIVE, MemberLifecycle.standingOf(customerId));
+    }
+
+    @Test
+    void aSecondFrozenAgreementKeepsTheMemberSuspended() throws Exception {
+        int customerId = member("Still Paused", "01000000705");
+        Membership first = agreement(customerId, 20);
+        Membership second = agreement(customerId, 40);
+        MemberLifecycle.suspend(customerId);
+
+        Membership unfrozen = new MembershipDao().findById(first.getId());
+        unfrozen.setEndDate(LocalDate.parse(unfrozen.getEndDate())
+                .plusDays(unfrozen.getFrozenDays()).toString());
+        unfrozen.setFrozenDays(0);
+        unfrozen.setStatus(MembershipStatus.ACTIVE);
+        new MembershipDao().update(unfrozen);
+        assertTrue(!MemberLifecycle.reinstateWhenNothingIsFrozen(customerId));
+
+        assertEquals(CustomerStatus.SUSPENDED, new CustomerDao().findById(customerId).getStatus());
+        assertEquals(MembershipStatus.FROZEN,
+                new MembershipDao().findById(second.getId()).getStatus());
+    }
 }

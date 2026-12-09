@@ -212,7 +212,7 @@ public class PaymentController implements ScreenController {
         com.gym.ui.PermissionGate.apply(txtPaymentAmount, com.gym.model.Permission.PAYMENT_WRITE);
         emptyLookupBtn.setOnAction(e -> {
             txtCustomerLookup.requestFocus();
-            customerTypeahead.openList();
+            customerTypeahead.openDirectory();
         });
         customerTypeahead = CustomerTypeahead.install(txtCustomerLookup,
                 customer -> String.format("M-%04d", customer.getId()),
@@ -881,7 +881,8 @@ public class PaymentController implements ScreenController {
                 .append(SettingsService.get().gymName()).append('\n')
                 .append(I18n.tr("payment.receipt.line1", orEmpty(payment.getReceiptNo()))).append('\n')
                 .append(I18n.tr("payment.receipt.date", orEmpty(payment.getDate()))).append('\n')
-                .append(I18n.tr("payment.receipt.customer", payment.getCustomerId())).append('\n')
+                .append(I18n.tr("payment.receipt.customer",
+                        receiptCustomer(payment.getCustomerId()))).append('\n')
                 .append(I18n.tr("payment.receipt.method", method)).append('\n')
                 .append(I18n.tr("payment.receipt.amount", money(payment.getAmount())))
                 .append('\n')
@@ -893,6 +894,18 @@ public class PaymentController implements ScreenController {
             receipt.append(I18n.tr("payment.receipt.voidedOn", payment.getVoidedDate())).append('\n');
         }
         return receipt.append(I18n.tr("payment.receipt.linked", linked)).toString();
+    }
+
+    private String receiptCustomer(Integer customerId) {
+        try {
+            Customer customer = new CustomerDao().findById(customerId);
+            if (customer != null && customer.getFullName() != null
+                    && !customer.getFullName().isBlank()) {
+                return customer.getFullName();
+            }
+        } catch (Exception ignored) {
+        }
+        return String.valueOf(customerId);
     }
 
     private void notice(String message) {

@@ -725,8 +725,15 @@ public class WorkoutController implements ScreenController {
                 });
     }
 
-    /** Resolves the creator coach for the selected athlete (rule 15), or fails loudly. */
-    private Trainer resolveCreator() throws Exception {
+    /**
+     * The creator coach's id for the selected athlete (rule 15), read from the roster the screen
+     * already holds, or a refusal naming what is missing.
+     *
+     * <p>No DAO here on purpose: this is called from the Save button's handler on the FX thread,
+     * where a JDBC read blocks the window. The check that the coach still exists runs inside the
+     * save task instead.
+     */
+    private int resolveCreatorId() throws Exception {
         Customer customer = selectedCustomer();
         if (customer == null) {
             throw new com.gym.exception.ValidationException(
@@ -736,12 +743,7 @@ public class WorkoutController implements ScreenController {
             throw new com.gym.exception.ValidationException(
                     I18n.tr("workout.error.noCoach"));
         }
-        Trainer trainer = new TrainerDao().findById(customer.getTrainerId());
-        if (trainer == null) {
-            throw new com.gym.exception.ValidationException(
-                    I18n.tr("workout.error.coachGone"));
-        }
-        return trainer;
+        return customer.getTrainerId();
     }
 
     /** Guards shared by save/duplicate: a customer, a title and at least one staged exercise. */
@@ -761,9 +763,8 @@ public class WorkoutController implements ScreenController {
             throw new com.gym.exception.ValidationException(
                     I18n.tr("workout.error.noExercises"));
         }
-        Trainer creator = resolveCreator();
-        return new String[] {String.valueOf(customerId), name,
-                String.valueOf(creator.getId())};
+        int creatorId = resolveCreatorId();
+        return new String[] {String.valueOf(customerId), name, String.valueOf(creatorId)};
     }
 
     /** The next version number for a customer + program name (rule 11 sequence). */
@@ -797,6 +798,12 @@ public class WorkoutController implements ScreenController {
             int creatorId = Integer.parseInt(guard[2]);
             Data.submit(
                     () -> {
+                        // The coach is resolved here, off the FX thread: reading it in the button's
+                        // handler put a JDBC round trip in front of the window on every save.
+                        if (new TrainerDao().findById(creatorId) == null) {
+                            throw new com.gym.exception.ValidationException(
+                                    I18n.tr("workout.error.coachGone"));
+                        }
                         int version = nextVersion(customerId);
                         WorkoutProgram program = new WorkoutProgram(0, customerId, creatorId,
                                 name, stagedExercises(), version, LocalDate.now().toString());

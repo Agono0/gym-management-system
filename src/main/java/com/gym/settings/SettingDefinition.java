@@ -9,7 +9,14 @@ public record SettingDefinition(
         String defaultValue,
         Pattern pattern,
         int minLength,
-        int maxLength) {
+        int maxLength,
+        String formatErrorKey) {
+
+    public SettingDefinition(String key, SettingGroup group, SettingTag tag, String defaultValue,
+                             Pattern pattern, int minLength, int maxLength) {
+        this(key, group, tag, defaultValue, pattern, minLength, maxLength,
+                "settings.error.format");
+    }
 
     public String labelKey() {
         return "settings.row." + key + ".label";
@@ -32,7 +39,7 @@ public record SettingDefinition(
             throw new IllegalArgumentException("settings.error.tooLong");
         }
         if (!pattern.matcher(trimmed).matches()) {
-            throw new IllegalArgumentException("settings.error.format");
+            throw new IllegalArgumentException(formatErrorKey);
         }
         return trimmed;
     }

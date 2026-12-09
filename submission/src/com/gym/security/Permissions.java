@@ -46,7 +46,21 @@ public final class Permissions {
      * @throws PermissionDeniedException naming the action and the role that would be allowed
      */
     public static void require(Permission permission) throws PermissionDeniedException {
-        StaffRole role = SessionContext.role();
+        require(permission, SessionContext.role());
+    }
+
+    /**
+     * Refuses unless the given role may perform the action, for the callers that carry the role as
+     * an argument of their own rather than reading it from the session.
+     *
+     * <p>The decision and the sentence are the same as {@link #require(Permission)}, so a service
+     * that takes a role cannot end up with a rule of its own that the matrix never sees.
+     *
+     * @param permission the action being attempted
+     * @param role the role asking, or null when nobody is signed in
+     * @throws PermissionDeniedException naming the action and the role that would be allowed
+     */
+    public static void require(Permission permission, StaffRole role) throws PermissionDeniedException {
         if (allows(role, permission)) {
             return;
         }

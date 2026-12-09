@@ -58,8 +58,29 @@ public class SessionDao {
     }
 
     public Session insert(Session session) throws DatabaseException, ValidationException {
+        return insert(session, null);
+    }
+
+    /**
+     * Books a session, optionally overriding a booking rule on purpose.
+     *
+     * <p>Rule 17 (a slot at its capacity) and rule 20 (a coach already holding that time) refuse a
+     * booking for everyone. Passing a reason asks to break one of them, which the matrix allows
+     * only with {@link Permission#BOOKING_OVERRIDE}, and the reason has to be given: the override
+     * is then an act somebody chose and can be named afterwards, never a rule that quietly stopped
+     * applying because the operator happened to outrank it.
+     *
+     * @param session the session to book
+     * @param overrideReason why a booking rule is being overridden, or null to obey every rule
+     * @return the saved session
+     * @throws ValidationException when a rule refuses the booking, or the override is not allowed
+     * @throws DatabaseException when the row cannot be written
+     */
+    public Session insert(Session session, String overrideReason)
+            throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
-        validate(session, false);
+        boolean override = requireOverride(overrideReason);
+        validate(session, false, override);
         if (session.getId() != 0) {
             throw new ValidationException("Session #" + session.getId()
                     + " is already saved; update it instead of inserting it again.");
@@ -108,8 +129,22 @@ public class SessionDao {
     }
 
     public void update(Session session) throws DatabaseException, ValidationException {
+        update(session, null);
+    }
+
+    /**
+     * Changes a session, optionally overriding a booking rule on purpose.
+     *
+     * @param session the session as it should be saved
+     * @param overrideReason why a booking rule is being overridden, or null to obey every rule
+     * @throws ValidationException when a rule refuses the change, or the override is not allowed
+     * @throws DatabaseException when the row cannot be written
+     */
+    public void update(Session session, String overrideReason)
+            throws DatabaseException, ValidationException {
         Permissions.require(Permission.BOOKING_WRITE);
-        validate(session, true);
+        boolean override = requireOverride(overrideReason);
+        validate(session, true, override);
         String sql = "UPDATE sessions SET customer_id = ?, trainer_id = ?, session_date = ?, start_time = ?, "
                 + "duration_min = ?, status = ?, availability_id = ?, subscription_id = ?, "
                 + "price = ?, cancel_reason = ?, session_notes = ? WHERE id = ?";
@@ -233,7 +268,23 @@ public class SessionDao {
         return s;
     }
 
-    private void validate(Session s, boolean isUpdate) throws ValidationException, DatabaseException {
+    /**
+     * Whether this write asks to override a booking rule, and if so whether the operator may.
+     *
+     * @param overrideReason the reason the caller gave, or null for no override
+     * @return true when a rule may be overridden for this write
+     * @throws ValidationException when an override is asked for and the operator may not make one
+     */
+    private boolean requireOverride(String overrideReason) throws ValidationException {
+        if (overrideReason == null || overrideReason.isBlank()) {
+            return false;
+        }
+        Permissions.require(Permission.BOOKING_OVERRIDE);
+        return true;
+    }
+
+    private void validate(Session s, boolean isUpdate, boolean override)
+            throws ValidationException, DatabaseException {
         if (s == null) {
             throw new ValidationException("Session cannot be null");
         }
@@ -277,12 +328,14 @@ public class SessionDao {
             // Rule 17: occupancy counts CONFIRMED sessions only, so a CONFIRMED booking must not
             // push the slot past its maxCustomers. A REQUESTED session is outside the cap.
             SessionStatus status = s.getStatus();
-            if (status == SessionStatus.CONFIRMED) {
+            if (status == SessionStatus.CONFIRMED && !override) {
                 requireSlotHasRoom(slotId, s.getId());
             }
         }
         // Rule 20: an ad-hoc session may not land on a coach who is already taken at that time.
-        requireTrainerIsFree(s);
+        if (!override) {
+            requireTrainerIsFree(s);
+        }
         if (isUpdate) {
             Session existing = findById(s.getId());
             SessionStatus newStatus = s.getStatus();

@@ -748,6 +748,7 @@ public class MembershipController implements ScreenController {
                         current.setFrozenDays(0);
                         current.setStatus(MembershipStatus.ACTIVE);
                         new MembershipDao().update(current);
+                        com.gym.data.MemberLifecycle.reinstateWhenNothingIsFrozen(current.getCustomerId());
                         return current;
                     },
                     unfrozen -> {
@@ -846,13 +847,41 @@ public class MembershipController implements ScreenController {
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
         results.getItems().setAll(sellable);
+        Runnable choose = () -> {
+            Customer picked = results.getSelectionModel().getSelectedItem();
+            if (picked == null) {
+                feedback.showStatus(I18n.tr("membership.picker.none"));
+                return;
+            }
+            closeCustomerPicker();
+            if (fixedPlan != null) {
+                sellAgreement(picked.getId(), fixedPlan);
+            } else {
+                M3Menu planMenu = new M3Menu();
+                for (PlanType plan : PlanType.values()) {
+                    planMenu.item(I18n.tr("membership.menu.customerPlan",
+                            picked.getFullName(), planLabel(plan)),
+                            () -> sellAgreement(picked.getId(), plan));
+                }
+                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
+            }
+        };
         results.setCellFactory(view -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(Customer customer, boolean empty) {
                 super.updateItem(customer, empty);
                 setText(empty || customer == null ? null
-                        : customer.getFullName() + "  ·  " + customer.getPhone()
-                                + "  ·  M-" + String.format("%04d", customer.getId()));
+                        : customer.getFullName() + "  \u00b7  " + customer.getPhone()
+                                + "  \u00b7  M-" + String.format("%04d", customer.getId()));
+            }
+
+            {
+                setOnMouseClicked(clicked -> {
+                    if (getItem() != null) {
+                        view.getSelectionModel().select(getItem());
+                        choose.run();
+                    }
+                });
             }
         });
         javafx.scene.control.Button sell = new javafx.scene.control.Button(
@@ -874,31 +903,7 @@ public class MembershipController implements ScreenController {
             }
             results.getItems().setAll(matches);
         });
-        Runnable choose = () -> {
-            Customer picked = results.getSelectionModel().getSelectedItem();
-            if (picked == null) {
-                feedback.showStatus(I18n.tr("membership.picker.none"));
-                return;
-            }
-            closeCustomerPicker();
-            if (fixedPlan != null) {
-                sellAgreement(picked.getId(), fixedPlan);
-            } else {
-                M3Menu planMenu = new M3Menu();
-                for (PlanType plan : PlanType.values()) {
-                    planMenu.item(I18n.tr("membership.menu.customerPlan",
-                            picked.getFullName(), planLabel(plan)),
-                            () -> sellAgreement(picked.getId(), plan));
-                }
-                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
-            }
-        };
         sell.setOnAction(e -> choose.run());
-        results.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                choose.run();
-            }
-        });
         javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
         javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12, title, search, results, buttons);
         panel.setId("memberPickerPanel");
@@ -929,7 +934,7 @@ public class MembershipController implements ScreenController {
     }
 
     private void showSaleReceipt(com.gym.model.Membership sold, String receiptNo) {
-        VBox lines = new VBox(6,
+        VBox paper = new VBox(10,
                 new Label(I18n.tr("membership.receipt.number", receiptNo)),
                 new Label(I18n.tr("membership.inspector.customer",
                         customerName(sold.getCustomerId()))),
@@ -937,13 +942,33 @@ public class MembershipController implements ScreenController {
                         I18n.tr("membership.receipt.sold"))),
                 new Label(I18n.tr("membership.inspector.dates", orEmpty(sold.getStartDate()),
                         orEmpty(sold.getEndDate()))),
-                new Label(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice()))));
-        lines.getStyleClass().add("receipt-paper-surface");
-        M3Button done = M3Button.text(I18n.tr("membership.receipt.close"));
-        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), lines, done);
+                receiptRule(),
+                styledLabel(I18n.tr("membership.receipt.amount", Money.format(sold.getPrice())),
+                        "headline-small-emphasized"));
+        paper.setId("saleReceiptPaper");
+        paper.getStyleClass().add("receipt-paper-surface");
+        paper.setPadding(new Insets(20, 24, 20, 24));
+        paper.setAlignment(Pos.TOP_LEFT);
+        paper.setMaxWidth(Region.USE_PREF_SIZE);
+        paper.setMaxHeight(Region.USE_PREF_SIZE);
+        StackPane centred = new StackPane(paper);
+        centred.setAlignment(Pos.CENTER);
+        M3Button done = new M3Button(I18n.tr("membership.receipt.close"), ButtonVariant.FILLED);
+        done.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(done, Priority.ALWAYS);
+        M3Dialog dialog = M3Dialog.basic(I18n.tr("membership.receipt.title"), centred, done);
+        dialog.getActionsBox().setAlignment(Pos.CENTER);
+        dialog.setMaxWidth(Region.USE_PREF_SIZE);
         dialog.setDefaultAction(done::activate);
         done.setOnAction(e -> dialog.hide());
         feedback.showDialog(dialog);
+    }
+
+    private Region receiptRule() {
+        Region rule = new Region();
+        rule.getStyleClass().add("receipt-rule");
+        VBox.setMargin(rule, new Insets(4, 0, 4, 0));
+        return rule;
     }
 
     private String customerName(int customerId) {

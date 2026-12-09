@@ -30,6 +30,8 @@ public final class CustomerTypeahead {
 
     private static final int LIMIT = 6;
 
+    private boolean openDirectoryOnLoad;
+
     private static final double GAP = 4;
 
     private static final String HIGHLIGHTED = "typeahead-row-highlighted";
@@ -82,6 +84,26 @@ public final class CustomerTypeahead {
         update(field.getText());
     }
 
+    public void openDirectory() {
+        String query = field.getText() == null ? "" : field.getText().trim();
+        if (!query.isEmpty()) {
+            update(query);
+            return;
+        }
+        if (directory.isEmpty()) {
+            openDirectoryOnLoad = true;
+            loadOnce();
+            return;
+        }
+        render(directoryHead());
+    }
+
+    private List<Customer> directoryHead() {
+        List<Customer> all = new ArrayList<>(directory);
+        all.sort(Comparator.comparingInt(Customer::getId));
+        return all.size() > LIMIT ? new ArrayList<>(all.subList(0, LIMIT)) : all;
+    }
+
     public void showSuggestionsForCapture(String query) {
         try {
             Data.ensureReady();
@@ -121,6 +143,10 @@ public final class CustomerTypeahead {
             hide();
             return;
         }
+        render(matches);
+    }
+
+    private void render(List<Customer> matches) {
         if (panel == null) {
             panel = buildPanel();
         }
@@ -384,6 +410,13 @@ public final class CustomerTypeahead {
                 loaded -> {
                     directory.clear();
                     directory.addAll(loaded);
+                    String query = field.getText() == null ? "" : field.getText().trim();
+                    if (openDirectoryOnLoad && query.isEmpty()) {
+                        openDirectoryOnLoad = false;
+                        render(directoryHead());
+                        return;
+                    }
+                    openDirectoryOnLoad = false;
                     update(field.getText());
                 },
                 error -> {
