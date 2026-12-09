@@ -186,7 +186,8 @@ public class CustomerProfileController implements ScreenController {
         biometricCard.setManaged(present);
         biometricEmpty.setVisible(!present);
         biometricEmpty.setManaged(!present);
-        btnSaveProfile.setDisable(!present);
+        com.gym.ui.PermissionGate.setDisabled(btnSaveProfile,
+                com.gym.model.Permission.CUSTOMER_WRITE, !present);
         if (present) {
             Tooltip.uninstall(btnSaveProfile, saveDisabledHint);
         } else {
@@ -242,6 +243,15 @@ public class CustomerProfileController implements ScreenController {
         btnUnfreezePlan.setOnAction(e -> onUnfreezeMembership());
         btnRenewPlan.setOnAction(e -> onRenewMembership());
         btnChangeTrainer.setOnAction(e -> onChangeTrainer());
+        // The member's own row, the plan they are on, the note on their file and the programme
+        // handed to them are four different actions, so each control carries its own.
+        com.gym.ui.PermissionGate.apply(btnSaveProfile, com.gym.model.Permission.CUSTOMER_WRITE);
+        com.gym.ui.PermissionGate.apply(btnChangeTrainer, com.gym.model.Permission.CUSTOMER_WRITE);
+        com.gym.ui.PermissionGate.apply(btnLogBiometric, com.gym.model.Permission.PROGRESS_WRITE);
+        com.gym.ui.PermissionGate.apply(btnAssignProgram, com.gym.model.Permission.WORKOUT_WRITE);
+        com.gym.ui.PermissionGate.apply(btnFreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnUnfreezePlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnRenewPlan, com.gym.model.Permission.MEMBERSHIP_WRITE);
         rootPane.getChildren().add(overlay);
 
         // Compact counterpart of the cockpit: the SAME three zones stacked full-width
@@ -255,7 +265,8 @@ public class CustomerProfileController implements ScreenController {
         renderIdentityPass();
         // The plan starts ACTIVE, so Unfreeze has nothing to do yet (Hick's law: only the
         // meaningful half of the pair is offered).
-        btnUnfreezePlan.setDisable(true);
+        com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, true);
 
         // Width-class listener (library breakpoints, same pattern as the dashboard's
         // applyDashboardLayout): swaps the cockpit between the desktop percent-column grid
@@ -547,9 +558,12 @@ public class CustomerProfileController implements ScreenController {
             badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
             lblPlanType.setText(I18n.tr("profile.plan.none"));
             lblPlanDates.setText(I18n.tr("profile.plan.noneHint"));
-            btnFreezePlan.setDisable(true);
-            btnUnfreezePlan.setDisable(true);
-            btnRenewPlan.setDisable(true);
+            com.gym.ui.PermissionGate.setDisabled(btnFreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, true);
+            com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
+                    com.gym.model.Permission.MEMBERSHIP_WRITE, true);
+            com.gym.ui.PermissionGate.setDisabled(btnRenewPlan,
+                    com.gym.model.Permission.MEMBERSHIP_WRITE, true);
             return;
         }
         MembershipStatus status = membership.getStatus() == null
@@ -561,9 +575,12 @@ public class CustomerProfileController implements ScreenController {
                 orEmpty(membership.getEndDate())));
         // Rule 7 drives the pair: only ACTIVE freezes, only FROZEN unfreezes; renew stays
         // available so the DAO's refusal of a CANCELLED renewal can answer with its rule copy.
-        btnFreezePlan.setDisable(status != MembershipStatus.ACTIVE);
-        btnUnfreezePlan.setDisable(status != MembershipStatus.FROZEN);
-        btnRenewPlan.setDisable(false);
+        com.gym.ui.PermissionGate.setDisabled(btnFreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, status != MembershipStatus.ACTIVE);
+        com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, status != MembershipStatus.FROZEN);
+        com.gym.ui.PermissionGate.setDisabled(btnRenewPlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, false);
     }
 
     /** Human-readable plan label ("Monthly", "Quarterly", "Yearly"). */
@@ -599,9 +616,12 @@ public class CustomerProfileController implements ScreenController {
         badgeMembershipStatus.setText(I18n.tr("profile.plan.noPlan"));
         lblPlanType.setText(I18n.tr("profile.plan.none"));
         lblPlanDates.setText(I18n.tr("profile.plan.emptyHint"));
-        btnFreezePlan.setDisable(true);
-        btnUnfreezePlan.setDisable(true);
-        btnRenewPlan.setDisable(true);
+        com.gym.ui.PermissionGate.setDisabled(btnFreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnUnfreezePlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnRenewPlan,
+                com.gym.model.Permission.MEMBERSHIP_WRITE, true);
         lblTrainerName.setText(I18n.tr("profile.coach.unassigned"));
         lblTrainerSpecialization.setText(I18n.tr("profile.coach.none"));
         lblMedicalSummary.setText(I18n.tr("profile.medical.none"));

@@ -245,6 +245,12 @@ public class ScheduleController implements ScreenController {
         btnCompleteAction.setOnAction(e -> onCompleteClick());
         btnNoShowAction.setOnAction(e -> onNoShowClick());
         btnCancelAction.setOnAction(e -> onCancel());
+        // Booking a session and moving it to confirmed, complete, no-show or cancelled all write
+        // the session, so they carry the booking action rather than the screen carrying one gate.
+        for (javafx.scene.Node control : new javafx.scene.Node[] {actionSplitButton,
+                btnConfirmAction, btnCompleteAction, btnNoShowAction, btnCancelAction}) {
+            com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.BOOKING_WRITE);
+        }
 
         // The date range never ellipsizes ("Nov 1..." in the 600px shots): its min is its full
         // text, so below expanded the controls row spills instead of squeezing the label.
@@ -1013,10 +1019,14 @@ public class ScheduleController implements ScreenController {
         slotDonutChart.getRings().clear();
         slotDonutChart.setCenterHeadline("—");
         sessionTimeline.getItems().clear();
-        btnConfirmAction.setDisable(true);
-        btnCompleteAction.setDisable(true);
-        btnNoShowAction.setDisable(true);
-        btnCancelAction.setDisable(true);
+        com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnCompleteAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnNoShowAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
+        com.gym.ui.PermissionGate.setDisabled(btnCancelAction,
+                com.gym.model.Permission.BOOKING_WRITE, true);
     }
 
     /** Sets a label's copy and takes an empty line out of the layout instead of leaving a gap. */
@@ -1077,10 +1087,14 @@ public class ScheduleController implements ScreenController {
                         ? M3Timeline.Status.COMPLETED : M3Timeline.Status.ACTIVE);
         // Rule 18 drives the lifecycle pair: only REQUESTED confirms; only CONFIRMED
         // completes, no-shows or cancels.
-        btnConfirmAction.setDisable(session.status() != SessionStatus.REQUESTED);
-        btnCompleteAction.setDisable(session.status() != SessionStatus.CONFIRMED);
-        btnNoShowAction.setDisable(session.status() != SessionStatus.CONFIRMED);
-        btnCancelAction.setDisable(session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnConfirmAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.REQUESTED);
+        com.gym.ui.PermissionGate.setDisabled(btnCompleteAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnNoShowAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
+        com.gym.ui.PermissionGate.setDisabled(btnCancelAction,
+                com.gym.model.Permission.BOOKING_WRITE, session.status() != SessionStatus.CONFIRMED);
         expandInspector();
     }
 

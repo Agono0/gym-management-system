@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.ProgressRecord;
@@ -20,6 +22,7 @@ import java.util.List;
 public class ProgressRecordDao {
 
     public ProgressRecord insert(ProgressRecord record) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PROGRESS_WRITE);
         validate(record);
         if (record.getId() != 0) {
             throw new ValidationException("ProgressRecord #" + record.getId()
@@ -56,6 +59,7 @@ public class ProgressRecordDao {
     }
 
     public void update(ProgressRecord record) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PROGRESS_WRITE);
         validate(record);
         String sql = "UPDATE progress_records SET customer_id = ?, record_date = ?, weight_kg = ?, "
                 + "body_fat_pct = ?, measurements = ?, target_weight_kg = ?, notes = ? WHERE id = ?";
@@ -86,6 +90,7 @@ public class ProgressRecordDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.PROGRESS_WRITE);
         String sql = "DELETE FROM progress_records WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

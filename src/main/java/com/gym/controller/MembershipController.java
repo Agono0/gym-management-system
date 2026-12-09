@@ -193,6 +193,13 @@ public class MembershipController implements ScreenController {
         btnFreezeAction.setOnAction(e -> onFreeze());
         btnUnfreezeAction.setOnAction(e -> onUnfreeze());
         btnCancelAction.setOnAction(e -> onCancel());
+        // Selling, renewing, freezing, unfreezing and cancelling all write the agreement, so the
+        // matrix has the last word on the control as well as in the DAO.
+        com.gym.ui.PermissionGate.apply(btnTopSell, com.gym.model.Permission.MEMBERSHIP_SELL);
+        com.gym.ui.PermissionGate.apply(btnRenewAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnFreezeAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnUnfreezeAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
+        com.gym.ui.PermissionGate.apply(btnCancelAction, com.gym.model.Permission.MEMBERSHIP_WRITE);
         Tooltip.install(btnCloseInspector,
                 M3Tooltip.plain(I18n.tr("membership.inspector.closeTooltip")));
         btnCloseInspector.setOnAction(e -> onCloseDetailSheet());

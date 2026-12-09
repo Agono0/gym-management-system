@@ -1,5 +1,7 @@
 package com.gym.dao;
 
+import com.gym.model.Permission;
+import com.gym.security.Permissions;
 import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.AvailabilityStatus;
@@ -24,6 +26,7 @@ public class TrainerAvailabilityDao {
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
 
     public TrainerAvailability insert(TrainerAvailability slot) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
         validate(slot);
         if (slot.getId() != 0) {
             throw new ValidationException("TrainerAvailability #" + slot.getId()
@@ -55,6 +58,7 @@ public class TrainerAvailabilityDao {
     }
 
     public void update(TrainerAvailability slot) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
         validate(slot);
         String sql = "UPDATE trainer_availability SET trainer_id = ?, slot_date = ?, start_time = ?, "
                 + "end_time = ?, max_customers = ?, status = ? WHERE id = ?";
@@ -87,6 +91,7 @@ public class TrainerAvailabilityDao {
      * (which then fails every later status change on that session).
      */
     public void delete(int id) throws DatabaseException, ValidationException {
+        Permissions.require(Permission.AVAILABILITY_WRITE);
         List<String> blockers = confirmedSessionsIn(id);
         if (!blockers.isEmpty()) {
             throw new ValidationException("Slot #" + id + " still holds " + blockers.size()
