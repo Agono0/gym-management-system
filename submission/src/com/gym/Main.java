@@ -9,8 +9,7 @@ package com.gym;
  *
  * <p>The terminal console is deliberately not reachable from here: it lives in its own package
  * ({@link com.gym.cli.GymCliApp}) and starts only from {@code ./gradlew runCli} or
- * {@code run-cli.bat}. The m3fx component gallery ({@link MainApp}) is a development showcase, not
- * the application, and starts from {@code ./gradlew runSamples}.
+ * {@code run-cli.bat}.
  */
 public final class Main {
 
