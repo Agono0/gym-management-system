@@ -136,6 +136,9 @@ public final class ScreenShooter extends Application {
     private int trainerTab;
     /** Medical console selection (--medical=): the member whose record the console renders. */
     private int medicalId;
+
+    /** Opens the sell picker with no plan fixed, so a still can show its two steps. */
+    private boolean sellPicker;
     /** Clinical-dossier side sheet over the trainer profile (--dossier=). */
     private int dossierId;
     /** Seeded-member capture for the member profile (--customer=1 loads M-0001). */
@@ -401,6 +404,8 @@ public final class ScreenShooter extends Application {
                 trainerId = Integer.parseInt(arg.substring("--trainer=".length()));
             } else if (arg.startsWith("--customer=")) {
                 customerId = Integer.parseInt(arg.substring("--customer=".length()));
+            } else if (arg.equals("--sell-picker")) {
+                sellPicker = true;
             } else if (arg.startsWith("--medical=")) {
                 medicalId = Integer.parseInt(arg.substring("--medical=".length()));
             } else if (arg.startsWith("--dossier=")) {
@@ -1121,6 +1126,11 @@ public final class ScreenShooter extends Application {
             int assetId = parseAssetId(equipmentStatus);
             pendingPageState = () -> equipment.applyStatusForCapture(assetId);
             pendingPageReady = equipment::ledgerShowsCaptureChange;
+        }
+        if (sellPicker
+                && controller instanceof com.gym.controller.MembershipController plans) {
+            // After setScene: the picker panel is built against a live scene.
+            pendingPageState = plans::openSellPickerForCapture;
         }
         if (renewMembership
                 && controller instanceof com.gym.controller.MembershipController plans) {

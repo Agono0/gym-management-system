@@ -2,6 +2,7 @@ package com.gym.controller;
 
 import com.gym.dao.CustomerDao;
 import com.gym.dao.MembershipDao;
+import com.gym.data.MembershipSales;
 import com.gym.data.MemberStanding;
 import com.gym.dao.PaymentDao;
 import com.gym.model.Customer;
@@ -1003,6 +1004,14 @@ public class MembershipController implements ScreenController {
     }
 
     /**
+     * Capture seam: opens the sell picker with no plan fixed, the way the page's own Sell button
+     * does, so a still can show the member list and the plan step it leads to.
+     */
+    public void openSellPickerForCapture() {
+        openCustomerPickerMenu(null);
+    }
+
+    /**
      * The Sell picker: a searchable panel over the members a plan may be sold to. It used to be a
      * flat menu of ACTIVE customers only, so a member whose agreement was cancelled could not be
      * found at all. Eligibility is the same rule the sale itself enforces (never a deleted member,
@@ -1036,9 +1045,6 @@ public class MembershipController implements ScreenController {
     /** Builds the picker panel in the view, so it is on screen rather than in a popup. */
     private void showCustomerPicker(List<Customer> sellable, PlanType fixedPlan) {
         closeCustomerPicker();
-        javafx.scene.control.Label title = new javafx.scene.control.Label(
-                I18n.tr("membership.picker.title"));
-        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         M3TextField search = new M3TextField();
         search.setId("memberPickerSearch");
         // M3TextField is a VBox with a floating label, not a TextField: the hint is its label text.
@@ -1047,24 +1053,27 @@ public class MembershipController implements ScreenController {
         results.setId("memberPickerResults");
         results.setPrefHeight(300);
         results.getItems().setAll(sellable);
+        javafx.scene.control.Button sell = new javafx.scene.control.Button(
+                I18n.tr("membership.picker.choose"));
+        sell.setId("btnMemberPickerChoose");
+        javafx.scene.control.Button close = new javafx.scene.control.Button(
+                I18n.tr("membership.picker.cancel"));
+        close.setId("btnMemberPickerClose");
+        close.setOnAction(e -> closeCustomerPicker());
+        javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
+        javafx.scene.layout.VBox panel = pickerPanel();
         Runnable choose = () -> {
             Customer picked = results.getSelectionModel().getSelectedItem();
             if (picked == null) {
                 feedback.showStatus(I18n.tr("membership.picker.none"));
                 return;
             }
-            closeCustomerPicker();
             if (fixedPlan != null) {
+                closeCustomerPicker();
                 sellAgreement(picked.getId(), fixedPlan);
-            } else {
-                M3Menu planMenu = new M3Menu();
-                for (PlanType plan : PlanType.values()) {
-                    planMenu.item(I18n.tr("membership.menu.customerPlan",
-                            picked.getFullName(), planLabel(plan)),
-                            () -> sellAgreement(picked.getId(), plan));
-                }
-                showMenuBelow(btnTopSell, planMenu, I18n.tr("membership.status.sellWindow"));
+                return;
             }
+            showPlanChooser(panel, picked);
         };
         results.setCellFactory(view -> new javafx.scene.control.ListCell<>() {
             @Override
@@ -1086,13 +1095,6 @@ public class MembershipController implements ScreenController {
                 });
             }
         });
-        javafx.scene.control.Button sell = new javafx.scene.control.Button(
-                I18n.tr("membership.picker.choose"));
-        sell.setId("btnMemberPickerChoose");
-        javafx.scene.control.Button close = new javafx.scene.control.Button(
-                I18n.tr("membership.picker.cancel"));
-        close.setId("btnMemberPickerClose");
-        close.setOnAction(e -> closeCustomerPicker());
         search.textProperty().addListener((obs, old, typed) -> {
             String needle = typed == null ? "" : typed.trim().toLowerCase();
             List<Customer> matches = new ArrayList<>();
@@ -1106,15 +1108,80 @@ public class MembershipController implements ScreenController {
             results.getItems().setAll(matches);
         });
         sell.setOnAction(e -> choose.run());
-        javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, close, sell);
-        javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12, title, search, results, buttons);
+        panel.getChildren().setAll(pickerTitle(I18n.tr("membership.picker.title")), search, results,
+                buttons);
+        viewRoot.getChildren().add(panel);
+    }
+
+    /**
+     * The second step of a sale: the plans the picked member can be sold, each with the price it
+     * will be charged and the term it buys. A name on its own does not tell the person behind the
+     * counter what they are about to take, so the price and the term are the row.
+     */
+    private void showPlanChooser(javafx.scene.layout.VBox panel, Customer member) {
+        javafx.scene.layout.VBox rows = new javafx.scene.layout.VBox(8);
+        rows.setId("memberPickerPlans");
+        for (PlanType plan : PlanType.values()) {
+            rows.getChildren().add(planRow(panel, member, plan));
+        }
+        javafx.scene.control.Button back = new javafx.scene.control.Button(
+                I18n.tr("membership.picker.cancel"));
+        back.setId("btnMemberPickerClose");
+        back.setOnAction(e -> closeCustomerPicker());
+        javafx.scene.layout.HBox buttons = new javafx.scene.layout.HBox(12, back);
+        panel.getChildren().setAll(
+                pickerTitle(I18n.tr("membership.picker.planTitle", member.getFullName())), rows,
+                buttons);
+    }
+
+    /** One plan as the operator reads it: what it is, what it costs, how long it lasts. */
+    private javafx.scene.Node planRow(javafx.scene.layout.VBox panel, Customer member,
+            PlanType plan) {
+        javafx.scene.control.Label name = new javafx.scene.control.Label(planLabel(plan));
+        name.getStyleClass().add("title-medium");
+        javafx.scene.control.Label terms = new javafx.scene.control.Label(planTerms(plan));
+        terms.getStyleClass().add("body-small");
+        javafx.scene.layout.VBox row = new javafx.scene.layout.VBox(2, name, terms);
+        row.getStyleClass().add("picker-plan-row");
+        row.setId("planRow" + plan.name());
+        row.setOnMouseClicked(clicked -> {
+            closeCustomerPicker();
+            sellAgreement(member.getId(), plan);
+        });
+        return row;
+    }
+
+    /** The price a plan was last sold at and the term it buys, or the reason it has no price. */
+    private String planTerms(PlanType plan) {
+        BigDecimal price;
+        try {
+            price = new MembershipDao().latestPriceForPlan(plan);
+        } catch (Exception ex) {
+            return I18n.tr("membership.tier.noSalesCaption");
+        }
+        if (price == null) {
+            return I18n.tr("membership.tier.noSalesCaption");
+        }
+        String term = I18n.tr("membership.picker.planTerm", MembershipSales.planDays(plan));
+        return I18n.tr("membership.picker.planRow", I18n.isolate(Money.format(price)),
+                I18n.isolate(term));
+    }
+
+    private javafx.scene.control.Label pickerTitle(String text) {
+        javafx.scene.control.Label title = new javafx.scene.control.Label(text);
+        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        return title;
+    }
+
+    private javafx.scene.layout.VBox pickerPanel() {
+        javafx.scene.layout.VBox panel = new javafx.scene.layout.VBox(12);
         panel.setId("memberPickerPanel");
         panel.setMaxWidth(560);
         panel.setMaxHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         panel.setStyle("-fx-background-color: white; -fx-padding: 20; -fx-border-color: #c9c9c9;"
                 + " -fx-border-radius: 12; -fx-background-radius: 12;");
         javafx.scene.layout.StackPane.setAlignment(panel, javafx.geometry.Pos.CENTER);
-        viewRoot.getChildren().add(panel);
+        return panel;
     }
 
     /** Removes the picker panel if it is on screen. */
