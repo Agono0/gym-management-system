@@ -82,13 +82,16 @@ tasks.register('runSamples', JavaExec) {
     ]
 }
 
-// Runs the full Gym Management System application shell with all 19 Java-built screens
+// Runs the full Gym Management System application shell with all 19 Java-built screens.
+// com.gym.Main, not AppLauncher: the app's one entry point is what appends --launch-gates, so
+// runGym shows the same splash and login gate as `run` and the packaged jar. A plain launcher
+// class also avoids the "JavaFX runtime components are missing" failure that an Application
+// subclass hits when the JavaFX jars are on the classpath rather than the module path.
 tasks.register('runGym', JavaExec) {
     group = 'application'
-    description = 'Runs the Gym Management System full app shell.'
+    description = 'Runs the full app shell: splash, login gate, all screens.'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'com.gym.tools.AppLauncher'
-    args 'com.gym.GymApp'
+    mainClass = 'com.gym.Main'
     jvmArgs = [
         '-Xms512m',
         '-Xmx2048m',
