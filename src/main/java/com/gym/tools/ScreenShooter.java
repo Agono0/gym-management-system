@@ -1571,32 +1571,15 @@ public final class ScreenShooter extends Application {
     private void reportTooltipPopups() {
         int popups = 0;
         for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
-            if (window instanceof javafx.stage.PopupWindow popup && window.isShowing()
-                    && popup.getScene() != null && popup.getScene().getRoot() != null) {
-                String text = tooltipTextIn(popup.getScene().getRoot());
-                if (text != null) {
-                    popups++;
-                    System.out.println("[ScreenShooter] tooltip popup showing: \"" + text + "\"");
-                }
+            // A Tooltip is itself a window (a PopupControl), not a node in the scene, so the
+            // popup list is where a tooltip that is really showing turns up.
+            if (window instanceof javafx.scene.control.Tooltip tooltip && window.isShowing()) {
+                popups++;
+                System.out.println("[ScreenShooter] tooltip popup showing: \""
+                        + tooltip.getText() + "\"");
             }
         }
         System.out.println("[ScreenShooter] tooltip popups on screen: " + popups);
-    }
-
-    /** The text of the first tooltip inside a window's scene, or null when it holds none. */
-    private static String tooltipTextIn(javafx.scene.Node node) {
-        if (node instanceof javafx.scene.control.Tooltip tooltip) {
-            return tooltip.getText();
-        }
-        if (node instanceof javafx.scene.Parent parent) {
-            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
-                String found = tooltipTextIn(child);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
     }
 
     /** Builds the robot on the FX thread, where JavaFX expects it to be created. */
