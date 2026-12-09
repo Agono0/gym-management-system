@@ -22,7 +22,7 @@ it usable:
 | Who does what, and what is the status? | [`UML_TEAM.md`](UML_TEAM.md) |
 | What changed in the core, which classes are new, and how are polymorphism and encapsulation achieved? | [`CORE_CHANGES.md`](CORE_CHANGES.md) (entry point, demo paths, button sizes, and the proposed model rework, each marked shipped / in review / proposal) |
 | How do I write *this layer*? | the folder README: [`model`](../src/main/java/com/gym/model/README.md) · [`dao`](../src/main/java/com/gym/dao/README.md) · [`cli`](../src/main/java/com/gym/cli/README.md) · [`service`](../src/main/java/com/gym/service/README.md) (retired) · [`controller`](../src/main/java/com/gym/controller/README.md) · [`util`](../src/main/java/com/gym/util/README.md) (+ `com.gym.exception`) · [`resources`](../src/main/resources/README.md) — sub-docs: [`fxml/`](../src/main/resources/fxml/README.md) · [`db/`](../src/main/resources/db/README.md) · [`theme/`](../src/main/resources/theme/README.md) · [`images/`](../src/main/resources/images/README.md) |
-| What is the entry point, and what happens at startup and shutdown? | [`../src/main/java/com/gym/README.md`](../src/main/java/com/gym/README.md) (`Main` entry point, `GymApp` shell, `MainApp` gallery, `cli.GymCliApp` terminal console) |
+| What is the entry point, and what happens at startup and shutdown? | [`../src/main/java/com/gym/README.md`](../src/main/java/com/gym/README.md) (`Main` entry point, `GymApp` shell, `cli.GymCliApp` terminal console) |
 | How do the m3fx library modules work? (not the gym app) | [`../PLAN.md`](../PLAN.md), [`../AGENTS.md`](../AGENTS.md), [`COVERAGE.md`](COVERAGE.md), [`SPEC_NOTES/`](SPEC_NOTES) |
 
 ## 2. Authority when two documents disagree

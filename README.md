@@ -49,10 +49,7 @@ The `m3fx-core` + `m3fx-controls` Gradle modules are a **separate, reusable M3 l
   `M3Stylesheets.applyTo(scene, M3Theme.baseline(false))` once. Full docs: `docs/SPEC_NOTES/`.
 
 Run the application: `.\gradlew.bat run` (POSIX: `./gradlew run`) — `com.gym.Main` starts the GUI
-shell in `GymApp`. The component showcase moved behind `runSamples`: `MainApp` builds the
-gallery pages in code (seed picker, light/dark, spring playground, 3D/effects pages, plus a **"Gym App
-Screens (19 FXML)"** viewer that instantiates all 19 `Screen` enum entries directly via
-`Screen.create().getRoot()`, each loading its own `.fxml`). `src/main/resources/fxml/main.fxml` is a legacy declaration artifact;
+shell in `GymApp`. `src/main/resources/fxml/main.fxml` is a legacy declaration artifact;
 no code loads it at runtime.
 
 ## 2. Features
@@ -140,9 +137,7 @@ The 19 business rules in [`docs/UML.md`](docs/UML.md) are unchanged.
 ```
 (build.gradle, settings.gradle — Gradle build)
 src/main/java/com/gym/
-  MainApp.java       m3fx gallery entry point (interactive component showcase + Screen viewer)
   GymApp.java        app entry point: AppShellController (loads app-shell.fxml), freeze watchdog, launch gates
-  M3Samples.java     convenience launcher alias for the gallery (extends MainApp)
   controller/        Screen enum, ScreenController interface, AppShellController, LaunchGateController,
                      and 18 screen controllers, each loading its own FXML and calling the DAOs
   model/             shipped — 13 Serializable domain entities + 11 enums (docs/UML.md §1, §1b)
@@ -156,7 +151,7 @@ src/main/resources/
                      (`main.fxml` is the one file nothing loads at runtime)
   theme/             theme applied in code — `M3Stylesheets.applyTo(scene, M3Theme)` (no CSS file)
   db/                `.gitkeep` + README only (the 13-table SQL DDL lives in `DatabaseConnection`)
-  images/            logo/placeholder conventions + glass textures (`images/glass/*`)
+  images/            logo/placeholder conventions
 m3fx-core/           reusable M3 color/token library + JUnit 5 tests (`m3fx-core/src/test/`)
 m3fx-controls/       reusable M3 JavaFX controls + JUnit 5 tests (`m3fx-controls/src/test/`)
 ```
@@ -272,7 +267,7 @@ patterns, rules, per-file explanations, review checklist, and learning exercises
 
 | Folder | Doc | Covers |
 |--------|-----|--------|
-| `com.gym` | [`README`](src/main/java/com/gym/README.md) | Entry points: `MainApp` gallery, `GymApp` shell launcher (+ freeze watchdog, launch gates), `Screen`/`ScreenController`, `AppShellController` |
+| `com.gym` | [`README`](src/main/java/com/gym/README.md) | Entry points: `Main`/`GymApp` shell launcher (+ freeze watchdog, launch gates), `Screen`/`ScreenController`, `AppShellController` |
 | `model/` | [`README`](src/main/java/com/gym/model/README.md) | **Shipped (Milestone 2).** 13 `Serializable` entities + 11 enums: encapsulation, `equals`/`hashCode`, enums |
 | `dao/` | [`README`](src/main/java/com/gym/dao/README.md) | **Shipped (Milestone 2 + Decision 78).** 13 concrete SQLite DAOs: JDBC `PreparedStatement`, `try-with-resources`, strict validation, `DatabaseException`, `ValidationException` |
 | `cli/` | [`README`](src/main/java/com/gym/cli/README.md) | **Shipped (Decision 78).** Interactive CMD Terminal Workflow Console + `[T]` 22-scenario TA verification suite (`runCli` / `run-cli.bat`) |

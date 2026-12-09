@@ -16,7 +16,7 @@ This guide takes a fresh clone to a running window, and tells you how to check t
 | Terminal CMD UI / TA Suite | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) | runs `com.gym.cli.GymCliApp` in interactive 80-col ASCII CMD mode |
 | IntelliJ IDEA | Gradle tool window → Tasks → application → `runGym` / `run` / `runCli` | the same wrapper IntelliJ imported |
 
-`run` and `runGym` both start the application. `application { mainClass = 'com.gym.Main' }` (`build.gradle` lines 64–66) and the `runGym` task (`build.gradle` lines 86–98) end in the same `com.gym.Main`, which calls `GymApp.main`; that one entry point appends `--launch-gates`, so both commands show the same splash screen and login gate before the shell, and a packaged jar does too. `runSamples` starts the m3fx component gallery (`com.gym.M3Samples`, which extends `MainApp`), no launch gates. `runCli` starts `com.gym.cli.GymCliApp` (`build.gradle` lines 171–184; wrapped on Windows by `run-cli.bat`), the interactive CMD Terminal UI + `[T]` 22-scenario TA Verification Suite (`DECISIONS.md` 78).
+`run` and `runGym` both start the application. `application { mainClass = 'com.gym.Main' }` (`build.gradle` lines 64–66) and the `runGym` task (`build.gradle` lines 86–98) end in the same `com.gym.Main`, which calls `GymApp.main`; that one entry point appends `--launch-gates`, so both commands show the same splash screen and login gate before the shell, and a packaged jar does too. `runCli` starts `com.gym.cli.GymCliApp` (`build.gradle` lines 171–184; wrapped on Windows by `run-cli.bat`), the interactive CMD Terminal UI + `[T]` 22-scenario TA Verification Suite (`DECISIONS.md` 78).
 
 **Quick start:**
 
@@ -27,7 +27,6 @@ cd gym-management-system
 .\gradlew.bat runCli -q --console=plain    # POSIX: ./gradlew runCli -q --console=plain (or double-click run-cli.bat)
 .\gradlew.bat runGym                       # POSIX: ./gradlew runGym  (full Gym-OS JavaFX shell)
 .\gradlew.bat run                          # POSIX: ./gradlew run     (the application: GUI shell)
-.\gradlew.bat runSamples                   # POSIX: ./gradlew runSamples (m3fx gallery showcase)
 ```
 
 Out of scope here: the app's layers (each folder has its own `README.md`) and `m3fx` internals — `m3fx-core` and `m3fx-controls` are dependencies of the app, and that is all this guide needs to say.
@@ -133,7 +132,6 @@ The root build file is 102 lines. Read it in blocks:
 | 35–44 | `test { … }` | JUnit Platform config (root app currently has no `src/test/` — `DECISIONS.md` 77) |
 | 48–54 | `tasks.withType(JavaCompile)` | forces UTF-8, `--release 21` bytecode, `-Xlint:all,-processing`, `-Xmaxwarns 10000` |
 | 64–66 | `application { mainClass = … }` | `com.gym.Main` (`gradlew run` → GUI shell, §4.5) |
-| 69–83 | `tasks.register('runSamples', JavaExec)` | local-only window (`com.gym.M3Samples`) (§4.6) |
 | 86–98 | `tasks.register('runGym', JavaExec)` | full Gym-OS JavaFX application shell (`com.gym.Main` → `GymApp`, gates included) |
 | 171–184 | `tasks.register('runCli', JavaExec)` | interactive CMD Terminal UI (`com.gym.cli.GymCliApp`, `standardInput = System.in`, `-Dfile.encoding=UTF-8`) |
 
@@ -198,18 +196,13 @@ All 19 Gym-OS screens load their node trees from the `.fxml` files in `src/main/
 Error: JavaFX runtime components are missing, and the JavaFX modules are required to be on the module path
 ```
 
-The plugin adds the platform-specific JavaFX jars and passes `--module-path` and `--add-modules javafx.controls` to `run`, `runGym`, `runSamples`, and `test`. ⚠️ The wiring covers *Gradle* tasks only: a bare `java -cp build/classes/java/main com.gym.GymApp` command hits that error unless module options are supplied (§7).
+The plugin adds the platform-specific JavaFX jars and passes `--module-path` and `--add-modules javafx.controls` to `run`, `runGym`, and `test`. ⚠️ The wiring covers *Gradle* tasks only: a bare `java -cp build/classes/java/main com.gym.GymApp` command hits that error unless module options are supplied (§7).
 
-### 4.5 Entry-point tasks (`run`, `runGym`, `runSamples`, and `runCli`)
+### 4.5 Entry-point tasks (`run`, `runGym`, and `runCli`)
 
 - `application { mainClass = 'com.gym.Main' }` (`build.gradle` 64–66) → `.\gradlew.bat run` starts `com.gym.Main`, which calls `GymApp.main` and appends `--launch-gates`: splash screen, then the login gate, then the shell.
 - `runGym` (`build.gradle` 86–98) → `.\gradlew.bat runGym` uses that same `com.gym.Main` main class, so it shows the same splash and the same login gate. One entry point, two task names.
-- `runSamples` → `.\gradlew.bat runSamples` starts the m3fx component gallery (`com.gym.M3Samples`, which extends `MainApp`), with no launch gates.
 - `runCli` (plus `run-cli.bat` at repo root) → `.\gradlew.bat runCli -q --console=plain` starts `com.gym.cli.GymCliApp` with `standardInput = System.in` for CMD workflow navigation and the `[T]` 22-scenario TA verification showcase (`DECISIONS.md` 78).
-
-### 4.6 The `runSamples` task
-
-`runSamples` runs `com.gym.M3Samples`, a thin subclass alias (`M3Samples extends MainApp`) tracked in `src/main/java/com/gym/M3Samples.java`. Running `.\gradlew.bat runSamples` launches the same showcase gallery via `M3Samples.main`.
 
 ---
 
@@ -222,11 +215,9 @@ Run everything from the **repository root** (the folder with `gradlew.bat`). In 
 | Run the Gym-OS shell | `.\gradlew.bat runGym` | `./gradlew runGym` | compiles, then starts `com.gym.Main` → `GymApp`: splash, login gate, all 19 screens |
 | Run the CMD Terminal UI | `.\gradlew.bat runCli -q --console=plain` (or `run-cli.bat`) | `./gradlew runCli -q --console=plain` | starts `com.gym.cli.GymCliApp` interactive CMD workflow + `[T]` TA Suite |
 | Run the application | `.\gradlew.bat run` | `./gradlew run` | compiles, then starts `com.gym.Main` → `GymApp` with the same splash and login gate as `runGym` |
-| Run the m3fx gallery | `.\gradlew.bat runSamples` | `./gradlew runSamples` | compiles, then starts the gallery (`com.gym.M3Samples` → `com.gym.MainApp`) |
 | Build everything | `.\gradlew.bat build` | `./gradlew build` | assemble + check for all three projects |
 | Build one library | `.\gradlew.bat :m3fx-core:build` | `./gradlew :m3fx-core:build` | only core and its tests (`:m3fx-controls:build` is the mirror image) |
 | Delete build output | `.\gradlew.bat clean` | `./gradlew clean` | removes every `build/` directory; never touches sources |
-| Run the gallery alias | `.\gradlew.bat runSamples` | `./gradlew runSamples` | starts `com.gym.M3Samples` (forwards to `MainApp`) |
 | Stop the daemon | `.\gradlew.bat --stop` | `./gradlew --stop` | shuts down the background Gradle daemon (§8) |
 | See running daemons | `.\gradlew.bat --status` | `./gradlew --status` | daemon PIDs and idle time |
 | List tasks | `.\gradlew.bat tasks` | `./gradlew tasks` | add `--all` for every task in every project |
@@ -377,7 +368,7 @@ Use this when you want an IntelliJ-native config with program arguments or a cus
 | 4 | nothing unwanted reached Git | `git status --short` | no `build/`, no `gym.db`, no `gym_ta_showcase.db`, no `.ser`, no log files |
 
 **Honest status today:**
-- **Shipped (UI):** `MainApp`, `GymApp`, and all 20 controllers run cleanly (`Screen` registry; every screen loads its own FXML through `FxmlSupport`).
+- **Shipped (UI):** `GymApp` and all 20 controllers run cleanly (`Screen` registry; every screen loads its own FXML through `FxmlSupport`).
 - **Shipped (Milestone 2 backend + Decision 78 CMD Terminal UI):** All 13 `Serializable` entities, 11 enums, `GymException`/`ValidationException`/`DatabaseException`, `DatabaseConnection` (13 SQLite tables), `SerializationUtil`, 13 validation-enforced concrete DAOs, and the 13-class `com.gym.cli` CMD console + 22-scenario TA suite (`runCli` / `run-cli.bat`) run live cleanly.
 - **Pending (Milestone 3):** JavaFX controllers (`com.gym.controller`) currently show demo data and are ready to wire directly to the shipped DAOs and `SerializationUtil`.
 

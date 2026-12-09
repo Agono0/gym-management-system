@@ -20,8 +20,7 @@ workflow for getting code from your branch into `main`.
 >   Scene Builder.
 > - Entry points: `com.gym.Main` is the application entry point (`gradlew run`) and starts the GUI
 >   shell in `GymApp`; the terminal console is its own package (`com.gym.cli.GymCliApp`, `gradlew
->   runCli`); the m3fx gallery is `com.gym.MainApp` (`gradlew runSamples`). No production file
->   outside `com.gym.cli` imports that package.
+>   runCli`). No production file outside `com.gym.cli` imports that package.
 > - `m3fx-core` and `m3fx-controls` are the in-repo Material Design 3 library subprojects the
 >   GUI consumes; reference repos (`material-color-utilities-main/`, `material-web-2.5.0/`)
 >   sit at the repo root and are **read-only**.
@@ -66,7 +65,7 @@ Before you consider any task finished, the code must:
   blocks, no dead code, no TODOs without a stated plan.
 - **Public API documented** (one-line Javadoc minimum) and named so a reader needs no
   explanation.
-- **Actually run**: for UI work, launch the app (`./gradlew runGym` or `runSamples`); for CLI
+- **Actually run**: for UI work, launch the app (`./gradlew runGym`); for CLI
   work, run `./gradlew runCli` or the submission's runner. A task is not done if it was not
   executed at least once.
 - **Keep the test/verification bar**: if tests exist for the area you touch, they must pass;
@@ -181,7 +180,6 @@ Why this rule exists — keep the example, it happened:
 | `./gradlew build` | Full build — **the merge gate** |
 | `./gradlew compileJava compileTestJava` | Fast compile check |
 | `./gradlew run` | The application: GUI shell, entry point `com.gym.Main` |
-| `./gradlew runSamples` | m3fx component gallery (development showcase, `com.gym.MainApp`) |
 | `./gradlew runGym` | Full Gym Management System GUI shell |
 | `./gradlew runCli` | CLI application |
 | `./gradlew test` | Test suite, when tests exist for the touched area |

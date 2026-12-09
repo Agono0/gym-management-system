@@ -17,7 +17,6 @@
 >   [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
 > - **`db/`:** Contains `.gitkeep` and `README.md` only; the 13 SQLite `CREATE TABLE IF NOT EXISTS`
 >   definitions live inside [`DatabaseConnection.initializeDatabase()`](../java/com/gym/util/DatabaseConnection.java).
-> - **`images/glass/`:** Active textures (`chrome1.png`, `fluid_bg.jpg`, etc.) used by m3fx glass chrome.
 > - **`theme/`:** Holds `.gitkeep` only — M3 themes are generated at runtime by `M3Stylesheets.applyTo(scene, theme)`.
 >
 > **Signature authority:** `docs/UML.md` §2 owns the startup spine (`GymApp` → `AppShellController`
@@ -32,8 +31,9 @@ theme assets the app itself owns. Gradle copies this whole tree into the jar und
 the **classpath** — the flat, read-only list of files a running program can look up by name — so Java
 code reaches these files by *name*, not by *path*.
 
-**What breaks if this folder is missing.** The window cannot be built at all. `MainApp.start` calls
-`getClass().getResource("/fxml/main.fxml")` and hands the URL to `FXMLLoader`; with no
+**What breaks if this folder is missing.** The window cannot be built at all. `GymApp` asks
+`AppShellController` for its root, which loads `app-shell.fxml`, and every screen loads its own
+`fxml/*.fxml` through `FxmlSupport`; with no
 `src/main/resources` tree there is no URL, the loader cannot instantiate a controller, and the app
 dies on the first line of `start(Stage)`. There is also nowhere for `schema.sql` to live, so
 `SqliteDbConnection.initializeSchema()` has no DDL to run and every DAO query fails with
@@ -84,7 +84,7 @@ The concept names below match `docs/LEARNING_GUIDE.md` → "OOP concept index".
    works; `getResource("fxml/login.fxml")` resolves *relative to the calling class's package*
    (`com/gym/fxml/...`) and returns `null`. The `null` is not an exception until you pass it to
    `FXMLLoader`, which then throws a bare `NullPointerException` with no file name in it.
-   `src/main/java/com/gym/MainApp.java` lines 12–13 carry this comment for a reason.
+   A leading slash is the difference between a URL and a `null` that only fails later.
 2. **Never write to a path inside this folder at runtime.** The same URL is a directory during
    development and a read-only entry inside a jar after `gradlew build`, so a "works on my machine"
    write fails for every user. Runtime files go to the file system — that is why `gym.db` is created
@@ -216,9 +216,7 @@ turns into a light rectangle in dark mode; an asset with no licence record.
 
 ### `fxml/main.fxml` — legacy declaration showcase (unloaded)
 
-**Status:** exists (154 lines) as a declaration artifact that nothing loads. `MainApp` builds the
-component gallery in Java, and `M3Samples.java` (`extends MainApp`, target of `gradlew runSamples`) is
-checked into `src/main/java/com/gym/M3Samples.java`; the gallery itself loads no FXML. The screens it
+**Status:** exists (154 lines) as a declaration artifact that nothing loads. The screens the app
 opens do: every controller loads its `fxml/*.fxml` through `FxmlSupport`, and `AppShellController`
 loads `app-shell.fxml`.
 
@@ -240,10 +238,10 @@ loads `app-shell.fxml`.
 
 The call flow, in the order it happens at startup:
 
-1. `MainApp.start(Stage)` runs on the FX thread and calls `M3Stylesheets.applyTo(scene, theme)` — the
+1. `GymApp.start(Stage)` runs on the FX thread and calls `M3Stylesheets.applyTo(scene, theme)` — the
    theme is written as a stylesheet for this scene, so `-md-sys-color-*` names resolve
    (`docs/UML.md` §2, `DECISIONS.md` 4).
-2. `MainApp` calls `getClass().getResource("/fxml/login.fxml")`; the classpath lookup returns a URL
+2. `AppShellController` calls `getClass().getResource("/fxml/app-shell.fxml")`; the classpath lookup returns a URL
    regardless of whether the app runs from `build/` or from a jar.
 3. `FXMLLoader` parses the XML, instantiates `LoginController` because of its `fx:controller`
    attribute, and injects every `@FXML` field whose name matches an `fx:id`.
@@ -256,7 +254,7 @@ The call flow, in the order it happens at startup:
 
 | This folder | Depends on | Is used by |
 |---|---|---|
-| `fxml/` | `src/main/java/com/gym/controller/` (class names in `fx:controller`), the theme's colour names | `MainApp` and every screen switch in `FxUtils` |
+| `fxml/` | `src/main/java/com/gym/controller/` (class names in `fx:controller`), the theme's colour names | `AppShellController` and every screen switch in `FxUtils` |
 | `db/` | `docs/UML.md` §1 entity fields, §3 DAO queries | `SqliteDbConnection.initializeSchema()` and every DAO |
 | `theme/` | the external library's public theming API | `ThemeManager` (applies the theme once per scene), `GymApp` at startup, `FxmlSupport` (attaches `app.css`) |
 | `images/` | nothing (assets are self-contained) | controllers that render a logo/avatar/icon |
@@ -294,13 +292,13 @@ before you rename a file.
 
 ## 8. Learning exercises (with answers)
 
-1. **Read and answer.** `MainApp.java` line 13 uses `getResource("/fxml/main.fxml")`. What changes if
+1. **Read and answer.** `AppShellController` uses `getResource("/fxml/app-shell.fxml")`. What changes if
    the leading `/` is removed, and why is the resulting error message unhelpful?
 2. **Write this small piece.** Add the two header lines and one `<?import ?>` needed for a file
    `fxml/login.fxml` whose controller is `com.gym.controller.LoginController` and whose root is a
    `VBox`.
 3. **Find the bug.** A teammate adds `theme/material-theme.css` with `.root { -fx-background-color:
-   #FFFBFE; }` and loads it from `MainApp`. Give two reasons this is wrong.
+   #FFFBFE; }` and loads it from a controller. Give two reasons this is wrong.
 4. **Extend without breaking rule X.** You want `gym.db` to live in the user's home directory instead
    of the working directory. Which rule in §4 constrains you, and which class would you change?
 5. **Decide and justify.** `main.fxml` holds its labels as literals. Name the smallest change that
@@ -343,7 +341,7 @@ before you rename a file.
 | Skeleton + sub-folder READMEs | Abdelrhman | Done |
 | 13-table SQLite schema (`DatabaseConnection.initializeDatabase()`) | Abdelrhman | Done (Milestone 2) |
 | M3 theme wiring (`M3Stylesheets.applyTo(scene, theme)`) + `AppShellController` (loads `app-shell.fxml`) | Abdelrhman | Done |
-| 19 FXML-backed UI screens (`Screen` / `ScreenController` + `FxmlSupport`) + glass textures (`images/glass/*`) | Each owner | Done |
+| 19 FXML-backed UI screens (`Screen` / `ScreenController` + `FxmlSupport`) | Each owner | Done |
 | Logo + placeholder images | Abdel Raouf | To Do |
 
 Rules: no hardcoded colors in UI styles/controllers — reference `-md-sys-color-*` theme lookups;
