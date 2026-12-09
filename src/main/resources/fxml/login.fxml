@@ -34,7 +34,7 @@
                         <String fx:value="neon-halo"/>
                     </styleClass>
                     <children>
-                        <M3Card fx:id="authCard" prefWidth="480">
+                        <M3Card fx:id="authCard" maxHeight="-Infinity" prefWidth="480">
                             <content>
                                 <VBox spacing="20">
                                     <children>

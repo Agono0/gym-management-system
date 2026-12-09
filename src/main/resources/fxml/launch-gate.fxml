@@ -46,6 +46,7 @@
             <children>
                 <M3Card
                     fx:id="loginCard"
+                    maxHeight="-Infinity"
                     maxWidth="400"
                     minWidth="400"
                     prefWidth="400">
