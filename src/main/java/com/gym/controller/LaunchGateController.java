@@ -4,26 +4,19 @@ import com.gym.GymApp;
 import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import io.m3fx.controls.button.M3Button;
-import io.m3fx.controls.effect.M3ParticleCanvas;
-import io.m3fx.controls.glass.M3GlassPane;
+import io.m3fx.controls.card.M3Card;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.internal.MotionUtil;
-import io.m3fx.controls.internal.SpringAnimation;
 import io.m3fx.controls.progress.M3LinearProgress;
 import io.m3fx.controls.textfield.M3TextField;
-import io.m3fx.core.token.MotionTokens;
-import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
-import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.fxml.FXML;
-import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -37,73 +30,43 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 import javafx.util.Duration;
 
 /**
- * The Apple-style launch experience for GYM-OS: splash screen → login gate → fluid morph into
- * the shell, plus the sign-out flow back to the gate.
+ * The sign-in page for GYM-OS: one static card over a plain scrim, shown at startup and again on
+ * sign-out.
+ *
+ * <p>There is no splash and no launch choreography any more. The animated launch (particle field,
+ * glass panels, splash beats, brand handoff and the shell morph) was the slowest thing in the app,
+ * so it was removed on request: the card appears as it is, and the shell behind the scrim is
+ * revealed the moment the credential check passes. What the screen still does is the sign-in
+ * itself, unchanged: the real credential check runs through {@link Data#authenticate} on a
+ * background task and the outcome is the same copy as before.
  *
  * <p>The node tree lives in {@code /fxml/launch-gate.fxml} and opens in Scene Builder: loading it
  * injects every {@code @FXML} field below, and {@link #wireView()} connects what markup cannot
  * express — the leading icons, the prompt texts and Enter key on the fields' inner inputs, the
- * masked/plain password swap, the brand glyph's colour and scale, and the demo-credential flag. The overlay is not a
- * routed screen: {@link AppShellController} creates exactly one instance and delegates to it, and
- * the overlay is added as a child of the shell's scene root (the {@code app-shell-root} StackPane)
- * and removed again when the morph completes. The one brand node is declared once, in the splash,
- * and reparented into the card at the handoff, so the splash and the gate share one object.
+ * masked/plain password swap and the demo-credential flag. The overlay is not a routed screen:
+ * {@link AppShellController} creates exactly one instance and delegates to it, and the overlay is
+ * added as a child of the shell's scene root (the {@code app-shell-root} StackPane) and removed
+ * again on a successful sign-in.
  *
- * <p>Motion comes exclusively from the shared helpers ({@link MotionUtil#splashIn},
- * {@link MotionUtil#splashOut}, {@link MotionUtil#shake}, {@link MotionUtil#morphFromBounds},
- * {@link MotionUtil#enter}, {@link MotionUtil#exit}) plus tiny local beats built on
- * {@link SpringAnimation}. Everything runs on the FX thread; overlays are created, shown and
- * removed only there; a failed motion helper can never strand the user behind the gate (every
- * choreography step has a plain fade fallback).
- *
- * <p>Surfaces use the real liquid glass (Apple iOS 26 material, {@code io.m3fx.controls.glass}),
- * declared in the FXML: the splash brand panel is a CLEAR glass pane floating over an ambient
- * {@link M3ParticleCanvas} backdrop, and the login card is a REGULAR interactive glass pane (RECT,
- * 28px corners). Glass is reserved for these two floating chrome surfaces — the choreography
- * around them (splashOut dissolve, brand handoff, shell morph via
- * {@code MotionUtil.morphFromBounds}) is untouched, so a glass failure can no more strand the gate
- * than a motion failure could. Static styling for both layers lives in {@code theme/app.css}
- * ({@code .launch-*} classes); only values computed at runtime are set in code.
+ * <p>Static styling lives in {@code theme/app.css} ({@code .launch-*} classes); only values
+ * computed at runtime are set in code.
  */
 public class LaunchGateController implements ScreenController {
 
     // ---- visual constants (colors always come from -md-sys-color-* looked-up colors) ----
-    private static final double BRAND_GLYPH_SCALE = 44.0 / M3Icon.DEFAULT_SIZE;
-    private static final double SPLASH_SCRIM_OPACITY = 0.97;
-    private static final double SIGNOUT_SCRIM_OPACITY = 0.88;
-    /** Half the brand badge's 96px box: the splash copy hangs this far below the window centre. */
-    private static final double BRAND_MARK_HALF = 48;
-    /** Breathing room between the badge and the splash headline. */
-    private static final double SPLASH_COPY_GAP = 22;
-    /**
-     * How long the splash may hold the window before the gate is shown regardless. Comfortably
-     * longer than the beats (1.4s) plus the dissolve (300ms), so it only ever fires when a beat
-     * or a motion helper failed — and then the user still gets a login form.
-     */
-    private static final double SPLASH_DEADLINE_MILLIS = 2600;
+
 
     /** The shell that owns this gate; null only in the editor's no-arg construction. */
     private AppShellController shell;
 
     // ---- the view (from /fxml/launch-gate.fxml) ----
     @FXML private StackPane gateOverlay;      // full-window child of the shell's scene root
-    @FXML private Region scrim;               // dimming backdrop (also the "veil" that hides boot)
-    @FXML private StackPane splashLayer;      // splash content (brand + title + progress)
-    @FXML private M3ParticleCanvas splashParticles; // ambient field; stopped once the splash hides
-    @FXML private M3GlassPane splashGlassPanel; // CLEAR glass surface behind the splash brand
-    @FXML private StackPane brandHolder;      // keeps the brand mark centered during the splash
-    @FXML private StackPane brandMark;        // THE brand mark node — shared by splash and login card
-    @FXML private M3Icon brandGlyph;          // the badge's stats glyph (recolored and scaled here)
-    @FXML private VBox splashText;            // the part of the splash that dissolves via splashOut
-    @FXML private M3LinearProgress splashProgress;
-    @FXML private StackPane gateLayer;        // login gate content
-    @FXML private M3GlassPane loginCard;
-    @FXML private StackPane brandSlot;        // slot inside the login card the brand settles into
+    @FXML private Region scrim;               // plain backdrop behind the card
+    @FXML private StackPane gateLayer;        // the sign-in card's layer
+    @FXML private M3Card loginCard;
     @FXML private M3TextField usernameField;
     @FXML private M3TextField passwordField;
     @FXML private StackPane capsHint;
@@ -116,20 +79,13 @@ public class LaunchGateController implements ScreenController {
     private TextField passwordPlain;      // revealed (plain) input inside passwordField
     private PasswordField passwordMasked; // hidden (masked) input swapped in by default
     private M3IconButton passwordToggle;
-    private FadeTransition overlayFade;   // local veil fade (not a MotionUtil transition)
     private boolean passwordHidden = true;
     private boolean syncingPassword;      // re-entrancy guard for the plain↔masked text sync
     private boolean signingIn;
     /** Bumped on every gate reset so a stale sign-in callback (gate re-opened mid-auth) is a no-op. */
     private int gateGeneration;
-    /** True while any gate overlay is on the scene root — guards against stacking duplicates. */
+    /** True while the gate overlay is on the scene root — guards against stacking duplicates. */
     private boolean gateShowing;
-    /** True once the splash has handed over to the gate, so no beat or deadline can repeat it. */
-    private boolean splashHandedOff;
-    /** The splash beat timeline, kept so a sign-out or a forced handoff can stop it. */
-    private Timeline splashBeats;
-    /** Fallback timer that shows the gate if the splash beats never reach their last keyframe. */
-    private PauseTransition splashDeadline;
 
     /** The real password, kept in sync between the masked and the revealed input. */
     private final StringProperty realPassword = new SimpleStringProperty("");
@@ -146,7 +102,7 @@ public class LaunchGateController implements ScreenController {
     /**
      * Creates the launch gate for the given shell. Called by {@link AppShellController} only.
      *
-     * @param shell the shell controller used for prewarming, the morph target and page settling
+     * @param shell the shell controller used for prewarming, the scene lookup and page settling
      */
     public LaunchGateController(AppShellController shell) {
         this.shell = shell;
@@ -154,7 +110,7 @@ public class LaunchGateController implements ScreenController {
         wireView();
     }
 
-    /** The overlay root the shell adds to its scene root, and removes when the morph completes. */
+    /** The overlay root the shell adds to its scene root, and removes on a successful sign-in. */
     @Override
     public Parent getRoot() {
         return gateOverlay;
@@ -167,8 +123,6 @@ public class LaunchGateController implements ScreenController {
      * than the file, so a shipped build never prints working logins.
      */
     private void wireView() {
-        scrim.setOpacity(SPLASH_SCRIM_OPACITY);
-
         usernameField.setLeadingIcon(M3Icon.symbol("person"));
         usernameField.getInput().setPromptText(I18n.tr("gate.field.usernamePrompt"));
         usernameField.getInput().textProperty().addListener((obs, ov, nv) -> clearError());
@@ -176,31 +130,10 @@ public class LaunchGateController implements ScreenController {
         passwordField.setLeadingIcon(M3Icon.symbol("lock"));
 
         buildPasswordInput();
-        recolorBrandGlyph(brandGlyph, BRAND_GLYPH_SCALE);
         signInButton.setOnAction(e -> attemptSignIn());
-        pinSplashCopyUnderTheBrand();
 
         demoHint.setVisible(GymApp.SHOW_DEMO_CREDENTIALS);
         demoHint.setManaged(GymApp.SHOW_DEMO_CREDENTIALS);
-    }
-
-    /**
-     * Hangs the splash copy under the brand mark. The mark is centred in the window by the
-     * splash layer, so the spacer above the headline is bound to half the window plus half the
-     * badge plus the gap: the title starts just below the badge at any window size. The fixed
-     * 92px the FXML carries only lines up on a 184px-tall window, which left the title, the
-     * tagline, the progress line and the version stranded at the top of a maximised window while
-     * the badge floated in the middle of an empty screen.
-     */
-    private void pinSplashCopyUnderTheBrand() {
-        if (splashText == null || splashText.getChildren().isEmpty()
-                || !(splashText.getChildren().get(0) instanceof Region lead)) {
-            System.err.println("Launch gates: splash copy spacer not found — copy stays where it is.");
-            return;
-        }
-        lead.prefHeightProperty().bind(Bindings.createDoubleBinding(
-                () -> Math.max(0, splashLayer.getHeight() / 2 + BRAND_MARK_HALF + SPLASH_COPY_GAP),
-                splashLayer.heightProperty()));
     }
 
     // =====================================================================================
@@ -208,74 +141,47 @@ public class LaunchGateController implements ScreenController {
     // =====================================================================================
 
     /**
-     * Runs the full cold-start choreography: splash (fade/zoom in, brand + determinate progress
-     * while the dashboard prewarms) → splashOut → login gate. Called by {@code GymApp.start}
-     * when the shell was built for a launch that asked for the gates.
+     * Shows the sign-in page at startup. Called by {@code GymApp.start} for a launch that asks for
+     * the gates. The page is static, so this is one overlay attach plus a prewarm of the dashboard
+     * behind it; there is no splash to run and nothing to wait for.
      */
     public void beginLaunchGates() {
         Platform.runLater(() -> {
             if (!ensureOverlayBuilt()) {
                 return;
             }
-            scrim.setOpacity(SPLASH_SCRIM_OPACITY);
             resetGateState();
-            // Put the tree back into its splash state: the same view serves the sign-out flow,
-            // which leaves the splash layer hidden and the brand mark inside the login card.
-            splashHandedOff = false;
-            stopSplashBeats();
-            splashLayer.setVisible(true);
-            splashParticles.setVisible(true);
-            gateLayer.setVisible(false);
-            loginCard.setVisible(true);
-            brandMarkBackIntoTheSplash();
-            gateShowing = true;
-            MotionUtil.splashIn(gateOverlay);
-            armSplashDeadline();
-            Platform.runLater(this::playSplashBeats);
-        });
-    }
-
-    /**
-     * Shows the login gate over the running shell (sign-out flow and the command-palette
-     * Authentication Vault action): quick dim of the shell, fresh fields, gate card enters.
-     * The gate overlay is created once and reused — a second call never stacks a duplicate.
-     */
-    public void showLoginGate() {
-        Platform.runLater(() -> {
-            if (gateShowing) {
-                return; // already on screen (splash or gate) — never stack overlays
-            }
-            if (!ensureOverlayBuilt()) {
-                return;
-            }
-            // Whatever the splash was doing, it is over: a pending beat or deadline must not
-            // hide the card or reparent the brand once the gate is on screen.
-            splashHandedOff = true;
-            stopSplashBeats();
-            stopSplashDeadline();
-            scrim.setOpacity(SIGNOUT_SCRIM_OPACITY);
-            resetGateState();
-            splashLayer.setVisible(false);
-            splashParticles.setVisible(false);
             gateLayer.setVisible(true);
             loginCard.setVisible(true);
             gateShowing = true;
-
-            // Quick fade/dim of the shell beneath, then the card rises in. Stop any veil
-            // fade still in flight first (a very fast re-entry must never fight it).
-            stopOverlayFade();
-            gateOverlay.setOpacity(0);
-            overlayFade = new FadeTransition(Duration.millis(220), gateOverlay);
-            overlayFade.setToValue(1.0);
-            overlayFade.setOnFinished(e -> overlayFade = null);
-            overlayFade.play();
-
-            MotionUtil.splashIn(loginCard);
+            // The dashboard loads behind the card, so the shell paints at once after sign-in.
+            prewarmDashboard();
             focusUsernameAfterLayout();
         });
     }
 
-    /** @return true while a splash or login gate overlay is on the scene root */
+    /**
+     * Shows the sign-in page over the running shell (the sign-out flow and the command palette's
+     * Authentication Vault action): fresh fields, the same static card, no animation. The overlay
+     * is created once and reused — a second call never stacks a duplicate.
+     */
+    public void showLoginGate() {
+        Platform.runLater(() -> {
+            if (gateShowing) {
+                return; // already on screen — never stack overlays
+            }
+            if (!ensureOverlayBuilt()) {
+                return;
+            }
+            resetGateState();
+            gateLayer.setVisible(true);
+            loginCard.setVisible(true);
+            gateShowing = true;
+            focusUsernameAfterLayout();
+        });
+    }
+
+    /** @return true while the sign-in overlay is on the scene root */
     public boolean isGateShowing() {
         return gateShowing;
     }
@@ -296,7 +202,7 @@ public class LaunchGateController implements ScreenController {
             return false;
         }
         if (gateOverlay.getParent() instanceof Pane) {
-            return true; // already on the scene root (splash or gate showing)
+            return true; // already on the scene root
         }
         if (shell == null) {
             System.err.println("Launch gates: no shell attached — gates disabled.");
@@ -419,206 +325,12 @@ public class LaunchGateController implements ScreenController {
         }
     }
 
-    /**
-     * Forces the brand glyph to the primary-container foreground color and scales it up inside
-     * its badge. The library CSS paints every icon {@code on-surface-variant} by default, and
-     * CSS beats a programmatic fill — so the override goes on the SVGPath's inline style.
-     * Defensive: if the internals ever change shape the default fill still renders.
-     */
-    private void recolorBrandGlyph(M3Icon glyph, double scale) {
-        if (!glyph.getChildren().isEmpty() && glyph.getChildren().get(0) instanceof SVGPath svg) {
-            svg.setStyle("-fx-fill: -md-sys-color-on-primary-container;");
-            svg.setScaleX(scale);
-            svg.setScaleY(scale);
-        }
-    }
-
-    // =====================================================================================
-    // Splash choreography
-    // =====================================================================================
-
-    /** Determinate 0→1 progress over ~1.4s while the dashboard prewarms between beats. */
-    private void playSplashBeats() {
-        if (splashHandedOff) {
-            return;
-        }
-        if (gateOverlay == null || splashProgress == null || splashLayer == null) {
-            // No progress line to drive: skip the beats rather than hold the veil for ever.
-            finishSplash();
-            return;
-        }
-        splashProgress.setProgress(0.04);
-        Timeline beats = new Timeline(
-                new KeyFrame(Duration.millis(260),
-                        e -> prewarmDashboard(),
-                        new KeyValue(splashProgress.progressProperty(), 0.34)),
-                new KeyFrame(Duration.millis(700),
-                        new KeyValue(splashProgress.progressProperty(), 0.62)),
-                new KeyFrame(Duration.millis(1050),
-                        new KeyValue(splashProgress.progressProperty(), 0.86)),
-                new KeyFrame(Duration.millis(1400),
-                        e -> finishSplash(),
-                        new KeyValue(splashProgress.progressProperty(), 1.0)));
-        beats.setOnFinished(e -> splashBeats = null);
-        splashBeats = beats;
-        beats.play();
-    }
-
-    /** Stops the splash beats, if they are still running. */
-    private void stopSplashBeats() {
-        Timeline beats = splashBeats;
-        splashBeats = null;
-        if (beats != null) {
-            beats.stop();
-        }
-    }
-
-    /**
-     * Arms the splash's last resort: if the beats never reach their final keyframe (a beat threw,
-     * a motion helper swallowed the dissolve's completion) the gate is still shown, so the
-     * near-opaque scrim can never sit over the app with no way in.
-     */
-    private void armSplashDeadline() {
-        stopSplashDeadline();
-        PauseTransition deadline = new PauseTransition(Duration.millis(SPLASH_DEADLINE_MILLIS));
-        deadline.setOnFinished(e -> {
-            splashDeadline = null;
-            if (!splashHandedOff && splashLayer != null && splashLayer.isVisible()) {
-                System.err.println("Launch gates: splash did not finish — showing the gate directly.");
-                handOffToGate();
-            }
-        });
-        splashDeadline = deadline;
-        deadline.play();
-    }
-
-    /** Stops the fallback timer, if it is still pending. */
-    private void stopSplashDeadline() {
-        PauseTransition deadline = splashDeadline;
-        splashDeadline = null;
-        if (deadline != null) {
-            deadline.stop();
-        }
-    }
-
     /** Prewarms the shell's first screen so the post-morph shell paints instantly. */
     private void prewarmDashboard() {
         try {
             shell.loadScreen(Screen.DASHBOARD);
         } catch (Throwable t) {
             System.err.println("Launch gates: dashboard prewarm skipped (" + t + ")");
-        }
-    }
-
-    /**
-     * Splash → gate handoff. The text block dissolves via {@link MotionUtil#splashOut} while
-     * the brand mark stays put; then the brand is reparented into the login card and springs
-     * to its slot as the card blooms around it.
-     */
-    private void finishSplash() {
-        if (splashHandedOff) {
-            return;
-        }
-        if (gateOverlay == null || splashText == null) {
-            handOffToGate();
-            return;
-        }
-        MotionUtil.splashOut(splashText, this::handOffToGate);
-    }
-
-    /**
-     * Splash → gate handoff, exactly once. The text block dissolves via
-     * {@link MotionUtil#splashOut} first; this is the step that then hides the splash, moves the
-     * brand mark into the card and blooms the card. It runs from the dissolve's completion, from
-     * the deadline above, or straight away when the dissolve cannot run at all.
-     */
-    private void handOffToGate() {
-        if (splashHandedOff) {
-            return;
-        }
-        splashHandedOff = true;
-        stopSplashBeats();
-        stopSplashDeadline();
-        // First statement: hide before splashOut's reset can repaint the dissolved text.
-        splashLayer.setVisible(false);
-        // The ambient particle field's timer gates on the node's own visible flag only,
-        // so a canvas behind a hidden layer would keep burning CPU — stop it explicitly.
-        splashParticles.setVisible(false);
-        handBrandIntoCard();
-        gateLayer.setVisible(true);
-        loginCard.setVisible(true);
-        MotionUtil.splashIn(loginCard);
-        Platform.runLater(this::settleBrandIntoCard);
-        focusUsernameAfterLayout();
-    }
-
-    /**
-     * Returns the shared brand mark to the splash, for a second {@link #beginLaunchGates()} on the
-     * same view (the handoff moves it into the login card and never moves it back).
-     */
-    private void brandMarkBackIntoTheSplash() {
-        try {
-            if (brandMark == null || brandHolder == null
-                    || brandMark.getParent() == brandHolder) {
-                return;
-            }
-            if (brandMark.getParent() instanceof Pane oldParent) {
-                oldParent.getChildren().remove(brandMark);
-            }
-            brandMark.setTranslateX(0);
-            brandMark.setTranslateY(0);
-            brandHolder.getChildren().add(brandMark);
-        } catch (Throwable t) {
-            System.err.println("Launch gates: brand mark stayed in the card (" + t + ")");
-        }
-    }
-
-    /** Scene position of the brand mark, captured just before the splash hands it to the card. */
-    private double lastBrandSceneX;
-    private double lastBrandSceneY;
-
-    /** Moves the single brand mark node from the splash layer into the card's slot. */
-    private void handBrandIntoCard() {
-        try {
-            if (brandMark != null && brandMark.getParent() != null) {
-                Bounds inScene = brandMark.localToScene(brandMark.getBoundsInLocal());
-                lastBrandSceneX = inScene.getMinX();
-                lastBrandSceneY = inScene.getMinY();
-                ((Pane) brandMark.getParent()).getChildren().remove(brandMark);
-            }
-            if (brandSlot != null && brandMark != null) {
-                brandSlot.getChildren().add(brandMark);
-            }
-        } catch (Throwable t) {
-            System.err.println("Launch gates: brand handoff skipped (" + t + ")");
-        }
-    }
-
-    /**
-     * Springs the brand mark from its old (splash) screen position to its rest position inside
-     * the card: measure both scene positions, offset by the delta, then let the spring drive
-     * the translate back to 0. Transform-only, so it never disturbs the card's layout.
-     */
-    private void settleBrandIntoCard() {
-        try {
-            if (brandMark == null || brandMark.getScene() == null) {
-                return;
-            }
-            // The gate layer only became visible this pulse — the queued runnable can run
-            // BEFORE the card's first real layout pass, so force one (idempotent when clean).
-            if (brandMark.getScene().getRoot() instanceof Pane rootPane) {
-                rootPane.applyCss();
-                rootPane.layout();
-            }
-            Bounds now = brandMark.localToScene(brandMark.getBoundsInLocal());
-            brandMark.setTranslateX(lastBrandSceneX - now.getMinX());
-            brandMark.setTranslateY(lastBrandSceneY - now.getMinY());
-            SpringAnimation.animate(brandMark.translateXProperty(), 0,
-                    MotionTokens.chromeSettle(), null);
-            SpringAnimation.animate(brandMark.translateYProperty(), 0,
-                    MotionTokens.chromeSettle(), null);
-        } catch (Throwable t) {
-            System.err.println("Launch gates: brand settle skipped (" + t + ")");
         }
     }
 
@@ -696,9 +408,9 @@ public class LaunchGateController implements ScreenController {
     /**
      * Real sign-in (rule 16): light client-side checks for instant feedback, then the actual
      * credential check runs off the FX thread via {@link Data#submit} →
-     * {@link Data#authenticate}. Success completes the morph and publishes the signed-in
-     * identity to the shell; every failure shakes the card with short sentence-case copy
-     * (wrong credentials highlight the password field, an inactive account blames nobody).
+     * {@link Data#authenticate}. Success removes the sign-in page and hands the window to the
+     * shell; every failure shakes the card with short sentence-case copy (wrong credentials
+     * highlight the password field, an inactive account blames nobody).
      */
     private void attemptSignIn() {
         if (gateOverlay == null || signingIn || loginCard == null || !loginCard.isVisible()) {
@@ -781,71 +493,16 @@ public class LaunchGateController implements ScreenController {
     }
 
     // =====================================================================================
-    // Success morph: card → whole app
+    // Success: the sign-in page goes away
     // =====================================================================================
 
     /**
-     * The showpiece. Captures the login card's scene bounds, lets the shell morph out of that
-     * footprint ({@link MotionUtil#morphFromBounds}, transform-only) while the gate veil lifts,
-     * then removes the overlay entirely. Any failure falls back to a plain fade so the user is
-     * never stranded behind the gate.
+     * A successful sign-in removes the overlay and hands the window to the shell. No morph, no
+     * veil: the sign-in page is static, so it simply goes away — the shell behind it was laid out
+     * already (the dashboard is prewarmed when the page is first shown).
      */
     private void completeSignIn() {
-        if (gateOverlay == null || loginCard == null) {
-            return;
-        }
-        try {
-            Bounds cardBounds = loginCard.localToScene(loginCard.getBoundsInLocal());
-            Region morphTarget = shell.getMorphTarget();
-            if (morphTarget == null || morphTarget.getScene() == null
-                    || cardBounds.getWidth() <= 0 || cardBounds.getHeight() <= 0) {
-                throw new IllegalStateException("morph target or card bounds unavailable");
-            }
-            loginCard.setVisible(false); // the shell now "is" the card expanding
-            MotionUtil.morphFromBounds(morphTarget, cardBounds, true, this::afterMorph);
-            liftVeil();
-        } catch (Throwable t) {
-            System.err.println("Launch gates: morph unavailable, using fade (" + t + ")");
-            MotionUtil.exit(gateOverlay, this::removeOverlay);
-        }
-    }
-
-    /** Fades the gate scrim away while the shell is morphing beneath it. */
-    private void liftVeil() {
-        if (gateOverlay == null) {
-            return;
-        }
-        stopOverlayFade();
-        overlayFade = new FadeTransition(Duration.millis(260), gateOverlay);
-        overlayFade.setToValue(0.0);
-        overlayFade.setOnFinished(e -> {
-            overlayFade = null;
-            removeOverlay();
-        });
-        overlayFade.play();
-    }
-
-    /** Stops the in-flight veil fade (if any) so a new one always starts from a clean state. */
-    private void stopOverlayFade() {
-        FadeTransition fade = overlayFade;
-        overlayFade = null;
-        if (fade != null) {
-            fade.stop();
-        }
-    }
-
-    /** Runs when the shell has fully expanded: clean up, settle, done. */
-    private void afterMorph() {
         removeOverlay();
-        try {
-            Region morphTarget = shell.getMorphTarget();
-            if (morphTarget != null) {
-                MotionUtil.cancelNodeMotion(morphTarget); // defensive identity
-            }
-            shell.settleCurrentPage(); // re-enters via MotionUtil.enter(page, UP, 1.0) if needed
-        } catch (Throwable t) {
-            System.err.println("Launch gates: post-morph settle skipped (" + t + ")");
-        }
     }
 
     /**
@@ -853,15 +510,13 @@ public class LaunchGateController implements ScreenController {
      * sign-out flow, and {@link #resetGateState()} puts its fields back to their resting state.
      */
     private void removeOverlay() {
-        stopOverlayFade();
         if (gateOverlay != null && gateOverlay.getParent() instanceof Pane parent) {
             parent.getChildren().remove(gateOverlay);
         }
         gateShowing = false;
         signingIn = false;
-        // The morph's own completion can be skipped (its onDone is not invoked when the node
-        // leaves the scene mid-flight), so the page settle cannot depend on it: a page left
-        // mid-entrance would sit half-faded behind an empty shell with no way to recover.
+        // A page can be entered while the page is up: settle it, so the shell never sits
+        // half-faded with no way to recover.
         if (shell != null) {
             try {
                 shell.settleCurrentPage();

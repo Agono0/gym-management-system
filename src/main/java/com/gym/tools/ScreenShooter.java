@@ -126,6 +126,10 @@ public final class ScreenShooter extends Application {
     private int customerId;
     /** Opens the membership inspector sheet on the first loaded agreement (--membership-sheet). */
     private boolean membershipSheet;
+    private boolean palette;
+    private boolean memberDialog;
+    /** A page state to apply once the scene exists (a dialog cannot open before then). */
+    private Runnable pendingPageState;
 
     /** One render: a screen key at one theme/width combination. */
     private record Capture(String shot, String key, boolean dark, int width) {}
@@ -179,6 +183,10 @@ public final class ScreenShooter extends Application {
                 trainerTab = Integer.parseInt(arg.substring("--tab=".length()));
             } else if (arg.equals("--membership-sheet")) {
                 membershipSheet = true;
+            } else if (arg.equals("--palette")) {
+                palette = true;
+            } else if (arg.equals("--member-dialog")) {
+                memberDialog = true;
             } else if (arg.startsWith("--settle=")) {
                 screenSettleMs = Long.parseLong(arg.substring("--settle=".length()));
             } else if (arg.startsWith("--scale=")) {
@@ -234,7 +242,24 @@ public final class ScreenShooter extends Application {
         // only so the charts have a photograph at all. Prefixing the shot name keeps it from being
         // counted as an app surface by anyone reviewing the output.
         String shot = ANALYTICS_KEY.equals(key) ? GALLERY_SHOT_PREFIX + key : key;
-        return shot + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+        return shot + stateSuffix(key) + "_" + (dark ? "dark" : "light") + "_w" + width + scaleSuffix;
+    }
+
+    /** The state a flag puts a screen in, so a state capture never overwrites the plain one. */
+    private String stateSuffix(String key) {
+        if (palette && "app-shell".equals(key)) {
+            return "_palette";
+        }
+        if (memberDialog && "customer-list".equals(key)) {
+            return "_dialog";
+        }
+        if (membershipSheet && "membership".equals(key)) {
+            return "_sheet";
+        }
+        if (customerId > 0 && "customer-profile".equals(key)) {
+            return "_member";
+        }
+        return "";
     }
 
     /** Writes the stylesheet that scales every m3fx type class (same table glassAb uses). */
@@ -277,6 +302,14 @@ public final class ScreenShooter extends Application {
             stage.setScene(scene);
             stage.setWidth(capture.width());
             stage.setHeight(heightFor(capture.width()));
+            if (pendingPageState != null) {
+                Runnable state = pendingPageState;
+                pendingPageState = null;
+                // Two pulses: the first lets the scene lay the page out, the second opens the
+                // dialog onto a layer that has real bounds, so the settle pause then covers it.
+                javafx.application.Platform.runLater(() ->
+                        javafx.application.Platform.runLater(state));
+            }
             if (pendingGate != null) {
                 // The gate needs a live scene root to attach its overlay to, so it goes on after
                 // setScene rather than in buildRoot; the settle pause covers its entry fade.
@@ -324,6 +357,9 @@ public final class ScreenShooter extends Application {
         if (SHELL_DASHBOARD_KEY.equals(capture.key())) {
             AppShellController shell = new AppShellController();
             shell.loadScreen(Screen.DASHBOARD);
+            if (palette) {
+                shell.onOpenCommandPalette();
+            }
             return shell.getRoot();
         }
         Screen screen = Screen.byKey(capture.key());
@@ -364,6 +400,22 @@ public final class ScreenShooter extends Application {
             } catch (ReflectiveOperationException | RuntimeException ex) {
                 failures.add("medical-profile — could not preselect member " + medicalId + ": " + ex);
             }
+        }
+        if (memberDialog && controller instanceof com.gym.controller.CustomerListController roster) {
+            // The add-member dialog goes on the page's overlay layer, and a dialog shown before the
+            // root is in a scene never reaches the picture: the first attempt fired the button here
+            // and produced a capture identical to the plain page. Defer it to the settle step, which
+            // runs after setScene, and open it the way the page's own action does.
+            pendingPageState = () -> {
+                try {
+                    roster.onAdd();
+                } catch (RuntimeException ex) {
+                    failures.add("customer-list — could not open the add-member dialog: " + ex);
+                }
+            };
+        }
+        if (palette && controller instanceof com.gym.controller.AppShellController shell) {
+            shell.onOpenCommandPalette();
         }
         if (membershipSheet && controller instanceof com.gym.controller.MembershipController membership) {
             openMembershipSheetWhenLoaded(membership);

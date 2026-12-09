@@ -9,12 +9,12 @@
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.progress.M3LinearProgress?>
-<?import io.m3fx.controls.scene3d.M3TiltCard3D?>
 <?import io.m3fx.controls.search.M3SearchBar?>
 <?import io.m3fx.controls.sheet.M3SideSheet?>
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
@@ -35,97 +35,106 @@
             <center>
                 <StackPane>
                     <children>
-                        <VBox spacing="16">
-                            <padding>
-                                <Insets top="16" right="24" bottom="112" left="24"/>
-                            </padding>
-                            <children>
-                                <HBox spacing="16">
+                        <!-- The roster content scrolls inside its own ScrollPane, so the page
+                             root stays viewport-sized. The overlay layer and the dialogs it hosts
+                             are children of the page root: when the shell wrapped the whole page,
+                             the root grew to the full content height and every dialog centred
+                             itself below the fold. -->
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                            <content>
+                                <VBox spacing="16">
+                                    <padding>
+                                        <Insets top="16" right="24" bottom="112" left="24"/>
+                                    </padding>
                                     <children>
-                                        <M3StatCard
-                                            fx:id="cardTotalActive"
-                                            deltaText="%roster.kpi.active.delta"
-                                            title="%roster.kpi.active.title"
-                                            HBox.hgrow="ALWAYS"/>
-                                        <M3StatCard
-                                            fx:id="cardExpiringSoon"
-                                            deltaText="%roster.kpi.expiring.delta"
-                                            title="%roster.kpi.expiring.title"
-                                            HBox.hgrow="ALWAYS"/>
-                                        <M3StatCard
-                                            fx:id="cardSuspended"
-                                            deltaText="%roster.kpi.suspended.delta"
-                                            title="%roster.kpi.suspended.title"
-                                            HBox.hgrow="ALWAYS"/>
-                                        <M3StatCard
-                                            fx:id="cardNewThisMonth"
-                                            deltaText="%roster.kpi.new.delta"
-                                            title="%roster.kpi.new.title"
-                                            HBox.hgrow="ALWAYS"/>
+                                        <HBox spacing="16">
+                                            <children>
+                                                <M3StatCard
+                                                    fx:id="cardTotalActive"
+                                                    deltaText="%roster.kpi.active.delta"
+                                                    title="%roster.kpi.active.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardExpiringSoon"
+                                                    deltaText="%roster.kpi.expiring.delta"
+                                                    title="%roster.kpi.expiring.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardSuspended"
+                                                    deltaText="%roster.kpi.suspended.delta"
+                                                    title="%roster.kpi.suspended.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                                <M3StatCard
+                                                    fx:id="cardNewThisMonth"
+                                                    deltaText="%roster.kpi.new.delta"
+                                                    title="%roster.kpi.new.title"
+                                                    HBox.hgrow="ALWAYS"/>
+                                            </children>
+                                        </HBox>
+                                        <HBox alignment="CENTER_LEFT" spacing="12">
+                                            <children>
+                                                <M3SearchBar fx:id="searchBar" HBox.hgrow="ALWAYS"/>
+                                                <M3Button fx:id="btnAddMember" text="%roster.action.add">
+                                                    <graphic>
+                                                        <M3Icon accessibleText="add" symbolName="add"/>
+                                                    </graphic>
+                                                </M3Button>
+                                            </children>
+                                        </HBox>
+                                        <FlowPane hgap="8" vgap="8">
+                                            <children>
+                                                <M3Chip
+                                                    fx:id="chipFilterAll"
+                                                    selected="true"
+                                                    text="%roster.filter.all"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterActive"
+                                                    text="%roster.filter.active"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterSuspended"
+                                                    text="%roster.filter.suspended"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterInactive"
+                                                    text="%roster.filter.inactive"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                                <M3Chip
+                                                    fx:id="chipFilterExpiring"
+                                                    text="%roster.filter.expiring"
+                                                    variant="FILTER">
+                                                    <styleClass>
+                                                        <String fx:value="m3-chip-filter"/>
+                                                    </styleClass>
+                                                </M3Chip>
+                                            </children>
+                                        </FlowPane>
+                                        <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
+                                            <children>
+                                                <M3DataTable fx:id="customerTable" VBox.vgrow="ALWAYS"/>
+                                            </children>
+                                        </StackPane>
                                     </children>
-                                </HBox>
-                                <HBox alignment="CENTER_LEFT" spacing="12">
-                                    <children>
-                                        <M3SearchBar fx:id="searchBar" HBox.hgrow="ALWAYS"/>
-                                        <M3Button fx:id="btnAddMember" text="%roster.action.add">
-                                            <graphic>
-                                                <M3Icon accessibleText="add" symbolName="add"/>
-                                            </graphic>
-                                        </M3Button>
-                                    </children>
-                                </HBox>
-                                <FlowPane hgap="8" vgap="8">
-                                    <children>
-                                        <M3Chip
-                                            fx:id="chipFilterAll"
-                                            selected="true"
-                                            text="%roster.filter.all"
-                                            variant="FILTER">
-                                            <styleClass>
-                                                <String fx:value="m3-chip-filter"/>
-                                            </styleClass>
-                                        </M3Chip>
-                                        <M3Chip
-                                            fx:id="chipFilterActive"
-                                            text="%roster.filter.active"
-                                            variant="FILTER">
-                                            <styleClass>
-                                                <String fx:value="m3-chip-filter"/>
-                                            </styleClass>
-                                        </M3Chip>
-                                        <M3Chip
-                                            fx:id="chipFilterSuspended"
-                                            text="%roster.filter.suspended"
-                                            variant="FILTER">
-                                            <styleClass>
-                                                <String fx:value="m3-chip-filter"/>
-                                            </styleClass>
-                                        </M3Chip>
-                                        <M3Chip
-                                            fx:id="chipFilterInactive"
-                                            text="%roster.filter.inactive"
-                                            variant="FILTER">
-                                            <styleClass>
-                                                <String fx:value="m3-chip-filter"/>
-                                            </styleClass>
-                                        </M3Chip>
-                                        <M3Chip
-                                            fx:id="chipFilterExpiring"
-                                            text="%roster.filter.expiring"
-                                            variant="FILTER">
-                                            <styleClass>
-                                                <String fx:value="m3-chip-filter"/>
-                                            </styleClass>
-                                        </M3Chip>
-                                    </children>
-                                </FlowPane>
-                                <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS">
-                                    <children>
-                                        <M3DataTable fx:id="customerTable" VBox.vgrow="ALWAYS"/>
-                                    </children>
-                                </StackPane>
-                            </children>
-                        </VBox>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
                         <M3SpeedDial
                             fx:id="speedDial"
                             maxHeight="56"
@@ -208,7 +217,7 @@
                                 </M3IconButton>
                             </children>
                         </HBox>
-                        <M3TiltCard3D fx:id="holographicPassCard"/>
+                        <StackPane fx:id="identityPassHost"/>
                         <VBox fx:id="biometricHudBox" spacing="8">
                             <styleClass>
                                 <String fx:value="biometric-hud-pane"/>

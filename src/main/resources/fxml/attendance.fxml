@@ -282,8 +282,8 @@
              stacked full width. They are declared here, empty, so the file carries every
              container of the screen; applyAttendanceLayout() fills them and mounts them on the
              first compact swap. They take no space until then, because an empty box has none. -->
-        <VBox fx:id="topStack" spacing="12"/>
-        <HBox fx:id="topInfoRow" spacing="16"/>
-        <VBox fx:id="compactStack" spacing="16"/>
+        <VBox fx:id="topStack" spacing="12" pickOnBounds="false"/>
+        <HBox fx:id="topInfoRow" spacing="16" pickOnBounds="false"/>
+        <VBox fx:id="compactStack" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>

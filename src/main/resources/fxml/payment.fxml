@@ -286,10 +286,10 @@
              telemetry row and the register/ledger split: the same nodes stacked. Declared here,
              empty, so the file carries every container of the screen; applyBillingLayout() fills
              them and mounts them on the first compact swap, and they take no space until then. -->
-        <VBox fx:id="topStack" spacing="12"/>
-        <HBox fx:id="topControlsRow" spacing="16"/>
-        <VBox fx:id="balanceStack" spacing="4"/>
-        <VBox fx:id="telemetryStack" spacing="16"/>
-        <VBox fx:id="compactWorkspace" spacing="16"/>
+        <VBox fx:id="topStack" spacing="12" pickOnBounds="false"/>
+        <HBox fx:id="topControlsRow" spacing="16" pickOnBounds="false"/>
+        <VBox fx:id="balanceStack" spacing="4" pickOnBounds="false"/>
+        <VBox fx:id="telemetryStack" spacing="16" pickOnBounds="false"/>
+        <VBox fx:id="compactWorkspace" spacing="16" pickOnBounds="false"/>
     </children>
 </StackPane>

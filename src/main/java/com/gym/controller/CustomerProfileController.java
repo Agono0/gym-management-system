@@ -23,6 +23,10 @@ import com.gym.util.PhoneUtil;
 import io.m3fx.controls.appbar.M3TopAppBar;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
+import io.m3fx.controls.M3Stylesheets;
+import io.m3fx.controls.glass.GlassStyles;
+import io.m3fx.controls.glass.M3GlassPane;
+import io.m3fx.core.theme.ColorRole;
 import io.m3fx.controls.common.M3Tooltip;
 import io.m3fx.controls.chart.M3RadarChart;
 import io.m3fx.controls.common.M3Badge;
@@ -34,7 +38,6 @@ import io.m3fx.controls.list.M3ListItem;
 import io.m3fx.controls.layout.WindowSizeClass;
 import io.m3fx.controls.menu.M3Menu;
 import io.m3fx.controls.overlay.M3Overlay;
-import io.m3fx.controls.scene3d.M3TiltCard3D;
 import io.m3fx.controls.textfield.M3TextField;
 import io.m3fx.controls.textfield.TextFieldVariant;
 import javafx.scene.layout.GridPane;
@@ -92,7 +95,7 @@ public class CustomerProfileController implements ScreenController {
     @FXML private M3TopAppBar topAppBar;
     @FXML private M3IconButton btnBack;
     @FXML private M3Button btnSaveProfile;
-    @FXML private M3TiltCard3D holographicPass;
+    @FXML private StackPane identityPassHost;
     /** The biometric telemetry card: hidden until a member is loaded. */
     @FXML private javafx.scene.Node biometricCard;
     @FXML private M3Card biometricEmpty;
@@ -194,7 +197,7 @@ public class CustomerProfileController implements ScreenController {
         topAppBar.setId("topAppBar");
         btnBack.setId("btnBack");
         btnSaveProfile.setId("btnSaveProfile");
-        holographicPass.setId("holographicPass");
+        identityPassHost.setId("holographicPass");
         statWeight.setId("statWeight");
         statBodyFat.setId("statBodyFat");
         statTarget.setId("statTarget");
@@ -1013,6 +1016,15 @@ public class CustomerProfileController implements ScreenController {
         radarAthleteCapacity.setMaxValue(100);
     }
 
+    /**
+     * The profile's identity card: name and membership on a liquid glass surface, the same
+     * treatment as the peek card. It was a tilting holographic card and is now a still one.
+     */
+    private static M3GlassPane glassCard(javafx.scene.Node content) {
+        return GlassStyles.defaultSurface(content,
+                M3Stylesheets.getLatestTheme().get(ColorRole.SURFACE_CONTAINER));
+    }
+
     /** The holographic pass is the screen's hero: name, ID and status at a glance. */
     private void renderIdentityPass() {
         String name = txtFullName.getText() == null || txtFullName.getText().isBlank()
@@ -1035,9 +1047,8 @@ public class CustomerProfileController implements ScreenController {
         // above the name, so the height follows the content instead.
         passBody.setPadding(new javafx.geometry.Insets(14, 24, 16, 24));
         passBody.setAlignment(javafx.geometry.Pos.TOP_LEFT);
-        holographicPass.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        holographicPass.setPrefHeight(javafx.scene.layout.Region.USE_COMPUTED_SIZE);
-        holographicPass.setContent(passBody);
+        identityPassHost.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        identityPassHost.getChildren().setAll(glassCard(passBody));
     }
 
     /** The program dialog content: the record's own description and metadata. */

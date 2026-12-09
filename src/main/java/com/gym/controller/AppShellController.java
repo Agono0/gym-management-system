@@ -16,9 +16,6 @@ import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.command.M3CommandPalette;
 import io.m3fx.controls.dialog.M3Dialog;
 import io.m3fx.controls.effect.M3PulseBeacon;
-import io.m3fx.controls.glass.GlassEffectParams;
-import io.m3fx.controls.glass.GlassShape;
-import io.m3fx.controls.glass.M3GlassPane;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.IconButtonVariant;
 import io.m3fx.controls.iconbutton.M3IconButton;
@@ -94,15 +91,6 @@ public class AppShellController implements ScreenController {
      */
     public static final String SHELL_CONTROLLER_KEY = "appShellController";
 
-    /**
-     * Corner radius of the command palette's glass surface, matching the
-     * {@code .m3-command-palette-card} stylesheet radius (16px) so the floating card keeps its
-     * established geometry when its opaque surface moves onto liquid glass.
-     */
-    private static final double COMMAND_PALETTE_GLASS_RADIUS = 16;
-
-    /** Guards the quick theme switch's write-back: a selection this shell makes is not a click. */
-    private boolean syncingThemeSwitch;
 
     // Motion state (plain fields).
     /** Apple tab-bar style highlight that springs to the selected rail destination. */
@@ -187,11 +175,8 @@ public class AppShellController implements ScreenController {
     @FXML private M3PulseBeacon dbSyncBeacon;
     /** The pill's status text; written only by {@link #renderDbStatus()}. */
     @FXML private Label dbStatusLabel;
-    @FXML private M3Switch themeModeSwitch;
-    /** Q1: drives MotionTokens.setReducedMotion live (no restart). */
-    @FXML private M3Switch reducedMotionSwitch;
-    /** Q1: drives MotionTokens.setMotionScheme live (no restart). */
-    @FXML private M3Switch schemeSwitch;
+    /** Opens the appearance menu: reduce motion, motion scheme and theme, each named. */
+    @FXML private M3IconButton appearanceButton;
     /** I18n: English ↔ العربية toggle; re-renders the current screen on switch. */
     @FXML private M3Chip langChip;
     /** The last screen the shell loaded (locale switches re-load it). */
@@ -278,22 +263,9 @@ public class AppShellController implements ScreenController {
         // The pill starts in its checking state: nothing has probed the database yet, so it
         // must not show a green "online" it has not verified.
         renderDbStatus();
-        themeModeSwitch.selectedProperty().addListener((obs, o, dark) -> onToggleThemeMode());
-        ThemeManager.currentThemeProperty().addListener((obs, o, theme) -> syncThemeModeSwitch(theme));
-        syncThemeModeSwitch(ThemeManager.current());
-        reducedMotionSwitch.setSelected(io.m3fx.core.token.MotionTokens.isReducedMotion());
-        reducedMotionSwitch.selectedProperty().addListener((obs, o, on) ->
-                io.m3fx.core.token.MotionTokens.setReducedMotion(on));
-        io.m3fx.controls.common.M3Tooltip.install(reducedMotionSwitch,
-                I18n.tr("shell.motion.reduced.tooltip"));
-        schemeSwitch.setSelected(io.m3fx.core.token.MotionTokens.getMotionScheme()
-                == io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD);
-        schemeSwitch.selectedProperty().addListener((obs, o, standard) ->
-                io.m3fx.core.token.MotionTokens.setMotionScheme(standard
-                        ? io.m3fx.core.token.MotionTokens.MotionScheme.STANDARD
-                        : io.m3fx.core.token.MotionTokens.MotionScheme.EXPRESSIVE));
-        io.m3fx.controls.common.M3Tooltip.install(schemeSwitch,
-                I18n.tr("shell.motion.standard.tooltip"));
+        appearanceButton.setOnAction(e -> openAppearanceMenu());
+        io.m3fx.controls.common.M3Tooltip.install(appearanceButton,
+                I18n.tr("shell.appearance.tooltip"));
         userRoleChip.setOnAction(e -> onOpenUserMenu());
         logoutBtn.setOnAction(e -> onLogout());
         langChip.setText(I18n.tr("shell.lang.target"));
@@ -1055,67 +1027,6 @@ public class AppShellController implements ScreenController {
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.16.title"), I18n.tr("shell.palette.16.subtitle"), "favorite", () -> loadScreen(Screen.MEMBERSHIP));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.17.title"), I18n.tr("shell.palette.17.subtitle"), "money", () -> loadScreen(Screen.PAYMENT));
         commandPalette.registerAction(I18n.tr("shell.palette.group.screens"), I18n.tr("shell.palette.18.title"), I18n.tr("shell.palette.18.subtitle"), "settings", () -> loadScreen(Screen.STAFF));
-        // Deferred one pulse so the lookup runs with the shell fully attached (same pattern as
-        // the rail scroll-pane lookup above); a missed lookup simply keeps the plain card.
-        javafx.application.Platform.runLater(this::applyCommandPaletteGlass);
-    }
-
-    /**
-     * Moves the command palette's floating card onto a real liquid glass surface (Apple iOS 26):
-     * the card node is re-parented into a REGULAR interactive {@link M3GlassPane} (RECT, 16px
-     * corners) that takes the card's exact place in the palette, and the card's opaque
-     * surface-container fill plus outline border are cleared — Apple's rule that glass never
-     * sits on an opaque background. The palette's own show/close choreography, keyboard handling
-     * and search wiring all keep animating the same card node, so nothing behavioral changes.
-     *
-     * <p>Deliberately NOT glassified: the docked top app bar and navigation rail. Apple reserves
-     * glass for chrome that floats OVER content; the shell's BorderPane-docked bar and rail never
-     * overlap page content, so glass there would have nothing to refract and would only add a
-     * backdrop capture cost. Glass stays on the one truly floating chrome surface this shell owns.
-     *
-     * <p>Defensive by construction: every step is guarded and any failure leaves the palette
-     * untouched with its normal opaque card — glass chrome must never break a working control.
-     */
-    private void applyCommandPaletteGlass() {
-        try {
-            Node card = commandPalette.lookup(".m3-command-palette-card");
-            // The palette card is an M3Card (a Region); glass needs its max-size constraints,
-            // which live on Region, not Node.
-            if (!(card instanceof javafx.scene.layout.Region cardRegion
-                    && card.getParent() instanceof javafx.scene.layout.Pane paletteRoot)) {
-                System.err.println("Command palette glass: card node not found — plain card kept.");
-                return;
-            }
-            int index = paletteRoot.getChildren().indexOf(card);
-            if (index < 0) {
-                return;
-            }
-            M3GlassPane glass = M3GlassPane.of(new GlassEffectParams()
-                    .in(GlassShape.RECT, COMMAND_PALETTE_GLASS_RADIUS)
-                    .interactive());
-            // Replace-then-reparent: the glass takes the card's slot first (so no child index
-            // shifts underneath us), then the card moves into the glass's content box.
-            paletteRoot.getChildren().set(index, glass);
-            glass.setContent(card);
-            // The card's own paint moves onto the glass (inline style outranks the m3fx.css
-            // rule that fills .m3-command-palette-card). Only color properties are cleared —
-            // the palette's spacing/padding stay authoritative.
-            card.setStyle("-fx-background-color: transparent; -fx-border-color: transparent;");
-            // The palette enters/exits by animating the card (fade + rise, MotionUtil.enter/exit);
-            // mirror the card's opacity onto the glass so the surface materializes and dissolves
-            // together with its content. Transforms stay on the card, untouched.
-            glass.opacityProperty().bind(card.opacityProperty());
-            // Preserve the original placement constraints (they live on the child node).
-            if (StackPane.getAlignment(card) != null) {
-                StackPane.setAlignment(glass, StackPane.getAlignment(card));
-            }
-            if (StackPane.getMargin(card) != null) {
-                StackPane.setMargin(glass, StackPane.getMargin(card));
-            }
-            glass.setMaxSize(cardRegion.getMaxWidth(), cardRegion.getMaxHeight());
-        } catch (Throwable t) {
-            System.err.println("Command palette glass skipped: " + t);
-        }
     }
 
     /**
@@ -1279,31 +1190,77 @@ public class AppShellController implements ScreenController {
     }
 
     /**
-     * The quick theme switch in the top bar: the same choice Settings lists, made in one click.
-     *
-     * <p>It asks {@link ThemeManager} which theme is in force instead of tracking a flag of its
-     * own, so the switch and the Settings radios can never disagree, and the pick goes through
-     * the one place that stores it. The read-back into the switch runs through
-     * {@link #syncThemeModeSwitch} with the {@code syncingThemeSwitch} guard, because the skin
-     * toggles the switch with its own handler and a write-back would otherwise look like a
-     * second click and flip the theme straight back.
+     * The appearance menu behind the top bar's tune button. Its three settings used to be three
+     * identical switches with no visible name; every row here says what it is and what it is set
+     * to, and drives the same call the bare switch did:
+     * <ul>
+     *   <li><b>Reduce motion</b> → {@link MotionTokens#setReducedMotion}: springs snap,
+     *       transitions become short fades.</li>
+     *   <li><b>Motion scheme</b> → {@link MotionTokens#setMotionScheme}: standard springs settle
+     *       without a bounce, expressive springs bounce.</li>
+     *   <li><b>Theme</b> → {@link ThemeManager#select}: the same dark/light choice Settings lists,
+     *       so the two can never disagree.</li>
+     * </ul>
+     * The menu is rebuilt on every open, so it always shows the values in force.
      */
-    public void onToggleThemeMode() {
-        if (syncingThemeSwitch) {
-            return;
-        }
-        ThemeManager.select(ThemeManager.current() == AppTheme.DARK ? AppTheme.LIGHT : AppTheme.DARK);
+    private void openAppearanceMenu() {
+        M3Menu menu = new M3Menu();
+
+        M3Switch reduceMotion = new M3Switch(MotionTokens.isReducedMotion());
+        reduceMotion.setAccessibleText(I18n.tr("shell.appearance.reduceMotion"));
+        reduceMotion.selectedProperty().addListener((obs, o, on) ->
+                MotionTokens.setReducedMotion(on));
+        menu.customItem(appearanceRow(new Label(I18n.tr("shell.appearance.reduceMotion")),
+                reduceMotion), false);
+
+        boolean standard = MotionTokens.getMotionScheme() == MotionTokens.MotionScheme.STANDARD;
+        M3Switch scheme = new M3Switch(standard);
+        Label schemeLabel = new Label(schemeText(standard));
+        scheme.setAccessibleText(schemeText(standard));
+        scheme.selectedProperty().addListener((obs, o, nowStandard) -> {
+            MotionTokens.setMotionScheme(nowStandard
+                    ? MotionTokens.MotionScheme.STANDARD
+                    : MotionTokens.MotionScheme.EXPRESSIVE);
+            schemeLabel.setText(schemeText(nowStandard));
+            scheme.setAccessibleText(schemeText(nowStandard));
+        });
+        menu.customItem(appearanceRow(schemeLabel, scheme), false);
+
+        boolean dark = ThemeManager.current() != null && ThemeManager.current().dark();
+        M3Switch theme = new M3Switch(dark);
+        Label themeLabel = new Label(themeText(dark));
+        theme.setAccessibleText(themeText(dark));
+        theme.selectedProperty().addListener((obs, o, nowDark) -> {
+            ThemeManager.select(nowDark ? AppTheme.DARK : AppTheme.LIGHT);
+            themeLabel.setText(themeText(nowDark));
+            theme.setAccessibleText(themeText(nowDark));
+        });
+        menu.customItem(appearanceRow(themeLabel, theme), false);
+
+        menu.showBelow(appearanceButton);
     }
 
-    /** Points the quick switch at the theme in force without treating the write-back as a click. */
-    private void syncThemeModeSwitch(AppTheme theme) {
-        AppTheme shown = theme == null ? AppTheme.DEFAULT : theme;
-        syncingThemeSwitch = true;
-        try {
-            themeModeSwitch.setSelected(shown.dark());
-        } finally {
-            syncingThemeSwitch = false;
-        }
+    /** One appearance row: the setting's name on the left, its switch on the right. */
+    private static HBox appearanceRow(Label label, M3Switch control) {
+        label.getStyleClass().add("appearance-row-label");
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox row = new HBox(label, gap, control);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setSpacing(16);
+        row.setMinWidth(260);
+        row.getStyleClass().add("appearance-row");
+        return row;
+    }
+
+    private static String schemeText(boolean standard) {
+        return I18n.tr(standard
+                ? "shell.appearance.scheme.standard"
+                : "shell.appearance.scheme.expressive");
+    }
+
+    private static String themeText(boolean dark) {
+        return I18n.tr(dark ? "shell.appearance.theme.dark" : "shell.appearance.theme.light");
     }
 
     public void onOpenUserMenu() {

@@ -8,7 +8,6 @@
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
 <?import io.m3fx.controls.nav.M3NavigationRail?>
-<?import io.m3fx.controls.selection.M3Switch?>
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
@@ -270,17 +269,14 @@
                                                 </Label>
                                             </children>
                                         </HBox>
-                                        <M3Switch fx:id="reducedMotionSwitch" accessibleText="%shell.motion.reduced.accessible">
-                                            <styleClass>
-                                                <String fx:value="motion-switch"/>
-                                            </styleClass>
-                                        </M3Switch>
-                                        <M3Switch fx:id="schemeSwitch" accessibleText="%shell.motion.standard.accessible">
-                                            <styleClass>
-                                                <String fx:value="motion-switch"/>
-                                            </styleClass>
-                                        </M3Switch>
-                                        <M3Switch fx:id="themeModeSwitch" accessibleText="%shell.theme.accessible" selected="false"/>
+                                        <!-- One labelled control for the three appearance settings the
+                                             bare switches used to hide (motion, motion scheme, theme).
+                                             It opens a menu of labelled rows, one per setting. -->
+                                        <M3IconButton fx:id="appearanceButton" accessibleText="%shell.appearance.accessible">
+                                            <graphic>
+                                                <M3Icon accessibleText="tune" symbolName="tune"/>
+                                            </graphic>
+                                        </M3IconButton>
                                         <M3Chip fx:id="langChip" accessibleText="%shell.lang.accessible" text="%shell.lang.target"/>
                                         <M3Chip fx:id="userRoleChip" accessibleText="%shell.user.signedOut" text="%shell.user.signedOut"/>
                                         <M3IconButton fx:id="logoutBtn">

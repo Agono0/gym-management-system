@@ -1898,13 +1898,20 @@
 .m3-command-palette-overlay {
   -fx-alignment: center;
 }
-/* Scrim: two stacked 32% scrim token layers (~54%) approximate the former hardcoded
-   55% black while staying on -md-sys-color lookups. */
-.m3-command-palette-scrim { -fx-background-color: -md-sys-color-scrim, -md-sys-color-scrim; }
+/* Scrim behind the palette: 45% black, so the page stays readable through it. It used to be
+   two stacked layers of -md-sys-color-scrim, a token no stylesheet in this project defines -
+   an unresolved lookup paints nothing. The value is written out here rather than left to a
+   token that does not exist. */
+.m3-command-palette-scrim { -fx-background-color: rgba(0, 0, 0, 0.45); }
 /* Results scroll area: transparent, like the card surface it sits on. Only the safe
    -fx-background-color declaration is used; the inline '-fx-background: transparent'
    construct it replaces is the known CssStyleHelper ClassCastException trigger. */
 .m3-command-palette-results { -fx-background-color: transparent; }
+/* Bottom of the results region: the card's height is fixed, so the list fades out instead of
+   cutting the last row through its text. */
+.m3-command-palette-fade {
+  -fx-background-color: linear-gradient(to bottom, transparent 0%, -md-sys-color-surface-container-high 70%);
+}
 .m3-command-palette-card {
   -fx-background-color: -md-sys-color-surface-container-high;
   -fx-background-radius: 16px;

@@ -9,7 +9,6 @@
 <?import io.m3fx.controls.data.M3StatCard?>
 <?import io.m3fx.controls.icon.M3Icon?>
 <?import io.m3fx.controls.iconbutton.M3IconButton?>
-<?import io.m3fx.controls.scene3d.M3TiltCard3D?>
 <?import io.m3fx.controls.textfield.M3TextField?>
 <?import java.lang.String?>
 <?import javafx.geometry.Insets?>
@@ -54,7 +53,7 @@
                                             GridPane.columnIndex="0"
                                             GridPane.rowIndex="0">
                                             <children>
-                                                <M3TiltCard3D fx:id="holographicPass"/>
+                                                <StackPane fx:id="identityPassHost"/>
                                                 <M3Card fx:id="biometricCard" variant="OUTLINED">
                                                     <content>
                                                         <VBox spacing="12">
@@ -101,6 +100,7 @@
                                                                 </GridPane>
                                                                 <M3Button
                                                                     fx:id="btnLogBiometric"
+                                                                    maxHeight="56"
                                                                     maxWidth="1.7976931348623157E308"
                                                                     text="%profile.action.logBiometric"
                                                                     variant="TONAL">
@@ -505,7 +505,7 @@
              Declared here, empty, so the file carries every container of the screen;
              applyCockpitLayout() fills it and makes it the dossier scroll pane's content when the
              window is narrow, and leaves it unmanaged and invisible otherwise. -->
-        <VBox fx:id="cockpitStack" spacing="16">
+        <VBox fx:id="cockpitStack" spacing="16" pickOnBounds="false">
             <padding>
                 <Insets bottom="64" left="24" right="24" top="20"/>
             </padding>

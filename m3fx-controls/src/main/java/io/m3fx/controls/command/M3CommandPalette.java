@@ -2,7 +2,6 @@ package io.m3fx.controls.command;
 
 import io.m3fx.controls.common.M3ControlText;
 import io.m3fx.controls.icon.M3Icon;
-import io.m3fx.controls.internal.MotionUtil;
 import java.util.Locale;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -61,6 +60,8 @@ public class M3CommandPalette extends StackPane {
 
     private final StackPane scrim = new StackPane();
     private final VBox card = new VBox(0);
+    /** The results fade band: one full row tall, so a partly visible row dissolves before the edge. */
+    private static final double RESULTS_FADE_HEIGHT = 56;
     private final TextField searchField = new TextField();
     private final VBox resultsContainer = new VBox(2);
     private final ScrollPane scrollPane = new ScrollPane(resultsContainer);
@@ -91,7 +92,7 @@ public class M3CommandPalette extends StackPane {
         searchField.getStyleClass().add("body-medium");
         searchField.setPromptText(M3ControlText.text(
                 "control.commandPalette.searchPrompt",
-                "Type a command, search members, or book equipment... (ESC to close)"));
+                "Search commands, members, equipment"));
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
         M3Icon searchIcon = M3Icon.symbol("search");
@@ -109,9 +110,22 @@ public class M3CommandPalette extends StackPane {
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("m3-command-palette-results");
         scrollPane.setPadding(new Insets(8));
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        // A little room under the last row so it can scroll clear of the fade.
+        resultsContainer.setPadding(new Insets(0, 0, 12, 0));
 
-        card.getChildren().addAll(searchRow, scrollPane);
+        // The results region ends on a fade rather than a hard cut: the card's height is fixed and
+        // a row is taller than the gap it can leave, so without this the last row was sliced through
+        // its title and its icon read as a dot on the card's bottom edge.
+        javafx.scene.layout.Region bottomFade = new javafx.scene.layout.Region();
+        bottomFade.getStyleClass().add("m3-command-palette-fade");
+        bottomFade.setMouseTransparent(true);
+        bottomFade.setMinHeight(RESULTS_FADE_HEIGHT);
+        bottomFade.setPrefHeight(RESULTS_FADE_HEIGHT);
+        bottomFade.setMaxHeight(RESULTS_FADE_HEIGHT);
+        StackPane resultsWrap = new StackPane(scrollPane, bottomFade);
+        StackPane.setAlignment(bottomFade, Pos.BOTTOM_CENTER);
+        VBox.setVgrow(resultsWrap, Priority.ALWAYS);
+        card.getChildren().addAll(searchRow, resultsWrap);
         getChildren().addAll(scrim, card);
 
         initKeyboardControls();
@@ -125,17 +139,13 @@ public class M3CommandPalette extends StackPane {
                 searchField.setText("");
                 filterResults("");
                 searchField.requestFocus();
-                // Token-driven fade + rise on the card so the palette settles in instead of
-                // popping (MotionUtil cancels any in-flight exit first).
-                MotionUtil.enter(card, MotionUtil.MotionDirection.UP);
+                // No entrance animation: the palette is an operator tool that has to appear under
+                // the cursor the instant Ctrl+K lands, so it shows as it is.
             } else {
-                // Fade out, then drop from the layout once the exit finishes. Reopening during
-                // the exit is safe: MotionUtil.enter cancels the tracked exit before it can run
-                // its callback, so visibility is never left off after a quick re-open.
-                MotionUtil.exit(card, () -> {
-                    setVisible(false);
-                    setManaged(false);
-                });
+                // No exit animation either: it drops out of the layout at once, which also means a
+                // re-open can never race a fade that has not finished.
+                setVisible(false);
+                setManaged(false);
                 Node owner = previousFocus;
                 previousFocus = null;
                 if (owner != null && owner.getScene() != null) {

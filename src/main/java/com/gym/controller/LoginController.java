@@ -5,17 +5,11 @@ import com.gym.ui.I18n;
 import io.m3fx.controls.button.ButtonVariant;
 import io.m3fx.controls.button.M3Button;
 import io.m3fx.controls.card.M3Card;
-import io.m3fx.controls.chip.M3Chip;
 import io.m3fx.controls.dialog.M3Dialog;
-import io.m3fx.controls.effect.M3GlassPane;
-import io.m3fx.controls.effect.M3ParticleCanvas;
-import io.m3fx.controls.effect.M3PulseBeacon;
-import io.m3fx.controls.effect.M3Scanline;
 import io.m3fx.controls.icon.M3Icon;
 import io.m3fx.controls.iconbutton.M3IconButton;
 import io.m3fx.controls.overlay.M3Overlay;
 import io.m3fx.controls.progress.M3CircularProgress;
-import io.m3fx.controls.scene3d.M3GyroRing3D;
 import io.m3fx.controls.selection.M3CheckBox;
 import io.m3fx.controls.textfield.M3TextField;
 import java.util.Locale;
@@ -55,6 +49,10 @@ import javafx.util.Duration;
  * constructor loads it through {@link FxmlSupport}, which injects every {@code @FXML} field
  * below, and then wires the behavior markup cannot express (the masked-password swap, the eye
  * toggle, the caps-lock hint, the failed-attempt lockout and the feedback overlay).
+ *
+ * <p>The page is one static card: the animated 3D hero, the particle backdrop, the glass canopy
+ * and the brand block that used to sit beside it were removed on request (they made the sign-in
+ * page the heaviest screen in the app), so what is left is the form and its feedback.
  */
 public class LoginController implements ScreenController {
 
@@ -70,16 +68,7 @@ public class LoginController implements ScreenController {
 
     // ---- View fields, injected by FxmlSupport from /fxml/login.fxml ----
     @FXML private StackPane rootPane;
-    @FXML private M3ParticleCanvas particleBackdrop;
-    @FXML private M3GlassPane glassCanopy;
     @FXML private HBox mainHBox;
-    @FXML private VBox heroViewport;
-    @FXML private HBox brandRow;
-    @FXML private HBox telemetryBar;
-    @FXML private M3GyroRing3D kineticGyro;
-    @FXML private M3Scanline hologramScanline;
-    @FXML private M3PulseBeacon statusBeacon;
-    @FXML private M3Chip securityBadgeChip;
     @FXML private StackPane cardGlow;
     @FXML private M3Card authCard;
     @FXML private StackPane feedbackContainer;
@@ -528,9 +517,6 @@ public class LoginController implements ScreenController {
         boolean rightToLeft =
                 rootPane.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         Pos start = rightToLeft ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT;
-        heroViewport.setAlignment(start);
-        brandRow.setAlignment(start);
-        telemetryBar.setAlignment(start);
         feedbackBox.setAlignment(start);
         passwordRow.setAlignment(start);
         rememberRow.setAlignment(start);

@@ -321,16 +321,23 @@
         <!-- Responsive counterparts of the desktop hero row, KPI row, visualisation row and
              diagnostics row: the same nodes stacked. Declared here, empty, so the file carries
              every container of the screen; applyDashboardLayout() fills them and swaps them into
-             the bento grid on the first compact pass, and they take no space until then. -->
-        <VBox fx:id="heroColumn" alignment="CENTER_LEFT" spacing="12"/>
-        <GridPane fx:id="kpiGrid" hgap="16" vgap="16">
+             the bento grid on the first compact pass.
+
+             They are declared UNMANAGED on purpose. They are variants of the page, not page
+             content: a StackPane stretches a resizable child to its own size, so an empty VBox
+             or GridPane left here as a sibling of contentHost covered the whole page and took
+             every click meant for it (the same class as the #189 snackbar layer). The controller
+             manages a container exactly while it is in the layout and unmanages it when the
+             desktop rows take its place. -->
+        <VBox fx:id="heroColumn" alignment="CENTER_LEFT" managed="false" pickOnBounds="false" spacing="12"/>
+        <GridPane fx:id="kpiGrid" hgap="16" managed="false" pickOnBounds="false" vgap="16">
             <columnConstraints>
                 <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
                 <ColumnConstraints hgrow="ALWAYS" percentWidth="50"/>
             </columnConstraints>
         </GridPane>
-        <VBox fx:id="vizStack" spacing="16"/>
-        <VBox fx:id="diagnosticsStack" spacing="16"/>
+        <VBox fx:id="vizStack" managed="false" pickOnBounds="false" spacing="16"/>
+        <VBox fx:id="diagnosticsStack" managed="false" pickOnBounds="false" spacing="16"/>
         <M3Overlay fx:id="overlay"/>
     </children>
 </StackPane>

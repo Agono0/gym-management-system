@@ -829,6 +829,7 @@ public class DashboardController implements ScreenController {
         applyKpiCopy(compact);
         if (compact) {
             statusRow.setPrefHeight(20); // full-width hero: the occupancy line never wraps
+            heroColumn.setManaged(true);
             heroColumn.getChildren().setAll(greetingBlock, actionsBar);
             heroBannerCard.setContent(heroColumn);
             heroBannerCard.setPrefHeight(124);
@@ -837,15 +838,17 @@ public class DashboardController implements ScreenController {
             heroRow.getChildren().setAll(greetingBlock, heroSpacer, actionsBar);
             heroBannerCard.setContent(heroRow);
             heroBannerCard.setPrefHeight(96);
+            // Out of the layout now: unmanaged, so it can never be laid out over the page again.
+            heroColumn.setManaged(false);
         }
         if (compact) {
             kpiGrid.getChildren().setAll(statActiveMembers, statDailyRevenue,
                     statTodaySessions, statEquipmentHealth);
             vizStack.getChildren().setAll(trafficCard, agendaCard);
             diagnosticsStack.getChildren().setAll(donutCard, barCard);
-            bentoGrid.getChildren().set(1, kpiGrid);
-            bentoGrid.getChildren().set(2, vizStack);
-            bentoGrid.getChildren().set(3, diagnosticsStack);
+            mountCompact(1, kpiGrid);
+            mountCompact(2, vizStack);
+            mountCompact(3, diagnosticsStack);
             return;
         }
         kpiRow.getChildren().setAll(statActiveMembers, statDailyRevenue,
@@ -855,6 +858,28 @@ public class DashboardController implements ScreenController {
         bentoGrid.getChildren().set(1, kpiRow);
         bentoGrid.getChildren().set(2, vizRow);
         bentoGrid.getChildren().set(3, diagnosticsRow);
+        unmountCompact(kpiGrid);
+        unmountCompact(vizStack);
+        unmountCompact(diagnosticsStack);
+    }
+
+    /**
+     * Puts one compact container into the bento grid and manages it.
+     *
+     * <p>The compact containers are declared UNMANAGED in {@code dashboard.fxml}: they are layout
+     * variants of the page, not page content, and an empty VBox or GridPane left as a sibling of
+     * the content host still gets stretched to the whole page by the root StackPane and takes
+     * every click meant for the page. Management is therefore handed over exactly when a
+     * container is part of the layout, and taken back when the desktop rows replace it.
+     */
+    private void mountCompact(int index, javafx.scene.Node container) {
+        container.setManaged(true);
+        bentoGrid.getChildren().set(index, container);
+    }
+
+    /** Takes a compact container back out of the layout: unmanaged, so it never covers the page. */
+    private void unmountCompact(javafx.scene.Node container) {
+        container.setManaged(false);
     }
 
     private void populateEquipmentDonut(DashboardSnapshot snapshot) {

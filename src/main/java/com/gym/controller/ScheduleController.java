@@ -792,11 +792,19 @@ public class ScheduleController implements ScreenController {
     }
 
     /**
-     * Compact agenda-chip name: given name plus an initial ("Youssef Ahmed Salah" →
-     * "Youssef A."), so the card text fits its ~115px day column. Single-token names and
-     * roster placeholders without a letter after the space ("Member #5") pass through.
+     * Compact agenda-chip name, so the card text fits its ~115px day column.
+     *
+     * <p>Latin names abbreviate to the given name plus an initial ("Youssef Ahmed Salah" →
+     * "Youssef A."). Names in Arabic script do not: a lone Arabic letter is not a readable
+     * abbreviation, and when the family name starts with alef - "حسام الدين علي", "هبة ابراهيم",
+     * which is most of them - the initial draws as a bare vertical stroke before the name, which
+     * read as a stray bar in the schedule grid. Those names keep their first word only, which is
+     * both shorter than the abbreviation and readable.
+     *
+     * <p>Single-token names and roster placeholders with no letter after the space ("Member #5")
+     * pass through unchanged.
      */
-    private static String compactName(String fullName) {
+    static String compactName(String fullName) {
         String trimmed = fullName == null ? "" : fullName.trim();
         int space = trimmed.indexOf(' ');
         if (space <= 0 || space + 1 >= trimmed.length()) {
@@ -806,7 +814,16 @@ public class ScheduleController implements ScreenController {
         if (!Character.isLetter(next)) {
             return trimmed;
         }
+        if (!isLatinLetter(next)) {
+            // Arabic (and any other non-Latin script): the first word on its own.
+            return trimmed.substring(0, space);
+        }
         return trimmed.substring(0, space) + " " + Character.toUpperCase(next) + ".";
+    }
+
+    /** True for A-Z and the accented Latin letters the roster can carry. */
+    private static boolean isLatinLetter(char c) {
+        return Character.isLetter(c) && Character.UnicodeScript.of(c) == Character.UnicodeScript.LATIN;
     }
 
     /**
