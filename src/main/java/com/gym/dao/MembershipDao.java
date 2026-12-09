@@ -24,6 +24,10 @@ import java.util.List;
 // Database operations for memberships
 public class MembershipDao {
 
+    /** Rule 7's freeze window: the dialog says 1 - 365, so this is where that is true. */
+    static final int MAX_FREEZE_DAYS = 365;
+
+
     public static final int MAX_FROZEN_DAYS = 365;
 
     /**
@@ -257,6 +261,15 @@ public class MembershipDao {
                 && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
             throw new ValidationException(I18n.tr("membership.error.freezeExpired",
                     m.getEndDate()));
+        }
+        // The freeze dialog offers 1 - 365 days, but that range is only the supporting text under
+        // the box: nothing on the write path ever checked it, so a typed 400 froze the agreement
+        // for 400 days. A cap that lives in a dialog is a cap every other caller walks past, so
+        // the window is a rule here, where every write goes, and the refusal names the range.
+        if (m.getStatus() == MembershipStatus.FROZEN
+                && (m.getFrozenDays() < 1 || m.getFrozenDays() > MAX_FREEZE_DAYS)) {
+            throw new ValidationException(I18n.tr("membership.error.freezeRange",
+                    m.getFrozenDays(), MAX_FREEZE_DAYS));
         }
     }
 
