@@ -10,6 +10,7 @@ import com.gym.model.Membership;
 import com.gym.model.MembershipStatus;
 import com.gym.model.PlanType;
 import com.gym.ui.Data;
+import com.gym.ui.I18n;
 import com.gym.util.DatabaseConnection;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -56,10 +57,11 @@ class MembershipFreezeRangeTest {
         ValidationException tooLong = assertThrows(ValidationException.class,
                 () -> new MembershipDao().update(membership),
                 "a 400-day freeze is outside the window the dialog offers");
-        assertTrue(tooLong.getMessage().contains("365"),
-                "the refusal has to name the range, not just go red: " + tooLong.getMessage());
-        assertTrue(tooLong.getMessage().contains("400"),
-                "the refusal names the value that broke it: " + tooLong.getMessage());
+        // The exact sentence, not a substring: a second cap with its own message once sat in front
+        // of this one, and a looser assertion passed on it while this sentence was unreachable.
+        assertEquals(I18n.tr("membership.error.freezeRange", 400, MembershipDao.MAX_FROZEN_DAYS),
+                tooLong.getMessage(),
+                "the refusal has to be the sentence that names the range");
 
         membership.setFrozenDays(0);
         assertThrows(ValidationException.class, () -> new MembershipDao().update(membership),
