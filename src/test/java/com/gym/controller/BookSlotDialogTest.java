@@ -304,16 +304,94 @@ class BookSlotDialogTest {
     }
 
     @Test
-    void aChosenRowClosesTheChooserAndHandsOverTheSameSlot() throws Exception {
+    void aChosenRowClosesTheChooserAndOpensTheMemberField() throws Exception {
         Open open = openTheChooser(null);
         try {
             String firstRow = fx(open::rowIds).get(0);
             clickRow(open, firstRow);
-            assertNull(fx(open::body),
-                    "choosing a time closes the chooser and moves on to the member");
-            List<String> menu = fx(BookSlotDialogTest::popupMenuLabels);
-            assertFalse(menu.isEmpty(),
-                    "the same member menu the flat list opened comes next, got: " + menu);
+            await(() -> open.body() == null, "choosing a time closes the chooser");
+            await(() -> open.root().lookup("#bookingMemberSearch") != null,
+                    "the member is chosen from a search field");
+            assertTrue(fx(() -> open.root().lookupAll("#bookingMemberMatches .slot-picker-row")
+                    .size()) > 0, "the field lists members to pick from");
+        } finally {
+            fx(() -> {
+                open.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void theMemberFieldSearchesByNameAndPhoneAndEnterBooks() throws Exception {
+        Open open = openTheChooser(null);
+        try {
+            clickRow(open, fx(open::rowIds).get(0));
+            await(() -> open.root().lookup("#bookingMemberSearch") != null,
+                    "the member step has its search field");
+            io.m3fx.controls.textfield.M3TextField field =
+                    fx(() -> (io.m3fx.controls.textfield.M3TextField)
+                            open.root().lookup("#bookingMemberSearch"));
+
+            String name = fx(() -> ((Label) open.root()
+                    .lookupAll("#bookingMemberMatches .slot-picker-row").iterator().next()
+                    .lookup(".body-medium")).getText());
+            String phone = fx(() -> ((Label) open.root()
+                    .lookupAll("#bookingMemberMatches .slot-picker-row").iterator().next()
+                    .lookup(".body-small")).getText());
+
+            fx(() -> {
+                field.setText(name);
+                return null;
+            });
+            Thread.sleep(150);
+            assertTrue(fx(() -> open.root().lookupAll("#bookingMemberMatches .slot-picker-row")
+                    .size()) >= 1, "a name finds its member");
+
+            fx(() -> {
+                field.setText(phone);
+                return null;
+            });
+            Thread.sleep(150);
+            assertTrue(fx(() -> open.root().lookupAll("#bookingMemberMatches .slot-picker-row")
+                    .size()) >= 1, "a phone number finds its member");
+
+            fx(() -> {
+                field.setText("nobody called this");
+                return null;
+            });
+            Thread.sleep(150);
+            assertTrue(fx(() -> open.root().lookupAll("#bookingMemberMatches .slot-picker-row")
+                    .isEmpty()), "a search that matches nothing lists nothing");
+            assertTrue(fx(() -> open.root().lookup("#bookingMemberMatches").lookup(".body-small")
+                    != null), "and it says so instead of showing a blank box");
+
+            fx(() -> {
+                ((io.m3fx.controls.iconbutton.M3IconButton) open.root()
+                        .lookup("#bookingMemberClear")).activate();
+                return null;
+            });
+            Thread.sleep(150);
+            assertTrue(fx(() -> field.getText().isEmpty()), "the clear button empties the field");
+            assertTrue(fx(() -> open.root().lookupAll("#bookingMemberMatches .slot-picker-row")
+                    .size()) > 0, "and the members come back");
+
+            fx(() -> {
+                field.setText(name);
+                return null;
+            });
+            Thread.sleep(150);
+            fx(() -> {
+                field.getInput().fireEvent(new javafx.scene.input.KeyEvent(
+                        javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
+                        javafx.scene.input.KeyCode.ENTER, false, false, false, false));
+                return null;
+            });
+            Thread.sleep(300);
+            assertNull(fx(() -> open.root().lookup("#bookingMemberSearch")),
+                    "Enter on a match moves on to the booking");
+            await(() -> open.root().lookup("#bookingDateField") != null,
+                    "the booking dialog is what opens next");
         } finally {
             fx(() -> {
                 open.close();
