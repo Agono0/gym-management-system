@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The capture matrix is shot on demand: an unrelated pull request must not pay for eleven
+  # Xvfb renders. Ask for it from the Actions tab, or label a pull request "ui-capture".
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,9 +46,9 @@ jobs:
             ./gradlew build --no-daemon --stacktrace -Dorg.gradle.jvmargs=-Xmx1g
           '
 
-      - name: Capture the trainer list and dossier fixes (temporary)
+      - name: Capture the trainer list and dossier fixes
         id: probe
-        if: always()
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture')))
         env:
           JAVA_TOOL_OPTIONS: -Dprism.order=sw
         run: |
@@ -75,8 +78,8 @@ jobs:
             exit $fail
           '
 
-      - name: Upload the trainer captures (temporary)
-        if: always()
+      - name: Upload the trainer captures
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ui-capture')))
         uses: actions/upload-artifact@v7
         with:
           name: ui-trainer-fixes
