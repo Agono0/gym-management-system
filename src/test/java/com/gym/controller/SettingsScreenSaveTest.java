@@ -81,6 +81,9 @@ class SettingsScreenSaveTest {
             return null;
         });
 
+        // The save runs on Data.submit's background thread, so the press returns before the row
+        // is written: wait for the write itself, then read it.
+        awaitStoredValue(SettingsRegistry.RECEIPT_PREFIX, "INV");
         assertEquals("INV", storedValue(SettingsRegistry.RECEIPT_PREFIX),
                 "the row must carry the value the admin typed");
         assertEquals("Nour El-Sayed", storedBy(SettingsRegistry.RECEIPT_PREFIX),
@@ -117,6 +120,18 @@ class SettingsScreenSaveTest {
             }
         });
         return result.get(30, TimeUnit.SECONDS);
+    }
+
+    /** Polls the row until it holds the expected value, or fails after ten seconds. */
+    private static void awaitStoredValue(String key, String expected) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            if (expected.equals(storedValue(key))) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        assertEquals(expected, storedValue(key), "the save never reached the table");
     }
 
     private static String storedValue(String key) throws Exception {

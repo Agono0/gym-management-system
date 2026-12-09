@@ -1,6 +1,5 @@
 package com.gym.controller;
 
-import com.gym.exception.DatabaseException;
 import com.gym.exception.ValidationException;
 import com.gym.model.StaffRole;
 import com.gym.settings.SettingDefinition;
@@ -9,6 +8,7 @@ import com.gym.settings.SettingTag;
 import com.gym.settings.SettingsRegistry;
 import com.gym.settings.SettingsService;
 import com.gym.ui.AppTheme;
+import com.gym.ui.Data;
 import com.gym.ui.I18n;
 import com.gym.ui.SessionContext;
 import com.gym.ui.SeedColorPicker;
@@ -333,21 +333,62 @@ public class SettingsController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /** Writes the value and reports what happened, in the language in force. */
+    /**
+     * Writes the value off the FX thread and reports what happened, in the language in force.
+     *
+     * <p>{@link SettingsService#set} is a JDBC write: on the FX thread it froze the whole window
+     * for as long as SQLite made it wait - a locked database, a slow disk - and the operator got
+     * a hang with no message instead of a save or a refusal. {@link Data#submit} runs the write on
+     * a background thread, so the window keeps drawing while the write waits, and both outcomes
+     * come back on the FX thread where the row can answer for itself.
+     *
+     * <p>While the write is in flight the row's button is disabled and the status line says it is
+     * saving, so a second press cannot queue a duplicate write and the screen never looks stuck.
+     */
     private void store(SettingDefinition definition, M3TextField field) {
-        try {
-            SettingsService.get().set(definition.key(), field.getText(), SessionContext.role());
-            field.setError(false);
-            field.setText(SettingsService.get().value(definition.key()));
-            lblSettingsStatus.setText(I18n.tr("settings.status.saved",
-                    I18n.tr(definition.labelKey()), SettingsService.get().value(definition.key())));
-        } catch (ValidationException refusal) {
-            field.setError(true);
-            lblSettingsStatus.setText(I18n.tr(refusal.getMessage()));
-        } catch (DatabaseException failure) {
-            field.setError(true);
-            lblSettingsStatus.setText(I18n.tr("settings.error.database"));
+        String typed = field.getText();
+        StaffRole actor = SessionContext.role();
+        M3Button save = rowSaves.get(definition.key());
+        if (save != null) {
+            save.setDisable(true);
         }
+        lblSettingsStatus.setText(I18n.tr("settings.status.saving",
+                I18n.tr(definition.labelKey())));
+        Data.submit(
+                () -> {
+                    SettingsService.get().set(definition.key(), typed, actor);
+                    // The value the service now holds, read on this thread: the row shows what
+                    // was stored rather than what was typed.
+                    return SettingsService.get().value(definition.key());
+                },
+                stored -> {
+                    if (save != null) {
+                        save.setDisable(false);
+                    }
+                    field.setError(false);
+                    field.setText(stored);
+                    lblSettingsStatus.setText(I18n.tr("settings.status.saved",
+                            I18n.tr(definition.labelKey()), stored));
+                },
+                error -> {
+                    if (save != null) {
+                        save.setDisable(false);
+                    }
+                    field.setError(true);
+                    lblSettingsStatus.setText(saveFailureMessage(error));
+                });
+    }
+
+    /**
+     * What a save that did not happen says: the refusal's own line when the value was rejected,
+     * the generic database line when it could not be written. Either way the operator is told,
+     * instead of the press appearing to do nothing.
+     */
+    private static String saveFailureMessage(Exception error) {
+        if (error instanceof ValidationException refusal) {
+            return I18n.tr(refusal.getMessage());
+        }
+        return I18n.tr("settings.error.database");
     }
 
     /** Filters every row and card on the page by one query; an empty query shows everything. */
