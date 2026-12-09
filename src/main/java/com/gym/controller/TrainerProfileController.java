@@ -591,7 +591,7 @@ public class TrainerProfileController implements ScreenController {
             int percent = Math.min(100, athletes * 100 / cap);
             gaugeCapacity.setValue(percent);
             lblCapacityText.setText(I18n.tr("coach.capacityDetail", athletes, athletes, cap,
-                    percent));
+                    I18n.isolate(percent + "%")));
         }
 
         // Rule-15 cohort table with real subscription/program/medical context.
