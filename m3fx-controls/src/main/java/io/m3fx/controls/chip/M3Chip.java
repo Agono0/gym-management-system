@@ -397,6 +397,7 @@ public class M3Chip extends ToggleButton {
                 // setSize scales the glyph as well as the box. Setting only min/pref/max left a
                 // 24px checkmark inside an 18px slot, which reads as a cropped mark.
                 check.setSize(18);
+                check.setNodeOrientation(javafx.geometry.NodeOrientation.LEFT_TO_RIGHT);
                 leadingSlot.getChildren().setAll(check);
                 leadingSlot.setVisible(true);
                 leadingSlot.setManaged(true);
