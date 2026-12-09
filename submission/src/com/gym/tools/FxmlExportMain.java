@@ -13,10 +13,6 @@ import java.util.PropertyResourceBundle;
 import java.util.concurrent.CountDownLatch;
 import javafx.application.Platform;
 
-/**
- * Developer tool: {@code FxmlExportMain <outDir> [screenKey...]} writes the FXML of each live
- * screen, plus a warnings report listing everything the exporter could not express.
- */
 public final class FxmlExportMain {
 
     private FxmlExportMain() {

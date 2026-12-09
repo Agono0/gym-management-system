@@ -10,14 +10,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Represents a customer's paid engagement period with a trainer, and is one of the three charges a
- * payment can settle ({@link Billable}).
- *
- * <p>Rule 11 also says the subscription's trainer has to be the customer's assigned trainer. That
- * check needs the customer row, so it stays in {@code TrainerSubscriptionDao}; the setters cover what
- * the subscription knows on its own.
- */
 public class TrainerSubscription implements Billable, Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -28,20 +20,11 @@ public class TrainerSubscription implements Billable, Serializable {
     private String startDate;
     private String endDate;
     private BigDecimal ratePerPeriod;
-    /**
-     * Never null: a new subscription starts as ACTIVE, the default the DAO used to invent at insert
-     * time.
-     */
     private SubscriptionStatus status = SubscriptionStatus.ACTIVE;
 
     public TrainerSubscription() {
     }
 
-    /**
-     * Builds a subscription from every field, through the setters.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public TrainerSubscription(int id, int customerId, int trainerId, String startDate,
                                String endDate, BigDecimal ratePerPeriod, SubscriptionStatus status) {
         setId(id);
@@ -57,13 +40,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return id;
     }
 
-    /**
-     * Assigns the row identity, once. An insert hands back the key the database generated and the
-     * object adopts it here; a different id afterwards would make this object describe a row other
-     * than the one that was saved, so the change is refused.
-     *
-     * @throws IllegalStateException when the entity already carries a different saved id
-     */
     public void setId(int id) {
         if (this.id == id) {
             return;
@@ -79,11 +55,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return customerId;
     }
 
-    /**
-     * Sets the member who pays for the engagement.
-     *
-     * @throws InvalidFieldException when the id is not positive
-     */
     public void setCustomerId(int customerId) {
         FieldRules.requirePositive(customerId, "TrainerSubscription.customerId");
         this.customerId = customerId;
@@ -93,11 +64,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return trainerId;
     }
 
-    /**
-     * Sets the coach the engagement is with.
-     *
-     * @throws InvalidFieldException when the id is not positive
-     */
     public void setTrainerId(int trainerId) {
         FieldRules.requirePositive(trainerId, "TrainerSubscription.trainerId");
         this.trainerId = trainerId;
@@ -107,11 +73,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return startDate;
     }
 
-    /**
-     * Sets the day the engagement starts.
-     *
-     * @throws InvalidFieldException when the value is missing or not a yyyy-MM-dd date
-     */
     public void setStartDate(String startDate) {
         FieldRules.requireIsoDate(startDate, "TrainerSubscription.startDate");
         this.startDate = startDate.trim();
@@ -121,12 +82,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return endDate;
     }
 
-    /**
-     * Sets the day the engagement ends, which cannot precede the start date once both are known.
-     *
-     * @throws InvalidFieldException when the value is missing, not a yyyy-MM-dd date, or earlier
-     *     than the start date
-     */
     public void setEndDate(String endDate) {
         FieldRules.requireIsoDate(endDate, "TrainerSubscription.endDate");
         if (startDate != null && !startDate.isEmpty()
@@ -141,12 +96,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return ratePerPeriod;
     }
 
-    /**
-     * Sets the flat rate charged per period.
-     *
-     * @throws InvalidFieldException when the value is missing, negative, or carries more than two
-     *     decimal places
-     */
     public void setRatePerPeriod(BigDecimal ratePerPeriod) {
         FieldRules.requireNonNegative(ratePerPeriod, "TrainerSubscription.ratePerPeriod");
         FieldRules.requireAtMostTwoDecimals(ratePerPeriod, "TrainerSubscription.ratePerPeriod");
@@ -157,11 +106,6 @@ public class TrainerSubscription implements Billable, Serializable {
         return status;
     }
 
-    /**
-     * Sets the engagement state.
-     *
-     * @throws InvalidFieldException when the value is null
-     */
     public void setStatus(SubscriptionStatus status) {
         if (status == null) {
             throw new InvalidFieldException("TrainerSubscription.status cannot be null; a new "
@@ -190,10 +134,6 @@ public class TrainerSubscription implements Billable, Serializable {
         payment.setSubscriptionId(id);
     }
 
-    /**
-     * Restores the state default when an older snapshot deserializes with a null status, so a
-     * restored subscription cannot reach a DAO without a state.
-     */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (status == null) {
@@ -201,10 +141,6 @@ public class TrainerSubscription implements Billable, Serializable {
         }
     }
 
-    /**
-     * Identity equality: two entities are the same row only once both are saved, so an unsaved
-     * subscription never equals every other unsaved one.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

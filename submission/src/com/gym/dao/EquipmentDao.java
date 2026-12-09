@@ -19,7 +19,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for gym equipment
 public class EquipmentDao {
 
     public Equipment insert(Equipment equipment) throws DatabaseException, ValidationException {

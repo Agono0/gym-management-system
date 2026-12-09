@@ -553,6 +553,11 @@ public class M3DataTable<T> extends VBox {
         row.setMinHeight(min);
     }
 
+    private String emptyTextForNow() {
+        return masterItems.isEmpty()
+                ? (emptyText != null ? emptyText : emptyDefault) : noMatchDefault;
+    }
+
     private void rebuildRows() {
         rebuildCountForTesting++;
         rowsContainer.getChildren().clear();
@@ -561,9 +566,11 @@ public class M3DataTable<T> extends VBox {
         int maxPages = Math.max(1, (int) Math.ceil((double) total / size));
         int page = Math.min(getCurrentPage(), maxPages - 1);
 
-        pageInfoLabel.setText(java.text.MessageFormat.format(summaryFormatDefault,
-                total == 0 ? 0 : start(page, size) + 1, Math.min(start(page, size) + size, total),
-                total, page + 1, maxPages));
+        pageInfoLabel.setText(total == 0
+                ? ""
+                : java.text.MessageFormat.format(summaryFormatDefault,
+                        start(page, size) + 1, Math.min(start(page, size) + size, total),
+                        total, page + 1, maxPages));
         prevBtn.setDisable(page <= 0);
         nextBtn.setDisable(page >= maxPages - 1);
 
@@ -571,8 +578,7 @@ public class M3DataTable<T> extends VBox {
             // Quiet centered placeholder: "No items" for an empty data set, "No matching items"
             // when a search filter removed everything. Static (no animation), theme-colored via
             // the .m3-data-table-empty style class in m3fx.css.
-            Label empty = new Label(masterItems.isEmpty()
-                    ? (emptyText != null ? emptyText : emptyDefault) : noMatchDefault);
+            Label empty = new Label(emptyTextForNow());
             empty.getStyleClass().add("m3-data-table-empty");
             empty.setMaxWidth(Double.MAX_VALUE);
             empty.setAlignment(Pos.CENTER);

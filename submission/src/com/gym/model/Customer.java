@@ -8,15 +8,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.time.LocalDate;
 
-/**
- * Represents a gym member.
- *
- * <p>The four fields every person carries ({@code id}, {@code fullName}, {@code phone},
- * {@code email}) live in {@link Person}; everything that is specific to a member stays here, with
- * the same name, type and meaning it had before. The setters check what a member record can know
- * about itself, and the DAO keeps every check it makes today, including the ones that need other
- * rows (does this trainer exist).
- */
 public class Customer extends Person {
 
     private static final long serialVersionUID = 1L;
@@ -26,11 +17,6 @@ public class Customer extends Person {
     private String gender;
     private String emergencyName;
     private String emergencyPhone;
-    /**
-     * Never null: a new member starts as ACTIVE, the default the DAO used to invent at insert time.
-     * Owning it here means the object in memory and the row in the database can no longer disagree
-     * about the state of an unsaved record.
-     */
     private CustomerStatus status = CustomerStatus.ACTIVE;
     private String joinDate;
     private Integer trainerId;
@@ -38,12 +24,6 @@ public class Customer extends Person {
     public Customer() {
     }
 
-    /**
-     * Builds a member from every field, through the setters, so a value is checked whether it
-     * arrives here or through a setter later.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public Customer(int id, String fullName, String phone, String email, String address,
                     String dateOfBirth, String gender, String emergencyName, String emergencyPhone,
                     CustomerStatus status, String joinDate, Integer trainerId) {
@@ -70,12 +50,6 @@ public class Customer extends Person {
         return dateOfBirth;
     }
 
-    /**
-     * Sets the date of birth, which is optional: a member without one is a real record.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date or lies in the
-     *     future
-     */
     public void setDateOfBirth(String dateOfBirth) {
         FieldRules.requireOptionalIsoDate(dateOfBirth, "Customer.dateOfBirth");
         if (dateOfBirth != null && !dateOfBirth.trim().isEmpty()
@@ -106,12 +80,6 @@ public class Customer extends Person {
         return emergencyPhone;
     }
 
-    /**
-     * Sets the emergency contact number, which every member record carries: the DAO already
-     * refuses a member without one.
-     *
-     * @throws InvalidFieldException when the number is missing or not an Egyptian mobile number
-     */
     public void setEmergencyPhone(String emergencyPhone) {
         if (!PhoneUtil.isValid(emergencyPhone)) {
             if (emergencyPhone == null || emergencyPhone.trim().isEmpty()) {
@@ -128,12 +96,6 @@ public class Customer extends Person {
         return status;
     }
 
-    /**
-     * Sets the membership state. It is never null: a new member is ACTIVE until a screen or a menu
-     * says otherwise, which is the default the DAO used to invent silently.
-     *
-     * @throws InvalidFieldException when the value is null
-     */
     public void setStatus(CustomerStatus status) {
         if (status == null) {
             throw new InvalidFieldException("Customer.status cannot be null; a new member starts as "
@@ -146,11 +108,6 @@ public class Customer extends Person {
         return joinDate;
     }
 
-    /**
-     * Sets the date the member joined, which is optional.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date
-     */
     public void setJoinDate(String joinDate) {
         FieldRules.requireOptionalIsoDate(joinDate, "Customer.joinDate");
         this.joinDate = joinDate == null ? null : joinDate.trim();
@@ -160,12 +117,6 @@ public class Customer extends Person {
         return trainerId;
     }
 
-    /**
-     * Sets the assigned trainer, which is optional: a member may train without a coach. Whether the
-     * trainer exists is a question about other rows, so it stays in {@code CustomerDao}.
-     *
-     * @throws InvalidFieldException when the value is present but not a positive id
-     */
     public void setTrainerId(Integer trainerId) {
         if (trainerId != null && trainerId.intValue() <= 0) {
             throw new InvalidFieldException("Customer.trainerId must be a positive id when it is set "
@@ -174,11 +125,6 @@ public class Customer extends Person {
         this.trainerId = trainerId;
     }
 
-    /**
-     * Restores the state default when an older snapshot deserializes with a null status, so a
-     * restored member cannot reach a DAO without a state. The default belongs to the entity, which
-     * is why the restore path applies it here rather than in {@code CustomerDao}.
-     */
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (status == null) {

@@ -18,7 +18,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for member progress records
 public class ProgressRecordDao {
 
     public ProgressRecord insert(ProgressRecord record) throws DatabaseException, ValidationException {
@@ -176,7 +175,6 @@ public class ProgressRecordDao {
         if (r.getDate() == null || r.getDate().trim().isEmpty() || !isValidDate(r.getDate())) {
             throw new ValidationException("Progress date must be in yyyy-MM-dd format");
         }
-        // NaN and Infinity slip past the < and > checks below, so block them first
         if (Double.isNaN(r.getWeightKg()) || Double.isInfinite(r.getWeightKg()) || r.getWeightKg() <= 0) {
             throw new ValidationException("Weight must be a real number greater than zero");
         }

@@ -19,7 +19,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for trainer subscriptions
 public class TrainerSubscriptionDao {
 
     public TrainerSubscription insert(TrainerSubscription sub) throws DatabaseException, ValidationException {
@@ -166,9 +165,10 @@ public class TrainerSubscriptionDao {
         if (!recordExists("trainers", s.getTrainerId())) {
             throw new ValidationException("Trainer does not exist with id: " + s.getTrainerId());
         }
-        // Trainer match applies at creation only; later reassignment keeps old subscriptions valid
         if (!isUpdate && (assignedTrainerId == null || assignedTrainerId.intValue() != s.getTrainerId())) {
-            throw new ValidationException("Rule 11: Subscription trainerId must match customer's assigned trainerId");
+            throw new ValidationException("Subscription #" + s.getId() + " is for trainer #" + s.getTrainerId()
+                    + ", but the member's assigned trainer is "
+                    + (assignedTrainerId == null ? "none" : "#" + assignedTrainerId));
         }
         if (s.getStartDate() == null || !isValidDate(s.getStartDate()) || s.getEndDate() == null || !isValidDate(s.getEndDate())) {
             throw new ValidationException("Subscription start and end dates must be in yyyy-MM-dd format");
@@ -184,10 +184,6 @@ public class TrainerSubscriptionDao {
         requireAtMostTwoDecimals(s.getRatePerPeriod(), "Subscription rate");
     }
 
-    /**
-     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
-     * three would leave a remainder that no payment is allowed to clear (rule 6).
-     */
     private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
         if (amount != null && amount.stripTrailingZeros().scale() > 2) {
             throw new ValidationException(label + " can have at most 2 decimal places: "

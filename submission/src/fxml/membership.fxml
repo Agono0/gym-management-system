@@ -25,15 +25,6 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Exported from the Java-built MembershipController (tools/FxmlExporter) and fixed up by
-     hand: the invalid GridPane.column/row attributes became columnIndex/rowIndex, the split
-     grid's column/row constraints (set in code, not exported) are declared here, the tier
-     cards the exporter could not see inside M3Carousel are hand-written from the controller's
-     monthlyCard/yearlyVipCard/quarterlyCard factories, the M3GlassPane wrapper around the
-     inspector sheet is removed (applyDetailSheetGlass() re-wraps it at runtime, including the
-     transparent fill), runtime-computed accessible texts are dropped, handlers and tooltips
-     moved into wireView(), and variant style classes deduplicated. The inspector summary
-     labels carry placeholder text; wireView() applies the parameterized i18n strings. -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -128,9 +119,6 @@
                                                 <RowConstraints vgrow="ALWAYS"/>
                                             </rowConstraints>
                                             <children>
-                                                <!-- The distribution card keeps its own height: the roster beside it is
-                                                     taller, and a stretched card reads as an empty panel with a chart
-                                                     stuck at the top of it. -->
                                                 <VBox fx:id="funnelCard" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0"
                                                       GridPane.valignment="TOP" maxHeight="-Infinity">
                                                     <padding>
@@ -318,10 +306,6 @@
             </content>
         </M3SideSheet>
 
-        <!-- Responsive counterparts of the desktop top row and the funnel/roster split: the same
-             nodes stacked full width. Declared here, empty, so the file carries every container
-             of the screen; applyMembershipLayout() fills them and mounts them on the first
-             compact swap, and they take no space until then. -->
         <VBox fx:id="topStack" spacing="12" pickOnBounds="false">
             <padding>
                 <Insets bottom="16" left="24" right="24" top="16"/>

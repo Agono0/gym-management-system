@@ -258,9 +258,6 @@
                                                 </Label>
                                             </children>
                                         </HBox>
-                                        <!-- One labelled control for the three appearance settings the
-                                             bare switches used to hide (motion, motion scheme, theme).
-                                             It opens a menu of labelled rows, one per setting. -->
                                         <M3IconButton fx:id="appearanceButton" accessibleText="%shell.appearance.accessible">
                                             <graphic>
                                                 <M3Icon accessibleText="settings" symbolName="settings"/>
@@ -283,10 +280,7 @@
         </BorderPane>
         <M3CommandPalette fx:id="commandPalette"/>
         <StackPane
-            fx:id="globalSnackbar"
-            maxHeight="48"
-            maxWidth="480"
-            mouseTransparent="true"
+            fx:id="feedbackToast"
             pickOnBounds="false"
             StackPane.alignment="BOTTOM_CENTER">
             <StackPane.margin>

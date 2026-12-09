@@ -20,7 +20,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for customers
 public class CustomerDao {
 
     public Customer insert(Customer customer) throws DatabaseException, ValidationException {
@@ -103,7 +102,6 @@ public class CustomerDao {
 
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.CUSTOMER_DELETE);
-        // Refuse deleting a customer that memberships, payments or sessions still reference
         int refs = countReferences("memberships", "customer_id", id)
                 + countReferences("payments", "customer_id", id)
                 + countReferences("sessions", "customer_id", id)
@@ -142,6 +140,24 @@ public class CustomerDao {
             return null;
         } catch (SQLException e) {
             throw new DatabaseException("Failed to find customer with id: " + id, e);
+        }
+    }
+
+    public int countAll() throws DatabaseException {
+        return count("SELECT COUNT(*) FROM customers");
+    }
+
+    public int countActive() throws DatabaseException {
+        return count("SELECT COUNT(*) FROM customers WHERE status = 'ACTIVE'");
+    }
+
+    private int count(String sql) throws DatabaseException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count customers", e);
         }
     }
 

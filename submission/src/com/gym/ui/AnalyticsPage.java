@@ -149,11 +149,6 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 
-/**
- * The Cyber Analytics page, mounted by the screen registry so the screenshot harness can
- * photograph it. It was the one page no capture could reach, which is
- * why the invented numbers on its charts survived as long as they did.
- */
 public final class AnalyticsPage {
 
     private AnalyticsPage() {
@@ -164,7 +159,6 @@ public final class AnalyticsPage {
     desc.setWrapText(true);
     desc.setStyle("-fx-font-size: 14px; -fx-text-fill: -md-sys-color-on-surface-variant;");
 
-    // Spline Area Chart
     M3SplineChart splineChart = new M3SplineChart();
     M3DataSeries revSeries = new M3DataSeries("Monthly Revenue ($k)");
     revSeries.getData().addAll(
@@ -197,14 +191,12 @@ public final class AnalyticsPage {
             new Label("(Hover chart for interactive crosshair & tooltips)")
     );
 
-    // Grouped Bar Chart
     M3BarChart barChart = new M3BarChart();
     M3DataSeries newMembers = M3DataSeries.of("New Memberships", 48, 65, 82, 74, 96, 110);
     M3DataSeries renewals = M3DataSeries.of("Renewals", 120, 135, 142, 158, 170, 185);
     barChart.getSeriesList().addAll(newMembers, renewals);
     barChart.setPrefHeight(220);
 
-    // Donut Chart & Heatmap row
     M3DonutChart donutChart = new M3DonutChart();
     donutChart.setCenterHeadline("81%");
     donutChart.setCenterSubtitle("Daily Target Score");
@@ -214,7 +206,6 @@ public final class AnalyticsPage {
     donutChart.setPrefSize(240, 240);
 
     M3Heatmap heatmap = new M3Heatmap();
-    // Populate realistic gym peak hour curve
     for (int r = 0; r < 7; r++) {
         for (int c = 0; c < 16; c++) {
             int hour = 6 + c;
@@ -235,11 +226,10 @@ public final class AnalyticsPage {
             new VBox(10, new Label("Weekly Peak-Hours Occupancy Heatmap (Mon–Sun × 06:00–21:00)"), heatmap));
     radialAndHeatmap.setAlignment(Pos.CENTER_LEFT);
 
-    // Radar Chart (Athlete Performance Attributes)
     M3RadarChart radarChart = new M3RadarChart(
             "STRENGTH", "ENDURANCE", "AGILITY", "FLEXIBILITY", "SPEED", "RECOVERY"
     );
-    M3DataSeries currentProfile = new M3DataSeries("Current Athlete Profile");
+    M3DataSeries currentProfile = new M3DataSeries("Current Customer Profile");
     currentProfile.getData().addAll(
             new M3DataPoint("STRENGTH", 88),
             new M3DataPoint("ENDURANCE", 74),
@@ -261,7 +251,6 @@ public final class AnalyticsPage {
     radarChart.getSeriesList().addAll(currentProfile, benchmarkProfile);
     radarChart.setPrefSize(380, 320);
 
-    // Radial Gauges
     M3GaugeChart hrGauge = new M3GaugeChart("Heart Rate", 40, 200, "BPM");
     hrGauge.setValue(156);
     hrGauge.setPrefSize(200, 200);
@@ -284,12 +273,11 @@ public final class AnalyticsPage {
     gaugeColumn.setAlignment(Pos.CENTER);
 
     HBox radarAndGaugeRow = new HBox(24,
-            new VBox(10, new Label("Multidimensional Athlete Skill Radar (Hover vertices for values)"), radarChart),
+            new VBox(10, new Label("Multidimensional Customer Skill Radar (Hover vertices for values)"), radarChart),
             new VBox(10, new Label("Biometric Radial Telemetry Gauges (Spring Physics)"), gaugeColumn)
     );
     radarAndGaugeRow.setAlignment(Pos.CENTER_LEFT);
 
-    // Velocity-Based Training (VBT) Scatter Plot & OLS Regression
     M3ScatterPlot scatterPlot = new M3ScatterPlot();
     scatterPlot.setXAxisTitle("Relative Mechanical Load (% of 1RM)");
     scatterPlot.setYAxisTitle("Mean Concentric Velocity (m/s)");
@@ -332,9 +320,6 @@ public final class AnalyticsPage {
             new Label("(Bubble radius corresponds to mechanical barbell load)")
     );
 
-    // The points below are a worked example, not a member's measurements: the scatter is a
-    // demonstration of what the feature shows, so it says so on the chart rather than in a
-    // footnote a reader can miss.
     Label sampleDataBadge = new Label("SAMPLE DATA - a worked example, not a member's measurements");
     sampleDataBadge.setFont(javafx.scene.text.Font.font("Roboto", javafx.scene.text.FontWeight.BOLD, 12));
     sampleDataBadge.setStyle("-fx-text-fill: -md-sys-color-on-tertiary-container;"
@@ -342,7 +327,6 @@ public final class AnalyticsPage {
             + " -fx-padding: 6px 12px; -fx-background-radius: 8px;");
     VBox vbtSection = new VBox(10, sampleDataBadge, scatterControls, scatterPlot);
 
-    // Member Acquisition & Conversion Funnel
     M3FunnelChart funnelChart = new M3FunnelChart();
     funnelChart.setPrefHeight(320);
     funnelChart.getStages().addAll(
@@ -350,10 +334,9 @@ public final class AnalyticsPage {
             new M3FunnelStage("Free 3-Day VIP Trial Passes Claimed", 5200, Color.web("#5C6BC0")),
             new M3FunnelStage("Attended Facility Tour & First Workout", 3400, Color.web("#26A69A")),
             new M3FunnelStage("Converted to Paid Tier (Basic / Premium / Pro)", 1850, Color.web("#4CAF50")),
-            new M3FunnelStage("Retained Active at 90+ Days (Sticky Athletes)", 1520, Color.web("#29B6F6"))
+            new M3FunnelStage("Retained Active at 90+ Days (Sticky Customers)", 1520, Color.web("#29B6F6"))
     );
 
-    // 52-Week Annual Member Workout Consistency Heatmap
     M3ActivityCalendar activityCalendar = new M3ActivityCalendar(2026);
     activityCalendar.setPrefHeight(190);
     java.time.LocalDate simDate = java.time.LocalDate.of(2026, 1, 1);

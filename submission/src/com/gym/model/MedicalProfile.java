@@ -7,14 +7,6 @@ import com.gym.util.PhoneUtil;
 import java.io.Serializable;
 import java.util.Objects;
 
-/**
- * Represents a customer's medical and health profile.
- *
- * <p>Rule 3 allows at most one profile per member and rule 15 limits who may read it. Both need other
- * rows, so they stay in {@code MedicalProfileDao}; the setters cover the shape of the values the
- * profile holds, including the doctor's number, which is optional but has to be a real mobile number
- * when it is there.
- */
 public class MedicalProfile implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -34,11 +26,6 @@ public class MedicalProfile implements Serializable {
     public MedicalProfile() {
     }
 
-    /**
-     * Builds a medical profile from every field, through the setters.
-     *
-     * @throws InvalidFieldException when a required value is missing or a format is wrong
-     */
     public MedicalProfile(int id, int customerId, String bloodType, String conditions,
                           String allergies, String medications, String injuries,
                           String doctorName, String doctorPhone, String notes, String updatedDate) {
@@ -59,13 +46,6 @@ public class MedicalProfile implements Serializable {
         return id;
     }
 
-    /**
-     * Assigns the row identity, once. An insert hands back the key the database generated and the
-     * object adopts it here; a different id afterwards would make this object describe a row other
-     * than the one that was saved, so the change is refused.
-     *
-     * @throws IllegalStateException when the entity already carries a different saved id
-     */
     public void setId(int id) {
         if (this.id == id) {
             return;
@@ -81,11 +61,6 @@ public class MedicalProfile implements Serializable {
         return customerId;
     }
 
-    /**
-     * Sets the member the profile describes.
-     *
-     * @throws InvalidFieldException when the id is not positive
-     */
     public void setCustomerId(int customerId) {
         FieldRules.requirePositive(customerId, "MedicalProfile.customerId");
         this.customerId = customerId;
@@ -143,12 +118,6 @@ public class MedicalProfile implements Serializable {
         return doctorPhone;
     }
 
-    /**
-     * Sets the doctor's number. The doctor is optional: a member with a condition and no doctor is a
-     * real record, so the number is checked only when it is there, which is what the DAO does too.
-     *
-     * @throws InvalidFieldException when a non-blank value is not an Egyptian mobile number
-     */
     public void setDoctorPhone(String doctorPhone) {
         if (doctorPhone == null || doctorPhone.trim().isEmpty()) {
             this.doctorPhone = doctorPhone;
@@ -174,20 +143,11 @@ public class MedicalProfile implements Serializable {
         return updatedDate;
     }
 
-    /**
-     * Sets the day the profile was last updated, which is optional.
-     *
-     * @throws InvalidFieldException when a non-blank value is not a yyyy-MM-dd date
-     */
     public void setUpdatedDate(String updatedDate) {
         FieldRules.requireOptionalIsoDate(updatedDate, "MedicalProfile.updatedDate");
         this.updatedDate = updatedDate == null ? null : updatedDate.trim();
     }
 
-    /**
-     * Identity equality: two entities are the same row only once both are saved, so an unsaved
-     * profile never equals every other unsaved one.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) {

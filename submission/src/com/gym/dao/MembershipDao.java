@@ -21,24 +21,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Database operations for memberships
 public class MembershipDao {
 
 
 
     public static final int MAX_FROZEN_DAYS = 365;
 
-    /**
-     * The date a new term runs from: the later of today and the agreement's current expiry.
-     *
-     * <p>A member who is still in term stacks the new term on what they have left; a member
-     * whose agreement has lapsed starts again today. Every path that sells or renews a term
-     * asks here, so no screen can eat the remaining days of a live agreement.
-     *
-     * @param currentEnd the agreement's expiry, or null when there is none
-     * @param today the day the term is bought
-     * @return the day the new term starts
-     */
     public static LocalDate termBase(LocalDate currentEnd, LocalDate today) {
         return currentEnd != null && currentEnd.isAfter(today) ? currentEnd : today;
     }
@@ -78,8 +66,6 @@ public class MembershipDao {
 
     public void update(Membership membership) throws DatabaseException, ValidationException {
         Permissions.require(Permission.MEMBERSHIP_WRITE);
-        // Freezing, unfreezing, renewing and cancelling are desk work; moving the agreement to
-        // another plan or another price is not, so the floor rises when either one moves.
         Membership stored = findById(membership.getId());
         if (stored != null && (stored.getPlan() != membership.getPlan()
                 || stored.getPrice().compareTo(membership.getPrice()) != 0)) {
@@ -173,27 +159,6 @@ public class MembershipDao {
         }
     }
 
-    /**
-     * The price this plan was last sold at, or {@code null} when the plan has never been sold.
-     * There is no plan-catalogue table: a plan's price lives on the agreements themselves, so the
-     * newest recorded agreement for the plan is the only real source for a new sale's price.
-     * Ordering is by start date (yyyy-MM-dd text, so it sorts as a date) then id, and rows without
-     * a price are skipped.
-     */
-    public BigDecimal latestPriceForPlan(PlanType plan) throws DatabaseException {
-        String sql = "SELECT price FROM memberships WHERE plan = ? AND price IS NOT NULL "
-                + "ORDER BY start_date DESC, id DESC LIMIT 1";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, plan.name());
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getBigDecimal("price") : null;
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Failed to read the recorded price for plan: " + plan, e);
-        }
-    }
-
     private Membership mapRow(ResultSet rs) throws SQLException, com.gym.exception.DatabaseException {
         Membership m = new Membership();
         m.setId(rs.getInt("id"));
@@ -244,26 +209,17 @@ public class MembershipDao {
             if (existing != null) {
                 validateTransition(existing, m);
             }
-            // A frozen agreement carries the days it is owed in frozen_days, and unfreezing is
-            // what pays them back by shifting the end date. Going ACTIVE while the counter is
-            // still set is a renew (or a hand-written row) that silently drops the credit.
             if (existing != null && existing.getStatus() == MembershipStatus.FROZEN
                     && m.getStatus() == MembershipStatus.ACTIVE && m.getFrozenDays() > 0) {
                 throw new ValidationException(I18n.tr("membership.error.renewFrozen",
                         m.getFrozenDays()));
             }
         }
-        // An agreement that has already run out cannot be paused: there is nothing left to pause,
-        // and unfreezing it later would push a lapsed end date forward and call it live again.
         if (m.getStatus() == MembershipStatus.FROZEN
                 && LocalDate.parse(m.getEndDate().trim()).isBefore(LocalDate.now())) {
             throw new ValidationException(I18n.tr("membership.error.freezeExpired",
                     m.getEndDate()));
         }
-        // The freeze dialog offers 1 - 365 days, and that window is a rule here rather than
-        // supporting text under a box. The upper half is the cap above, which every caller
-        // inherits; this is the lower half, which only a frozen row can break, and both halves
-        // refuse with the same sentence so an operator reads one rule, not two.
         if (m.getStatus() == MembershipStatus.FROZEN && m.getFrozenDays() < 1) {
             throw new ValidationException(I18n.tr("membership.error.freezeRange",
                     m.getFrozenDays(), MAX_FROZEN_DAYS));
@@ -277,17 +233,19 @@ public class MembershipDao {
             return;
         }
         if (from == MembershipStatus.CANCELLED) {
-            throw new ValidationException("Rule 7: Cancelled membership cannot be renewed or reactivated");
+            throw new ValidationException("A cancelled membership cannot be renewed or reactivated");
         }
         if (to == MembershipStatus.FROZEN && from != MembershipStatus.ACTIVE) {
-            throw new ValidationException("Rule 7: Only an ACTIVE membership can be frozen (current: " + from + ")");
+            throw new ValidationException("Only an ACTIVE membership can be frozen (current status: " + from + ")");
         }
         if (from == MembershipStatus.FROZEN && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
-            throw new ValidationException("Rule 7: Unfreezing must move the end date forward by the frozen days");
+            throw new ValidationException("Unfreezing must move the end date forward by the frozen days ("
+                    + existing.getEndDate() + " -> " + next.getEndDate() + ")");
         }
         if (from == MembershipStatus.EXPIRED && to == MembershipStatus.ACTIVE && !extendsTerm(existing, next)) {
-            throw new ValidationException("Rule 7: Reactivating an expired membership needs a renewal, "
-                    + "which moves the end date forward");
+            throw new ValidationException("Reactivating an expired membership needs a renewal, "
+                    + "which moves the end date forward (" + existing.getEndDate()
+                    + " -> " + next.getEndDate() + ")");
         }
     }
 
@@ -303,10 +261,6 @@ public class MembershipDao {
         }
     }
 
-    /**
-     * Money keeps at most two decimals. PaymentDao refuses a payment with more, so a price with
-     * three would leave a remainder that no payment is allowed to clear (rule 6).
-     */
     private void requireAtMostTwoDecimals(BigDecimal amount, String label) throws ValidationException {
         if (amount != null && amount.stripTrailingZeros().scale() > 2) {
             throw new ValidationException(label + " can have at most 2 decimal places: "

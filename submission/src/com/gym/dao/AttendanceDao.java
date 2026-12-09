@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-// Database operations for attendance check-ins
 public class AttendanceDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
@@ -126,6 +125,57 @@ public class AttendanceDao {
         }
     }
 
+    public List<Attendance> findSince(LocalDate from) throws DatabaseException {
+        List<Attendance> list = new ArrayList<>();
+        String sql = "SELECT * FROM attendance WHERE attendance_date >= ? ORDER BY id ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, from.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to load attendance records since " + from, e);
+        }
+    }
+
+    public int countOn(LocalDate day) throws DatabaseException {
+        String sql = "SELECT COUNT(*) FROM attendance WHERE attendance_date = ? "
+                + "AND check_in IS NOT NULL AND TRIM(check_in) <> ''";
+        return countWhere(sql, day);
+    }
+
+    public List<Attendance> findOpenVisits() throws DatabaseException {
+        List<Attendance> list = new ArrayList<>();
+        String sql = "SELECT * FROM attendance "
+                + "WHERE check_out IS NULL OR TRIM(check_out) = '' ORDER BY id ASC";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to read the open attendance visits", e);
+        }
+    }
+
+    private int countWhere(String sql, LocalDate day) throws DatabaseException {
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, day.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to count attendance for " + day, e);
+        }
+    }
+
     public List<Attendance> findAll() throws DatabaseException {
         List<Attendance> list = new ArrayList<>();
         String sql = "SELECT * FROM attendance ORDER BY id ASC";
@@ -141,10 +191,6 @@ public class AttendanceDao {
         }
     }
 
-    /**
-     * A blank check-out means the member is still inside. Storing "" instead of NULL would make
-     * the row look checked out to every caller that tests for null.
-     */
     private String blankToNull(String value) {
         if (value == null || value.trim().isEmpty()) {
             return null;
@@ -172,6 +218,10 @@ public class AttendanceDao {
         if (a.getDate() == null || !isValidDate(a.getDate())) {
             throw new ValidationException("Attendance date must be in yyyy-MM-dd format");
         }
+        if (LocalDate.parse(a.getDate().trim()).isAfter(LocalDate.now())) {
+            throw new ValidationException("Rule 5: attendance date " + a.getDate().trim()
+                    + " is in the future; a visit can only be recorded for today or an earlier day");
+        }
         if (a.getCheckIn() == null || !isValidTime(a.getCheckIn())) {
             throw new ValidationException("Check-in time must be in HH:mm format");
         }
@@ -188,25 +238,15 @@ public class AttendanceDao {
         if (!isUpdate) {
             checkCustomerAndMembershipEligibility(a.getCustomerId(), a.getDate().trim());
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), -1)) {
-                throw new ValidationException("Rule 5: Member already checked in on " + a.getDate() + " (reuse existing row)");
+                throw new ValidationException("This member is already checked in on " + a.getDate());
             }
         } else {
-            // Correcting a row must not create a second row for the same member and day
             if (sameDayRowExists(a.getCustomerId(), a.getDate().trim(), a.getId())) {
                 throw new ValidationException("Member already has another attendance row on " + a.getDate());
             }
         }
     }
 
-    /**
-     * Rule 5, in one place: a check-in for a member who already has a row that day updates that row
-     * instead of inserting a second one.
-     *
-     * The first check-in time is kept, because it is the record of when the member arrived, and a
-     * recorded check-out is cleared, because they are inside again. The GUI and the CLI each had
-     * their own version of this and disagreed: both overwrote the first arrival time, and only one
-     * of them cleared the check-out.
-     */
     public Attendance recordCheckIn(int customerId, String date, String time)
             throws DatabaseException, ValidationException {
         String day = date == null ? "" : date.trim();
@@ -242,7 +282,7 @@ public class AttendanceDao {
                 }
                 String status = rs.getString("status");
                 if (!CustomerStatus.ACTIVE.name().equals(status)) {
-                    throw new ValidationException("Rule 5: Check-in blocked - customer status is " + status);
+                    throw new ValidationException("Check-in is blocked: the member's status is " + status);
                 }
             }
         } catch (SQLException e) {
@@ -257,7 +297,7 @@ public class AttendanceDao {
             ps.setString(3, date);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new ValidationException("Rule 5: Check-in blocked - no ACTIVE unexpired membership for " + date);
+                    throw new ValidationException("Check-in is blocked: no active, unexpired membership on " + date);
                 }
             }
         } catch (SQLException e) {
@@ -293,9 +333,6 @@ public class AttendanceDao {
         }
     }
 
-    /**
-     * Rule 9: attendance times are HH:mm exactly, the same shape the rest of the app stores.
-     */
     private static boolean closesAfterMidnight(String date) {
         if (date == null || date.isBlank()) {
             return false;

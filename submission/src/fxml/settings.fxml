@@ -14,11 +14,6 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Settings (SettingsController): the app's appearance, chosen here and remembered between
-     runs. Each theme is one radio button plus the line under it that says what the theme is for,
-     and the radio group is the single choice. The screen holds no colour of its own: the card is
-     styled by the settings-* classes in theme/app.css, which look up theme roles, so it follows
-     the theme it is switching. Adding a theme to AppTheme is one more radio row here. -->
 <StackPane
     xmlns="http://javafx.com/javafx/21"
     xmlns:fx="http://javafx.com/fxml/1"
@@ -143,11 +138,6 @@
                         <VBox maxWidth="880" spacing="8">
                             <children>
                                 <M3TextField fx:id="txtSettingsSearch" labelText="%settings.search.prompt"/>
-                                <Label fx:id="lblSettingsStatus" wrapText="true">
-                                    <styleClass>
-                                        <String fx:value="card-subtitle"/>
-                                    </styleClass>
-                                </Label>
                             </children>
                         </VBox>
                         <VBox fx:id="businessCard" maxWidth="880" spacing="12">

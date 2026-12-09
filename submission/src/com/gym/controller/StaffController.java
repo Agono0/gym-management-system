@@ -45,39 +45,14 @@ import java.util.List;
 import java.time.LocalDate;
 import java.util.Locale;
 
-/**
- * Controller for Staff RBAC Matrix &amp; Security Administration screen (ACT-18-STAFF), running
- * on {@link AdministratorDao} (rule 16): the roster table is a real {@code findAll} snapshot,
- * row activation selects the administrator the toolbar acts on (edit profile, password reset,
- * disable/enable, delete), Add Staff inserts through the DAO with the role the person types
- * from the {@link StaffRole} enum (no default: an empty or unknown role is answered on the
- * field instead of being silently replaced), and Disable/Enable flips the active flag with the
- * rule-16 copy (inactive accounts cannot sign in — the same guard the login gate's
- * {@code Data.authenticate} applies). Passwords are stored as the DAO stores them and are
- * never displayed. The audit timeline is an honest empty state: the current data model does
- * not record administrator actions, and none are invented. The reassign override is the rule-15
- * write on {@code Customer.trainerId}; the payment command is a pointer to the payment register
- * (rule 19) and carries no form of its own.
- *
- * <p>The node tree comes from {@code staff.fxml} through {@link FxmlSupport}: top app bar,
- * roster/workspace split and the override side sheet; {@link #wireView()} attaches the behavior.
- */
 public class StaffController implements ScreenController {
-    /** Below this width the roster and the inspector stack instead of splitting. */
-    /**
-     * Width at which the roster and the override panel stop sharing a row. Measured, not picked:
-     * the roster's five columns (ID, Name, Username, Role, Status, Phone) render clean at 1100 and
-     * wrap the phone number and the name at 1050, so below this the two panes stack.
-     */
     private static final double COMPACT_BREAKPOINT = 1100;
 
 
-    // ---- View fields (the former fx:id injections, now built by buildView) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TextField txtSearchStaff;
     @FXML private M3DataTable<Administrator> staffDataTable;
     @FXML private M3Timeline auditTimeline;
-    /** The roster/inspector split: side by side at desktop width, stacked below it. */
     @FXML private SplitPane staffSplit;
     @FXML private M3SideSheet overrideSideSheet;
     @FXML private Label lblSideSheetTitle;
@@ -90,69 +65,43 @@ public class StaffController implements ScreenController {
     @FXML private M3Button btnReassignAction;
     @FXML private M3Button btnAdjustPaymentAction;
     @FXML private Label lblSelectedStaff;
-    /** The app bar's back arrow, which turns with the reading direction. */
     @FXML private M3Icon navBackIcon;
-    /** The viewer badge: real signed-in identity once the shell publishes it. */
     @FXML private Label roleBadge;
     @FXML private Label lblSubtitle;
-    /** Content host around the roster table for the Data.loadAsync loading/error states. */
     @FXML private StackPane rosterHost;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
-    /** The administrator the toolbar currently acts on (set by activating a roster row). */
     private Administrator selectedAdmin;
 
-    /** Fields of the currently open override form, read by Execute Override. */
     private M3TextField overrideFieldA;
     private M3TextField overrideFieldB;
 
-    /** What the open override sheet is for (add / edit / reassign / payment). */
     private String pendingOverride;
     @FXML private M3Button closeSheetBtn;
     @FXML private M3Button cancelSheetBtn;
     @FXML private M3Button executeSheetBtn;
 
-    /** The administrators from the last successful load (search operates on this list). */
     private final List<Administrator> admins = new ArrayList<>();
 
-    /**
-     * Builds the complete Staff &amp; Access Governance view and initializes all behavior. Same
-     * ordering semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
-     */
     public StaffController() {
         viewRoot = FxmlSupport.load(this, "staff");
         wireView();
 
-        installFeedbackLayer(viewRoot);
+        feedback = UiKit.installFeedback(viewRoot);
         populateStaffTable();
         loadStaff();
         wireSearch();
-        // B/C7: the viewer badge shows the real signed-in identity once the shell publishes
-        // itself on the scene root (SHELL_CONTROLLER_KEY); standalone previews (no gate
-        // sign-in) keep the honest "not signed in" fallback.
         txtSearchStaff.sceneProperty().addListener((obs, oldScene, scene) -> {
             if (scene != null) {
                 refreshRoleBadge();
             }
         });
-        // B/C7: the audit timeline is an honest empty state — the current data model does not
-        // record administrator actions, and none are invented here.
         auditTimeline.addItem("", I18n.tr("staff.audit.emptyTitle"),
                 I18n.tr("staff.audit.emptyDetail"),
                 M3Timeline.Status.PENDING);
     }
 
-    /**
-     * The operator chip names who is signed in. The session is read first: it is the source every
-     * other rule check uses ({@link #staffActionRefused()}), and the shell controller is only
-     * present when the screen runs inside the signed-in shell, so a harness that signs in through
-     * {@link SessionContext} left the chip saying "not signed in" while the rest of the app had
-     * accepted the same admin. The shell stays as the fallback, and an unnamed operator keeps the
-     * honest "not signed in" label.
-     */
     private void refreshRoleBadge() {
         String name = SessionContext.name();
         StaffRole role = SessionContext.role();
@@ -166,27 +115,18 @@ public class StaffController implements ScreenController {
         if (name == null || name.isBlank()) {
             roleBadge.setText(I18n.tr("staff.badge.notSignedIn"));
         } else {
-            // The role word, not the enum constant: passing the StaffRole itself printed
-            // "ADMIN" in Latin inside an Arabic sentence.
             roleBadge.setText(I18n.tr("staff.badge.role",
                     roleLabel(role == null ? StaffRole.STAFF : role), name));
         }
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code staff.fxml}: handlers, the roster row
-     * action and the honest disabled state of the roster toolbar.
-     */
     private void wireView() {
         btnTopAddStaff.setOnAction(e -> onAddStaff());
-        // A staff account is a manager's to change, exactly as it is an admin's, so the controls
-        // say so before anyone presses one.
         com.gym.ui.PermissionGate.apply(btnTopAddStaff, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
         com.gym.ui.PermissionGate.apply(btnEditStaffAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
         com.gym.ui.PermissionGate.apply(btnResetPasswordAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
         com.gym.ui.PermissionGate.apply(btnToggleActiveAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
         com.gym.ui.PermissionGate.apply(btnDeleteStaffAction, com.gym.model.Permission.STAFF_ACCOUNT_WRITE);
-        // B/C7: activating a roster row selects the administrator the toolbar acts on.
         staffDataTable.setOnRowAction(this::selectStaffRow);
         btnEditStaffAction.setOnAction(e -> onEditStaffClick());
         btnResetPasswordAction.setOnAction(e -> onResetPasswordClick());
@@ -197,9 +137,6 @@ public class StaffController implements ScreenController {
         closeSheetBtn.setOnAction(e -> onCloseSideSheetClick());
         cancelSheetBtn.setOnAction(e -> onCloseSideSheetClick());
         executeSheetBtn.setOnAction(e -> onExecuteOverride());
-        // Honest disabled state: without a selected row the toolbar cannot act on anything,
-        // so the buttons start disabled (the library's disabled styling makes the hint above
-        // true) and every button carries a tooltip explaining why.
         for (M3Button action : List.of(btnEditStaffAction, btnResetPasswordAction,
                 btnToggleActiveAction, btnDeleteStaffAction, btnReassignAction,
                 btnAdjustPaymentAction)) {
@@ -207,14 +144,10 @@ public class StaffController implements ScreenController {
             Tooltip.install(action, M3Tooltip.plain(I18n.tr("staff.tooltip.selectFirst")));
         }
 
-        // Reading direction: the sheet edge and the back arrow are physical, so they do not
-        // follow a mirrored scene on their own (see applyTextDirection).
         applyTextDirection();
         viewRoot.effectiveNodeOrientationProperty().addListener(
                 (obs, oldDirection, newDirection) -> applyTextDirection());
 
-        // Width-class listener (the dashboard's pattern): re-orient on resize instead of
-        // special-casing one width. Deferred so the split is never re-laid out mid-pulse.
         viewRoot.widthProperty().addListener((obs, oldWidth, newWidth) -> {
             double w = newWidth.doubleValue();
             if (w <= 0) {
@@ -225,12 +158,6 @@ public class StaffController implements ScreenController {
         applyStaffLayout(viewRoot.getWidth());
     }
 
-    /**
-     * Below COMPACT_BREAKPOINT the roster and the override panel stack instead of splitting the
-     * width: at 600 px a horizontal split squeezed the table to about 230 px and wrapped phone
-     * numbers mid-number. A column that moves beats a number that wraps. The orientation flips
-     * back above the breakpoint, so a wide window keeps the side-by-side layout.
-     */
     private void applyStaffLayout(double width) {
         boolean compact = width > 0 && width < COMPACT_BREAKPOINT;
         javafx.geometry.Orientation wanted = compact
@@ -239,20 +166,10 @@ public class StaffController implements ScreenController {
             staffSplit.setOrientation(wanted);
             staffSplit.setDividerPositions(0.55);
         }
-        // The badge gives up width instead of pushing the row. Pinned to its preferred width it
-        // shoved the app bar's add button past the window edge on a narrow window, and in Arabic
-        // the role name is longer still; the subtitle takes the squeeze by wrapping.
         roleBadge.setMinWidth(0);
         lblSubtitle.setWrapText(compact);
     }
 
-    /**
-     * Mirrors this screen's two directional pieces for Arabic. {@code CENTER_RIGHT} and
-     * {@code arrow_back} are physical, so a mirrored scene leaves them alone: the override sheet
-     * would still slide in from the right and the app bar's back arrow would still point left.
-     * The direction is read from the node, not from the language, so the screen follows whatever
-     * the shell resolved for the scene.
-     */
     private void applyTextDirection() {
         boolean rightToLeft = viewRoot.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         StackPane.setAlignment(overrideSideSheet,
@@ -262,7 +179,6 @@ public class StaffController implements ScreenController {
         navBackIcon.setAccessibleText(arrow);
     }
 
-    /** Small label with one style class. */
     private static Label styledLabel(String text, String styleClass) {
         Label label = new Label(text);
         label.getStyleClass().add(styleClass);
@@ -274,13 +190,10 @@ public class StaffController implements ScreenController {
         return viewRoot;
     }
 
-    /** Builds the roster columns from the real administrator fields. */
     private void populateStaffTable() {
         if (!staffDataTable.getColumns().isEmpty()) {
             return;
         }
-        // Widths sum to ~620px so the phone numbers render whole inside the 55% roster
-        // pane (the old 710px sum ellipsized every phone to "01012…" behind a scrollbar).
         staffDataTable.getColumns().addAll(List.of(
                 new M3DataTable.Column<>(I18n.tr("staff.column.id"), a -> String.valueOf(a.getId()), 50),
                 new M3DataTable.Column<>(I18n.tr("staff.column.name"), Administrator::getFullName, 150),
@@ -293,11 +206,7 @@ public class StaffController implements ScreenController {
                         a -> a.getPhone() == null ? "" : a.getPhone(), 130)));
     }
 
-    // ------------------------------------------------------------------
-    // Snapshot (the single FX-touching step is applyStaffSnapshot)
-    // ------------------------------------------------------------------
 
-    /** Re-queries the administrator roster from {@link AdministratorDao} and applies it. */
     private void loadStaff() {
         Data.loadAsync(rosterHost,
                 () -> {
@@ -322,7 +231,6 @@ public class StaffController implements ScreenController {
                         this::loadStaff)));
     }
 
-    /** The only FX-touching step of a load: fills the roster and the selection hint. */
     private void applyStaffSnapshot() {
         refreshRoster();
         updateSelectionHint();
@@ -330,7 +238,6 @@ public class StaffController implements ScreenController {
         refreshToolbarEnabled();
     }
 
-    /** Row activation: selects the administrator the toolbar acts on. */
     private void selectStaffRow(Administrator admin) {
         selectedAdmin = admin;
         updateSelectionHint();
@@ -338,7 +245,6 @@ public class StaffController implements ScreenController {
         refreshToolbarEnabled();
     }
 
-    /** The selection hint under the roster, so the acting target is never a guess. */
     private void updateSelectionHint() {
         if (selectedAdmin == null) {
             lblSelectedStaff.setText(I18n.tr("staff.hint.none"));
@@ -354,7 +260,6 @@ public class StaffController implements ScreenController {
         lblSelectedStaff.setText(hint);
     }
 
-    /** The disable/enable button follows the selected administrator's active flag. */
     private void refreshToggleLabel() {
         if (selectedAdmin != null) {
             btnToggleActiveAction.setText(selectedAdmin.isActive()
@@ -364,7 +269,6 @@ public class StaffController implements ScreenController {
         }
     }
 
-    /** The roster toolbar only acts on a selected row: disabled when none is selected. */
     private void refreshToolbarEnabled() {
         boolean mayAct = mayActOnSelectedAccount();
         com.gym.ui.PermissionGate.setDisabled(btnEditStaffAction,
@@ -414,15 +318,11 @@ public class StaffController implements ScreenController {
         return I18n.tr("staff.role." + role.name());
     }
 
-    /** Wires the labeled search field to filter the visible roster live. */
     private void wireSearch() {
-        // txtSearchStaff is this screen's labeled search affordance; the table's built-in
-        // unlabeled search bar would duplicate it, so it is not shown here.
         staffDataTable.getChildren().removeIf(n -> n instanceof M3SearchBar);
         txtSearchStaff.getInput().textProperty().addListener((obs, o, query) -> refreshRoster());
     }
 
-    /** Re-applies the current search query after the roster data changed. */
     private void refreshRoster() {
         String q = txtSearchStaff.getText() != null
                 ? txtSearchStaff.getText().trim().toLowerCase(Locale.ROOT)
@@ -438,11 +338,7 @@ public class StaffController implements ScreenController {
         staffDataTable.getItems().setAll(visible);
     }
 
-    // ------------------------------------------------------------------
-    // Event handlers (administrator CRUD via AdministratorDao, rule 16)
-    // ------------------------------------------------------------------
 
-    /** Opens the Add Staff dialog (full name, username, password, phone, role). */
     public void onAddStaff() {
         if (accountWriteRefused()) {
             return;
@@ -459,9 +355,6 @@ public class StaffController implements ScreenController {
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
         M3TextField roleField = new M3TextField(I18n.tr("staff.add.role"),
                 io.m3fx.controls.textfield.TextFieldVariant.OUTLINED);
-        // No role is pre-filled: the role is the account's permission level (rule 16), so the
-        // person creating the account states it instead of accepting a default they never saw.
-        // The label lists the accepted values; anything else is answered on the field itself.
         roleField.getInput().textProperty().addListener((obs, oldText, newText) -> {
             roleField.setError(false);
             roleField.setSupportingText("");
@@ -522,11 +415,6 @@ public class StaffController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /**
-     * Maps the typed role onto the {@link StaffRole} enum, or {@code null} when the text names no
-     * role. The form has no default, so an unknown value is answered on the field and the account
-     * is not created: a silent fallback would give the account a permission level nobody chose.
-     */
     static StaffRole parseRole(String text) {
         String trimmed = text == null ? "" : text.trim().toUpperCase(Locale.ROOT);
         for (StaffRole role : StaffRole.values()) {
@@ -537,7 +425,6 @@ public class StaffController implements ScreenController {
         return null;
     }
 
-    /** Surfaces a DAO validation message on the field whose label the message names. */
     private static void markFieldError(M3TextField nameField, M3TextField usernameField,
                                        M3TextField passwordField, M3TextField phoneField,
                                        M3TextField roleField, String message) {
@@ -551,7 +438,6 @@ public class StaffController implements ScreenController {
         target.setSupportingText(message);
     }
 
-    /** Opens the edit side sheet for the selected administrator (name/phone/email). */
     public void onEditStaffClick() {
         if (staffActionRefused()) {
             return;
@@ -565,7 +451,6 @@ public class StaffController implements ScreenController {
                 I18n.tr("staff.add.row.phone"), admin.getPhone(), "edit");
     }
 
-    /** Opens the password reset side sheet for the selected administrator. */
     public void onResetPasswordClick() {
         if (staffActionRefused()) {
             return;
@@ -579,7 +464,6 @@ public class StaffController implements ScreenController {
                 I18n.tr("staff.field.repeatPassword"), "", "reset");
     }
 
-    /** Disables or enables the selected administrator (rule 16), through the DAO. */
     public void onToggleActiveClick() {
         if (staffActionRefused()) {
             return;
@@ -610,7 +494,6 @@ public class StaffController implements ScreenController {
                 error -> feedback.showStatus(I18n.tr("staff.status.updateFailed", com.gym.ui.PermissionGate.message(error))));
     }
 
-    /** Destructive: confirms the delete in an M3Dialog, then removes the account via the DAO. */
     public void onDeleteStaffClick() {
         if (staffActionRefused()) {
             return;
@@ -641,7 +524,6 @@ public class StaffController implements ScreenController {
                 });
     }
 
-    /** Answers the password reset with a visible, non-blocking confirmation. */
     public void onResetPassword(int adminId) {
         for (Administrator admin : admins) {
             if (admin.getId() == adminId) {
@@ -676,15 +558,6 @@ public class StaffController implements ScreenController {
         feedback.showStatus(I18n.tr("staff.status.paymentAdjustHint", paymentId));
     }
 
-    /**
-     * Rule 16: staff management and admin overrides are administrator actions. The screen had no
-     * role check at all, so any signed-in role could create an ADMINISTRATOR, disable one, reset
-     * its password, delete it, or run the reassignment override. An operator the session cannot
-     * name is treated as no access, the same answer every other rule check gives (see
-     * {@link SessionContext}).
-     *
-     * @return true when the action was refused and the caller must stop
-     */
     private boolean staffActionRefused() {
         if (mayActOnSelectedAccount()) {
             return false;
@@ -710,7 +583,6 @@ public class StaffController implements ScreenController {
         return true;
     }
 
-    /** Requires a selected row; answers with the selection hint when none is active. */
     private Administrator requireSelection() {
         if (selectedAdmin == null) {
             feedback.showStatus(I18n.tr("staff.status.selectFirst"));
@@ -732,7 +604,6 @@ public class StaffController implements ScreenController {
                 I18n.tr("staff.sheet.paymentNotHere"));
     }
 
-    /** Opens the side sheet with one explanation instead of a form. */
     private void showMessageSheet(String title, String message) {
         pendingOverride = null;
         overrideFieldA = null;
@@ -746,7 +617,6 @@ public class StaffController implements ScreenController {
         overrideSideSheet.setVisible(true);
     }
 
-    /** Shows or hides the sheet's Cancel and Execute pair; a message sheet has neither. */
     private void setSheetActionsVisible(boolean visible) {
         for (M3Button action : List.of(cancelSheetBtn, executeSheetBtn)) {
             action.setVisible(visible);
@@ -754,11 +624,6 @@ public class StaffController implements ScreenController {
         }
     }
 
-    /**
-     * Rule 15: moves the athlete to another coach by writing {@code Customer.trainerId}, the field
-     * that is authoritative for the coach's roster and for medical access. The DAO refuses a coach
-     * that does not exist, and the status message reports the write that actually happened.
-     */
     private void commitReassign(String athleteText) {
         String coachText = overrideFieldB == null || overrideFieldB.getText() == null
                 ? "" : overrideFieldB.getText().trim();
@@ -797,13 +662,11 @@ public class StaffController implements ScreenController {
                         com.gym.ui.PermissionGate.message(error) == null ? error.toString() : com.gym.ui.PermissionGate.message(error))));
     }
 
-    /** Answers an override field that does not hold a whole-number id. */
     private static void markIdError(M3TextField field) {
         field.setError(true);
         field.setSupportingText(I18n.tr("staff.error.idRequired"));
     }
 
-    /** Parses a whole-number id typed into an override field, or {@code null} when it is not one. */
     private static Integer parseId(String text) {
         if (text == null || text.isBlank()) {
             return null;
@@ -820,7 +683,6 @@ public class StaffController implements ScreenController {
         pendingOverride = null;
     }
 
-    /** Replaces the side sheet form area with the fields for the pending override. */
     private void showOverrideForm(String title, String fieldALabel, String fieldAValue,
                                   String fieldBLabel, String fieldBValue, String kind) {
         pendingOverride = kind;
@@ -839,14 +701,6 @@ public class StaffController implements ScreenController {
         overrideSideSheet.setVisible(true);
     }
 
-    /**
-     * Destructive override: checks the change, then confirms it in an M3Dialog that names what is
-     * about to change.
-     *
-     * <p>Every check runs before the confirm opens. A dialog that asks "apply this change?" and
-     * only then refuses the change asks the operator to approve something that was never going to
-     * happen, and the refusal reads as the app changing its mind after it had agreed.
-     */
     public void onExecuteOverride() {
         boolean reassign = "reassign".equals(pendingOverride);
         if (reassign ? overrideRefused() : staffActionRefused()) {
@@ -876,11 +730,6 @@ public class StaffController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /**
-     * The checks the pending override needs, run while the sheet is still the only thing on screen.
-     * Each box carries at most one message, and a box is cleared before it is judged, so a message
-     * from an earlier attempt cannot sit beside a verdict on a different problem.
-     */
     private boolean overrideInputsAreValid(String kind) {
         if ("reset".equals(kind)) {
             return newPasswordPairIsUsable();
@@ -898,10 +747,6 @@ public class StaffController implements ScreenController {
         return true;
     }
 
-    /**
-     * Both password boxes: long enough, and the same as each other. Two equal values can never be
-     * reported as a mismatch, and the length rule is answered on the box it belongs to.
-     */
     private boolean newPasswordPairIsUsable() {
         String first = textOf(overrideFieldA);
         String second = textOf(overrideFieldB);
@@ -923,12 +768,10 @@ public class StaffController implements ScreenController {
         return usable;
     }
 
-    /** The typed text of an override box, or an empty string. */
     private static String textOf(M3TextField field) {
         return field == null || field.getText() == null ? "" : field.getText();
     }
 
-    /** Takes a box back to unjudged, so one attempt's message never answers the next attempt. */
     private static void clearFieldMessage(M3TextField field) {
         if (field == null) {
             return;
@@ -937,11 +780,6 @@ public class StaffController implements ScreenController {
         field.setSupportingText("");
     }
 
-    /**
-     * The confirm dialog's title: who the change lands on. The Delete dialog already names its
-     * subject ("Delete {0}?"), and a confirm for a write should say as much as the one for a
-     * delete.
-     */
     String overrideConfirmTitle(String kind) {
         String who = selectedAdmin == null ? "" : selectedAdmin.getFullName();
         return switch (kind) {
@@ -953,11 +791,6 @@ public class StaffController implements ScreenController {
         };
     }
 
-    /**
-     * The confirm dialog's sentence: which field changes and what it becomes. A password is the one
-     * value that is not printed - the sentence says the old one stops working instead, which is
-     * what the operator is agreeing to.
-     */
     String overrideConfirmBody(String kind) {
         String who = selectedAdmin == null ? "" : selectedAdmin.getFullName();
         String username = selectedAdmin == null ? "" : selectedAdmin.getUsername();
@@ -971,7 +804,6 @@ public class StaffController implements ScreenController {
         };
     }
 
-    /** Runs the override the operator confirmed. */
     private void commitOverride(String kind) {
         String name = overrideFieldA != null ? overrideFieldA.getText().trim() : "";
         if ("reassign".equals(kind)) {
@@ -1028,37 +860,15 @@ public class StaffController implements ScreenController {
         onCloseSideSheetClick();
     }
 
-    /** The screen's feedback layer, so a test can see the dialog an operator would see. */
     M3Overlay feedbackForTest() {
         return feedback;
     }
 
-    /** One of the two override boxes, so a test types where an operator types. */
     M3TextField overrideFieldForTest(int index) {
         return index == 1 ? overrideFieldA : overrideFieldB;
     }
 
-    /** Selects a staff row the way a click does, so a test can drive the actions on it. */
     void selectStaffForTest(Administrator admin) {
         selectStaffRow(admin);
-    }
-
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
     }
 }

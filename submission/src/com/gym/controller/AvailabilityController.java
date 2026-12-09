@@ -48,20 +48,6 @@ import java.util.List;
 import java.util.Map;
 
 
-/**
- * Controller for the Trainer Availability &amp; Slot Capacity Matrix screen.
- * Data contract (DECISIONS.md 77/78, task C8): the coach selector, density heatmap, occupancy
- * line and slot controls run on real {@code TrainerAvailabilityDao} slots and rule-17
- * CONFIRMED occupancy per slot ({@code SessionDao}); the batch publisher really creates the
- * week's slots via {@code TrainerAvailabilityDao.insert} (rule 8: startTime < endTime,
- * maxCustomers > 0 - the DAO owns the validation), the per-slot cap persists via
- * {@code TrainerAvailabilityDao.update}, and the app-bar arrow navigates back to the schedule
- * screen through the owning shell. The activity calendar counts real CONFIRMED sessions.
- *
- * <p>The node tree is loaded from {@code availability.fxml} (Scene Builder compatible) and
- * wired in {@link #wireView()}: control strip, density banner, activity calendar, bottom command
- * bar, batch publisher sheet.
- */
 public class AvailabilityController implements ScreenController {
 
     private static DateTimeFormatter rangeStartFmt() {
@@ -71,19 +57,14 @@ public class AvailabilityController implements ScreenController {
     private static DateTimeFormatter rangeEndFmt() {
         return DateTimeFormatter.ofPattern("MMM dd, yyyy", I18n.locale());
     }
-    /** Typed dates: yyyy-M-d, so 2026-1-9 and 2026-01-09 both read as the same day. */
     private static final DateTimeFormatter TYPED_DATE = DateTimeFormatter.ofPattern("uuuu-M-d");
 
-    /** Typed times: H:mm, so 7:00 and 07:00 both read as the same hour. */
     private static final DateTimeFormatter TYPED_TIME = DateTimeFormatter.ofPattern("H:mm");
 
-    /** The date format the batch form reads, shown under a field whose text it cannot parse. */
     private static final String DATE_FORMAT_HINT = "yyyy-MM-dd";
 
-    /** The time format the batch form reads, shown under a field whose text it cannot parse. */
     private static final String TIME_FORMAT_HINT = "HH:mm";
 
-    /** Short weekday labels for the heatmap rows and the peak readout (re-read per locale). */
     private List<String> dayLabels() {
         return List.of(I18n.tr("availability.day.mon"), I18n.tr("availability.day.tue"),
                 I18n.tr("availability.day.wed"), I18n.tr("availability.day.thu"),
@@ -91,7 +72,6 @@ public class AvailabilityController implements ScreenController {
                 I18n.tr("availability.day.sun"));
     }
 
-    // ---- View fields (injected from the screen FXML) ----
     @FXML private StackPane viewRoot;
     @FXML private M3TopAppBar topAppBar;
     @FXML private StackPane controlStrip;
@@ -124,61 +104,39 @@ public class AvailabilityController implements ScreenController {
     @FXML private M3Button btnCancelBatch;
     @FXML private M3Button btnConfirmBatchPublish;
 
-    /** Hosts M3 status messages and dialogs for this screen (attached to the scene root at runtime). */
-    private final M3Overlay feedback = new M3Overlay();
+    private M3Overlay feedback;
 
-    /** Monday of the week shown in the header; refreshed by the navigation buttons. */
     private LocalDate weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
 
-    /** Real coach roster for the selector (TrainerDao). */
     private final List<Trainer> trainerRoster = new ArrayList<>();
-    /** The currently selected coach (-1 before the first snapshot). */
     private int selectedTrainerId = -1;
-    /** The week's real slots for the selected coach (TrainerAvailabilityDao). */
     private final List<TrainerAvailability> weekSlots = new ArrayList<>();
-    /** CONFIRMED session count per availability id (rule 17 occupancy). */
     private final Map<Integer, Integer> confirmedBySlot = new HashMap<>();
-    /** The slot currently selected in the bottom command bar, or null. */
     private TrainerAvailability selectedSlot;
-    /** True while the bar repaints the open/closed switch, so a repaint never writes a row. */
     private boolean updatingSlotSwitch;
-    /** Content host around the workspace: swaps loading/error states around DAO loads. */
     @FXML private StackPane contentHost;
-    /** The workspace node, restored after loading/error states. */
     @FXML private Node workspaceView;
-    /** Shown between the banner and the calendar when the week has no published slots. */
     @FXML private VBox emptyWeekState;
 
-    /** Runtime replacement for the wizard {@code M3Stepper}: the daily cap picker. */
     @FXML private M3Slider dailyCapSlider;
 
-    /** Runtime replacement for the wizard {@code M3Stepper}: the batch cap picker. */
     @FXML private M3Slider batchCapSlider;
     @FXML private M3IconButton btnNavBack;
     @FXML private M3Button emptyWeekAction;
     @FXML private M3Button slotPickerBtn;
     @FXML private M3Button deleteSlotBtn;
 
-    /**
-     * Builds the complete Trainer Availability view and initializes all behavior. Same ordering
-     * semantics the FXMLLoader used to provide: the node tree exists and every field is
-     * assigned before the former {@code initialize()} work runs.
-     */
     public AvailabilityController() {
         viewRoot = FxmlSupport.load(this, "availability");
         wireView();
 
 
-        installFeedbackLayer(viewRoot);
+        feedback = UiKit.installFeedback(viewRoot);
         wireCoachSelector();
         wireSlotControls();
         loadSchedule();
     }
 
-    /**
-     * Wires behavior onto the nodes loaded from {@code availability.fxml}: node ids, handlers,
-     * the runtime caption text and the switch listener.
-     */
     private void wireView() {
         topAppBar.setId("topAppBar");
         controlStrip.setId("controlStrip");
@@ -187,7 +145,7 @@ public class AvailabilityController implements ScreenController {
         lblDateRange.setId("lblDateRange");
         btnNextWeek.setId("btnNextWeek");
         btnToday.setId("btnToday");
-        dailyCapSlider.setId("stepperDailyCap"); // replaces the former wizard stepper
+        dailyCapSlider.setId("stepperDailyCap");
         btnApplyDailyCap.setId("btnApplyDailyCap");
         btnBatchPublish.setId("btnBatchPublish");
         cardDensityBanner.setId("cardDensityBanner");
@@ -207,7 +165,7 @@ public class AvailabilityController implements ScreenController {
         txtBatchEndDate.setId("txtBatchEndDate");
         txtBatchStartTime.setId("txtBatchStartTime");
         txtBatchEndTime.setId("txtBatchEndTime");
-        batchCapSlider.setId("stepperBatchCap"); // replaces the former wizard stepper
+        batchCapSlider.setId("stepperBatchCap");
         lblBatchValidation.setId("lblBatchValidation");
         btnCancelBatch.setId("btnCancelBatch");
         btnConfirmBatchPublish.setId("btnConfirmBatchPublish");
@@ -224,16 +182,12 @@ public class AvailabilityController implements ScreenController {
         btnCloseBottomSheet.setOnAction(e -> onCloseBottomSheet());
         btnCancelBatch.setOnAction(e -> onCancelBatch());
         btnConfirmBatchPublish.setOnAction(e -> onConfirmBatchPublish());
-        // Everything on this screen writes the week's availability: the daily cap, the batch
-        // publish, the slot picker, the slot's open switch and cap, and deleting a slot.
         for (javafx.scene.Node control : new javafx.scene.Node[] {btnApplyDailyCap,
                 btnBatchPublish, emptyWeekAction, slotPickerBtn, deleteSlotBtn, btnSaveSlotCap,
                 btnConfirmBatchPublish, switchSlotOpen, sliderSlotCap, dailyCapSlider,
                 batchCapSlider}) {
             com.gym.ui.PermissionGate.apply(control, com.gym.model.Permission.AVAILABILITY_WRITE);
         }
-        // Repainting the switch from refreshSlotBar is not the user flipping it: without this
-        // guard, selecting a slot fires onToggleSlotOpen and performs an UPDATE nobody asked for.
         switchSlotOpen.selectedProperty().addListener((obs, wasOpen, isOpen) -> {
             if (updatingSlotSwitch) {
                 return;
@@ -241,11 +195,10 @@ public class AvailabilityController implements ScreenController {
             onToggleSlotOpen(isOpen);
         });
 
-        // Runtime values the markup cannot carry (formatted copy).
         lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
                 I18n.tr("availability.slot.nonePicker")));
         lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", 4));
+        lblSlotCapValue.setText(slotCapCopy(4));
     }
 
     @Override
@@ -253,13 +206,6 @@ public class AvailabilityController implements ScreenController {
         return viewRoot;
     }
 
-    /**
-     * The screen previously pinned {@code stepperDailyCap} as an {@link M3Stepper}, but a wizard
-     * stepper cannot express a numeric daily cap and renders empty without step titles. Swap in
-     * the same slider pattern the per-slot cap already uses (bottom command bar) and retire the
-     * stepper.
-     */
-    /** Turns the coach split button into a working selector over the real coaching staff. */
     private void wireCoachSelector() {
         M3Menu coachMenu = new M3Menu();
         if (trainerRoster.isEmpty()) {
@@ -272,7 +218,6 @@ public class AvailabilityController implements ScreenController {
         btnCoachSelector.setMenu(coachMenu);
     }
 
-    /** Switches the visible week to the chosen real coach and reloads the slots. */
     private void selectCoach(int trainerId) {
         selectedTrainerId = trainerId;
         for (Trainer trainer : trainerRoster) {
@@ -283,33 +228,21 @@ public class AvailabilityController implements ScreenController {
         loadSchedule();
     }
 
-    /**
-     * Coach label for the selector and its menu: the name reads in its own direction, and the
-     * Latin "#id" run is isolated so it cannot reorder with Arabic wording around it.
-     */
     private static String coachLabel(Trainer trainer) {
         return trainer.getFullName() + " " + I18n.isolate("(#" + trainer.getId() + ")");
     }
 
-    /**
-     * Wires the per-slot cap caption. The open/closed switch is wired in {@link #wireView()} to
-     * {@link #onToggleSlotOpen(boolean)}, which writes the status through
-     * {@code TrainerAvailabilityDao.update} (rule 8) and answers from the saved row — a second
-     * listener that announced the flip as a demo is exactly the stale copy this screen no
-     * longer carries.
-     */
-    private void wireSlotControls() {
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes",
-                (int) sliderSlotCap.getValue()));
-        sliderSlotCap.valueProperty().addListener((obs, o, v) ->
-                lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", v.intValue())));
+    private static String slotCapCopy(int athletes) {
+        return I18n.countCopy("availability.slot.capAthletes.one",
+                "availability.slot.capAthletes.few", "availability.slot.capAthletes", athletes);
     }
 
-    /**
-     * Loads the selected coach's real slots for the rendered week on a background task:
-     * {@code TrainerAvailabilityDao} rows plus rule-17 CONFIRMED occupancy per slot
-     * ({@code SessionDao}). Shows loading/error states around the workspace.
-     */
+    private void wireSlotControls() {
+        lblSlotCapValue.setText(slotCapCopy((int) sliderSlotCap.getValue()));
+        sliderSlotCap.valueProperty().addListener((obs, o, v) ->
+                lblSlotCapValue.setText(slotCapCopy(v.intValue())));
+    }
+
     private void loadSchedule() {
         Data.loadAsync(contentHost,
             () -> {
@@ -379,12 +312,10 @@ public class AvailabilityController implements ScreenController {
                     this::loadSchedule)));
     }
 
-    /** Rule-17 CONFIRMED occupancy of one slot. */
     private int confirmedInSlot(int availabilityId) {
         return confirmedBySlot.getOrDefault(availabilityId, 0);
     }
 
-    /** The real slot list of the rendered week, sorted by date and start time. */
     private List<TrainerAvailability> sortedWeekSlots() {
         List<TrainerAvailability> sorted = new ArrayList<>(weekSlots);
         sorted.sort((a, b) -> {
@@ -394,11 +325,6 @@ public class AvailabilityController implements ScreenController {
         return sorted;
     }
 
-    /**
-     * Fills the annual activity calendar from the CONFIRMED sessions the load task already read
-     * (the FX thread never touches the DAO). One cell per day of the calendar's year, capped at
-     * the control's nine-step scale.
-     */
     private void populateActivityCalendar(Map<LocalDate, Integer> confirmedByDate) {
         int year = calendarGrid.getYear();
         Map<LocalDate, Integer> yearCounts = new HashMap<>();
@@ -411,9 +337,6 @@ public class AvailabilityController implements ScreenController {
         calendarGrid.setActivities(yearCounts);
     }
 
-    /** Re-renders the week header, the density heatmap and the banner stats for weekStart.
-     *  The heatmap intensity is the REAL rule-17 CONFIRMED occupancy per slot hour, aggregated
-     *  across every slot in that cell (0 when a slot has no cap or no session). */
     private void refreshWeekView() {
         int weekNumber = weekStart.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear());
         lblDateRange.setText(I18n.tr("availability.week.range", rangeStartFmt().format(weekStart),
@@ -439,28 +362,12 @@ public class AvailabilityController implements ScreenController {
         refreshSlotBar();
     }
 
-    /** Heatmap grid columns: the gym's 06:00-21:00 opening window, matching the control's labels. */
     private static final int DENSITY_FIRST_HOUR = 6;
     private static final int DENSITY_HOURS = 16;
 
-    /**
-     * One week of density for the heatmap: the booked/capacity intensity of every weekday-hour
-     * cell, the week's rule-17 totals and the busiest cell (row/column, or -1 when nothing in
-     * the week is booked).
-     */
     record DensityGrid(double[][] intensity, int confirmed, int capacity, int peakRow, int peakCol) {
     }
 
-    /**
-     * Aggregates the week's slots into one intensity per weekday and hour. The heatmap used to be
-     * written slot by slot, so when two coaches published a slot in the same hour the second one
-     * overwrote the first instead of adding to it: the cell showed one slot's occupancy and the
-     * banner's peak pointed at whichever slot happened to come last.
-     *
-     * @param weekSlots the slots of the rendered week
-     * @param confirmedBySlot rule-17 CONFIRMED occupancy per availability id
-     * @return the intensity grid plus the week's totals and peak cell
-     */
     static DensityGrid slotDensity(List<TrainerAvailability> weekSlots,
             Map<Integer, Integer> confirmedBySlot) {
         double[][] booked = new double[7][DENSITY_HOURS];
@@ -519,14 +426,11 @@ public class AvailabilityController implements ScreenController {
         return new DensityGrid(intensity, confirmed, totalCapacity, peakRow, peakCol);
     }
 
-    /** Refreshes the bottom command bar against the currently selected real slot. */
     private void refreshSlotBar() {
         if (selectedSlot == null) {
             lblSelectedSlotTitle.setText(I18n.tr("availability.slot.selected",
                     I18n.tr("availability.slot.noneList")));
             lblSlotOccupancy.setText(I18n.tr("availability.slot.occupancy", "-"));
-            // Nothing is selected, so the switch must not keep the last slot's state (and this
-            // repaint must not read as the user flipping it).
             setSlotSwitch(false);
             return;
         }
@@ -538,11 +442,10 @@ public class AvailabilityController implements ScreenController {
                 selectedSlot.getMaxCustomers()));
         sliderSlotCap.setValue(Math.max(sliderSlotCap.getMin(),
                 Math.min(sliderSlotCap.getMax(), selectedSlot.getMaxCustomers())));
-        lblSlotCapValue.setText(I18n.tr("availability.slot.capAthletes", selectedSlot.getMaxCustomers()));
+        lblSlotCapValue.setText(slotCapCopy(selectedSlot.getMaxCustomers()));
         setSlotSwitch(selectedSlot.getStatus() != AvailabilityStatus.CLOSED);
     }
 
-    /** Sets the open/closed switch without re-entering {@link #onToggleSlotOpen(boolean)}. */
     private void setSlotSwitch(boolean open) {
         updatingSlotSwitch = true;
         try {
@@ -552,11 +455,6 @@ public class AvailabilityController implements ScreenController {
         }
     }
 
-    /**
-     * Rule 13/17 derived status: a stored OPEN slot whose CONFIRMED occupancy reached its cap
-     * reads FULL, the same answer {@code GymRulesHelper.effectiveSlotStatus} derives, from the
-     * occupancy this screen already holds instead of a second DAO read on the FX thread.
-     */
     private AvailabilityStatus derivedStatus(TrainerAvailability slot) {
         if (slot.getStatus() == AvailabilityStatus.CLOSED) {
             return AvailabilityStatus.CLOSED;
@@ -565,7 +463,6 @@ public class AvailabilityController implements ScreenController {
                 ? AvailabilityStatus.FULL : AvailabilityStatus.OPEN;
     }
 
-    /** Localized status word, isolated so it keeps its own direction inside a mixed sentence. */
     private static String statusLabel(AvailabilityStatus status) {
         String key = switch (status) {
             case FULL -> "availability.status.full";
@@ -575,7 +472,6 @@ public class AvailabilityController implements ScreenController {
         return I18n.isolate(I18n.tr(key));
     }
 
-    /** Validates the batch publisher form (Rules 8 & 9) and reports problems inline. */
     private boolean validateBatchForm() {
         LocalDate start = parseIsoDate(txtBatchStartDate);
         LocalDate end = parseIsoDate(txtBatchEndDate);
@@ -622,24 +518,16 @@ public class AvailabilityController implements ScreenController {
         return valid;
     }
 
-    /** Flags a field the form could not read and names the format it accepts under it. */
     private static void markFormatError(M3TextField field, String acceptedFormat) {
         field.setError(true);
         field.setSupportingText(I18n.isolate(acceptedFormat));
     }
 
-    /** Clears the error flag and the format hint once the field reads. */
     private static void clearFormatError(M3TextField field) {
         field.setError(false);
         field.setSupportingText("");
     }
 
-    /**
-     * The digits and separators an Arabic keyboard actually produces, mapped to what the parsers
-     * read: Arabic-Indic (U+0660-U+0669) and Persian (U+06F0-U+06F9) digits become ASCII, the
-     * Arabic decimal separator becomes a dot, the Arabic comma becomes a comma, and the
-     * invisible marks a right-to-left keyboard inserts are dropped.
-     */
     private static String normalizeNumericInput(String raw) {
         if (raw == null) {
             return "";
@@ -664,7 +552,6 @@ public class AvailabilityController implements ScreenController {
         return normalized.toString().trim();
     }
 
-    /** Reads a typed date: ISO order, with a slash or a dot as the separator if that is typed. */
     private LocalDate parseIsoDate(M3TextField field) {
         String text = normalizeNumericInput(field.getText())
                 .replace('/', '-')
@@ -679,7 +566,6 @@ public class AvailabilityController implements ScreenController {
         }
     }
 
-    /** Reads a typed time: HH:mm, 7:00, and the same with a dot as the separator. */
     private LocalTime parseTime(M3TextField field) {
         String text = normalizeNumericInput(field.getText()).replace('.', ':');
         if (text.isEmpty()) {
@@ -692,10 +578,6 @@ public class AvailabilityController implements ScreenController {
         }
     }
 
-    /**
-     * Applies the slider cap to every slot of the selected coach on the selected slot's day
-     * (a real per-day rule-8 cap batch via {@code TrainerAvailabilityDao.update}).
-     */
     public void onApplyDailyCap() {
         if (selectedTrainerId <= 0) {
             feedback.showStatus(I18n.tr("availability.status.selectCoach"));
@@ -707,8 +589,6 @@ public class AvailabilityController implements ScreenController {
         int trainerId = selectedTrainerId;
         Data.submit(
                 () -> {
-                    // Re-read the coach's slots inside the task: the week list belongs to the FX
-                    // thread, and walking (then mutating) it from this worker raced the UI.
                     int updated = 0;
                     TrainerAvailabilityDao dao = new TrainerAvailabilityDao();
                     for (TrainerAvailability slot : dao.findByTrainerId(trainerId)) {
@@ -729,26 +609,17 @@ public class AvailabilityController implements ScreenController {
                         error.getMessage())));
     }
 
-    /** Opens the batch publisher sheet prefilled for the visible week. */
     public void onBatchPublish() {
         txtBatchStartDate.setText(weekStart.toString());
         txtBatchEndDate.setText(weekStart.plusDays(6).toString());
         showBatchSheet();
     }
 
-    /**
-     * Shows the batch publisher the way the rest of the app shows a sheet: the overlay supplies
-     * the scrim, the slide-in, Escape and drag-to-dismiss, and the focus move into the sheet.
-     */
     private void showBatchSheet() {
         bottomSheetBatchPublish.setVisible(true);
         feedback.showSheet(bottomSheetBatchPublish);
     }
 
-    /**
-     * Saves the per-slot cap through {@code TrainerAvailabilityDao.update} (rule 8:
-     * maxCustomers > 0 is the DAO's floor). Requires a selected real slot.
-     */
     public void onSaveSlotCap() {
         if (selectedSlot == null) {
             feedback.showStatus(I18n.tr("availability.status.pickSlotCap"));
@@ -784,11 +655,6 @@ public class AvailabilityController implements ScreenController {
         onCloseBottomSheet();
     }
 
-    /**
-     * Rule 8 batch publish: REALLY creates the slots for every day in the range, one
-     * TrainerAvailabilityDao.insert per hour between start and end with the chosen cap (the
-     * DAO validates start < end and maxCustomers > 0). Requires a selected coach.
-     */
     public void onConfirmBatchPublish() {
         if (selectedTrainerId <= 0) {
             feedback.showStatus(I18n.tr("availability.status.selectCoachSlots"));
@@ -838,7 +704,6 @@ public class AvailabilityController implements ScreenController {
                 });
     }
 
-    /** Opens the slot picker over the selected coach's real slots for the rendered week. */
     private void openSlotPickerMenu() {
         M3Menu menu = new M3Menu();
         List<TrainerAvailability> sorted = sortedWeekSlots();
@@ -860,7 +725,6 @@ public class AvailabilityController implements ScreenController {
         showMenuBelow(lblSelectedSlotTitle, menu, I18n.tr("availability.status.pickerWindow"));
     }
 
-    /** Rule 17 guard + rule 8 delete: refuses while CONFIRMED sessions occupy the slot. */
     private void onDeleteSlot() {
         if (selectedSlot == null) {
             feedback.showStatus(I18n.tr("availability.status.pickSlot"));
@@ -897,7 +761,6 @@ public class AvailabilityController implements ScreenController {
         feedback.showDialog(dialog);
     }
 
-    /** Rule 8 open/close: persists the slot status through {@code TrainerAvailabilityDao.update}. */
     private void onToggleSlotOpen(boolean isOpen) {
         if (selectedSlot == null) {
             feedback.showStatus(I18n.tr("availability.status.pickSlotStatus"));
@@ -924,30 +787,21 @@ public class AvailabilityController implements ScreenController {
                 });
     }
 
-    /** Steps one week back and reloads that week's slots: the list is filtered per week inside
-     *  {@link #loadSchedule()}, so repainting alone would redraw the old rows under a new label. */
     public void onPrevWeek() {
         weekStart = weekStart.minusWeeks(1);
         loadSchedule();
     }
 
-    /** Steps one week forward and reloads that week's slots. */
     public void onNextWeek() {
         weekStart = weekStart.plusWeeks(1);
         loadSchedule();
     }
 
-    /** Jumps to the current week and reloads its slots. */
     public void onToday() {
         weekStart = LocalDate.now().with(DayOfWeek.MONDAY);
         loadSchedule();
     }
 
-    /**
-     * The app-bar arrow navigates back to the schedule screen through the owning shell (the
-     * same openScreenViaRail pathway as the roster handoff); standalone previews answer with a
-     * status message.
-     */
     public void onNavigateBack() {
         if (viewRoot.getScene() == null
                 || !(viewRoot.getScene().getRoot() instanceof javafx.scene.Parent sceneRoot)) {
@@ -962,7 +816,6 @@ public class AvailabilityController implements ScreenController {
         feedback.showStatus(I18n.tr("availability.status.backWindow"));
     }
 
-    /** Shows an anchored menu; without a window (headless preview) it answers via status message. */
     private void showMenuBelow(Node anchor, M3Menu menu, String fallback) {
         if (anchor.getScene() == null || anchor.getScene().getWindow() == null) {
             feedback.showStatus(fallback);
@@ -971,22 +824,4 @@ public class AvailabilityController implements ScreenController {
         menu.showBelow(anchor);
     }
 
-    /**
-     * Hosts the shared feedback overlay on the scene root while this screen is visible. Attach
-     * and detach are deferred with {@link Platform#runLater(Runnable) Platform.runLater} so the
-     * children list of the scene root (or of the pane hosting this screen) is never mutated
-     * re-entrantly while the shell swaps screen content.
-     */
-    /**
-     * Puts the screen's feedback layer in the screen's own root, the way the pages that declare it
-     * in their FXML carry it: it fills the page, it takes clicks only where it draws, and it leaves
-     * the scene with the page, so a dialog opened here cannot outlive the screen it belongs to.
-     *
-     * @param root the screen root
-     */
-    private void installFeedbackLayer(javafx.scene.layout.Pane root) {
-        if (!root.getChildren().contains(feedback)) {
-            root.getChildren().add(feedback);
-        }
-    }
 }

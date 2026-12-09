@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-// Database operations for trainer availability slots
 public class TrainerAvailabilityDao {
 
     private static final Pattern HH_MM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
@@ -83,13 +82,6 @@ public class TrainerAvailabilityDao {
         }
     }
 
-    /**
-     * Deletes a slot. Rule 4's shape: a row something else still depends on refuses to go. A
-     * CONFIRMED session standing in the slot is that dependency - it is a member's booking, and
-     * cancelling it is not a side effect of editing a coach's hours - so the delete names the
-     * sessions that block it instead of leaving them pointing at a slot that no longer exists
-     * (which then fails every later status change on that session).
-     */
     public void delete(int id) throws DatabaseException, ValidationException {
         Permissions.require(Permission.AVAILABILITY_WRITE);
         List<String> blockers = confirmedSessionsIn(id);
@@ -190,9 +182,8 @@ public class TrainerAvailabilityDao {
         LocalTime start = LocalTime.parse(s.getStartTime().trim());
         LocalTime end = LocalTime.parse(s.getEndTime().trim());
         if (!start.isBefore(end)) {
-            throw new ValidationException("Rule 8: Slot start time must precede end time");
+            throw new ValidationException("A slot's start time (" + start + ") must be before its end time (" + end + ")");
         }
-        // A coach cannot publish two slots that overlap on the same day
         List<TrainerAvailability> sameCoach = findByTrainerId(s.getTrainerId());
         for (int i = 0; i < sameCoach.size(); i++) {
             TrainerAvailability other = sameCoach.get(i);
@@ -209,9 +200,8 @@ public class TrainerAvailabilityDao {
             }
         }
         if (s.getMaxCustomers() <= 0) {
-            throw new ValidationException("Rule 8: Slot maxCustomers must be greater than zero");
+            throw new ValidationException("A slot's capacity must be greater than zero (got: " + s.getMaxCustomers() + ")");
         }
-        // When editing a slot, capacity cannot drop below the sessions already CONFIRMED in it
         if (s.getId() > 0) {
             int confirmed = countConfirmedSessions(s.getId());
             if (s.getMaxCustomers() < confirmed) {
@@ -221,7 +211,6 @@ public class TrainerAvailabilityDao {
         }
     }
 
-    /** The CONFIRMED sessions standing in a slot, labelled "id (member #n, date time)". */
     private List<String> confirmedSessionsIn(int availabilityId) throws DatabaseException {
         List<String> sessions = new ArrayList<>();
         String sql = "SELECT id, customer_id, session_date, start_time FROM sessions "
@@ -280,10 +269,6 @@ public class TrainerAvailabilityDao {
         }
     }
 
-    /**
-     * Rule 9: slot times are HH:mm exactly. A "09:00:30" would compare as a different string
-     * from "09:00" and break the overlap check below.
-     */
     private boolean isValidTime(String value) {
         return value != null && HH_MM.matcher(value.trim()).matches();
     }
