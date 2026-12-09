@@ -224,6 +224,12 @@ public final class ScreenShooter extends Application {
      */
     private List<String> actionScript = List.of();
 
+    /** The thread running the --act script, kept so the late still can wait for it. */
+    private volatile Thread actionWorker;
+
+    /** How long the late still waits for the act script before it fails the run. */
+    private static final long ACTION_JOIN_MS = 60_000L;
+
     /**
      * Selectors the page has to show once the script has run (--expect-after=#id,#id2). A click that
      * lands on the wrong page still leaves a still behind; this is what stops that still passing as
@@ -725,7 +731,7 @@ public final class ScreenShooter extends Application {
                 // that a control has stopped moving, two frames of the same page can.
                 PauseTransition late = new PauseTransition(Duration.millis(lateDelayMs));
                 Capture lateCapture = renewShot(saleShot(revenueShot(capture, "after")), "after");
-                late.setOnFinished(ignored -> {
+                late.setOnFinished(ignored -> whenActionScriptDone(0, () -> {
                     try {
                         if (!Double.isNaN(revenueBeforeSale)
                                 && pageController
@@ -743,7 +749,7 @@ public final class ScreenShooter extends Application {
                         failures.add(capture.shot() + lateSuffix + " — snapshot failed: " + ex);
                     }
                     renderNext(stage, captures, index + 1);
-                });
+                }));
                 late.play();
                 return;
             }
@@ -1331,6 +1337,45 @@ public final class ScreenShooter extends Application {
     }
 
     /**
+     * Runs {@code next} once the act script's thread has finished. The late still is written from
+     * the FX thread, and the script needs that thread to deliver its clicks, so this polls instead
+     * of joining. If the script is still running after {@link #ACTION_JOIN_MS}, the run fails
+     * loudly rather than writing a frame taken before the script ended.
+     *
+     * @param waitedMs how long this wait has lasted so far
+     * @param next what to run when the script is done or the wait has timed out
+     */
+    private void whenActionScriptDone(long waitedMs, Runnable next) {
+        Thread worker = actionWorker;
+        if (worker == null) {
+            next.run();
+            return;
+        }
+        if (worker.isAlive()) {
+            if (waitedMs >= ACTION_JOIN_MS) {
+                failures.add("the action script did not finish within " + (ACTION_JOIN_MS / 1000)
+                        + "s, so the late still was written before it ended");
+                System.out.println("[ScreenShooter] act script still running after "
+                        + (ACTION_JOIN_MS / 1000) + "s");
+                actionWorker = null;
+                next.run();
+                return;
+            }
+            PauseTransition again = new PauseTransition(Duration.millis(200));
+            again.setOnFinished(e -> whenActionScriptDone(waitedMs + 200, next));
+            again.play();
+            return;
+        }
+        // Finished: give the last click or key one more beat to redraw before the frame.
+        System.out.println("[ScreenShooter] act script finished after "
+                + waitedMs + "ms of extra wait");
+        actionWorker = null;
+        PauseTransition redraw = new PauseTransition(Duration.millis(400));
+        redraw.setOnFinished(e -> next.run());
+        redraw.play();
+    }
+
+    /**
      * Runs the --act script on its own thread. The FX thread stays free to deliver the clicks and
      * keystrokes, which is what makes the second still show a real interaction: a robot click goes
      * through X11 hit testing, so a control that is covered, disabled or missing its handler still
@@ -1340,6 +1385,7 @@ public final class ScreenShooter extends Application {
      */
     private void runActionScript(Stage stage) {
         Thread worker = new Thread(() -> {
+          try {
             javafx.scene.robot.Robot robot;
             try {
                 robot = robotOnFx();
@@ -1396,8 +1442,14 @@ public final class ScreenShooter extends Application {
                 }
             }
             probeNodes(stage, "after");
+          } catch (Throwable t) {
+            failures.add("act script — the worker thread died: " + t);
+            System.out.println("[ScreenShooter] act script worker died: " + t);
+            t.printStackTrace(System.out);
+          }
         }, "screenshooter-actions");
         worker.setDaemon(true);
+        actionWorker = worker;
         worker.start();
     }
 
