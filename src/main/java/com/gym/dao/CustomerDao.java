@@ -102,7 +102,7 @@ public class CustomerDao {
     }
 
     public void delete(int id) throws DatabaseException, ValidationException {
-        Permissions.require(Permission.CUSTOMER_WRITE);
+        Permissions.require(Permission.CUSTOMER_DELETE);
         // Refuse deleting a customer that memberships, payments or sessions still reference
         int refs = countReferences("memberships", "customer_id", id)
                 + countReferences("payments", "customer_id", id)
