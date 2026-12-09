@@ -297,6 +297,15 @@ public class PaymentController implements ScreenController {
         // Enter in the receipt box means what the button means; without it the keystroke fell
         // through to whatever field held focus.
         txtSearchReceipt.getInput().setOnAction(e -> onReceiptLookupClick());
+        // A corrected number clears the refusal: the sentence names the value that was refused, and
+        // M3TextField keeps its error state across edits, so without this the operator who fixes the
+        // typo keeps a red field and "no receipt matches" for a number that is no longer typed.
+        txtSearchReceipt.textProperty().addListener((obs, oldText, newText) -> {
+            if (txtSearchReceipt.isError()) {
+                txtSearchReceipt.setError(false);
+                txtSearchReceipt.setSupportingText("");
+            }
+        });
         balanceBtn.setOnAction(e -> onCheckBalanceClick());
         // The tender pad's labels carry the currency, which lives in Money: the bundle holds the
         // amount and the marker comes from the one place it is decided.
