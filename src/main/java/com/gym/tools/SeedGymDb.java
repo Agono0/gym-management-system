@@ -41,15 +41,12 @@ import com.gym.model.WorkoutProgram;
 import com.gym.util.DatabaseConnection;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,11 +139,6 @@ public final class SeedGymDb {
         REFUSALS.add(what + " -> " + e.getMessage());
     }
 
-    private static String sha256(String value) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
-    }
-
     private static void administrators() throws Exception {
         String[][] rows = {
             {"Nour El-Sayed", "admin", "admin123", "ADMIN", "01001112233", "nour@gym.example"},
@@ -157,7 +149,8 @@ public final class SeedGymDb {
         AdministratorDao dao = new AdministratorDao();
         for (int i = 0; i < rows.length; i++) {
             String[] r = rows[i];
-            Administrator a = new Administrator(0, r[0], r[1], sha256(r[2]), StaffRole.valueOf(r[3]),
+            Administrator a = new Administrator(0, r[0], r[1],
+                    com.gym.util.Passwords.hash(r[2].toCharArray()), StaffRole.valueOf(r[3]),
                     r[4], r[5], i != 3, LocalDate.now().minusMonths(10L + i).format(DATE));
             dao.insert(a);
         }
