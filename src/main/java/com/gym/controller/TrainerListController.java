@@ -670,6 +670,10 @@ public class TrainerListController implements ScreenController {
                 counts.merge(firstWord, 1, Integer::sum);
             }
         }
+        // A reload rebuilds the row, so nothing is selected on the fresh chips; All has to be
+        // selected explicitly or the strip shows no filter while the table lists every coach, which
+        // is the state keepDomainChipsExclusive's own comment forbids.
+        chipFilterAll.setSelected(true);
         for (String canonical : counts.keySet()) {
             // The label is the domain's own name, localized where the bundle has it; the filter key
             // stays lower case because the roster match lowercases the stored row.
