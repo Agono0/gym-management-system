@@ -182,13 +182,22 @@ public class Payment implements Serializable {
      * Rule 12 at assignment: the link being set may be the payment's only one. A second, different
      * link is refused rather than silently replacing the first.
      */
+    private static String linkName(String field) {
+        return switch (field) {
+            case "membershipId" -> "membership";
+            case "subscriptionId" -> "subscription";
+            case "sessionId" -> "session";
+            default -> "item";
+        };
+    }
+
     private void requireSingleLink(Integer value, String fieldName) {
         if (value == null) {
             return;
         }
         if (value.intValue() <= 0) {
-            throw new InvalidFieldException("Payment." + fieldName
-                    + " must be a positive id when it is set (got: " + value + ")");
+            throw new InvalidFieldException("The " + linkName(fieldName)
+                    + " this payment points at must be a positive id (got: " + value + ")");
         }
         Integer other = null;
         String otherName = null;
@@ -203,8 +212,8 @@ public class Payment implements Serializable {
             otherName = "sessionId";
         }
         if (other != null && !other.equals(value)) {
-            throw new InvalidFieldException("Rule 12: Payment #" + id + " already links "
-                    + otherName + " #" + other + " and cannot also link " + fieldName + " #" + value);
+            throw new InvalidFieldException("Payment #" + id + " already covers " + linkName(otherName)
+                    + " #" + other + ", so it cannot also cover " + linkName(fieldName) + " #" + value);
         }
     }
 
