@@ -21,6 +21,8 @@ import com.gym.util.DatabaseConnection;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,10 +71,15 @@ class KpiMoneyTotalTest {
         Data.ensureReady();
         // The seeded rows are someone else's money: clear them so the total under test is the
         // fixture's own, and a seeded payment cannot make an inexact sum look exact.
-        PaymentDao payments = new PaymentDao();
-        for (Payment seeded : payments.findAll()) {
-            payments.delete(seeded.getId());
+        // Through SQL rather than PaymentDao.delete: delete is an operator action that asks the
+        // signed-in role for PAYMENT_VOID first, so a fixture that called it would fail on who
+        // happens to be signed in when the class boots, not on the rule under test. The cleanup
+        // prepares a database; it is not the desk deleting receipts.
+        try (Connection connection = DatabaseConnection.getConnection();
+                PreparedStatement statement = connection.prepareStatement("DELETE FROM payments")) {
+            statement.executeUpdate();
         }
+        PaymentDao payments = new PaymentDao();
         Membership agreement = new MembershipDao().insert(new Membership(0, firstCustomerId(),
                 PlanType.YEARLY, new BigDecimal("30600.00"), LocalDate.now().toString(),
                 LocalDate.now().plusYears(1).toString(), MembershipStatus.ACTIVE, 0));
