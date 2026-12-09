@@ -1907,6 +1907,11 @@
    -fx-background-color declaration is used; the inline '-fx-background: transparent'
    construct it replaces is the known CssStyleHelper ClassCastException trigger. */
 .m3-command-palette-results { -fx-background-color: transparent; }
+/* Bottom of the results region: the card's height is fixed, so the list fades out instead of
+   cutting the last row through its text. */
+.m3-command-palette-fade {
+  -fx-background-color: linear-gradient(to bottom, transparent, -md-sys-color-surface-container-high);
+}
 .m3-command-palette-card {
   -fx-background-color: -md-sys-color-surface-container-high;
   -fx-background-radius: 16px;

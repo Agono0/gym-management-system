@@ -108,9 +108,22 @@ public class M3CommandPalette extends StackPane {
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("m3-command-palette-results");
         scrollPane.setPadding(new Insets(8));
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        // A little room under the last row so it can scroll clear of the fade.
+        resultsContainer.setPadding(new Insets(0, 0, 12, 0));
 
-        card.getChildren().addAll(searchRow, scrollPane);
+        // The results region ends on a fade rather than a hard cut: the card's height is fixed and
+        // a row is taller than the gap it can leave, so without this the last row was sliced through
+        // its title and its icon read as a dot on the card's bottom edge.
+        javafx.scene.layout.Region bottomFade = new javafx.scene.layout.Region();
+        bottomFade.getStyleClass().add("m3-command-palette-fade");
+        bottomFade.setMouseTransparent(true);
+        bottomFade.setMinHeight(28);
+        bottomFade.setPrefHeight(28);
+        bottomFade.setMaxHeight(28);
+        StackPane resultsWrap = new StackPane(scrollPane, bottomFade);
+        StackPane.setAlignment(bottomFade, Pos.BOTTOM_CENTER);
+        VBox.setVgrow(resultsWrap, Priority.ALWAYS);
+        card.getChildren().addAll(searchRow, resultsWrap);
         getChildren().addAll(scrim, card);
 
         initKeyboardControls();
