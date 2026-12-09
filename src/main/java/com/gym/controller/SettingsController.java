@@ -90,6 +90,10 @@ public class SettingsController implements ScreenController {
     private M3Overlay feedback;
     /** Every block the search can hide, with the words that should find it. */
     private final List<Searchable> searchable = new ArrayList<>();
+    /** Each row's value field, by setting key, so the save path can be driven in a test. */
+    private final Map<String, M3TextField> rowFields = new LinkedHashMap<>();
+    /** Each row's save button, by setting key; absent for a role that may only read. */
+    private final Map<String, M3Button> rowSaves = new LinkedHashMap<>();
 
     /** One block the search can hide: a row or a whole card, and the words it matches on. */
     private record Searchable(Node node, String text) {
@@ -215,6 +219,8 @@ public class SettingsController implements ScreenController {
     private void buildBusinessRows() {
         businessRowsHost.getChildren().clear();
         searchable.clear();
+        rowFields.clear();
+        rowSaves.clear();
         SettingGroup currentGroup = null;
         for (SettingDefinition definition : SettingsRegistry.definitions()) {
             if (definition.group() != currentGroup) {
@@ -267,6 +273,10 @@ public class SettingsController implements ScreenController {
             field.setDisable(true);
             save.setVisible(false);
             save.setManaged(false);
+        }
+        rowFields.put(definition.key(), field);
+        if (editable) {
+            rowSaves.put(definition.key(), save);
         }
         searchable.add(new Searchable(row,
                 I18n.tr(definition.labelKey()) + " " + I18n.tr(definition.hintKey()) + " " + definition.key()));
@@ -345,6 +355,30 @@ public class SettingsController implements ScreenController {
                 .anyMatch(child -> child.isVisible());
         businessCard.setVisible(anyBusinessRow);
         businessCard.setManaged(anyBusinessRow);
+    }
+
+    /**
+     * The value field of one setting's row, or {@code null} before the rows are built.
+     *
+     * <p>This is the seam the save-path test drives: it types into the same field an admin types
+     * into and activates the same button, so what the test proves is the row's wiring rather than
+     * a second path invented for the test.
+     *
+     * @param key the setting key
+     * @return the row's field
+     */
+    M3TextField valueFieldFor(String key) {
+        return rowFields.get(key);
+    }
+
+    /**
+     * The save button of one setting's row, or {@code null} when this operator may not edit it.
+     *
+     * @param key the setting key
+     * @return the row's save button
+     */
+    M3Button saveButtonFor(String key) {
+        return rowSaves.get(key);
     }
 
     /** Every label under a card, as one searchable string. */
