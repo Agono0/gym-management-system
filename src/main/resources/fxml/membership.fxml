@@ -74,7 +74,7 @@
                                                             fx:id="cardYearlyVip"
                                                             maxHeight="1.7976931348623157E308"
                                                             prefHeight="285"
-                                                            prefWidth="310"
+                                                            prefWidth="350"
                                                             variant="ELEVATED">
                                                             <padding>
                                                                 <Insets topRightBottomLeft="16"/>
