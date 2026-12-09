@@ -181,6 +181,15 @@ public final class ScreenShooter extends Application {
      */
     private String sellPlan;
 
+    /**
+     * Sells one plan before a screen is built (--sale-before=MONTHLY), so a still shows a page
+     * that was opened after a sale the way a user sees it after walking over from plans.
+     */
+    private String saleBefore;
+
+    /** Set once the --sale-before plan is sold, so a multi-capture run sells exactly one. */
+    private boolean saleBeforeDone;
+
     /** Suffix of the late snapshot (--late-shot); the dashboard sale run names it after. */
     private String lateSuffix = "_late";
 
@@ -295,6 +304,8 @@ public final class ScreenShooter extends Application {
                 scheduleRange = arg.substring("--schedule-range=".length());
             } else if (arg.startsWith("--sell-plan=")) {
                 sellPlan = arg.substring("--sell-plan=".length());
+            } else if (arg.startsWith("--sale-before=")) {
+                saleBefore = arg.substring("--sale-before=".length());
             } else if (arg.startsWith("--palette=")) {
                 palette = arg.substring("--palette=".length());
             } else if (arg.startsWith("--theme-shot=")) {
@@ -553,7 +564,7 @@ public final class ScreenShooter extends Application {
             if (scrollBottom) {
                 scrollToBottom(root);
             }
-            writeSnapshot(stage, revenueShot(capture, "before"), "");
+            writeSnapshot(stage, saleShot(revenueShot(capture, "before")), "");
             if (lateShotKey != null && lateShotKey.equals(capture.key())) {
                 if (pendingLateState != null) {
                     Runnable lateState = pendingLateState;
@@ -624,6 +635,16 @@ public final class ScreenShooter extends Application {
         Screen screen = Screen.byKey(capture.key());
         if (screen == null) {
             throw new IllegalArgumentException("unknown screen key: " + capture.key());
+        }
+        if (saleBefore != null && !saleBeforeDone) {
+            saleBeforeDone = true;
+            try {
+                com.gym.ui.Data.ensureReady();
+                sellOnePlan(com.gym.model.PlanType.valueOf(
+                        saleBefore.trim().toUpperCase(java.util.Locale.ROOT)));
+            } catch (Exception ex) {
+                failures.add(capture.key() + " — the capture sale failed: " + ex);
+            }
         }
         var controller = screen.create();
         pageController = controller;
@@ -847,6 +868,38 @@ public final class ScreenShooter extends Application {
      * @param when "before" or "after" the capture sale
      * @return the capture with its own shot name, or the original when this is not a sale run
      */
+    /**
+     * The name a finance still carries when it follows a sale: the page is the payments screen,
+     * but the still that answers "did the sale reach finance" is named for that question.
+     *
+     * @param capture the render being photographed
+     * @return the capture with the after-sale name, or the original
+     */
+    private Capture saleShot(Capture capture) {
+        if (saleBefore == null || !"payment".equals(capture.key())) {
+            return capture;
+        }
+        return new Capture("finance_after_sale_"
+                + (capture.dark() ? "dark" : "light") + "_w" + capture.width(),
+                capture.key(), capture.dark(), capture.width());
+    }
+
+    /**
+     * Sells one plan to the first ACTIVE customer, through the app's own sale path.
+     *
+     * @param plan the plan to sell
+     * @throws Exception when the sale is refused
+     */
+    private void sellOnePlan(com.gym.model.PlanType plan) throws Exception {
+        for (com.gym.model.Customer customer : new com.gym.dao.CustomerDao().findAll()) {
+            if (customer.getStatus() == com.gym.model.CustomerStatus.ACTIVE) {
+                com.gym.data.MembershipSales.sell(customer.getId(), plan);
+                return;
+            }
+        }
+        throw new IllegalStateException("no ACTIVE customer to sell a plan to");
+    }
+
     private Capture revenueShot(Capture capture, String when) {
         if (sellPlan == null || !"dashboard".equals(capture.key())) {
             return capture;
