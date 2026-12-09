@@ -60,6 +60,8 @@ public class M3CommandPalette extends StackPane {
 
     private final StackPane scrim = new StackPane();
     private final VBox card = new VBox(0);
+    /** The results fade band: one full row tall, so a partly visible row dissolves before the edge. */
+    private static final double RESULTS_FADE_HEIGHT = 56;
     private final TextField searchField = new TextField();
     private final VBox resultsContainer = new VBox(2);
     private final ScrollPane scrollPane = new ScrollPane(resultsContainer);
@@ -117,9 +119,9 @@ public class M3CommandPalette extends StackPane {
         javafx.scene.layout.Region bottomFade = new javafx.scene.layout.Region();
         bottomFade.getStyleClass().add("m3-command-palette-fade");
         bottomFade.setMouseTransparent(true);
-        bottomFade.setMinHeight(28);
-        bottomFade.setPrefHeight(28);
-        bottomFade.setMaxHeight(28);
+        bottomFade.setMinHeight(RESULTS_FADE_HEIGHT);
+        bottomFade.setPrefHeight(RESULTS_FADE_HEIGHT);
+        bottomFade.setMaxHeight(RESULTS_FADE_HEIGHT);
         StackPane resultsWrap = new StackPane(scrollPane, bottomFade);
         StackPane.setAlignment(bottomFade, Pos.BOTTOM_CENTER);
         VBox.setVgrow(resultsWrap, Priority.ALWAYS);

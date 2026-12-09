@@ -77,11 +77,38 @@ class M3CommandPaletteTest {
                 false, false, false, false);
     }
 
-    /** Results container: overlay children are [scrim, card]; card children [searchRow, scroll]. */
+    /**
+     * Results container: the card holds the search row and the results region, and the region holds
+     * the scroll pane (with the fade drawn over it) plus the rows. The rows are read from the real
+     * ScrollPane, found by type and checked by its style class, so a wrapper added around it does
+     * not change what these tests assert about scrolling.
+     */
     private static VBox resultsOf(M3CommandPalette palette) {
-        VBox card = (VBox) palette.getChildren().get(1);
-        ScrollPane scroll = (ScrollPane) card.getChildren().get(1);
+        ScrollPane scroll = resultsScroll(palette);
         return (VBox) scroll.getContent();
+    }
+
+    private static ScrollPane resultsScroll(M3CommandPalette palette) {
+        ScrollPane scroll = findScrollPane(palette);
+        assertNotNull(scroll, "the palette still holds a results ScrollPane");
+        assertTrue(scroll.getStyleClass().contains("m3-command-palette-results"),
+                "the results ScrollPane keeps its m3-command-palette-results class");
+        return scroll;
+    }
+
+    private static ScrollPane findScrollPane(Node node) {
+        if (node instanceof ScrollPane scroll) {
+            return scroll;
+        }
+        if (node instanceof javafx.scene.Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                ScrollPane found = findScrollPane(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Zero-based index of the row carrying the "selected" style class, or -1. */
